@@ -54,3 +54,9 @@ All files of other tasks; `kit.js`, `fields.js`, `footer.js`, `shell.js`, `dialo
 
 ## Fidelity loop (mandatory; owner request 2026-11-27)
 Read `docs/design-migration/06-visual-fidelity.md` BEFORE you write markup and follow its loop for every frame: transcribe the frame, build, `node tools/ui.js shot` + `compare`, LOOK, list the differences, fix, repeat. First run `node tools/ui.js setup` (once). Your report must contain, per frame, the screenshot path, the comparison path, the differences found and fixed, and what remains. A report without comparison images is rejected.
+
+## Update 2026-11-28 (main agent): start only after borders is merged, and use the kit
+- **Precondition:** `feat/shared-foundation-tasks` must already contain the borders work (commit messages "Borders tab: ..."; `git log --oneline | grep -i "Borders tab"`). If it does not, STOP and report; do not start. You reuse the borders drawing-a-line panel (s077, "follow a river") and the shared list/add areas of `shapes.js`; the borders worker has rewritten them.
+- `docs/design-migration/07-ui-kit.md` is the panel kit built by the `more` worker: USE it, do not rebuild it; a part that almost fits = one class/variant in your own css file and a request in the report. Your own classes: prefix `rv-`, in a new `app/css/rivers.css` (needs a line in `tools/domains.json` and a link in `index.html`: ask the main agent in your report; until then put the few rules in `app/css/shapes.css` under a `/* rivers */` block and every rule starting with `#side`).
+- River TYPE editing (colour, width, pattern) is in the More tab (s043), done; do not touch it.
+- Work example of the expected quality: the finished More tab and the Borders tab (regions in `app/index.html`, `more.css`, `shapes.css`).
