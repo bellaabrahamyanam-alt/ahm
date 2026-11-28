@@ -57,3 +57,8 @@ All files of other tasks; `kit.js`, `fields.js`, `footer.js`, `shell.js`, `dialo
 
 ## Fidelity loop (mandatory; owner request 2026-11-27)
 Read `docs/design-migration/06-visual-fidelity.md` BEFORE you write markup and follow its loop for every frame: transcribe the frame, build, `node tools/ui.js shot` + `compare`, LOOK, list the differences, fix, repeat. First run `node tools/ui.js setup` (once). Your report must contain, per frame, the screenshot path, the comparison path, the differences found and fixed, and what remains. A report without comparison images is rejected.
+
+## Update 2026-11-28 (main agent): baseline and kit
+- A first pass exists on `origin/feat/ui-borders` (6 days of work, 13 commits: list, card, form, drawing against s073-s077/s033; `ui-borders.test.js` 341 lines). It merges cleanly into the current branch. The new worker starts from it (merge it first), then audits EVERY frame with the fidelity loop, adopts the panel kit (`docs/design-migration/07-ui-kit.md`) where the first pass built its own copy of a kit part (rows, pills, select, bars, sheet, states), and fixes what the loop finds. Only s073 was re-checked by the main agent: do not assume the other frames are right.
+- Frame sample data (Kingdom of Urartu, Artaxiad Armenia, Syunik, Limes of Kommagene; types Kingdom / Province / Territory) is not in the dev data (2 borders, other type names). Reach the frame state with a test scenario or `--js` that feeds the same records to the page; never edit the data files to look like the frame.
+- Your classes: prefix `bd-`, in `app/css/shapes.css`, every rule starting with `#side`.
