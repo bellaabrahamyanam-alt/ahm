@@ -1,5 +1,7 @@
 # 01 Design system (v2)
 
+> **Parts built on top of this foundation already exist** (accordion card, slider and toggle rows, thumbnails, tables, editor sheet, upload bar, states, icons): `07-ui-kit.md`. Use them before writing new markup.
+
 Source of truth: the 68 frames in `docs/prototype/png-v2/` (all viewed), list in `04-design-v2-frame-map.md`. The look is: warm paper background, blue primary, red for danger, sans-serif everywhere (titles too), rounded cards, one blue left edge on an open card.
 
 ## The rule (owner decision, 2026-11-24)

@@ -1,7 +1,7 @@
 # Task: foundation v2 (one agent, FIRST, sequential; nobody else starts before it is merged)
 
 **Depends on:** nothing. **Blocks:** every screen task.
-**Read first:** `docs/design-migration/00-project-map.md`, `01-design-system.md`, `02-shared-components.md`, `04-design-v2-frame-map.md`, `05-browser-testing.md`, the design-to-production SKILL.md, then the files listed under "Files this task owns".
+**Read first:** `docs/design-migration/00-project-map.md`, `01-design-system.md`, `02-shared-components.md`, `04-design-v2-frame-map.md`, `05-browser-testing.md`, **`07-ui-kit.md` (parts that already exist: cards, sliders, toggles, lists, sheet, states; use them, never rebuild them)**, the design-to-production SKILL.md, then the files listed under "Files this task owns".
 
 ## Why
 The v1 foundation (2026-11-23) built shared pieces as JS strings with its own CSS and used daisyUI almost only for colours. The owner wants static HTML + daisyUI, no markup generated in JS, no framework. This task rebuilds the shared layer that way and prepares `index.html` so four workers can edit it in parallel.

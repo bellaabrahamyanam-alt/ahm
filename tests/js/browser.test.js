@@ -221,15 +221,15 @@ scenario('browser: tabs, sheets, filters, layers (only / hide / search / create 
     await pg.fill('#lyQ','');
     // categories (More tab): table rows, "Add" opens the fields, the pencil opens them under the row
     await pg.click('[data-tab=more]'); await pg.click('#more-cat > summary');
-    ok(await pg.locator('#catList li.tr').count()===5, '5 categories listed');
+    ok(await pg.locator('#catList li').count()===5, '5 categories listed');
     ok(await pg.locator('#catAdd').count()===1 && await pg.locator('#catSave').count()===0, 'admin sees one Add button, no form yet');
     await pg.click('#catAdd'); ok(await pg.locator('#catSave').count()===1 && await pg.locator('#catCancel').count()===1, 'Add opens the fields with Save and Cancel');
     await pg.click('#catCancel'); ok(await pg.locator('#catAdd').count()===1, 'Cancel closes the fields');
-    await pg.click('#catAdd'); await pg.fill('#catForm .nn','Pilgrimage'); await pg.click('#catSave'); await pg.waitForTimeout(500);
-    ok(await pg.locator('#catList li.tr').count()===6, 'category added');
-    await pg.click('#catList li.tr:has-text("Pilgrimage") [data-lyact=editcat]'); ok(await pg.locator('#catAdmin #catForm').count()===1 && await pg.locator('#catList li.tr.on:has-text("Pilgrimage")').count()===1, 'the pencil opens the fields under the list and marks the row');
-    await pg.fill('#catForm .nn','Pilgrimages'); await pg.click('#catSave'); await pg.waitForTimeout(500);
-    ok(await pg.locator('#catList li.tr:has-text("Pilgrimages")').count()===1, 'category renamed');
+    await pg.click('#catAdd'); await pg.fill('#catForm [data-value=name]','Pilgrimage'); await pg.click('#catSave'); await pg.waitForTimeout(500);
+    ok(await pg.locator('#catList li').count()===6, 'category added');
+    await pg.click('#catList li:has-text("Pilgrimage") [data-lyact=editcat]'); ok(await pg.locator('#catAdmin #catForm').count()===1 && await pg.locator('#catList li.mr-on:has-text("Pilgrimage")').count()===1, 'the pencil opens the fields under the list and marks the row');
+    await pg.fill('#catForm [data-value=name]','Pilgrimages'); await pg.click('#catSave'); await pg.waitForTimeout(500);
+    ok(await pg.locator('#catList li:has-text("Pilgrimages")').count()===1, 'category renamed');
     // new layer (its own Add layer fold in the Layers tab)
     await pg.click('[data-tab=layers]'); await pg.evaluate(()=>{document.querySelector('#ly-add').open=true;}); await pg.click('#lyNew'); await pg.fill('#lyForm .nn','Hammurabi campaigns');
     await pg.click('.ly-dadd'); await pg.fill('.ly-desc .dt','Wars of Babylon.');

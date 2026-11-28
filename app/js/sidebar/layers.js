@@ -1,7 +1,6 @@
 // Layers tab, layer details, layer forms and categories (sidebar domain). The filter state and the pure rules are in core/layer-rules.js.
 // Prefix `ly` = layers, `cat` = categories.
 
-let lyCatEditing = null; // id of the category being renamed (administrators)
 
 const lySwatch = (c) => `<span class="swatch"${c ? ` style="background:${esc(c)}"` : ' data-none'}></span>`;
 const lyPara = (t) =>
@@ -62,7 +61,7 @@ function lyRender() {
   lyRenderActive();
   lyRenderList();
   lyRenderDetail();
-  lyRenderCats();
+  if (typeof renderCats === "function") renderCats(); // the Categories card (admin.js); a page without it has no card to draw
 }
 /** The "Layers" line of the Explore filters. */
 function lyRenderActive() {
@@ -482,59 +481,13 @@ function lyScopeHTML(scope, shown, total) {
   );
 }
 
-// ---- categories (a dictionary like the languages; administrators add and rename) ----
-// Table without lines: [pencil] [name in the filter language] [all names]. The pencil opens the name fields under that row;
-// "Add" (full width) opens the same fields under the list. Save and Cancel are half width each.
+// ---- small icons ----
+// The categories (the dictionary the layers are grouped by) are drawn and edited by the Categories card of the More tab: renderCats() in admin.js.
 // small icons shared with the languages table in ui.js
 const ICON_PENCIL =
   '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 const ICON_PLUS =
   '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>';
-let lyCatOpen = null; // null = nothing is edited, 'new' = adding, otherwise the id of the category being renamed
-const catEditorHTML = (title) =>
-  `<div class="label">${title}</div><div class="pf" id="catForm"><div class="pf-names"></div><button type="button" class="pf-add">+ Add another name</button></div>` +
-  '<div class="btn-pair"><button id="catSave" class="primary" disabled>Save</button><button id="catCancel">Cancel</button></div><div id="catErr" class="sn"></div>';
-function lyRenderCats() {
-  const l = $('#lang').value,
-    admin = AHM_CONFIG.canLayerAdmin;
-  if (!admin) lyCatOpen = null;
-  $('#catList').innerHTML =
-    categories
-      .slice()
-      .sort((a, b) => catName(a, l).localeCompare(catName(b, l)))
-      .map(
-        (c) =>
-          `<li class="tr tr-cat${lyCatOpen === c.id ? ' on' : ''}" data-cid="${c.id}"><span class="tc-btn">` +
-          (admin
-            ? `<button type="button" class="icon-btn" data-lyact="editcat" data-cid="${c.id}" title="Rename ${esc(catName(c, l))}" aria-label="Rename ${esc(catName(c, l))}">${ICON_PENCIL}</button>`
-            : '') +
-          `</span><b>${esc(catName(c, l))}</b><span class="sn">${esc(c.names.map((n) => n.name + ' [' + n.lang + ']').join(' · '))}</span></li>`
-      )
-      .join('') || '<li class="empty">No categories yet.</li>';
-  if (!admin) {
-    $('#catAdmin').innerHTML = '<div class="sn">Only administrators can add a category. Missing one? Ask an administrator.</div>';
-  } else if (lyCatOpen) {
-    // one editor at the bottom of the fold for both a new category and a rename (the renamed row is marked)
-    $('#catAdmin').innerHTML = catEditorHTML(lyCatOpen === 'new' ? 'New category' : 'Rename category');
-  } else {
-    $('#catAdmin').innerHTML = '<button id="catAdd" class="wide">+ Add category</button>';
-  }
-  if ($('#catForm')) {
-    placeFormWire($('#catForm'));
-    catFill(lyCatOpen === 'new' ? null : catById(lyCatOpen));
-  }
-}
-// Save stays off until at least one name is filled.
-const catValidate = () => {
-  const b = $('#catSave');
-  if (b) b.disabled = !lyReadNames($('#catForm')).length;
-};
-function catFill(c) {
-  lyCatEditing = c ? c.id : null;
-  $('#catForm .pf-names').innerHTML = (c ? c.names : [{ lang: $('#lang').value || 'en', name: '' }]).map((n) => pfRow(n)).join('');
-  $('#catErr').textContent = '';
-  catValidate();
-}
 
 // ---- events ----
 $('#lyQ').addEventListener('input', lyRenderList);
@@ -653,39 +606,3 @@ $('#lySave').onclick = async () => {
     $('#lyErr2').textContent = e.message;
   }
 };
-// categories
-$('#catList').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-lyact="editcat"]');
-  if (b) {
-    lyCatOpen = b.dataset.cid;
-    lyRenderCats();
-    $('#catAdmin').scrollIntoView({ block: 'nearest' });
-    $('#catForm .nn').focus();
-  }
-});
-async function catClick(e) {
-  if (e.target.id === 'catAdd') {
-    lyCatOpen = 'new';
-    lyRenderCats();
-    return $('#catForm .nn').focus();
-  }
-  if (e.target.id === 'catCancel') {
-    lyCatOpen = null;
-    return lyRenderCats();
-  }
-  if (e.target.id !== 'catSave') return;
-  try {
-    const names = lyReadNames($('#catForm'));
-    if (!names.length) throw Error('Give the category at least one name.');
-    $('#catErr').textContent = 'Saving…';
-    await postJSON(AHM_CONFIG.url.categorySave, { id: lyCatEditing || undefined, names });
-    lyCatOpen = null;
-    await lyReload();
-  } catch (x) {
-    $('#catErr').textContent = x.message;
-  }
-}
-$('#catAdmin').addEventListener('click', catClick);
-$('#catAdmin').addEventListener('input', catValidate);
-$('#catAdmin').addEventListener('click', () => setTimeout(catValidate)); // a name row may have been removed
-$('#catList').addEventListener('click', catClick);

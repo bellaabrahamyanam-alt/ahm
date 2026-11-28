@@ -407,7 +407,76 @@ $("#mr-sheet").addEventListener("click", async (e) => {
   }
 });
 
+// ---- categories: the dictionary the layers are grouped by (administrators add and rename; frames s021, s041, s093) ----
+// Same table as the languages: [name] [pencil]; the pencil opens the name editor under the list, "Add category" opens the same editor empty.
+let catOpen = null; // null = nothing is edited, 'new' = adding, otherwise the id of the category being renamed
+const catAddBtn = $("#catAdd");
+function renderCats() {
+  if (typeof kit === "undefined") return;
+  const l = $("#lang").value,
+    can = AHM_CONFIG.canLayerAdmin;
+  if (!can) catOpen = null;
+  kit.list($("#catList"), categories.slice().sort((a, b) => catName(a, l).localeCompare(catName(b, l))).map((c) => ({ id: c.id, c })), "t-mr-cat", (li, { c }) => {
+    const all = c.names.map((n) => n.lang + " " + n.name).join(" · ");
+    kit.fill(li, { name: catName(c, l), all });
+    kit.show(li.querySelector('[data-bind="all"]'), !can); // a read-only visitor sees every name of the category
+    li.classList.toggle("mr-on", catOpen === c.id);
+    const b = li.querySelector("[data-lyact]");
+    b.hidden = !can;
+    b.dataset.cid = c.id;
+    b.title = b.ariaLabel = "Rename " + catName(c, l);
+  });
+  $("#catEmpty").hidden = !!categories.length;
+  $("#catRO").hidden = can;
+  $("#catAdmin").hidden = !can;
+  $("#catSub").textContent = !can ? "Read only" : catOpen ? (catOpen === "new" ? "Add a category" : "Rename a category") : "Groups for layers";
+}
+const catValidate = () => {
+  const b = $("#catSave");
+  if (b) b.disabled = !fields.readNames($("#catForm")).length;
+};
+function catFill(c) {
+  catOpen = c ? c.id : "new";
+  const f = kit.tpl("t-mr-catform");
+  kit.fill(f, { caption: c ? "Rename · " + catName(c, $("#lang").value) : "New category" });
+  $("#catAdmin").replaceChildren(f);
+  fields.nameList($("#catForm"), languages, c ? c.names : [{ lang: $("#lang").value || "en", name: "" }]);
+  catValidate();
+  renderCats();
+}
+function catClose() {
+  catOpen = null;
+  $("#catAdmin").replaceChildren(catAddBtn);
+  renderCats();
+}
+$("#catList").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-lyact=editcat]");
+  if (!b) return;
+  catFill(categories.find((c) => c.id === b.dataset.cid));
+  $("#catForm [data-value=name]").focus();
+});
+$("#catAdmin").addEventListener("input", catValidate);
+$("#catAdmin").addEventListener("click", async (e) => {
+  if (e.target.closest("#catAdd")) {
+    catFill(null);
+    return $("#catForm [data-value=name]").focus();
+  }
+  if (e.target.closest("[data-act=addname]")) fields.nameAdd($("#catForm"));
+  if (e.target.closest("#catCancel")) return catClose();
+  setTimeout(catValidate); // a name row may have been removed
+  if (!e.target.closest("#catSave")) return;
+  try {
+    const names = fields.readNames($("#catForm"));
+    if (!names.length) throw Error("Give the category at least one name.");
+    $("#catErr").textContent = "Saving…";
+    await postJSON(AHM_CONFIG.url.categorySave, { id: catOpen === "new" ? undefined : catOpen, names });
+    catClose();
+    await lyReload();
+  } catch (x) {
+    $("#catErr").textContent = x.message;
+  }
+});
 // A range is blue up to its thumb: --mr-fill follows the value (typed here; set by the code of the 3D view and overlays too).
 const mrFill = (r) => r.style.setProperty("--mr-fill", ((r.value - r.min) / (r.max - r.min)) * 100 + "%");
-$("#tab-more").addEventListener("input", (e) => e.target.type === "range" && mrFill(e.target));
-$("#tab-more").addEventListener("toggle", () => $("#tab-more").querySelectorAll("input[type=range]").forEach(mrFill), true); // a card that opens: its sliders were set while it was closed
+$("#side").addEventListener("input", (e) => e.target.type === "range" && mrFill(e.target));
+$("#side").addEventListener("toggle", () => $("#side").querySelectorAll("input[type=range]").forEach(mrFill), true); // a card that opens: its sliders were set while it was closed

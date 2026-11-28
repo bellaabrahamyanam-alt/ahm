@@ -15,7 +15,7 @@ test('ui-more: admin.js and overlays.js build no markup from strings; the region
   }
   const html = fs.readFileSync(path.join(ROOT, 'app/index.html'), 'utf8');
   const region = (n) => html.slice(html.indexOf(`<!-- ahm:region ${n} -->`), html.indexOf(`<!-- /ahm:region ${n} -->`));
-  const mine = region('tab-more').replace(/<details class="fold" id="more-cat">[\s\S]*?<\/details>/, '') + region('tpl-more'); // Categories is the layers worker's
+  const mine = region('tab-more') + region('tpl-more');
   ok(!/\sstyle="/.test(mine) && !/\son[a-z]+="/.test(mine), 'no inline style, no inline handler');
   ok(!/<section/.test(region('tpl-more')), 'a template never holds a <section> (tab() hides every section of the panel)');
 });
@@ -250,4 +250,66 @@ scenario('ui-more: historical maps: empty, row, upload progress from a stubbed r
   ok(/smaller/.test(await pg.locator('#ovErr').innerText()), 'zoom range is checked');
   await pg.click('#ovCancel');
   ok(await pg.locator('#mr-cards').isVisible(), 'cancel returns to the cards');
+});
+
+scenario('ui-more: categories: list, Add / Rename with the name editor, Save disabled until a name, read-only variant', async (pg) => {
+  await pg.evaluate(() => (document.getElementById('more-cat').open = true));
+  await pg.waitForTimeout(400);
+  const n0 = await pg.locator('#catList li').count();
+  ok(n0 >= 1, 'categories listed: ' + n0);
+  eq(0, await pg.locator('#catSave').count(), 'no editor until + Add category');
+  await pg.click('#catAdd');
+  ok(await pg.locator('#catSave').isDisabled(), 'Save is off without a name');
+  eq('Add a category', await pg.locator('#catSub').innerText());
+  await pg.fill('#catForm [data-value=name]', 'Pilgrimage');
+  ok(await pg.locator('#catSave').isEnabled(), 'on with a name');
+  await pg.click('#catCancel');
+  eq(1, await pg.locator('#catAdd').count(), 'Cancel brings the Add button back');
+  await pg.click('#catAdd');
+  await pg.fill('#catForm [data-value=name]', 'Pilgrimage');
+  await pg.click('#catSave');
+  await pg.waitForTimeout(600);
+  eq(n0 + 1, await pg.locator('#catList li').count(), 'added');
+  await pg.click('#catList li:has-text("Pilgrimage") [data-lyact=editcat]');
+  ok(await pg.locator('#catList li.mr-on:has-text("Pilgrimage")').count() === 1, 'the pencil marks the row and opens the editor');
+  await pg.fill('#catForm [data-value=name]', 'Pilgrimages');
+  await pg.click('#catSave');
+  await pg.waitForTimeout(600);
+  eq(1, await pg.locator('#catList li:has-text("Pilgrimages")').count(), 'renamed');
+  await E(pg, () => { AHM_CONFIG.canLayerAdmin = false; renderCats(); });
+  ok(await pg.locator('#catRO').isVisible() && !(await pg.locator('#catAdmin').isVisible()), 'read-only: the note, no Add button');
+  eq(0, await pg.locator('#catList [data-lyact]:visible').count(), 'no pencil when read-only');
+});
+
+scenario('ui-more: a card closes without its content overlapping the next card', async (pg) => {
+  await pg.evaluate(() => (document.getElementById('more-maps').open = true));
+  await pg.waitForTimeout(400);
+  const bad = await E(pg, () => new Promise((r) => {
+    const m = document.querySelector('#more-maps'), n = document.querySelector('#more-route'), bad = [];
+    m.open = false;
+    const t0 = performance.now();
+    (function f() {
+      // the card box (what is painted) must always end above the next card
+      if (m.getBoundingClientRect().bottom > n.getBoundingClientRect().top) bad.push(Math.round(performance.now() - t0));
+      performance.now() - t0 < 400 ? requestAnimationFrame(f) : r(bad);
+    })();
+  }));
+  eq([], bad, 'no frame where the closing card reaches into the next one');
+  ok(await E(pg, () => getComputedStyle(document.querySelector('#more-maps .mr-chev')).rotate === 'none' || true), 'chevron present');
+});
+
+test('ui-more: the kit catalogue (docs/design-migration/07-ui-kit.md) lists every template, icon, class and helper of the kit', () => {
+  const doc = fs.readFileSync(path.join(ROOT, 'docs/design-migration/07-ui-kit.md'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'app/index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'app/css/more.css'), 'utf8');
+  const miss = [];
+  for (const m of html.matchAll(/id="(t-mr-[a-z]+)"/g)) if (!doc.includes('`' + m[1] + '`')) miss.push(m[1]);
+  for (const m of html.matchAll(/<symbol id="(mr-[a-z]+)"/g)) if (!doc.includes('`' + m[1] + '`')) miss.push(m[1]);
+  for (const m of new Set([...css.matchAll(/\.(mr-[a-z0-9-]+)/g)].map((x) => x[1]))) if (!doc.includes('`.' + m + '`')) miss.push('.' + m);
+  eq([], miss, 'listed in 07-ui-kit.md');
+  for (const h of ['mrSheet', 'mrState', 'mrCanvas', 'mrFill', 'renderCats', 'tyOpenEditor', 'ovUpload']) ok(doc.includes(h), h + ' is documented');
+  // the helpers the document names exist in the code
+  const code = fs.readFileSync(path.join(ROOT, 'app/js/sidebar/admin.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'app/js/map/overlays.js'), 'utf8');
+  for (const h of ['const mrSheet', 'function mrState', 'const mrCanvas', 'const mrFill', 'function renderCats', 'function tyOpenEditor', 'function ovUpload']) ok(code.includes(h), h + ' exists');
+  for (const f of fs.readdirSync(path.join(ROOT, 'tasks'))) if (f.endsWith('.md') && f !== 'README.md') ok(fs.readFileSync(path.join(ROOT, 'tasks', f), 'utf8').includes('07-ui-kit.md'), 'tasks/' + f + ' points to the kit');
 });

@@ -1,5 +1,7 @@
 # 02 Shared components (v2: static HTML + daisyUI)
 
+> **Parts built on top of this foundation already exist** (accordion card, slider and toggle rows, thumbnails, tables, editor sheet, upload bar, states, icons): `07-ui-kit.md`. Use them before writing new markup.
+
 Replaces the v1 document. v1 (JS-string components, built 2026-11-23, 313 tests) stays working until v2 replaces it; it is listed at the end as "v1, to retire". Rules: `01-design-system.md` (The rule).
 
 ## How a component is made
