@@ -1,6 +1,6 @@
 # Task: layers
 
-**Depends on:** Foundation v2 merged. Parallel with explore, borders, routes. Blocks more (category admin moves out of `layers.js`).
+**Depends on:** Foundation v2 merged. Parallel with explore, borders, routes. Nothing blocked: the `more` worker already moved category admin out of `layers.js` (`renderCats()` in `admin.js`); do not recreate it and do not touch it.
 **Read first (nothing else for exploration):** `docs/design-migration/00-project-map.md`, `01-design-system.md`, `02-shared-components.md`, `04-design-v2-frame-map.md`, `05-browser-testing.md`, **`07-ui-kit.md` (parts that already exist: cards, sliders, toggles, lists, sheet, states; use them, never rebuild them)**; then only the source files listed under "Files this task owns".
 
 ## Rules (owner decision 2026-11-24; override anything older)
@@ -56,3 +56,8 @@ All files of other tasks; `kit.js`, `fields.js`, `footer.js`, `shell.js`, `dialo
 
 ## Fidelity loop (mandatory; owner request 2026-11-27)
 Read `docs/design-migration/06-visual-fidelity.md` BEFORE you write markup and follow its loop for every frame: transcribe the frame, build, `node tools/ui.js shot` + `compare`, LOOK, list the differences, fix, repeat. First run `node tools/ui.js setup` (once). Your report must contain, per frame, the screenshot path, the comparison path, the differences found and fixed, and what remains. A report without comparison images is rejected.
+
+## Update 2026-11-28 (main agent): start clean, with the kit
+- Earlier layers attempts (`feat/ui-layers`, `-v2`, `-v3`) are discarded; do not read or reuse them. Start from the current `feat/shared-foundation-tasks`.
+- `docs/design-migration/07-ui-kit.md` is the panel kit built by the `more` worker (accordion card, list rows, toggle rows, sliders, pills, select, Save/Cancel bar, sheet, states, icons, helpers, test pattern). USE IT; if a part almost fits, ask for a one-class addition in your report (do not copy it, do not edit `more.css`/`admin.js`). Your own classes: prefix `ly-`, in `app/css/layers.css`, every rule starting with `#side`.
+- Look at the finished More tab in `app/index.html` (regions `tab-more`, `tpl-more`) and `admin.js` / `overlays.js` as the working example of the quality expected; copy its patterns.
