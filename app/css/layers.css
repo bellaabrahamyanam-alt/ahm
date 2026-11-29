@@ -24,13 +24,18 @@
 #side .ly-card { padding: 12px 12px 12px 10px; border: 1px solid #ebe7ce; border-left: 4px solid var(--ly-c, #cfc9a6); border-radius: 12px; background: var(--color-base-200); color: var(--color-base-content); }
 #side .ly-head { display: flex; align-items: center; gap: 8px; }
 #side .ly-title { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: none; min-height: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
-#side .ly-name { font-size: 15px; font-weight: 600; line-height: 18px; overflow-wrap: anywhere; text-wrap: balance; }
+#side .ly-name { color: var(--color-base-content); transition: color 0.12s; font-size: 15px; font-weight: 600; line-height: 18px; overflow-wrap: anywhere; text-wrap: balance; }
+#side .ly-title:hover .ly-name, #side .ly-title:focus-visible .ly-name { color: var(--color-primary); }
+#side .ly-title:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 #side .ly-catname { font: 500 11px/1.3 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ahm-muted); }
 #side .ly-catname:empty { display: none; }
 #side .ly-meta { font-size: 12px; color: #5c6a72; }
 #side .ly-card[data-state="hide"] .ly-title { opacity: 0.55; }
 #side .ly-tri { flex: none; gap: 2px; padding: 3px; border-radius: 10px; background: var(--color-neutral); }
 #side .ly-tri .btn { width: 34px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--ahm-muted); }
+#side .ly-tri .btn { transition: background-color 0.12s, color 0.12s; cursor: pointer; }
+#side .ly-tri .btn:hover { background: color-mix(in srgb, var(--color-base-100) 60%, transparent); color: var(--color-base-content); }
+#side .ly-tri .btn:active { background: color-mix(in srgb, var(--color-base-100) 85%, transparent); }
 #side .ly-tri .btn:has(input:checked) { background: var(--color-base-100); color: var(--color-primary); box-shadow: 0 1px 2px rgb(0 0 0 / 0.1); }
 #side .ly-tri .btn:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 
@@ -39,7 +44,10 @@
 #side .ly-tools { display: flex; align-items: center; gap: 4px; margin: 0 0 8px -6px; }
 #side .ly-del { margin-left: auto; }
 #side .ly-desc p { margin: 0 0 6px; font-size: 14px; line-height: 1.45; white-space: pre-line; }
-#side .ly-row { min-height: 44px; cursor: pointer; }
+/* the kit switches row hover off (its rows are not clickable); these rows open the place, so they get it back, not while the x is hovered */
+#side .ly-rows > li.ly-row { min-height: 44px; padding: 0 4px 0 6px; cursor: pointer; border-radius: 8px; transition: background-color 0.12s; }
+#side .ly-rows > li.ly-row:hover:not(:has(button:hover)) { background: var(--row-hover-bg); }
+#side .ly-rows > li.ly-row:active:not(:has(button:hover)) { background: color-mix(in srgb, var(--row-hover-bg) 80%, var(--color-base-content) 8%); }
 #side .ly-row .mr-lname { font-size: 14px; }
 #side .ly-notes { display: flex; flex-direction: column; }
 #side #tab-layers .ahm-text { white-space: pre-line; }
@@ -54,7 +62,10 @@
 #side .ly-chips .badge { height: 26px; padding: 0 12px; border-radius: 999px; font-size: 13px; }
 #side .ly-chips .badge-outline { border-color: #e3dfc6; background: var(--color-base-100); color: var(--color-base-content); }
 #side .ly-chips .mr-hint { margin: 0; }
-#side .ly-pickl { display: flex; align-items: center; gap: 10px; min-height: 34px; cursor: pointer; }
+#side #lyPick, #side #lyPickShapes { max-height: none; overflow: visible; margin: 0; }
+#side .ly-pick { padding: 0; border-radius: 8px; cursor: pointer; transition: background-color 0.12s; }
+#side .ly-pickl { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 8px; cursor: pointer; }
+#side .ly-pick:has(input:checked) .ly-pname { font-weight: 600; }
 #side .ly-pname { flex: 1 1 auto; min-width: 0; font-size: 14px; }
 #side .ly-tag { padding: 2px 8px; border-radius: 4px; background: var(--color-base-300); font: 600 10px/1.4 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ahm-muted); }
 
@@ -74,7 +85,8 @@
 #side .ly-use { cursor: pointer; }
 #side .ly-swatches { display: flex; flex-wrap: wrap; gap: 12px; }
 #side .ly-sw { display: inline-flex; cursor: pointer; }
-#side .ly-sw > span { width: 22px; height: 22px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+#side .ly-sw > span { transition: transform 0.12s; width: 22px; height: 22px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+#side .ly-sw:hover > span { transform: scale(1.14); }
 #side .ly-sw:has(input:checked) > span, #side .ly-sw:has(input:focus-visible) > span { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 #side .ly-ferr { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
 /* the grey button of the frames is plain btn-neutral; the Foundation form frame still says btn-neutral btn-soft */
@@ -86,3 +98,19 @@
 #side .ly-pin .mr-bar2 { margin-top: 0; }
 #side .ly-pin .mr-bar2 .btn { height: 44px; }
 #side #ly-form-view .ahm-bar { padding-bottom: 14px; }
+
+/* The date-format menu of the Foundation date field (details.dropdown > ul.menu.ahm-menu). The global rules of sidebar.css for every plain li
+   (padding, bottom line, hover colour) and every plain button (grey, bold, blue) leak into it: rows looked like permanent grey buttons with
+   lines between them and no usable hover. Fixed here for this form only; the same fix belongs in the Foundation CSS (see the report). */
+#side #ly-form-view .ahm-menu li { padding: 0; border: 0; background: none; cursor: default; }
+#side #ly-form-view .ahm-menu li:first-child { border: 0; }
+#side #ly-form-view .ahm-menu li.menu-title { padding: 0.6rem 0.6rem 0.2rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ahm-muted); }
+#side #ly-form-view .ahm-menu li > button[data-fmt] { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; width: 100%; min-height: 0; padding: 0.45rem 0.6rem; border: 0; border-radius: 6px; background: none; color: var(--color-base-content); font: inherit; text-align: left; white-space: normal; cursor: pointer; transition: background-color 0.12s; }
+#side #ly-form-view .ahm-menu li > button[data-fmt] b { color: inherit; font-weight: 400; }
+#side #ly-form-view .ahm-menu li > button[data-fmt] small { color: var(--ahm-muted); font-weight: 400; }
+#side #ly-form-view .ahm-menu li > button[data-fmt]:hover:not(:disabled), #side #ly-form-view .ahm-menu li > button[data-fmt]:focus-visible { background: var(--row-hover-bg); color: var(--color-base-content); }
+#side #ly-form-view .ahm-menu li > button[data-fmt]:active:not(:disabled) { background: color-mix(in srgb, var(--row-hover-bg) 80%, var(--color-base-content) 8%); }
+#side #ly-form-view .ahm-menu li > button[data-fmt].menu-active { background: var(--color-base-300); color: var(--color-primary); }
+#side #ly-form-view .ahm-menu li > button[data-fmt].menu-active b { font-weight: 700; }
+#side #ly-form-view .ahm-fmt > summary { transition: background-color 0.12s, color 0.12s; }
+@media (prefers-reduced-motion: reduce) { #side #tab-layers * { transition: none !important; } }

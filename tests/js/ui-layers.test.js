@@ -187,6 +187,14 @@ scenario('ui-layers: card (s086): opens in place, three places then "+ 4 more", 
   for (const a of ['editlayer', 'editplaces', 'fit', 'delete', 'addnote']) ok(await pg.locator(card('A') + ` [data-lyact=${a}]`).isVisible(), a + ' is there for an administrator');
   ok(await pg.locator(card('A') + ' [data-login]').isHidden(), 'no login line for an editor');
   eq([], await overflow(pg));
+  // the old global rules of sidebar.css must not reach the card: li.on::before bar, li b accent colour
+  const look = await E(pg, () => {
+    const li = document.querySelector('#lyList li[data-lid="A"]'),
+      name = li.querySelector('.ly-name');
+    return { bar: getComputedStyle(li, '::before').content, onClass: li.classList.contains('on'), nameColor: getComputedStyle(name).color, cardColor: getComputedStyle(li).color };
+  });
+  eq({ bar: 'none', onClass: false }, { bar: look.bar, onClass: look.onClass }, 'no accent bar on top of the colour edge');
+  eq(look.cardColor, look.nameColor, 'the layer name is not drawn in the link colour');
   await pg.click(card('A') + ' .ly-title');
   eq(3, await pg.locator('#lyList > li').count(), 'the list is back');
   eq(null, await E(pg, () => lyState.open));
@@ -364,10 +372,10 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   await pg.click('#lyFormBox [data-act=save]');
   await pg.waitForTimeout(800);
   eq(2, await E(pg, () => layers.length), 'layer created');
-  ok(/Hammurabi/.test(await pg.locator('#lyList li.on').innerText()), 'and opened');
+  ok(/Hammurabi/.test(await pg.locator('#lyList li[data-open]').innerText()), 'and opened');
   const id = await E(pg, () => lyState.open);
   // choose places
-  await pg.click('#lyList li.on [data-lyact=editplaces]');
+  await pg.click('#lyList li[data-open] [data-lyact=editplaces]');
   ok((await pg.locator('#lyPick li').count()) > 3, 'pick list shown');
   await pg.locator('#lyPick li').nth(0).locator('input').check();
   await pg.locator('#lyPick li').nth(1).locator('input').check();
@@ -376,13 +384,13 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   await pg.waitForTimeout(800);
   eq(2, await E(pg, () => lyById(lyState.open).members.length), 'two members saved');
   // layer note (the note dialog of Foundation is still the one that edits notes)
-  await pg.click('#lyList li.on [data-lyact=addnote]');
+  await pg.click('#lyList li[data-open] [data-lyact=addnote]');
   await pg.fill('#nTitle', 'Campaign of year 30');
   await pg.fill('#nText', 'He took the city.');
   await pg.click('#dSave');
   await pg.waitForTimeout(800);
   eq(1, await E(pg, () => layerNotes.length));
-  ok(/Campaign of year 30/.test(await pg.locator('#lyList li.on [data-notes]').innerText()), 'layer note saved and shown in the card');
+  ok(/Campaign of year 30/.test(await pg.locator('#lyList li[data-open] [data-notes]').innerText()), 'layer note saved and shown in the card');
   // a new place while the layer is open joins it; place details list the layer, x takes it out
   await E(pg, () => openDlg('place', { lon: 44.9, lat: 40.4, name: 'Newtown' }));
   eq(1, await pg.locator('#dLayersPlace input:checked').count(), 'the open layer is preselected');
@@ -397,9 +405,37 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   ok((await E(pg, () => places.some((p) => p.names.some((n) => n.name === 'Newtown')))) && (await pg.locator('#detail .ly-chip').count()) === 0, 'removed from the layer, the place stays');
   // delete through the modal
   await E(pg, (i) => (closeDetail(), lyOpen(i)), id);
-  await pg.click('#lyList li.on [data-lyact=delete]');
+  await pg.click('#lyList li[data-open] [data-lyact=delete]');
   await pg.click('#ahm-confirm [data-ok]');
   await pg.waitForTimeout(800);
   eq(1, await E(pg, () => layers.length), 'layer deleted');
   ok(await E(pg, () => places.some((p) => p.names.some((n) => n.name === 'Newtown'))), 'the places stay');
 }, true);
+
+scenario('ui-layers: hover: the join and the rows react, the card itself keeps its colour, date-format menu rows are plain with a hover colour', async (pg) => {
+  const hov = async (sel) => (await pg.hover(sel), pg.waitForTimeout(300)); // the colours fade for 0.12 s
+  const bg = (sel) => pg.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  const card0 = await bg(card('B'));
+  await hov(card('B') + ' .ly-meta');
+  eq(card0, await bg(card('B')), 'hovering a card does not repaint the whole card');
+  const j = card('B') + ' .ly-tri label:nth-child(2)';
+  const before = await bg(j);
+  await hov(j);
+  ok((await bg(j)) !== before, 'the hovered join button changes colour');
+  await pg.click(card('A') + ' .ly-title');
+  const row = card('A') + ' [data-places] > li >> nth=0';
+  const r0 = await bg(row);
+  await hov(card('A') + ' [data-places] > li:first-child .mr-lname');
+  ok((await bg(row)) !== r0, 'the hovered place row changes colour');
+  // the form: the date menu
+  await pg.click(card('A') + ' [data-lyact=editlayer]');
+  await pg.locator('#lyFormBox [data-from] input[value=exact]').check();
+  await pg.click('#lyFormBox [data-from] .ahm-fmt > summary');
+  const items = '#lyFormBox [data-from] .ahm-menu [data-fmt]';
+  ok(await pg.locator(items).first().isVisible(), 'the menu is open');
+  const idle = await pg.locator(items).nth(1).evaluate((e) => ({ bg: getComputedStyle(e).backgroundColor, line: getComputedStyle(e.closest('li')).borderBottomWidth }));
+  eq('0px', idle.line, 'no line between the rows');
+  eq('rgba(0, 0, 0, 0)', idle.bg, 'a menu row is not a grey button when idle');
+  await hov(items + ' >> nth=1');
+  ok((await bg(items + ' >> nth=1')) !== 'rgba(0, 0, 0, 0)', 'the hovered row has a hover colour');
+});

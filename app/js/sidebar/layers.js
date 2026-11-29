@@ -153,7 +153,7 @@ function lyFillCard(li, ly, l, open) {
   });
   li.dataset.lid = ly.id;
   li.dataset.state = state;
-  li.classList.toggle('on', open);
+  li.toggleAttribute('data-open', open); // not the class "on": sidebar.css draws its own accent bar on li.on
   ly.color ? li.style.setProperty('--ly-c', ly.color) : li.style.removeProperty('--ly-c');
   li.querySelectorAll('.ly-tri input').forEach((r) => {
     r.name = 'lyst-' + ly.id;
