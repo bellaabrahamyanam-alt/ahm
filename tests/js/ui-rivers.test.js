@@ -310,3 +310,96 @@ scenario('ui-rivers: the river list is cloned from a template (name, kind · lin
   await pg.click('#rvClose');
   ok(await pg.locator('#foot').isVisible(), 'and back after Close');
 });
+
+// ---- self-audit: the flows a person really goes through, and what a first version tends to miss ----
+const FAKE_DRAW = () => {
+  window.__pts = [];
+  window.__removed = 0;
+  const ctl = { points: () => __pts, getGeometry: () => (__pts.length >= 2 ? { type: 'LineString', coordinates: __pts } : null), undo() { __pts.pop(); __cb(ctl.getGeometry()); }, remove() { __removed++; } };
+  AHM.map.drawShape = (o, cb) => ((window.__cb = cb), ctl);
+};
+
+scenario('ui-rivers audit: a search that answers after Close or after a newer search does not come back (no blue draft on the map, no old results)', async (pg) => {
+  const errs = [];
+  pg.on('pageerror', (e) => errs.push(e.message));
+  await seed(pg);
+  let n = 0;
+  await pg.route('**/nominatim.openstreetmap.org/**', async (r) => {
+    const mine = ++n,
+      q = new URL(r.request().url()).searchParams.get('q');
+    await new Promise((f) => setTimeout(f, q === 'slow' ? 1500 : 100));
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify([{ display_name: q + ', Armenia', osm_type: 'way', osm_id: mine, type: 'river', geojson: { type: 'LineString', coordinates: [[43, 40], [44, 40]] } }]) });
+  });
+  await pg.click('#rvAdd');
+  await pg.fill('#rvFindQ', 'slow');
+  await pg.click('#rvFindForm button[type=submit]');
+  await pg.click('#rvClose');
+  await pg.waitForTimeout(2800);
+  ok((await rec(pg, 'preview'))[1] === false, 'a late answer must not draw its rivers after Close: ' + JSON.stringify(await rec(pg, 'preview')));
+  ok(!(await pg.locator('#rvFind').isVisible()), 'and the Find view stays closed');
+  await pg.click('#rvAdd');
+  await pg.fill('#rvFindQ', 'slow');
+  await pg.click('#rvFindForm button[type=submit]');
+  await pg.fill('#rvFindQ', 'fast');
+  await pg.click('#rvFindForm button[type=submit]');
+  await pg.waitForSelector('#rvFound li[data-id]');
+  await pg.waitForTimeout(2200);
+  const t = await pg.locator('#rvFound li[data-id]').allInnerTexts();
+  ok(t.length === 1 && /fast/i.test(t[0]), 'the newest search wins over an older, slower one: ' + JSON.stringify(t));
+  eq([], errs, 'no page errors');
+});
+
+scenario('ui-rivers audit: a viewer who cannot edit has no draw / upload / follow, only the search', async (pg) => {
+  await seed(pg);
+  await pg.evaluate(() => { AHM_CONFIG.canEdit = false; });
+  await pg.click('#rvAdd');
+  ok(await pg.locator('#rvFindForm').isVisible(), 'the search is for everyone');
+  ok(!(await pg.locator('#rvOr').isVisible()) && !(await pg.locator('#rvFollow').isVisible()), 'no draw, upload or follow');
+});
+
+scenario('ui-rivers audit: leaving the tab while drawing cancels it; Finish opens the form; names follow the language', async (pg) => {
+  const errs = [];
+  pg.on('pageerror', (e) => errs.push(e.message));
+  await seed(pg, [{ ...SHAPE('r9', 'Debed', 38), names: [{ lang: 'en', name: 'Debed' }, { lang: 'hy', name: 'Դեբեդ' }] }]);
+  await pg.evaluate(FAKE_DRAW);
+  await pg.click('#rvAdd');
+  await pg.click('#rvOr [data-rvact="draw"]');
+  await pg.evaluate(() => tab('shapes'));
+  ok((await E(pg, () => __removed)) === 1 && !(await pg.locator('#rvDraw').isVisible()) && await pg.locator('#shAdd').isVisible(), 'the Borders tab cancels the drawing and shows its own add button');
+  await pg.evaluate(() => tab('rivers'));
+  ok(await pg.locator('#rvTab').isVisible() && !(await pg.locator('#rvDraw').isVisible()), 'back in Rivers: the list');
+  await pg.click('#rvAdd');
+  await pg.click('#rvOr [data-rvact="draw"]');
+  await pg.evaluate(() => { __pts.push([44, 40], [44.5, 40.2]); __cb({ type: 'LineString', coordinates: __pts }); });
+  await pg.click('#rvFinish');
+  ok(!(await pg.locator('#rvDraw').isVisible()) && await pg.locator('#rvTab').isVisible(), 'Finish leaves the drawing view');
+  ok(await pg.locator('#shDetail').isVisible() && await pg.locator('#shDetail input, #shDetail select').count() > 0, 'and the form for the new river opens');
+  await pg.evaluate(() => shCancelForm());
+  ok(await pg.locator('#rvTab').isVisible(), 'Cancel in the form: still the list');
+  // language
+  await pg.evaluate(() => { sh.rsel.add('r9'); rvSync(); });
+  const before = await rows(pg);
+  {
+    await pg.evaluate(() => { const l = document.querySelector('#lang'); if (![...l.options].some((o) => o.value === 'hy')) l.add(new Option('Հայերեն', 'hy')); l.value = 'hy'; l.dispatchEvent(new Event('input', { bubbles: true })); l.dispatchEvent(new Event('change', { bubbles: true })); });
+    await pg.waitForTimeout(300);
+    ok(/Դեբեդ/.test((await rows(pg)).join('|')) && /Դեբեդ/.test(await pg.locator('#rvRows').innerText()), 'the selection and the list change language with the page: ' + JSON.stringify(await rows(pg)) + ' was ' + JSON.stringify(before));
+  }
+  eq([], errs, 'no page errors');
+});
+
+scenario('ui-rivers audit: every button and field of the three views has a name for a screen reader; 320 px wide holds', async (pg) => {
+  await seed(pg);
+  await pg.evaluate(FAKE_DRAW);
+  await pg.evaluate(() => (document.querySelector('aside').style.width = '320px'));
+  const unnamed = () => E(pg, () => [...document.querySelectorAll('#rvTab, #rvAddBar, #rvFind, #rvDraw')].filter((v) => v.offsetParent).flatMap((v) => [...v.querySelectorAll('button, input, summary')].filter((e) => e.offsetParent !== null || e.type === 'file').filter((e) => !((e.innerText || '').trim() || e.getAttribute('aria-label') || e.title || (e.labels && [...e.labels].some((l) => l.innerText.trim())) || e.placeholder)).map((e) => e.id || e.className)));
+  const over = () => E(pg, () => { const r = document.querySelector('#tab-shapes').getBoundingClientRect(); return [...document.querySelectorAll('#tab-shapes *')].filter((e) => e.offsetParent && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > r.right + 1).map((e) => e.id || e.className); });
+  await box(pg, [40, 38, 50, 42]);
+  eq([], await unnamed(), 'list view names');
+  eq([], await over(), 'list view at 320');
+  await pg.click('#rvAdd');
+  eq([], await unnamed(), 'Find view names');
+  eq([], await over(), 'Find view at 320');
+  await pg.click('#rvOr [data-rvact="draw"]');
+  eq([], await unnamed(), 'drawing view names');
+  eq([], await over(), 'drawing view at 320');
+});

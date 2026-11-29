@@ -502,10 +502,13 @@ async function shRiverFind(q) {
   q = (q || '').trim();
   if (!q) return;
   rv.q = q;
+  const mine = (rv.seq = (rv.seq || 0) + 1),
+    stale = () => mine !== rv.seq || (sh.mode === 'rivers' && !sh.adding && !sh.draw); // a newer search, or the view was closed meanwhile: the answer is dropped
   shRiverMsg('Searching…');
   if (find) kit.state($('#rvFindState'), 'loading', 'Searching…');
   try {
     const rs = await geocodeShapes(q, $('#lang').value, 0.0005);
+    if (stale()) return;
     rv.res = rs.filter((r) => /LineString$/.test(r.geometry.type) && (!r.kind || ['river', 'stream', 'canal', 'drain', 'ditch', 'brook', 'waterway'].includes(r.kind))); // only waterways, not villages or boundaries of the same name
     rv.lines = rv.res.map((r) => r.geometry);
     shRiverShow(null);
@@ -516,6 +519,7 @@ async function shRiverFind(q) {
       shRiverMsg('');
     } else shRiverMsg(rivers && sh.draw ? (rv.lines.length ? rvLoaded() : none) : rv.lines.length ? '' : none);
   } catch (e) {
+    if (stale()) return;
     if (find) kit.state($('#rvFindState'), 'down', e.message, () => shRiverFind(q));
     else shRiverMsg(e.message);
     if (find) shRiverMsg('');
@@ -796,6 +800,7 @@ function rvRenderRows(rows, l) {
     eye.dataset.vis = s.id;
     eye.checked = !sh.hidden.has(s.id);
   });
+  rvSelRows(); // the selection shows names in the language of the page too
   const e = $('#rvRowsEmpty');
   e.hidden = rows.length > 0;
   e.textContent = shapes.some((s) => shapeGroup(s) === SH_GROUP.rivers) ? 'No rivers match. Try fewer filters.' : 'No rivers yet.';
@@ -950,7 +955,14 @@ document.addEventListener('click', (e) => {
 });
 // Find rivers (s079)
 $('#rvAdd').addEventListener('click', () => ((sh.adding = true), shRenderAdd()));
-$('#rvClose').addEventListener('click', () => ((sh.adding = false), AHM.map.showPreview(null), shRenderAdd()));
+$('#rvClose').addEventListener('click', () => {
+  sh.adding = false;
+  sh.river.seq = (sh.river.seq || 0) + 1; // a search still on its way is dropped
+  $('#rvFindState').replaceChildren();
+  $('#rvFindMsg').textContent = '';
+  AHM.map.showPreview(null);
+  shRenderAdd();
+});
 $('#rvFindForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const i = $('#rvFindQ');
