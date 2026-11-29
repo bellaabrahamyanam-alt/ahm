@@ -151,6 +151,12 @@ scenario('borders (browser): list: intro with More, search, type chips with coun
   eq(0, await pg.evaluate(() => sh.hidden.size), 'the eye shows it again');
   ok(/Kingdom|Territory|Province|Country|·/.test(await row.locator('.bd-sub').first().innerText()), 'the sub line has type, kind and dates');
   eq('sticky', await pg.locator('#shAdd .bd-bar').evaluate((e) => getComputedStyle(e).position), 'Add border is pinned');
+  await pg.locator('#shList li[data-sid] .bd-ht').first().focus();
+  await pg.keyboard.press('Enter');
+  eq('true', await pg.locator('#shList li[data-sid] .bd-ht').first().getAttribute('aria-expanded'), 'Enter on a row opens its card (keyboard)');
+  await pg.keyboard.press('Space');
+  eq('false', await pg.locator('#shList li[data-sid] .bd-ht').first().getAttribute('aria-expanded'), 'Space closes it again');
+  eq('none', await pg.evaluate(() => getComputedStyle(document.querySelector('#foot')).display), 'the Period footer gives way to the pinned bar');
   ok(/Add border/.test(await pg.locator('#shAdd').innerText()), 'the pinned button');
   eq(true, await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.body').scrollWidth <= document.querySelector('.body').clientWidth + 1), 'no sideways scroll at 400px');
 });

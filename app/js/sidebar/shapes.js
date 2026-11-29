@@ -226,6 +226,7 @@ function shRenderList() {
       li.querySelector('[data-bind="alias"]').hidden = !also;
       eye.dataset.vis = s.id;
       eye.checked = !sh.hidden.has(s.id);
+      li.querySelector('.bd-ht').setAttribute('aria-expanded', String(sh.open === s.id && shOnTab() && !sh.form));
       if (sh.open === s.id && shOnTab() && !sh.form) shExpand(li, s);
       else if (sh.form && sh.formNode && sh.form.id === s.id) shFormInRow(li);
       return li;
@@ -237,6 +238,13 @@ $('#shList').addEventListener('click', (e) => {
   const li = e.target.closest('li[data-sid]');
   if (!li || e.detail > 1) return;
   sh.open === li.dataset.sid && !sh.form ? shClose() : shOpen(li.dataset.sid);
+});
+$('#shList').addEventListener('keydown', (e) => {
+  if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.classList.contains('bd-ht')) return;
+  e.preventDefault();
+  const li = e.target.closest('li[data-sid]');
+  sh.open === li.dataset.sid && !sh.form ? shClose() : shOpen(li.dataset.sid);
+  $('#shList li[data-sid="' + li.dataset.sid + '"] .bd-ht')?.focus();
 });
 $('#shList').addEventListener('dblclick', (e) => {
   const li = e.target.closest('li[data-sid]');
