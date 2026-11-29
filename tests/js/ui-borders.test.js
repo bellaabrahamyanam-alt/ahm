@@ -32,7 +32,7 @@ test('borders (node): the templates and the static regions exist; the tab keeps 
   for (const id of ['t-bd-card', 't-bd-type', 't-bd-row', 't-bd-chip', 't-bd-swatch', 't-bd-src', 't-bd-notebtn', 't-bd-srcopt', 't-bd-lychip', 't-bd-name', 't-bd-formview', 't-bd-addbtn', 't-bd-add', 't-bd-geo', 't-bd-draw']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
   const tab = html.slice(html.indexOf('<!-- ahm:region tab-borders -->'), html.indexOf('<!-- /ahm:region tab-borders -->'));
   for (const id of ['shIntro', 'shQ', 'shTypes', 'shCount', 'shFit', 'shList', 'shAdd', 'rvSel']) ok(tab.includes(`id="${id}"`), '#' + id);
-  ok(/id="bdPanel"/.test(tab) && /class="input w-full/.test(tab), 'the panel container and the daisyUI input');
+  ok(/id="bdPanel"/.test(tab) && /class="input bd-search/.test(tab), 'the panel container and the daisyUI input');
 });
 test('borders (node): shapes.css defines no class that daisyUI owns in the new (bd-) rules', () => {
   const css = read('app/css/shapes.css').slice(read('app/css/shapes.css').indexOf('Borders tab (bd-*)'));
@@ -129,9 +129,9 @@ scenario('borders (browser): list: intro with More, search, type chips with coun
   const n = await pg.evaluate(() => shapes.filter((s) => shapeGroup(s) === 'border').length);
   eq(n, await pg.locator('#shList li[data-sid]').count(), 'one row per border');
   ok(/^\d+ of \d+ borders$/.test(await pg.locator('#shCount').innerText()), 'count line');
-  const clamped = await pg.locator('#shIntro').evaluate((e) => e.classList.contains('bd-clamp'));
+  const folded = await pg.locator('#shIntro [data-more]').evaluate((e) => e.hidden);
   await pg.click('#shMore');
-  ok(clamped && !(await pg.locator('#shIntro').evaluate((e) => e.classList.contains('bd-clamp'))), 'More unfolds the intro');
+  ok(folded && !(await pg.locator('#shIntro [data-more]').evaluate((e) => e.hidden)), 'More unfolds the intro');
   const chips = await pg.locator('#shTypes [data-t]').evaluateAll((els) => els.map((e) => ({ t: e.dataset.t, n: +e.querySelector('.bd-n').textContent })));
   ok(chips.length > 0 && chips.reduce((a, c) => a + c.n, 0) === n, 'the type chips count every border once: ' + JSON.stringify(chips));
   await pg.click('#shTypes [data-t]');
@@ -142,13 +142,14 @@ scenario('borders (browser): list: intro with More, search, type chips with coun
   ok(/No borders match/.test(await pg.locator('#shList').innerText()), 'no match shows the empty state');
   await pg.fill('#shQ', '');
   const row = pg.locator('#shList li[data-sid]').first();
-  const full = await row.locator('.ahm-rt').evaluate((e) => +getComputedStyle(e).opacity);
+  const eyeOn = () => row.locator('.bd-off').evaluate((e) => getComputedStyle(e).display);
+  eq('none', await eyeOn(), 'a visible border shows the open eye');
   await row.locator('.bd-eye').click();
   eq(1, await pg.evaluate(() => sh.hidden.size), 'the eye hides the border on the map');
-  ok((await row.locator('.ahm-rt').evaluate((e) => +getComputedStyle(e).opacity)) < full, 'a hidden border shows the off-eye state');
+  eq('block', await eyeOn(), 'a hidden border shows the off-eye state');
   await row.locator('.bd-eye').click();
   eq(0, await pg.evaluate(() => sh.hidden.size), 'the eye shows it again');
-  ok(/Kingdom|Territory|Province|Country|·/.test(await row.locator('.ahm-hint').first().innerText()), 'the sub line has type, kind and dates');
+  ok(/Kingdom|Territory|Province|Country|·/.test(await row.locator('.bd-sub').first().innerText()), 'the sub line has type, kind and dates');
   eq('sticky', await pg.locator('#shAdd .bd-bar').evaluate((e) => getComputedStyle(e).position), 'Add border is pinned');
   ok(/Add border/.test(await pg.locator('#shAdd').innerText()), 'the pinned button');
   eq(true, await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.body').scrollWidth <= document.querySelector('.body').clientWidth + 1), 'no sideways scroll at 400px');
@@ -236,7 +237,7 @@ scenario('borders (browser): a new version: the form has the banner, names, type
     return { id: s.id, n: shapes.length };
   });
   const f = pg.locator('#bdPanel');
-  ok(/New version of/.test(await f.locator('h3').innerText()) && /stays as it is/.test(await f.locator('.bd-headcard').innerText()), 'title and subtitle');
+  ok(/New version of/.test(await f.locator('h3').innerText()) && /Move the points on the map/.test(await f.locator('.bd-headcard').innerText()), 'title and subtitle');
   eq(2, await f.locator('.ahm-date').count(), 'Began and Ended use the shared date field');
   ok((await f.locator('[data-type] .ahm-pill').count()) > 0 && (await f.locator('[data-type] .btn-primary').count()) === 1, 'type pills with one chosen');
   eq('Save version', (await f.locator('[data-shact=save]').innerText()).trim(), 'the save button');

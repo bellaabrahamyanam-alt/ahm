@@ -60,19 +60,49 @@ function shIcon(type) {
   return (shIcons[type] = `<img class="ti" alt="" width="16" height="16" src="${c.toDataURL()}">`);
 }
 
-/** The marker of a type as an <img> element (the string form above stays for the other tabs). */
-function shIconNode(type) {
+/** The marker of a type as an <img> element. With a kind ("area" or "line") it is the tile picture of the list rows: a hexagon with the pale fill of the type, or a wavy line. */
+function shIconNode(type, kind) {
   const i = document.createElement('img');
   i.className = 'ti';
   i.alt = '';
   i.width = i.height = 16;
-  i.src = /src="([^"]+)"/.exec(shIcon(type))[1];
+  if (!kind) {
+    i.src = /src="([^"]+)"/.exec(shIcon(type))[1];
+    return i;
+  }
+  const key = type + ':' + kind;
+  if (!shIcons[key]) {
+    const t = shapeType(type),
+      c = document.createElement('canvas');
+    c.width = c.height = 44;
+    const x = c.getContext('2d');
+    x.scale(2, 2);
+    x.strokeStyle = t.color;
+    x.fillStyle = t.color + '40';
+    x.lineWidth = 1.6;
+    x.lineJoin = x.lineCap = 'round';
+    x.beginPath();
+    if (kind === 'line') {
+      x.moveTo(3, 16);
+      x.bezierCurveTo(7, 17, 9, 5, 13, 8);
+      x.bezierCurveTo(16, 10, 17, 6, 19, 5);
+      x.stroke();
+    } else {
+      [[11, 2.5], [18.5, 6.8], [18.5, 15.2], [11, 19.5], [3.5, 15.2], [3.5, 6.8]].forEach(([px, py], k) => (k ? x.lineTo(px, py) : x.moveTo(px, py)));
+      x.closePath();
+      x.fill();
+      x.stroke();
+    }
+    shIcons[key] = c.toDataURL();
+  }
+  i.src = shIcons[key];
+  i.width = i.height = 22;
   return i;
 }
 // ---- the two tabs of this module: Borders and Rivers (the card, the form, the notes and the drawing tool are shared) ----
 const SH_TEXT = {
-  borders: { intro: 'Borders of countries, regions and other areas, and lines. Colour them, make them transparent and show their names on the map. They can belong to layers and follow the period filter of Explore.', search: 'Search borders', ph: 'Search borders…', fit: 'Zoom the map to the borders in the list' },
-  rivers: { intro: 'Rivers. Find a river by name, then draw the part you need by clicking two points on it. Colour them, set the width and show their names on the map. They can belong to layers and follow the period filter of Explore.', search: 'Search rivers', ph: 'Search rivers…', fit: 'Zoom the map to the rivers in the list' },
+  borders: { intro: 'Borders of countries, regions and other areas, and lines. Colour them and show their names on the map.', more: 'They can be transparent, belong to layers and follow the period filter of Explore.', search: 'Search borders', ph: 'Search borders…', fit: 'Zoom the map to the borders in the list' },
+  rivers: { intro: 'Rivers. Find a river by name, then draw the part you need by clicking two points on it. Colour them, set the width and show their names on the map.', more: 'They can belong to layers and follow the period filter of Explore.', search: 'Search rivers', ph: 'Search rivers…', fit: 'Zoom the map to the rivers in the list' },
 };
 /** Called by tab(): the Borders and the Rivers tab show the same panel with their own list, filters, types and add panel. */
 function shSetMode(m) {
@@ -88,7 +118,7 @@ function shSetMode(m) {
   const t = SH_TEXT[m];
   $('#shQ').value = sh.modes[m].q;
   $('#shQ').placeholder = t.ph;
-  $('#shIntro').textContent = t.intro;
+  shIntroText(t);
   $('#shSearchLbl').textContent = t.search;
   $('#shFit').title = t.fit;
   shRenderList();
@@ -190,7 +220,7 @@ function shRenderList() {
         li = kit.tpl('t-bd-row'),
         eye = li.querySelector('[data-vis]');
       li.dataset.sid = s.id;
-      li.querySelector('[data-icon]').append(shIconNode(s.type));
+      li.querySelector('[data-icon]').append(shIconNode(s.type, shapeKind(s.geometry) === 'area' ? 'area' : 'line'));
       li.querySelector('[data-icon]').title = t.label;
       kit.fill(li, { title: shapeName(s, l), sub: `${t.label} · ${shapeKind(s.geometry) === 'area' ? 'area' : 'line'}${when ? ' · ' + when : ''}`, alias: also ? 'also called ' + also : '' });
       li.querySelector('[data-bind="alias"]').hidden = !also;
@@ -225,8 +255,15 @@ $('#shTypes').addEventListener('click', (e) => {
   shRefresh();
 });
 document.addEventListener('input', (e) => e.target.id === 'shQ' && shRefresh());
+function shIntroText(t) {
+  $('#shIntro [data-intro]').textContent = t.intro;
+  $('#shIntro [data-more]').textContent = ' ' + t.more;
+}
+shIntroText(SH_TEXT.borders);
 $('#shMore').addEventListener('click', (e) => {
-  const open = $('#shIntro').classList.toggle('bd-clamp') === false;
+  const more = $('#shIntro [data-more]'),
+    open = more.hidden;
+  more.hidden = !open;
   e.target.textContent = open ? 'Less' : 'More';
   e.target.setAttribute('aria-expanded', String(open));
 });
@@ -318,9 +355,16 @@ function shCardBody(s) {
     w = s.width || t.width;
   kit.fill(c, { vtitle: `Versions in time · ${vs.length + 1}`, cert: cert ? 'Certainty: ' + cert : '', opLabel: kind === 'area' ? 'Fill opacity' : 'Line opacity', ntitle: `Notes · ${ns.length}` });
   c.querySelectorAll('[data-can]').forEach((b) => (b.hidden = !can || (b.dataset.shact === 'editshape' && !geomToDraw(s.geometry))));
-  others.forEach((n) => {
+  const grouped = new Map();
+  others.forEach((n) => grouped.set(n.name, [...(grouped.get(n.name) || []), n.lang.toUpperCase()]));
+  grouped.forEach((langs, name) => {
     const r = kit.tpl('t-bd-name');
-    kit.fill(r, { name: n.name, lang: n.lang.toUpperCase() });
+    kit.fill(r, { name });
+    langs.forEach((lg) => {
+      const tg = kit.tpl('t-bd-tag');
+      kit.fill(tg, { lang: lg });
+      r.querySelector('[data-tags]').append(tg);
+    });
     q('[data-names]').append(r);
   });
   kit.show(q('[data-names]'), others.length > 0);
@@ -351,6 +395,7 @@ function shCardBody(s) {
   q('#shOpVal').textContent = Math.round(s.opacity * 100) + '%';
   q('#shWidth').value = w;
   q('#shWidthVal').textContent = w + ' px';
+  if (typeof mrFill !== 'undefined') (mrFill(q('#shOp')), mrFill(q('#shWidth')));
   kit.show(q('[data-widthrow]'), kind === 'line');
   q('#shLabel').checked = !!s.label;
   [q('#shColor'), q('#shOp'), q('#shWidth'), q('#shLabel')].forEach((x) => (x.disabled = !can));
@@ -369,7 +414,7 @@ function shCardBody(s) {
     q('#shAddLayer').append(o);
   });
   ns.forEach((n) => {
-    const a = fields.note({ title: n.title, lang: langName(n.lang), when: n.date ? dateText(n.date) : '', text: n.text });
+    const a = fields.note({ title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : '', text: n.text });
     if (can) {
       const eb = kit.tpl('t-bd-notebtn');
       eb.dataset.id = n.id;
@@ -570,7 +615,7 @@ function shOpenForm(f) {
     from: fields.date(f.date_from || null),
     to: fields.date(f.date_to || null),
   };
-  sh.formRefs.type._pills.forEach((b) => b.prepend(shIconNode(b.dataset.code))); // the type marker in front of the name, as in s033
+  sh.formRefs.type._pills.forEach((b) => b.prepend(shIconNode(b.dataset.code, 'area'))); // the type marker in front of the name, as in s033
   q('[data-type]').append(sh.formRefs.type);
   q('[data-from]').append(sh.formRefs.from);
   q('[data-to]').append(sh.formRefs.to);
@@ -849,7 +894,7 @@ function shRenderGeo() {
         parts = r.name.split(',').map((x) => x.trim());
       n.dataset.i = i;
       n.querySelector('[data-shadd="geoadd"]').dataset.i = i;
-      n.querySelector('[data-icon]').append(shIconNode(ty));
+      n.querySelector('[data-icon]').append(shIconNode(ty, 'area'));
       kit.fill(n, { title: parts[0], sub: SHAPE_TYPES[ty].label + (parts.length > 1 ? ' · ' + parts[parts.length - 1] : '') });
       return n;
     })
