@@ -214,7 +214,7 @@ function lyFillDetail(li, ly, l) {
       const a = fields.note({ title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : '', text: n.text });
       if (can) {
         const b = kit.tpl('t-ly-noteact');
-        b.dataset.id = n.id;
+        b.querySelectorAll('button').forEach((x) => (x.dataset.id = n.id));
         a.querySelector('[data-actions]').append(b);
       }
       return a;
@@ -345,6 +345,18 @@ async function lySavePlaces() {
     if (add.length || remove.length) await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: ly.id, add, remove } });
     lyState.editing = null;
     lyState.staged = null;
+    await lyReload();
+  } catch (e) {
+    lyShowErr(e.message);
+  }
+}
+/** Delete one note of the open layer, after the confirm modal (the text is added here, like overlays.js does for delete-overlay). */
+async function lyDeleteNote(ly, note) {
+  if (!note) return;
+  dialogs.texts['delete-layer-note'] ||= { title: (v) => `Delete the note “${v.name}”?`, body: () => 'It is removed from this layer. A copy is archived.', ok: 'Delete', danger: true };
+  if (!(await dialogs.confirm('delete-layer-note', { name: note.title }))) return;
+  try {
+    await postJSON(AHM_CONFIG.url.layerSave, { layer_note_delete: { layer_id: ly.id, id: note.id } });
     await lyReload();
   } catch (e) {
     lyShowErr(e.message);
@@ -514,6 +526,7 @@ $('#lyList').addEventListener('click', async (e) => {
   else if (act === 'more') (lyMore.has(ly.id) ? lyMore.delete(ly.id) : lyMore.add(ly.id), lyRenderList());
   else if (act === 'addnote') lyOpenNoteDlg(ly, null);
   else if (act === 'editnote') lyOpenNoteDlg(ly, layerNotes.find((n) => n.id === a.dataset.id));
+  else if (act === 'deletenote') lyDeleteNote(ly, layerNotes.find((n) => n.id === a.dataset.id));
   else if (act === 'leave') {
     try {
       await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: ly.id, remove: [row.dataset.pid] } });

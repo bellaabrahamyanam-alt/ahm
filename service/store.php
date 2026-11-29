@@ -1396,6 +1396,22 @@ class store
         });
     }
 
+    /** Moves ONE note of an owner (a layer or a shape) to archive/ and rebuilds the index. */
+    public function delete_layer_note(array $in)
+    {
+        return $this->locked(function () use ($in) {
+            $lid = (string) ($in['layer_id'] ?? '');
+            $nid = (string) ($in['id'] ?? '');
+            $file = $this->base . 'layer-notes/' . $lid . '/' . $nid . '.md';
+            if (!preg_match(self::UUID, $lid) || !preg_match(self::UUID, $nid) || !is_file($file)) {
+                throw self::bad('unknown note');
+            }
+            rename($file, $this->archive_path("layer-note-$lid-$nid", 'md'));
+            $this->rebuild_layer_notes_index();
+            return $nid;
+        });
+    }
+
     /** Moves every note of an owner (a layer or a shape) to archive/ and rebuilds the index. Nothing happens when it has no notes. */
     private function archive_layer_notes($id)
     {
@@ -1462,7 +1478,7 @@ class store
         });
     }
 
-    /** POST /map/layer-save: one of {layer}, {layer_members}, {layer_note}. Returns what the browser needs. */
+    /** POST /map/layer-save: one of {layer}, {layer_members}, {layer_note}, {layer_note_delete: {layer_id, id}}. Returns what the browser needs. */
     public function layer_save(array $in)
     {
         if (isset($in['layer']) && is_array($in['layer'])) {
@@ -1473,6 +1489,9 @@ class store
         }
         if (isset($in['layer_note']) && is_array($in['layer_note'])) {
             return ['id' => $this->save_layer_note($in['layer_note'])];
+        }
+        if (isset($in['layer_note_delete']) && is_array($in['layer_note_delete'])) {
+            return ['id' => $this->delete_layer_note($in['layer_note_delete'])];
         }
         throw self::bad('nothing to save');
     }

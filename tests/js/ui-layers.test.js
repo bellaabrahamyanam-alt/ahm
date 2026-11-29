@@ -28,6 +28,32 @@ test('ui-layers: layers.js builds no markup outside the marked legacy block; the
   for (const id of ['t-ly-card', 't-ly-desc', 't-ly-prow', 't-ly-noteact', 't-ly-pick', 't-ly-chip', 't-ly-form', 't-ly-descrow', 't-ly-sw']) ok(html.includes(`<template id="${id}">`), id + ' exists');
 });
 
+test('ui-layers: dev server: layer_note_delete archives ONE note, updates the index, refuses an unknown or malformed note', async () => {
+  const s = await start();
+  try {
+    await fetch(s.base + '/data/places.geojson');
+    const L0 = s.data('layers.json').layers[0].id,
+      note = (title) => ({ layer_note: { layer_id: L0, note: { lang: 'en', title, text: 'x' } } }),
+      a = (await s.post('/api/layer/save', note('first'))).json.id,
+      b = (await s.post('/api/layer/save', note('second'))).json.id,
+      dir = path.join(s.root, 'data', 'layer-notes', L0),
+      arch = path.join(s.root, 'dev', 'archive');
+    ok(fs.existsSync(path.join(dir, a + '.md')) && fs.existsSync(path.join(dir, b + '.md')), 'two notes stored');
+    const r = await s.post('/api/layer/save', { layer_note_delete: { layer_id: L0, id: a } });
+    eq(200, r.status, JSON.stringify(r.json));
+    ok(!fs.existsSync(path.join(dir, a + '.md')) && fs.existsSync(path.join(dir, b + '.md')), 'only the chosen note is gone');
+    ok(fs.readdirSync(arch).some((f) => f.startsWith(`layer-note-${L0}-${a}-`)), 'a copy is in the archive');
+    const idx = s.data('layer-notes/index.json').notes;
+    ok(!idx.some((n) => n.id === a) && idx.some((n) => n.id === b), 'the index follows');
+    for (const bad of [{ layer_id: L0, id: a }, { layer_id: L0, id: '../x' }, { layer_id: 'nope', id: b }, { layer_id: L0 }]) {
+      const x = await s.post('/api/layer/save', { layer_note_delete: bad });
+      ok(x.status === 400 && /unknown note/.test(x.json.error || ''), JSON.stringify(bad) + ' -> ' + x.status + ' ' + JSON.stringify(x.json));
+    }
+  } finally {
+    await s.stop();
+  }
+});
+
 // ---- the browser pattern of ui-more.test.js ----
 function playwright() {
   for (const p of ['playwright', '/opt/node22/lib/node_modules/playwright']) {
@@ -391,6 +417,12 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   await pg.waitForTimeout(800);
   eq(1, await E(pg, () => layerNotes.length));
   ok(/Campaign of year 30/.test(await pg.locator('#lyList li[data-open] [data-notes]').innerText()), 'layer note saved and shown in the card');
+  // the note is deleted (trash + modal), the second one stays
+  await pg.click('#lyList li[data-open] [data-notes] [data-lyact=deletenote]');
+  await pg.click('#ahm-confirm [data-ok]');
+  await pg.waitForTimeout(800);
+  eq(0, await E(pg, () => layerNotes.length), 'note deleted');
+  ok(/no notes yet/i.test(await pg.locator('#lyList li[data-open]').innerText()), 'and the card says so');
   // a new place while the layer is open joins it; place details list the layer, x takes it out
   await E(pg, () => openDlg('place', { lon: 44.9, lat: 40.4, name: 'Newtown' }));
   eq(1, await pg.locator('#dLayersPlace input:checked').count(), 'the open layer is preselected');
@@ -438,4 +470,67 @@ scenario('ui-layers: hover: the join and the rows react, the card itself keeps i
   eq('rgba(0, 0, 0, 0)', idle.bg, 'a menu row is not a grey button when idle');
   await hov(items + ' >> nth=1');
   ok((await bg(items + ' >> nth=1')) !== 'rgba(0, 0, 0, 0)', 'the hovered row has a hover colour');
+});
+
+scenario('ui-layers: a note of the layer (s086): pencil and red trash; Delete asks first, then sends layer_note_delete; Cancel sends nothing; a visitor has neither', async (pg) => {
+  await pg.click(card('A') + ' .ly-title');
+  const n = card('A') + ' [data-notes] article';
+  eq(1, await pg.locator(n + ' [data-lyact=editnote]').count());
+  ok(await pg.locator(n + ' [data-lyact=deletenote]').isVisible(), 'the trash icon is there');
+  ok(/error/.test(await pg.locator(n + ' [data-lyact=deletenote]').getAttribute('class')), 'and red');
+  await pg.click(n + ' [data-lyact=deletenote]');
+  ok(/Delete the note “Sources”\?/.test(await pg.locator('#ahm-confirm .ahm-title').innerText()));
+  await pg.click('#ahm-confirm form.modal-action button[value=cancel]');
+  eq(0, (await E(pg, () => window.__posts)).length, 'Cancel sends nothing');
+  await pg.click(n + ' [data-lyact=deletenote]');
+  await pg.click('#ahm-confirm [data-ok]');
+  await pg.waitForTimeout(400);
+  eq([{ layer_note_delete: { layer_id: 'A', id: 'n1' } }], (await E(pg, () => window.__posts)).map((p) => p.body));
+  await E(pg, () => { AHM_CONFIG.canEdit = false; lyRender(); });
+  eq(0, await pg.locator(n + ' [data-lyact=deletenote]:visible, ' + n + ' [data-lyact=editnote]:visible').count(), 'a visitor sees no note tools');
+});
+
+scenario('ui-layers: form (s088): the date field is one row "Unknown | Exact" + format pill, then value + CE | BCE; the format menu is a grey panel with ticks; the colour block has a checkbox and ringed swatches', async (pg) => {
+  await pg.click('#lyNew');
+  const from = '#lyFormBox [data-from] ';
+  await pg.locator(from + 'input[value=exact]').check();
+  const box = (sel) => pg.locator(sel).first().boundingBox();
+  const track = await box(from + '.ahm-modes'), pill = await box(from + '.ahm-fmt > summary'), val = await box(from + '.ahm-date-g input[data-f=y]'), era = await box(from + '.ahm-date-g .ahm-seg');
+  ok(Math.abs(track.y - pill.y) < 12, 'track and format pill share a row: ' + track.y + ' / ' + pill.y);
+  ok(val.y > track.y + track.height - 2, 'the value row is below');
+  ok(Math.abs(val.y - era.y) < 12 && era.x > val.x + val.width - 2, 'the value and CE | BCE share a row');
+  ok(val.width > 120, 'the value field takes the free width: ' + val.width);
+  eq('999px', await pg.locator(from + '.ahm-fmt > summary').evaluate((e) => getComputedStyle(e).borderTopRightRadius.replace(/^[\d.]+px$/, '999px')), 'a pill, no frame');
+  eq('0px', await pg.locator(from + '.ahm-fmt > summary').evaluate((e) => getComputedStyle(e).borderTopWidth));
+  await pg.click(from + '.ahm-fmt > summary');
+  const menu = from + '.ahm-menu';
+  const mb = await box(menu), panel = await E(pg, () => document.querySelector('#tab-layers').getBoundingClientRect());
+  ok(mb.x >= panel.left - 1 && mb.x + mb.width <= panel.right + 1, 'the menu stays inside the panel: ' + JSON.stringify(mb));
+  eq(1, await pg.locator(menu + ' .menu-active').count());
+  ok(await pg.locator(menu + ' .menu-active').evaluate((e) => getComputedStyle(e, '::after').content.includes('✓')), 'the chosen format has a tick');
+  const row = menu + ' li > button >> nth=1';
+  const parts = await pg.locator(row).evaluate((e) => ({ justify: getComputedStyle(e).justifyContent }));
+  ok(/start/.test(parts.justify) && !/between/.test(parts.justify), 'the example follows the format, it is not pushed to the far right: ' + parts.justify);
+  await pg.keyboard.press('Escape');
+  // colour block
+  const use = await box('#lyUseColor'), sw = await box('#lyFormBox .ly-sw');
+  if (daisy()) ok(use.width >= 20 && use.width <= 26, 'checkbox about 22 px: ' + use.width); // the size comes from daisyUI: without its CSS the browser draws a 13 px box
+  ok(sw.width >= 30 && sw.height >= 30, 'swatch with its ring about 32 px: ' + sw.width);
+  eq(7, await pg.locator('#lyFormBox .ly-sw').count(), 'seven swatches');
+});
+
+scenario('ui-layers: form: the "+N" language picker opens under its pill row, inside the panel', async (pg) => {
+  await E(pg, () => {
+    languages.push(...['x1', 'x2', 'x3', 'x4', 'x5', 'x6', 'x7'].map((c) => ({ code: c, name: 'Language ' + c, native: c })));
+  });
+  await pg.click('#lyNew');
+  const more = '#lyFormBox .ahm-name .ahm-more';
+  ok(await pg.locator(more).first().isVisible(), 'a +N button appears when the languages do not fit');
+  await pg.click(more + ' > summary');
+  const menu = more + ' .ahm-menu';
+  ok(await pg.locator(menu).first().isVisible(), 'the list is open');
+  const mb = await pg.locator(menu).first().boundingBox(), sb = await pg.locator(more + ' > summary').first().boundingBox(), panel = await E(pg, () => document.querySelector('#tab-layers').getBoundingClientRect());
+  ok(mb.y >= sb.y + sb.height - 1, 'below the +N button: ' + mb.y + ' / ' + (sb.y + sb.height));
+  ok(mb.x >= panel.left - 1 && mb.x + mb.width <= panel.right + 1, 'inside the panel: ' + JSON.stringify(mb));
+  ok((await pg.locator(menu + ' li:visible').count()) >= 2, 'the hidden languages are listed');
 });
