@@ -137,3 +137,7 @@
 #side #ly-form-view .ahm-menu li > button.menu-active::after { content: "✓"; margin-left: auto; font-weight: 600; }
 #side #ly-form-view .ahm-menu .radio { --size: 1.25rem; flex: none; }
 @media (prefers-reduced-motion: reduce) { #side #tab-layers * { transition: none !important; } }
+#side #ly-form-view .ahm-menu .ly-code { flex: none; min-width: 2.2rem; font: 600 13px/1.3 var(--font-ui); text-transform: uppercase; color: var(--ahm-muted); }
+/* the Year pill: the chevron is drawn, centred on the label, and turns when the menu is open */
+#side #ly-form-view .ahm-fmt > summary > span[aria-hidden] { flex: none; align-self: center; width: 7px; height: 7px; margin: -3px 2px 0 2px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; font-size: 0; transform: rotate(45deg); transition: transform 0.12s; }
+#side #ly-form-view .ahm-fmt[open] > summary > span[aria-hidden] { margin-top: 3px; transform: rotate(-135deg); }

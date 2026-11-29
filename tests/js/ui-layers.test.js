@@ -533,4 +533,34 @@ scenario('ui-layers: form: the "+N" language picker opens under its pill row, in
   ok(mb.y >= sb.y + sb.height - 1, 'below the +N button: ' + mb.y + ' / ' + (sb.y + sb.height));
   ok(mb.x >= panel.left - 1 && mb.x + mb.width <= panel.right + 1, 'inside the panel: ' + JSON.stringify(mb));
   ok((await pg.locator(menu + ' li:visible').count()) >= 2, 'the hidden languages are listed');
+  const rows = await E(pg, () => [...document.querySelectorAll('#lyFormBox .ahm-name .ahm-more [data-menu] li:not([hidden])')].map((l) => l.innerText.replace(/\s+/g, ' ').trim().toLowerCase()));
+  ok(rows.length && rows.every((r) => /^x\d language x\d$/.test(r)), 'each row is the code and the language name: ' + JSON.stringify(rows));
+});
+
+scenario('ui-layers: form: CE | BCE changes; the Year menu closes on a second click, an outside click and Escape; choosing a format still works', async (pg) => {
+  await pg.click('#lyNew');
+  const from = '#lyFormBox [data-from] ';
+  await pg.locator(from + 'input[value=exact]').check();
+  await pg.fill(from + 'input[data-f=y]', '1200');
+  await pg.locator(from + '[data-era=BCE]').click();
+  ok(await pg.locator(from + '[data-era=BCE]').isChecked(), 'BCE is chosen');
+  ok(!(await pg.locator(from + '[data-era=CE]').isChecked()), 'CE is not');
+  ok((await pg.inputValue(from + 'input[data-f=y]')) === '1200', 'the typed year stays');
+  await pg.locator(from + '[data-era=CE]').click();
+  ok(await pg.locator(from + '[data-era=CE]').isChecked(), 'and back to CE');
+  const sum = from + '.ahm-fmt > summary', open = () => E(pg, () => document.querySelector('#lyFormBox [data-from] .ahm-fmt').open);
+  await pg.click(sum);
+  ok(await open(), 'opens');
+  await pg.click(sum);
+  ok(!(await open()), 'a second click on the pill closes it');
+  await pg.click(sum);
+  await pg.click('#lyFormBox [data-ferr], #lyFormBox h3, #lyFormBox', { position: { x: 4, y: 4 } });
+  ok(!(await open()), 'a click outside closes it');
+  await pg.click(sum);
+  await pg.keyboard.press('Escape');
+  ok(!(await open()), 'Escape closes it');
+  await pg.click(sum);
+  await pg.locator(from + '.ahm-menu [data-fmt]').nth(1).click();
+  ok(!(await open()), 'choosing a format closes it');
+  ok((await E(pg, () => document.querySelector('#lyFormBox [data-from] .ahm-date').dataset.fmt)) !== 'y', 'and sets the format');
 });

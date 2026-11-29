@@ -371,6 +371,35 @@ function lyFit() {
 
 // ---- the layer form (new / change; s088): the Foundation form frame, name editor, language pills and date field ----
 let lyForm = null; // the layer being changed, or null for a new one
+/** fields.nameRow fills every [data-bind=name] in a row, which blanks the language names of the +N menu: put them back as code + name. */
+function lyPillNames(root) {
+  root.querySelectorAll('[data-menu] li').forEach((li) => {
+    const code = li.querySelector('input').value,
+      lang = languages.find((x) => x.code === code),
+      txt = li.querySelector('[data-bind="name"]');
+    if (!lang || li.querySelector('.ly-code')) return;
+    const c = document.createElement('span');
+    c.className = 'ly-code';
+    c.textContent = code;
+    txt.before(c);
+    txt.textContent = lang.name;
+  });
+}
+
+/** fields.date treats every click inside the field as "a format was chosen" (its root carries data-fmt), which rebuilds the body (CE/BCE
+ *  jumps back) and re-opens the format menu. Only a click on a menu item may reach it. A request for the Foundation is in the report. */
+function lyGuardDate(node) {
+  node.addEventListener('click', (e) => { if (!e.target.closest('.ahm-menu [data-fmt]')) e.stopPropagation(); }, true);
+}
+/** One listener for all pop-ups of the form: an outside click or Escape closes them. */
+function lyWireMenus() {
+  if (lyWireMenus.done) return;
+  lyWireMenus.done = true;
+  const shut = (except) => document.querySelectorAll('#ly-form-view details.dropdown[open]').forEach((d) => d !== except && (d.open = false));
+  document.addEventListener('click', (e) => shut(e.target.closest ? e.target.closest('#ly-form-view details.dropdown') : null));
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && shut(null));
+}
+
 function lyOpenForm(ly) {
   lyForm = ly || null;
   lyFormOpen = true;
@@ -388,10 +417,12 @@ function lyOpenForm(ly) {
   kit.fill(names, { codeNote: 'Language missing? Ask an administrator (More › Languages).' });
   body.append(names, rest);
   fields.nameList(names.querySelector('[data-names]'), languages, ly ? ly.names : [{ lang: l, name: '' }]);
+  lyPillNames(names);
   const addDesc = (d) => {
     const r = kit.tpl('t-ly-descrow');
     r._pills = fields.pills(languages, d.lang);
     r.querySelector('[data-lang]').append(r._pills);
+    lyPillNames(r);
     kit.fill(r, { text: d.text });
     q('[data-descs]').append(r);
   };
@@ -409,6 +440,9 @@ function lyOpenForm(ly) {
   const dopts = (d) => (d && (d.mode === 'approx' || d.mode === 'range') ? {} : { modes: ['none', 'exact'] });
   f._from = fields.date(ly && ly.date_from, dopts(ly && ly.date_from));
   f._to = fields.date(ly && ly.date_to, dopts(ly && ly.date_to));
+  lyGuardDate(f._from);
+  lyGuardDate(f._to);
+  lyWireMenus();
   q('[data-from]').append(f._from);
   q('[data-to]').append(f._to);
   // colour: the seven swatches of the style editor; a stored colour that is not one of them is added
@@ -435,7 +469,7 @@ function lyOpenForm(ly) {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act;
-    if (act === 'addname') fields.nameAdd(names.querySelector('[data-names]'));
+    if (act === 'addname') lyPillNames(fields.nameAdd(names.querySelector('[data-names]')));
     else if (act === 'adddesc') addDesc({ lang: l, text: '' });
     else if (act === 'deldesc') b.closest('.ly-descrow').remove();
     else if (act === 'cancel') lyCloseForm();
