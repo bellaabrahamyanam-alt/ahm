@@ -161,3 +161,84 @@
 #tab-routes.rt-drawing > :not(#rtAdd) {
   display: none;
 }
+
+/* rivers (task rivers.md; frames s077, s078, s079). Own prefix rv-; every rule starts with #side; no class name that daisyUI owns.
+   Kit parts used as they are: mr-card, mr-head, mr-title, mr-body, mr-hint, mr-err, mr-empty, mr-cap, mr-tile, mr-i, mr-tg, mr-chev. */
+#side #tab-shapes.rv-mode > :is(#shIntro, #shSearchLbl, .field, #shTypes, .bar) { display: none; } /* the Borders header; the Rivers tab has its own (#rvTab) */
+#side .rv-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+#side :is(.rv-view, .rv-addbar)[hidden], #side .rv-view [hidden] { display: none; }
+#side #tab-shapes.rv-mode { display: flex; flex-direction: column; min-height: 100%; }
+#side .rv-view { display: flex; flex-direction: column; }
+#side :is(#rvFind, #rvDraw) { flex: 1; }
+#side .rv-intro { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 14px; font-size: 13px; line-height: 18px; color: var(--ahm-muted); }
+#side .rv-intro > span { line-height: 18px; }
+#side .rv-intro .mr-i { margin-top: 1px; color: var(--color-primary); }
+#side .rv-more { display: inline; min-height: 0; height: auto; line-height: inherit; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; font-weight: 700; color: var(--color-primary); cursor: pointer; }
+#side .rv-search { display: flex; width: 100%; height: 36px; margin-bottom: 12px; border-radius: 10px; }
+#side .rv-search > .mr-i { color: var(--ahm-muted); }
+#side :is(.rv-search, .rv-area, .rv-findrow .input, .rv-card .input) > input { border: 0; background: none; box-shadow: none; padding: 0; min-height: 0; height: auto; width: 100%; outline: 0; }
+#side :is(.rv-search, .rv-area, .rv-findrow .input) { background: var(--color-base-300); border-color: #e3dfc6; box-shadow: none; }
+#side .rv-count { display: flex; align-items: center; justify-content: space-between; height: 28px; margin: 0 0 7px; font-size: 14px; font-weight: 600; }
+#side .rv-count .btn { color: var(--color-primary); }
+#side .rv-card { margin-bottom: 12px; }
+#side .rv-card .mr-title { font-size: 16px; font-weight: 600; }
+#side .rv-card .mr-head { padding-top: 9px; padding-bottom: 9px; }
+#side .rv-box { gap: 8px; height: 36px; min-height: 0; border-radius: 8px; font-weight: 600; color: var(--color-primary); }
+#side .rv-box.btn-primary { color: var(--color-primary-content); }
+#side .rv-check > input.checkbox { flex: none; width: 16px; height: 16px; border-radius: 4px; }
+#side .rv-check { display: flex; align-items: center; gap: 10px; margin: 10px 0 2px; font-size: 15px; color: var(--color-base-content); cursor: pointer; }
+#side .rv-area { display: flex; width: 100%; height: 36px; margin: 4px 0 2px; border-radius: 10px; }
+#side .rv-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 7px 0 4px; }
+#side .rv-chips:empty { display: none; }
+#side .rv-chip { height: 28px; min-height: 0; gap: 6px; padding: 0 12px; border: 1px solid #d9d4b4; border-radius: 999px; background: none; box-shadow: none; font-size: 13px; font-weight: 500; color: var(--color-base-content); }
+#side .rv-chip small { font-size: 11px; font-weight: 400; color: var(--ahm-muted); }
+#side .rv-selhead { display: flex; align-items: center; justify-content: space-between; margin: 9px 0 4px; font-size: 14px; }
+#side .rv-tools { display: flex; gap: 2px; color: var(--color-primary); }
+#side .rv-tools .btn { color: var(--color-primary); }
+#side .rv-tools .btn[aria-pressed="true"] { background: color-mix(in oklab, var(--color-primary) 14%, transparent); }
+#side .rv-rows { margin: 0; padding: 0; }
+#side .rv-rows > li, #side .rv-rows > li:hover { border: 0; background: none; padding: 9px 0; cursor: default; }
+#side .rv-rows > li::after { display: none; }
+#side .rv-row { display: grid; grid-template-columns: auto 1fr; grid-auto-columns: auto; grid-auto-flow: column; align-items: center; gap: 12px; }
+#side #rvSelList .rv-row { padding-left: 13px; }
+#side .rv-row .mr-tile { width: 36px; height: 36px; border-radius: 9px; background: var(--color-base-200); color: var(--color-primary); }
+#side .rv-row .mr-tile .mr-i { width: 20px; height: 20px; stroke-width: 2; }
+#side .rv-row .btn { color: var(--color-primary); }
+#side .rv-name { font-size: 15px; font-weight: 600; color: var(--color-base-content); min-width: 0; overflow-wrap: anywhere; }
+#side .rv-tag { font: 600 11px var(--font-ui); letter-spacing: 0.06em; color: var(--ahm-muted); }
+#side .rv-tag[hidden] { display: none; }
+#side .rv-two { display: flex; flex-direction: column; min-width: 0; }
+#side .rv-two .rv-name { font-size: 16px; }
+#side .rv-sub { font-size: 13px; color: var(--ahm-muted); }
+#side .rv-addbar { margin: 12px 0 4px; }
+#side .rv-banner { display: flex; flex-direction: column; gap: 4px; margin: 3px 0 0; padding: 14px 16px; border: 1px solid #ebe7ce; border-left: 3px solid var(--color-primary); border-radius: 12px; background: var(--color-base-200); }
+#side .rv-h { margin: 0; font-size: 17px; line-height: 22px; font-weight: 600; color: var(--color-base-content); }
+#side .rv-banner .rv-sub { margin: 0; font-size: 12px; line-height: 17px; }
+#side .rv-findrow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+#side .rv-findrow .input { flex: 1; min-width: 0; height: 36px; border-radius: 10px; }
+#side .rv-findrow .btn { height: 36px; min-height: 0; border-radius: 10px; font-weight: 600; }
+#side .rv-findrow[hidden] { display: none; }
+#side .rv-drawfind { margin: 0 0 6px; }
+#side .rv-cap { margin: 16px 0 6px; }
+#side .rv-switch { display: flex; gap: 4px; align-self: stretch; padding: 3px; border-radius: 10px; background: var(--color-neutral); }
+#side .rv-switch .btn { width: 34px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 9px; background: none; box-shadow: none; color: var(--color-primary); }
+#side .rv-switch .rv-on { background: var(--color-base-100); }
+#side .rv-follow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 4px; font-size: 15px; color: var(--color-base-content); cursor: pointer; }
+#side .rv-keys { display: flex; flex-direction: column; gap: 4px; margin: 0 0 14px; font-size: 14px; }
+#side .rv-keys > div { display: flex; gap: 8px; }
+#side .rv-keys dt { font-weight: 700; color: var(--color-primary); }
+#side .rv-keys dd { margin: 0; color: var(--color-base-content); }
+#side .rv-undo { align-self: flex-start; gap: 6px; margin: 6px 0; color: var(--color-primary); }
+#side .rv-pin { position: sticky; bottom: 0; margin-top: auto; padding: 24px 0 4px; background: var(--color-base-100); }
+#side .rv-pin .btn { height: 48px; min-height: 0; border-radius: 12px; font-size: 15px; font-weight: 600; }
+#side .rv-pin:not(.rv-pin2) .btn { color: var(--color-primary); }
+#side .rv-pin2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#side .rv-pin2 .btn-neutral { color: var(--color-primary); }
+#side #rvFound .rv-row { padding: 6px 0; }
+#side .rv-switch .mr-i { width: 18px; height: 18px; stroke-width: 1.8; }
+#side #rvDraw .rv-banner { gap: 0; padding: 10px 14px; }
+#side #rvDraw .rv-h { font-size: 15px; line-height: 20px; }
+#side #rvDraw .rv-banner .rv-sub { line-height: 18px; }
+#side #rvDraw .rv-keys { gap: 0; margin: 10px 0 14px; font-size: 13px; line-height: 22px; }
+#side #rvDraw .rv-keys dd { color: var(--ahm-muted); }
+#side #rvDraw .rv-check { font-size: 14px; margin: 0 0 8px; }

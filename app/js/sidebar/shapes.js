@@ -73,7 +73,6 @@ function shSetMode(m) {
   sh.modes[sh.mode].q = $('#shQ').value;
   if (sh.boxOn) AHM.map.selectBox(false), (sh.boxOn = false), rvBoxBtn(); // the rectangle belongs to the Rivers tab
   sh.mode = m;
-  $('#rvSel').hidden = m !== 'rivers';
   sh.open = null;
   sh.adding = false;
   if (m === 'rivers' && !sh.river.seen) (sh.river.on = true), (sh.river.seen = true); // the first time, the Rivers tab follows a river by default; after that the choice is kept
@@ -83,6 +82,7 @@ function shSetMode(m) {
   $('#shIntro').textContent = t.intro;
   $('#shSearchLbl').textContent = t.search;
   $('#shFit').title = t.fit;
+  if (m === 'rivers') $('#rvQ').value = sh.modes[m].q;
   shRenderList();
   shRenderAdd();
 }
@@ -152,7 +152,7 @@ function shRenderList() {
   const l = $('#lang').value,
     rows = shVisible();
   shRenderTypes();
-  $('#shCount').textContent = rows.length + ' of ' + shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).length + ' ' + shWord();
+  $('#shCount').textContent = $('#rvTotal').textContent = rows.length + ' of ' + shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).length + ' ' + shWord();
   $('#shList').innerHTML = rows.length
     ? rows
         .map((s) => {
@@ -192,7 +192,8 @@ $('#shTypes').addEventListener('click', (e) => {
   shRefresh();
 });
 document.addEventListener('input', (e) => e.target.id === 'shQ' && shRefresh());
-$('#shFit').onclick = () => AHM.map.fitTo(shVisible().flatMap((s) => bboxCorners(shBox(s))));
+const shFitAll = () => AHM.map.fitTo(shVisible().flatMap((s) => bboxCorners(shBox(s))));
+$('#shFit').onclick = shFitAll;
 function shFit(id) {
   const s = shapeById(id);
   if (s) AHM.map.fitTo(bboxCorners(shBox(s)));
@@ -338,7 +339,8 @@ $('#shDetail').addEventListener('click', async (e) => {
   else if (act === 'version') shOpen(b.dataset.sid, true);
   else if (act === 'addversion') shStartVersion(s);
   else if (act === 'delete') {
-    if (!confirm(`Delete “${shapeName(s, $('#lang').value)}”? It also leaves its layers. A copy of the old file stays in the archive on the server.`)) return;
+    const name = shapeName(s, $('#lang').value);
+    if (typeof dialogs !== 'undefined' ? !(await dialogs.confirm('delete', { name })) : !confirm(`Delete “${name}”? It also leaves its layers. A copy of the old file stays in the archive on the server.`)) return; // the Foundation confirm (frame s068)
     try {
       await postJSON(shUrl().shapeDelete, { id: s.id });
       sh.open = null;
@@ -471,44 +473,50 @@ function shStartDraw(kind, existing, version = null) {
     ctl = AHM.map.drawShape({ kind, coords, expand: shRiverLeg }, (g) => {
       const f = $('#shFinish');
       if (f) f.disabled = !g;
+      if (sh.mode === 'rivers') rvDrawSync(g);
     });
   sh.draw = { mode: version ? 'version' : existing ? 'edit' : 'new', kind, id: existing && !version ? existing.id : null, version, ctl };
   shPush();
   shRenderAdd();
   if (existing) AHM.map.fitTo(bboxCorners(shBox(existing)));
 }
-const shRiverMsg = (m) => ($('#shRiverMsg') ? ($('#shRiverMsg').textContent = m) : $('#shAddMsg') ? ($('#shAddMsg').textContent = m) : 0);
+/** The line under the river tool: in the Rivers tab it is the note of the Find or the drawing view. */
+const shRiverMsg = (m) => {
+  const el = sh.mode === 'rivers' ? $(sh.draw ? '#rvDrawMsg' : '#rvFindMsg') : $('#shRiverMsg') || $('#shAddMsg');
+  if (el) el.textContent = m;
+};
 /** Finds rivers by name on OpenStreetMap: several can come back. They are only shown on the map and used by the drawing tool, never saved. */
 async function shRiverFind(q) {
-  const rv = sh.river;
+  const rv = sh.river,
+    rivers = sh.mode === 'rivers' && typeof kit !== 'undefined',
+    find = rivers && !sh.draw; // the Find view shows states; the drawing panel only a note
   q = (q || '').trim();
   if (!q) return;
   rv.q = q;
   shRiverMsg('Searching…');
+  if (find) kit.state($('#rvFindState'), 'loading', 'Searching…');
   try {
     const rs = await geocodeShapes(q, $('#lang').value, 0.0005);
     rv.res = rs.filter((r) => /LineString$/.test(r.geometry.type) && (!r.kind || ['river', 'stream', 'canal', 'drain', 'ditch', 'brook', 'waterway'].includes(r.kind))); // only waterways, not villages or boundaries of the same name
     rv.lines = rv.res.map((r) => r.geometry);
     shRiverShow(null);
-    shRiverMsg(rv.lines.length ? '' : 'No river line found. Try another spelling.');
+    const none = 'No river line found. Try another spelling.';
+    if (find) {
+      $('#rvFindState').replaceChildren();
+      if (!rv.lines.length) kit.state($('#rvFindState'), 'empty', none);
+      shRiverMsg('');
+    } else shRiverMsg(rivers && sh.draw ? (rv.lines.length ? rvLoaded() : none) : rv.lines.length ? '' : none);
   } catch (e) {
-    shRiverMsg(e.message);
+    if (find) kit.state($('#rvFindState'), 'down', e.message, () => shRiverFind(q));
+    else shRiverMsg(e.message);
+    if (find) shRiverMsg('');
   }
-  if ($('#shRvRes')) shRenderRivers();
+  rvRenderFound();
 }
 /** Shows one found river (index) or all of them (null) on the map as a blue draft. */
 function shRiverShow(i) {
   const L = i == null ? sh.river.lines : [sh.river.lines[i]];
   AHM.map.showPreview(L.length ? { type: 'MultiLineString', coordinates: L.flatMap(geomLines) } : null);
-}
-function shRenderRivers() {
-  const ul = $('#shRvRes');
-  if (!ul) return;
-  const rs = sh.river.res;
-  ul.innerHTML = rs
-    .map((r, i) => `<li data-i="${i}"><div class="t"><b>${esc(r.name.split(',').slice(0, 2).join(','))}</b></div><div class="sn">${esc(r.name)} · ${geomCount(r.geometry)} points</div></li>`)
-    .join('');
-  if (rs.length) ul.insertAdjacentHTML('beforeend', '<li class="empty">These rivers are only shown, not saved. Draw a river and follow one to save a section.</li>');
 }
 /** Like the road of a route: the points of the river between two clicks (called by the drawing tool for every click after the first). */
 async function shRiverLeg(a, b) {
@@ -535,10 +543,14 @@ async function shRiverLeg(a, b) {
   shRiverMsg(`River section of ${best.km.toFixed(1)} km (${best.name}). Click again to continue along it, or Finish.`);
   return best.coords;
 }
+const shDrawErr = (m) => {
+  const e = $(sh.mode === 'rivers' ? '#rvDrawErr' : '#shAddMsg');
+  if (e) e.textContent = m;
+};
 async function shFinishDraw() {
   const d = sh.draw;
   let g = d.ctl.getGeometry();
-  if (!g) return ($('#shAddMsg').textContent = d.kind === 'area' ? 'An area needs at least 3 points.' : 'A line needs at least 2 points.');
+  if (!g) return shDrawErr(d.kind === 'area' ? 'An area needs at least 3 points.' : 'A line needs at least 2 points.');
   const rv = sh.river;
   if (d.mode === 'new' && d.kind === 'line' && rv.on && rv.clicks.length) {
     // the clicks only told where on the river to start and stop: the line keeps the points of the river itself
@@ -584,14 +596,16 @@ AHM.on('shape:click', ({ id }) => (lyState.editing ? lyToggleMember(id) : shOpen
 // ---- adding: OpenStreetMap search, drawing, a file ----
 function shRenderAdd() {
   const box = $('#shAdd');
-  if (!shCan() && sh.mode !== 'rivers') {
+  rvShowView(); // the Rivers tab has its own static views (rivers part below); #shAdd serves the Borders tab
+  if (sh.mode === 'rivers') return rvRenderAdd();
+  if (!shCan()) {
     box.innerHTML = '';
     return;
   }
   if (sh.draw) {
     const d = sh.draw;
     box.innerHTML =
-      `<div class="sh-banner"><b>${d.mode === 'version' ? 'New version: move the points' : d.mode === 'edit' ? 'Editing the shape' : d.kind === 'area' ? 'Drawing an area' : sh.mode === 'rivers' ? 'Drawing a river' : 'Drawing a line'}</b>` +
+      `<div class="sh-banner"><b>${d.mode === 'version' ? 'New version: move the points' : d.mode === 'edit' ? 'Editing the shape' : d.kind === 'area' ? 'Drawing an area' : 'Drawing a line'}</b>` +
       (d.mode === 'version' ? `<div class="sn">The outline you started from is not changed. Move the points to the outline for the other time, then press Next to give its dates.</div>` : '') +
       `<div class="sn">Click the map to add points. Drag a point to move it, right-click to remove it, Backspace undoes. Enter or a double click finishes, Esc cancels.</div>` +
       (d.kind === 'line' && d.mode === 'new'
@@ -603,14 +617,6 @@ function shRenderAdd() {
         : '') +
       `<div class="row"><button type="button" data-shadd="undo">Undo</button><button type="button" class="primary" id="shFinish" data-shadd="finish"${d.ctl.getGeometry() ? '' : ' disabled'}>${d.mode === 'version' ? 'Next: dates' : d.mode === 'edit' ? 'Save shape' : 'Finish'}</button>` +
       `<button type="button" data-shadd="canceldraw">Cancel</button></div><div class="err-line" id="shAddMsg"></div></div>`;
-  } else if (sh.mode === 'rivers') {
-    box.innerHTML =
-      `<div class="sh-banner"><b>Find rivers</b><div class="sn">Search OpenStreetMap by name. Several rivers can be found; they are only shown (blue), not saved.</div>` +
-      `<div class="row"><input type="text" id="shRvQ" placeholder="River name, e.g. Araks" value="${esc(sh.river.q)}"><button type="button" data-shadd="rvfind">Find</button></div><ul id="shRvRes"></ul><div class="err-line" id="shAddMsg"></div></div>` +
-      (shCan()
-        ? `<button type="button" class="wide" data-shadd="drawline">+ Draw a river</button><div class="row"><button type="button" data-shadd="import">GeoJSON file…</button></div><input type="file" id="shFile" accept=".geojson,.json,application/geo+json,application/json" hidden>`
-        : '');
-    shRenderRivers();
   } else if (sh.adding) {
     box.innerHTML =
       `<div class="sh-banner"><b>Add a border</b><div class="label">Find it on OpenStreetMap</div>` +
@@ -624,7 +630,10 @@ function shRenderAdd() {
     shRenderGeo();
   } else box.innerHTML = `<button type="button" class="wide" data-shadd="open">+ Add border</button>`;
 }
-const shMsg = (m) => ($('#shAddMsg') ? ($('#shAddMsg').textContent = m || '') : 0);
+const shMsg = (m) => {
+  const e = $(sh.mode === 'rivers' ? '#rvFindErr' : '#shAddMsg');
+  if (e) e.textContent = m || '';
+};
 function shRenderGeo() {
   const ul = $('#shGeoRes');
   if (!ul) return;
@@ -713,7 +722,6 @@ $('#shAdd').addEventListener('click', (e) => {
   else if (a === 'closeadd') (sh.adding = false), AHM.map.showPreview(null), shRenderAdd();
   else if (a === 'search') shSearch();
   else if (a === 'riverfind') shRiverFind($('#shRiverQ').value);
-  else if (a === 'rvfind') shRiverFind($('#shRvQ').value);
   else if (a === 'geoadd') shAddOsm(+b.dataset.i);
   else if (a === 'drawarea') shStartDraw('area');
   else if (a === 'drawline') shStartDraw('line');
@@ -725,13 +733,7 @@ $('#shAdd').addEventListener('click', (e) => {
 $('#shAdd').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'shGeoQ') shSearch();
-  else if (e.target.id === 'shRvQ') shRiverFind(e.target.value);
   else if (e.target.id === 'shRiverQ') e.stopPropagation(), shRiverFind(e.target.value);
-});
-// a found river: show it alone on the map
-$('#shAdd').addEventListener('click', (e) => {
-  const li = e.target.closest('#shRvRes li[data-i]');
-  if (li) shRiverShow(+li.dataset.i);
 });
 $('#shAdd').addEventListener('change', (e) => {
   if (e.target.id === 'shRiverOn') (sh.river.on = e.target.checked), shRenderAdd();
@@ -745,32 +747,112 @@ function shSet(list) {
   shRenderAdd();
 }
 
-// ---- select rivers (T-057): by a rectangle on the map or by the name of an area; the selection can be zoomed to, kept alone on the map ----
-const rvBoxBtn = () => ($('#rvBox').textContent = sh.boxOn ? 'Drag on the map (Esc cancels)' : 'Select by rectangle');
+// ---- the Rivers tab (T-057, frames s077-s079): the markup is static (regions tab-rivers / tpl-rivers of index.html); this code fills it, shows and hides it ----
+// Three views of the same tab: the list (search, "Select rivers", the rivers), "Find rivers" (sh.adding) and the drawing panel (sh.draw).
 const rvIsBase = (id) => id.startsWith('b:');
-/** The ids of every river that touches `area` (a box or a geometry): the ones you added, then the rivers of the base map that are loaded in the view. */
-function rvFound(area) {
+const rvName = (id) => (rvIsBase(id) ? sh.rbase.get(id).name : shapeName(shapeById(id), $('#lang').value));
+/** The selection with names, in the order of the list. */
+const rvSelected = () =>
+  [...sh.rsel].map((id) => ({ id, name: rvName(id), base: rvIsBase(id) })).sort((a, b) => a.name.localeCompare(b.name));
+/** The areas that match what was typed (at most 8), with the label of their type. */
+const rvAreaHits = (q) => areasByName(shapes, q).slice(0, 8);
+const rvBoxBtn = () => {
+  const b = $('#rvBox');
+  b.classList.toggle('btn-primary', sh.boxOn);
+  b.classList.toggle('btn-neutral', !sh.boxOn);
+  b.setAttribute('aria-pressed', String(sh.boxOn));
+};
+/** Which of the three views shows; the Borders tab shows none of them. */
+function rvShowView() {
+  if (typeof kit === 'undefined') return;
+  const on = sh.mode === 'rivers',
+    v = sh.draw ? 'draw' : sh.adding ? 'find' : 'list';
+  $('#tab-shapes').classList.toggle('rv-mode', on);
+  kit.show($('#rvTab'), on && v === 'list');
+  kit.show($('#rvAddBar'), on && v === 'list');
+  kit.show($('#rvFind'), on && v === 'find');
+  kit.show($('#rvDraw'), on && v === 'draw');
+  $('#shList').hidden = on && v !== 'list';
+  $('#shAdd').hidden = on;
+}
+/** Fills the Find and the drawing view from the state (called by shRenderAdd in the Rivers tab). */
+function rvRenderAdd() {
+  if (typeof kit === 'undefined') return;
+  const d = sh.draw,
+    can = shCan(),
+    rv = sh.river;
+  $('#rvFollow').checked = $('#rvFollowDraw').checked = rv.on;
+  $('#rvFollow').closest('label').hidden = !can; // following a river is for drawing
+  $('#rvOr').hidden = !can;
+  $('#rvFindQ').value = rv.q;
+  rvRenderFound();
+  if (!d) return;
+  const newLine = d.kind === 'line' && d.mode === 'new';
+  $('#rvDrawTitle').textContent = d.mode === 'version' ? 'New version: move the points' : d.mode === 'edit' ? 'Editing the shape' : 'Drawing a river';
+  $('#rvFollowDraw').closest('label').hidden = !newLine;
+  $('#rvDrawForm').hidden = !(newLine && rv.on);
+  $('#rvDrawQ').value = rv.q;
+  $('#rvFinish').textContent = d.mode === 'version' ? 'Next: dates' : d.mode === 'edit' ? 'Save shape' : 'Finish';
+  $('#rvDrawErr').textContent = '';
+  $('#rvDrawMsg').textContent = newLine && rv.on ? rvLoaded() : '';
+  rvDrawSync(d.ctl.getGeometry());
+}
+/** The point count and the Finish button follow the drawing tool. */
+function rvDrawSync(g) {
+  if (typeof kit === 'undefined' || !sh.draw) return;
+  const n = sh.draw.ctl.points().length;
+  $('#rvPts').textContent = sh.draw.mode === 'version' ? 'The outline you started from is not changed. Move the points to the outline for the other time, then press Next to give its dates.' : `${n} point${n === 1 ? '' : 's'} so far.`;
+  $('#rvFinish').disabled = !g;
+}
+const rvLoaded = () => {
+  const n = sh.river.lines.length;
+  return n ? `${n} river line${n === 1 ? '' : 's'} loaded (blue). Click near the start, then near the end. Type the river name and press Find.` : 'Type the river name and press Find.';
+};
+/** The found rivers: a row each, from the template; "Found · N" and the note appear with them. */
+function rvRenderFound() {
+  if (typeof kit === 'undefined') return;
+  const rs = sh.river.res;
+  kit.list($('#rvFound'), rs.map((r, i) => ({ id: i, r })), 't-rv-found', (n, { r }) => {
+    const parts = r.name.split(',').map((x) => x.trim()),
+      kind = (r.kind || 'river').replace(/^./, (c) => c.toUpperCase());
+    kit.fill(n, { name: parts[0], sub: [kind, parts.slice(1, 3).join(', '), Math.round(geomLengthKm(r.geometry)) + ' km'].filter(Boolean).join(' · ') });
+  });
+  $('#rvFoundN').textContent = rs.length;
+  $('#rvFoundCap').hidden = !rs.length;
+  $('#rvFoundNote').hidden = !rs.length;
+}
+function rvSelRows() {
+  kit.list($('#rvSelList'), rvSelected(), 't-rv-sel', (n, r) => {
+    kit.fill(n, { name: r.name, tag: 'MAP' });
+    n.querySelector('[data-bind="tag"]').hidden = !r.base;
+    n.querySelector('[data-rvdel]').dataset.rvdel = r.id;
+  });
+  $('#rvEmpty').hidden = sh.rsel.size > 0;
+}
+/** Selected rivers: the list, the count, the map. */
+function rvSync() {
+  [...sh.rsel].forEach((id) => (rvIsBase(id) ? sh.rbase.has(id) : shapeById(id)) || sh.rsel.delete(id)); // a river that was deleted leaves the selection
+  if (!sh.rsel.size) sh.rOnly = false;
+  $('#rvCount').textContent = sh.rsel.size + ' selected';
+  const o = $('#rvOnly'),
+    t = sh.rOnly ? 'Show all rivers' : 'Show only these';
+  o.title = t;
+  o.setAttribute('aria-label', t);
+  o.setAttribute('aria-pressed', String(sh.rOnly));
+  if (typeof kit !== 'undefined') rvSelRows();
+  AHM.map.highlightRivers([...sh.rsel].sort((a, b) => rvIsBase(a) - rvIsBase(b))); // your rivers first
+  shPush();
+}
+const rvIds = (area) => {
   const mode = $('#rvInside').checked ? 'inside' : 'cross',
     base = AHM.map.baseRivers(),
     own = riversTouching(shapes.filter(isRiver), area, mode),
     ids = riversTouching(base, area, mode);
   ids.forEach((id) => sh.rbase.set(id, base.find((b) => b.id === id)));
   return { ids: [...own, ...ids], base: ids.length };
-}
-function rvSync() {
-  [...sh.rsel].forEach((id) => (rvIsBase(id) ? sh.rbase.has(id) : shapeById(id)) || sh.rsel.delete(id)); // a river that was deleted leaves the selection
-  if (!sh.rsel.size) sh.rOnly = false;
-  const l = $('#lang').value,
-    nameOf = (id) => (rvIsBase(id) ? sh.rbase.get(id).name : shapeName(shapeById(id), l));
-  $('#rvCount').textContent = sh.rsel.size + ' selected';
-  $('#rvOnly').textContent = sh.rOnly ? 'Show all rivers' : 'Show only these';
-  $('#rvSelList').innerHTML = [...sh.rsel]
-    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
-    .map((id) => `<li data-sid="${esc(id)}"><b>${esc(nameOf(id))}</b>${rvIsBase(id) ? ' <span class="sn">map</span>' : ''} <button type="button" class="icon-btn" data-rvdel="${esc(id)}" title="Remove from the selection" aria-label="Remove from the selection">×</button></li>`)
-    .join('');
-  AHM.map.highlightRivers([...sh.rsel].sort((a, b) => rvIsBase(a) - rvIsBase(b))); // your rivers first
-  shPush();
-}
+};
+/** The ids of every river that touches `area` (a box or a geometry): the ones you added, then the rivers of the base map that are loaded in the view. */
+const rvFound = rvIds;
 /** Adds the rivers found; says how many were new. */
 function rvAdd(found, what) {
   const n = sh.rsel.size;
@@ -793,11 +875,12 @@ AHM.on('box:cancel', () => {
   rvBoxBtn();
 });
 $('#rvArea').addEventListener('input', (e) => {
+  if (typeof kit === 'undefined') return;
   const l = $('#lang').value;
-  $('#rvAreaRes').innerHTML = areasByName(shapes, e.target.value)
-    .slice(0, 8)
-    .map((a) => `<button type="button" data-area="${a.id}">${esc(shapeName(a, l))} <span class="sn">${esc(shapeType(a.type).label)}</span></button>`)
-    .join('');
+  kit.list($('#rvAreaRes'), rvAreaHits(e.target.value).map((a) => ({ id: a.id, a })), 't-rv-area', (n, { a }) => {
+    n.dataset.area = a.id;
+    kit.fill(n, { name: shapeName(a, l), kind: shapeType(a.type).label });
+  });
 });
 $('#rvAreaRes').addEventListener('click', (e) => {
   const b = e.target.closest('[data-area]'),
@@ -805,13 +888,13 @@ $('#rvAreaRes').addEventListener('click', (e) => {
   if (!a) return;
   rvAdd(rvFound(a.geometry), shapeName(a, $('#lang').value));
   $('#rvArea').value = '';
-  $('#rvAreaRes').innerHTML = '';
+  if (typeof kit !== 'undefined') kit.list($('#rvAreaRes'), [], 't-rv-area', () => {});
 });
 $('#rvSelList').addEventListener('click', (e) => {
   const x = e.target.closest('[data-rvdel]'),
-    li = e.target.closest('li[data-sid]');
+    li = e.target.closest('li[data-id]');
   if (x) (sh.rsel.delete(x.dataset.rvdel), rvSync());
-  else if (li && !rvIsBase(li.dataset.sid)) shOpen(li.dataset.sid, true);
+  else if (li && !rvIsBase(li.dataset.id)) shOpen(li.dataset.id, true);
 });
 $('#rvClear').addEventListener('click', () => {
   sh.rsel.clear();
@@ -827,3 +910,58 @@ $('#rvZoom').addEventListener('click', () => {
   const pts = [...sh.rsel].flatMap((id) => bboxCorners(rvIsBase(id) ? geomBBox(sh.rbase.get(id).geometry) : shBox(shapeById(id))));
   if (pts.length) AHM.map.fitTo(pts);
 });
+// the search field and the count of the Rivers tab drive the shared list (#shQ is the search field of both tabs)
+$('#rvQ').addEventListener('input', (e) => {
+  $('#shQ').value = e.target.value;
+  shRefresh();
+});
+$('#rvFit').addEventListener('click', () => shFitAll());
+document.addEventListener('click', (e) => {
+  const go = e.target.closest && e.target.closest('[data-rvgo]');
+  if (!go) return;
+  tab('more'); // River types are edited in the Types card of More
+  const c = $('#more-' + go.dataset.rvgo);
+  if (c) (c.open = true), c.scrollIntoView({ block: 'nearest' });
+});
+// Find rivers (s079)
+$('#rvAdd').addEventListener('click', () => ((sh.adding = true), shRenderAdd()));
+$('#rvClose').addEventListener('click', () => ((sh.adding = false), AHM.map.showPreview(null), shRenderAdd()));
+$('#rvFindForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const i = $('#rvFindQ');
+  if (!i.value.trim()) return kit.invalid(i, 'Type a river name.');
+  shRiverFind(i.value);
+});
+// components.js reloads the page on any [data-retry] click (older state blocks); the Retry of a kit state has its own handler, so the click stops here
+$('#rvFindState').addEventListener('click', (e) => e.target.closest('[data-retry]') && e.stopPropagation());
+$('#rvFindQ').addEventListener('input', (e) => typeof kit !== 'undefined' && kit.clearField(e.target));
+$('#rvFound').addEventListener('click', (e) => {
+  const li = e.target.closest('li[data-id]');
+  if (li) shRiverShow(+li.dataset.id);
+});
+$('#rvOr').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rvact]');
+  if (!b) return;
+  if (b.dataset.rvact === 'draw') shStartDraw('line');
+  else $('#rvFile').click();
+});
+$('#rvFile').addEventListener('change', (e) => {
+  if (e.target.files[0]) shImport(e.target.files[0]);
+  e.target.value = '';
+});
+const rvFollowSet = (on) => {
+  sh.river.on = on;
+  $('#rvFollow').checked = $('#rvFollowDraw').checked = on;
+  if (sh.draw && sh.mode === 'rivers') rvRenderAdd();
+};
+$('#rvFollow').addEventListener('change', (e) => rvFollowSet(e.target.checked));
+$('#rvFollowDraw').addEventListener('change', (e) => rvFollowSet(e.target.checked));
+// the drawing panel (s077)
+$('#rvDrawForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  shRiverFind($('#rvDrawQ').value);
+});
+$('#rvDrawForm').addEventListener('keydown', (e) => e.key === 'Enter' && e.stopPropagation()); // Enter finds the river; only outside the field it finishes the line
+$('#rvUndo').addEventListener('click', () => sh.draw && sh.draw.ctl.undo());
+$('#rvFinish').addEventListener('click', () => shFinishDraw());
+$('#rvCancel').addEventListener('click', () => shCancelDraw());

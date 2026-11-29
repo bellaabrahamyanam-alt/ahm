@@ -269,22 +269,81 @@
             <button id="shFit" title="Zoom the map to the borders in the list">Fit map</button>
           </div>
           <!-- ahm:region tab-rivers -->
-          <div id="rvSel" hidden>
-            <div class="label">Select rivers</div>
-            <div class="bar">
-              <button type="button" id="rvBox" title="Drag a rectangle on the map: every river that touches it is added">Select by rectangle</button>
-              <label><input type="checkbox" id="rvInside" /> only fully inside</label>
+          <svg class="rv-sprite" aria-hidden="true" focusable="false"><defs>
+            <symbol id="rv-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+            <symbol id="rv-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+            <symbol id="rv-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+            <symbol id="rv-river" viewBox="0 0 24 24"><path d="M3 17c3-1 4-8 8-8 3 0 3 4 6 4 1.6 0 2.8-.8 4-2"/></symbol>
+            <symbol id="rv-rect" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/></symbol>
+            <symbol id="rv-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+          </defs></svg>
+          <div id="rvTab" class="rv-view" hidden>
+            <p class="rv-intro"><svg class="mr-i" aria-hidden="true"><use href="#rv-info"/></svg><span>Find a river by name, then draw the part you need by clicking two points on it. <button type="button" class="rv-more" data-rvgo="types">More</button></span></p>
+            <label class="input rv-search"><svg class="mr-i" aria-hidden="true"><use href="#rv-search"/></svg><input type="search" id="rvQ" placeholder="Search rivers…" autocomplete="off" aria-label="Search rivers" /></label>
+            <div class="rv-count"><output id="rvTotal" for="rvQ"></output><button type="button" id="rvFit" class="btn btn-ghost btn-sm btn-square" title="Zoom the map to the rivers in the list" aria-label="Zoom the map to the rivers in the list"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button></div>
+            <details class="collapse mr-card rv-card" id="rv-select" open>
+              <summary class="collapse-title mr-head"><span class="mr-ht"><span class="mr-title">Select rivers</span></span><svg class="mr-i mr-chev" aria-hidden="true"><use href="#mr-chev"/></svg></summary>
+              <div class="collapse-content mr-body">
+                <button type="button" id="rvBox" class="btn btn-neutral btn-block rv-box" aria-pressed="false" title="Drag a rectangle on the map: every river that touches it is added"><svg class="mr-i" aria-hidden="true"><use href="#rv-rect"/></svg><span>Select by rectangle</span></button>
+                <p class="mr-hint">While active: Drag on the map (Esc cancels).</p>
+                <label class="rv-check"><input type="checkbox" id="rvInside" class="checkbox checkbox-sm checkbox-primary" /><span>only fully inside</span></label>
+                <label class="input rv-area"><input type="text" id="rvArea" placeholder="Select by area: type a name (Lori, Syunik …)" autocomplete="off" aria-label="Select by area" /></label>
+                <div id="rvAreaRes" class="rv-chips"></div>
+                <p id="rvMsg" class="mr-hint" aria-live="polite"></p>
+                <div class="rv-selhead">
+                  <b><output id="rvCount">0 selected</output></b>
+                  <span class="rv-tools">
+                    <button type="button" id="rvOnly" class="btn btn-ghost btn-sm btn-square" aria-pressed="false" title="Show only these" aria-label="Show only these"><svg class="mr-i" aria-hidden="true"><use href="#rv-eye"/></svg></button>
+                    <button type="button" id="rvZoom" class="btn btn-ghost btn-sm btn-square" title="Zoom to the selection" aria-label="Zoom to the selection"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button>
+                    <button type="button" id="rvClear" class="btn btn-ghost btn-sm btn-square" title="Clear the selection" aria-label="Clear the selection"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button>
+                  </span>
+                </div>
+                <p id="rvEmpty" class="mr-empty">No rivers selected. Drag a rectangle on the map or type an area name.</p>
+                <ul id="rvSelList" class="list rv-rows"></ul>
+              </div>
+            </details>
+          </div>
+          <div id="rvAddBar" class="rv-addbar" hidden><button type="button" id="rvAdd" class="btn btn-dash btn-primary btn-sm rounded-full"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Find or draw a river</span></button></div>
+          <div id="rvFind" class="rv-view" hidden>
+            <form id="rvFindForm" class="rv-banner" novalidate>
+              <h3 class="rv-h">Find rivers</h3>
+              <p class="rv-sub">Search OpenStreetMap by name. Several rivers can be found; they are only shown (blue), not saved.</p>
+              <div class="rv-findrow"><label class="input"><svg class="mr-i" aria-hidden="true"><use href="#rv-search"/></svg><input type="search" id="rvFindQ" placeholder="River name, e.g. Araks" autocomplete="off" required aria-label="River name" /></label><button type="submit" class="btn btn-primary">Find</button></div>
+            </form>
+            <h4 class="mr-cap rv-cap" id="rvFoundCap" hidden>Found · <output id="rvFoundN">0</output></h4>
+            <div id="rvFindState" role="status"></div>
+            <ul id="rvFound" class="list rv-rows"></ul>
+            <p id="rvFindMsg" class="mr-hint" aria-live="polite"></p>
+            <p id="rvFoundNote" class="mr-hint" hidden>These rivers are only shown, not saved. Draw a river and follow one to save a section.</p>
+            <div id="rvOr" hidden>
+              <h4 class="mr-cap rv-cap">Or draw it</h4>
+              <div class="join rv-switch" role="group" aria-label="Draw it or upload it">
+                <button type="button" class="btn btn-sm join-item rv-on" data-rvact="draw" title="Draw a river on the map" aria-label="Draw a river on the map"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button>
+                <button type="button" class="btn btn-sm join-item" data-rvact="import" title="Upload a GeoJSON file" aria-label="Upload a GeoJSON file"><svg class="mr-i" aria-hidden="true"><use href="#mr-upload"/></svg></button>
+              </div>
+              <input type="file" id="rvFile" accept=".geojson,.json,application/geo+json,application/json" hidden />
             </div>
-            <input type="text" id="rvArea" placeholder="Select by area: type a name (Lori, Syunik …)" autocomplete="off" />
-            <div id="rvAreaRes" class="chips"></div>
-            <div id="rvMsg" class="sn"></div>
-            <div class="bar">
-              <span id="rvCount">0 selected</span>
-              <button type="button" id="rvOnly">Show only these</button>
-              <button type="button" id="rvZoom">Zoom to the selection</button>
-              <button type="button" id="rvClear">Clear</button>
+            <label class="rv-follow"><span>Follow a river between the points I click</span><input type="checkbox" id="rvFollow" class="toggle toggle-primary mr-tg" /></label>
+            <p id="rvFindErr" class="mr-err" role="alert"></p>
+            <div class="rv-pin"><button type="button" id="rvClose" class="btn btn-neutral btn-block">Close</button></div>
+          </div>
+          <div id="rvDraw" class="rv-view" hidden>
+            <div class="rv-banner">
+              <h3 class="rv-h" id="rvDrawTitle">Drawing a river</h3>
+              <p class="rv-sub"><output id="rvPts">0 points so far.</output></p>
             </div>
-            <ul id="rvSelList"></ul>
+            <dl class="rv-keys">
+              <div><dt>Click</dt><dd>the map to add points.</dd></div>
+              <div><dt>Drag</dt><dd>a point to move it.</dd></div>
+              <div><dt>Right-click</dt><dd>a point to remove it. Backspace undoes.</dd></div>
+              <div><dt>Enter</dt><dd>or a double click finishes. Esc cancels.</dd></div>
+            </dl>
+            <label class="rv-check"><input type="checkbox" id="rvFollowDraw" class="checkbox checkbox-sm checkbox-primary" /><span>Follow a river between the points I click</span></label>
+            <form id="rvDrawForm" class="rv-findrow rv-drawfind" novalidate hidden><label class="input"><input type="text" id="rvDrawQ" placeholder="River name, e.g. Araks" autocomplete="off" required aria-label="River name" /></label><button type="submit" class="btn btn-neutral btn-sm">Find</button></form>
+            <p id="rvDrawMsg" class="mr-hint" aria-live="polite"></p>
+            <button type="button" id="rvUndo" class="btn btn-neutral btn-sm rv-undo"><svg class="mr-i" aria-hidden="true"><use href="#rv-undo"/></svg><span>Undo</span></button>
+            <p id="rvDrawErr" class="mr-err" role="alert"></p>
+            <div class="rv-pin rv-pin2"><button type="button" id="rvFinish" class="btn btn-primary" disabled>Finish</button><button type="button" id="rvCancel" class="btn btn-neutral">Cancel</button></div>
           </div>
           <!-- /ahm:region tab-rivers -->
           <ul id="shList"></ul>
@@ -494,6 +553,9 @@
     <!-- ahm:region tpl-routes -->
     <!-- /ahm:region tpl-routes -->
     <!-- ahm:region tpl-rivers -->
+    <template id="t-rv-sel"><li class="list-row rv-row" data-id=""><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#rv-river"/></svg></span><span class="list-col-grow rv-name" data-bind="name"></span><span class="rv-tag" data-bind="tag" hidden></span><button type="button" class="btn btn-ghost btn-sm btn-square" data-rvdel title="Remove from the selection" aria-label="Remove from the selection"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></li></template>
+    <template id="t-rv-area"><button type="button" class="btn btn-sm rv-chip" data-area=""><span data-bind="name"></span><small data-bind="kind"></small></button></template>
+    <template id="t-rv-found"><li class="list-row rv-row" data-id=""><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#mr-drop"/></svg></span><div class="list-col-grow rv-two"><b class="rv-name" data-bind="name"></b><small class="rv-sub" data-bind="sub"></small></div><button type="button" class="btn btn-ghost btn-sm btn-square" data-rvshow title="Show on the map" aria-label="Show on the map"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg></button></li></template>
     <!-- /ahm:region tpl-rivers -->
     <!-- ahm:region tpl-layers -->
     <!-- /ahm:region tpl-layers -->

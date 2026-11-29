@@ -159,10 +159,11 @@ scenario('browser: the Rivers tab lists only rivers, has its own add panel and f
   await pg.evaluate(() => tab('rivers'));
   ok(await pg.locator('#tab-shapes').isVisible() && (await pg.locator('.tabs .tab-active').innerText()) === 'Rivers', 'the Rivers tab shows the shapes panel and is the selected tab');
   ok(/1 of 1 rivers/.test(await pg.locator('#shCount').innerText()) && (await pg.locator('#shList li[data-sid]').count()) === 1, 'the Rivers list has the river');
-  ok(/Find rivers/.test(await pg.locator('#shAdd').innerText()) && !/Add a border/.test(await pg.locator('#shAdd').innerText()), 'the Rivers tab has the river search, not the border add panel');
-  await pg.fill('#shRvQ', 'Araks'); await pg.click('[data-shadd="rvfind"]'); await pg.waitForTimeout(500);
-  ok((await pg.locator('#shRvRes li[data-i]').count()) === 2, 'a search finds several rivers');
-  ok((await pg.locator('#shRvRes button').count()) === 0, 'found rivers have no Add button');
+  await pg.click('#rvAdd');
+  ok(await pg.locator('#rvFind').isVisible() && /Find rivers/.test(await pg.locator('#rvFind').innerText()) && !(await pg.locator('#shAdd').isVisible()), 'the Rivers tab has the Find rivers view, not the border add panel');
+  await pg.fill('#rvFindQ', 'Araks'); await pg.click('#rvFindForm button[type=submit]'); await pg.waitForTimeout(500);
+  ok((await pg.locator('#rvFound li[data-id]').count()) === 2, 'a search finds several rivers');
+  ok((await pg.locator('#rvFound [data-shadd]').count()) === 0 && (await pg.locator('#rvFound [data-rvshow]').count()) === 2, 'found rivers cannot be added: the + only shows one on the map');
   ok((await pg.locator('#shList li[data-sid]').count()) === 1, 'finding rivers saves nothing');
   const leg = await pg.evaluate(async () => {
     sh.draw = { kind: 'line', mode: 'new' }; // the drawing tool asks shRiverLeg for the points between two clicks
