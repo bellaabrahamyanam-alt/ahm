@@ -229,7 +229,7 @@
 #side .rv-keys dt { font-weight: 700; color: var(--color-primary); }
 #side .rv-keys dd { margin: 0; color: var(--color-base-content); }
 #side .rv-undo { align-self: flex-start; gap: 6px; margin: 6px 0; color: var(--color-primary); }
-#side .rv-pin { position: sticky; bottom: 0; margin-top: auto; padding: 24px 0 4px; background: var(--color-base-100); }
+#side .rv-pin { position: sticky; bottom: 0; margin-top: auto; padding: 24px 0 0; background: var(--color-base-100); }
 #side .rv-pin .btn { height: 48px; min-height: 0; border-radius: 12px; font-size: 15px; font-weight: 600; }
 #side .rv-pin:not(.rv-pin2) .btn { color: var(--color-primary); }
 #side .rv-pin2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -245,3 +245,12 @@
 #side #rvSelList .rv-row { gap: 16px; padding-right: 8px; }
 #side #rvSelList .rv-row .mr-tile .mr-i { stroke-width: 2.3; }
 #side .rv-check > input.checkbox:not(:checked) { border-color: #9aa8b4; }
+#side .rv-own { margin-top: 10px; }
+#side .rv-item { cursor: pointer; border-radius: 10px; padding-left: 4px; }
+#side .rv-item:hover { background: color-mix(in oklab, var(--color-primary) 6%, transparent); }
+#side .rv-item.on { background: color-mix(in oklab, var(--color-primary) 10%, transparent); }
+#side .rv-own .rv-two { gap: 1px; }
+#side .rv-eye { display: inline-flex; align-items: center; padding: 6px; cursor: pointer; }
+#side .rv-eye > input.checkbox { width: 16px; height: 16px; border-radius: 4px; }
+#side #rvRowsEmpty { margin-top: 6px; }
+#side:has(:is(#rvFind, #rvDraw):not([hidden])) #foot { display: none; } /* frames s077, s079: no Period bar while finding or drawing */

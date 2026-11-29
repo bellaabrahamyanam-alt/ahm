@@ -22,7 +22,7 @@ test('ui-rivers: the rivers part of shapes.js builds no markup from strings; the
   ok(!/<section/.test(region('tpl-rivers')) && !/<section/.test(region('tab-rivers')), 'no <section> (tab() hides every section of the panel)');
   const css = fs.readFileSync(path.join(ROOT, 'app/css/shapes.css'), 'utf8');
   const block = css.slice(css.indexOf('/* rivers (task rivers.md'));
-  ok(block.split('\n').filter((l) => /\{/.test(l)).every((l) => /^#side /.test(l)), 'every rivers rule starts with #side');
+  ok(block.split('\n').filter((l) => /\{/.test(l)).every((l) => /^#side[ :]/.test(l)), 'every rivers rule starts with #side');
 });
 
 function playwright() {
@@ -285,4 +285,28 @@ scenario('ui-rivers: 400 px wide: nothing sticks out sideways in the list, Find 
   eq([], await over(), 'Find view');
   await pg.evaluate(() => { sh.draw = { mode: 'new', kind: 'line', id: null, version: null, ctl: { points: () => [[1, 1]], getGeometry: () => null, undo() {}, remove() {} } }; shRenderAdd(); });
   eq([], await over(), 'drawing view');
+});
+
+scenario('ui-rivers: the river list is cloned from a template (name, kind · line, eye, click opens the card); the Period bar hides while finding or drawing', async (pg) => {
+  await seed(pg);
+  eq(0, await pg.locator('#shList > li').count(), 'the Borders list element stays empty in the Rivers tab');
+  const rowsTxt = await pg.locator('#rvRows > li[data-sid]').allInnerTexts();
+  eq(3, rowsTxt.length);
+  ok(/Aghstev/.test(rowsTxt[0]) && /River · line/i.test(rowsTxt[0].replace(/\s+/g, ' ')), JSON.stringify(rowsTxt[0]));
+  ok(!(await pg.locator('#rvRowsEmpty').isVisible()), 'no empty text when there are rivers');
+  await pg.fill('#rvQ', 'zzz');
+  ok(/No rivers match/.test(await pg.locator('#rvRowsEmpty').innerText()) && (await pg.locator('#rvRows > li').count()) === 0, 'the search finds nothing: the empty text');
+  await pg.fill('#rvQ', '');
+  await pg.uncheck('#rvRows li[data-sid="r1"] [data-vis]');
+  ok(await E(pg, () => sh.hidden.has('r1')), 'the eye hides one river on the map');
+  await pg.check('#rvRows li[data-sid="r1"] [data-vis]');
+  ok(await pg.locator('#foot').isVisible(), 'the Period bar is there in the list view');
+  await pg.click('#rvRows li[data-sid="r1"] b');
+  ok(await pg.locator('#shDetail').isVisible() && /Debed/.test(await pg.locator('#shDetail').innerText()), 'a click opens the river card');
+  ok(await pg.locator('#rvRows li.on[data-sid="r1"]').count() === 1, 'the open river is marked in the list');
+  await pg.evaluate(() => shClose()); // an open card hides the Period bar by itself
+  await pg.click('#rvAdd');
+  ok(!(await pg.locator('#foot').isVisible()), 'frame s079: no Period bar while finding');
+  await pg.click('#rvClose');
+  ok(await pg.locator('#foot').isVisible(), 'and back after Close');
 });

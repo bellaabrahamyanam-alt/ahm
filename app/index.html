@@ -302,6 +302,8 @@
                 <ul id="rvSelList" class="list rv-rows"></ul>
               </div>
             </details>
+            <ul id="rvRows" class="list rv-rows rv-own"></ul>
+            <p id="rvRowsEmpty" class="mr-empty" hidden></p>
           </div>
           <div id="rvAddBar" class="rv-addbar" hidden><button type="button" id="rvAdd" class="btn btn-dash btn-primary btn-sm rounded-full"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Find or draw a river</span></button></div>
           <div id="rvFind" class="rv-view" hidden>
@@ -556,6 +558,7 @@
     <template id="t-rv-sel"><li class="list-row rv-row" data-id=""><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#rv-river"/></svg></span><span class="list-col-grow rv-name" data-bind="name"></span><span class="rv-tag" data-bind="tag" hidden></span><button type="button" class="btn btn-ghost btn-sm btn-square" data-rvdel title="Remove from the selection" aria-label="Remove from the selection"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></li></template>
     <template id="t-rv-area"><button type="button" class="btn btn-sm rv-chip" data-area=""><span data-bind="name"></span><small data-bind="kind"></small></button></template>
     <template id="t-rv-found"><li class="list-row rv-row" data-id=""><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#mr-drop"/></svg></span><div class="list-col-grow rv-two"><b class="rv-name" data-bind="name"></b><small class="rv-sub" data-bind="sub"></small></div><button type="button" class="btn btn-ghost btn-sm btn-square" data-rvshow title="Show on the map" aria-label="Show on the map"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg></button></li></template>
+    <template id="t-rv-row"><li class="list-row rv-row rv-item" data-id="" data-sid=""><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#rv-river"/></svg></span><div class="list-col-grow rv-two"><b class="rv-name" data-bind="name"></b><small class="rv-sub" data-bind="sub"></small><small class="rv-sub" data-bind="also" hidden></small></div><label class="rv-eye" title="Show on the map"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" data-vis="" aria-label="Show on the map" /></label></li></template>
     <!-- /ahm:region tpl-rivers -->
     <!-- ahm:region tpl-layers -->
     <!-- /ahm:region tpl-layers -->

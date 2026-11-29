@@ -153,6 +153,10 @@ function shRenderList() {
     rows = shVisible();
   shRenderTypes();
   $('#shCount').textContent = $('#rvTotal').textContent = rows.length + ' of ' + shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).length + ' ' + shWord();
+  if (sh.mode === 'rivers' && typeof kit !== 'undefined') {
+    $('#shList').replaceChildren(); // the Rivers tab lists its rivers in #rvRows (static template)
+    return rvRenderRows(rows, l);
+  }
   $('#shList').innerHTML = rows.length
     ? rows
         .map((s) => {
@@ -169,22 +173,27 @@ function shRenderList() {
         .join('')
     : `<li class="empty">${shapes.some((s) => shapeGroup(s) === SH_GROUP[sh.mode]) ? `No ${shWord()} match. Try fewer filters.` : `No ${shWord()} yet.`}</li>`;
 }
-$('#shList').addEventListener('click', (e) => {
-  if (e.target.closest('.sh-eye')) return;
+const shRowClick = (e) => {
+  if (e.target.closest('.sh-eye, .rv-eye')) return;
   const li = e.target.closest('li[data-sid]');
   if (!li || e.detail > 1) return;
   sh.open === li.dataset.sid && !sh.form ? shClose() : shOpen(li.dataset.sid);
-});
-$('#shList').addEventListener('dblclick', (e) => {
+};
+const shRowDbl = (e) => {
   const li = e.target.closest('li[data-sid]');
-  if (li && !e.target.closest('.sh-eye')) shOpen(li.dataset.sid, true);
-});
-$('#shList').addEventListener('change', (e) => {
+  if (li && !e.target.closest('.sh-eye, .rv-eye')) shOpen(li.dataset.sid, true);
+};
+const shRowEye = (e) => {
   const id = e.target.dataset.vis;
   if (!id) return;
   e.target.checked ? sh.hidden.delete(id) : sh.hidden.add(id);
   shPush();
-});
+};
+for (const ul of [$('#shList'), $('#rvRows')]) {
+  ul.addEventListener('click', shRowClick);
+  ul.addEventListener('dblclick', shRowDbl);
+  ul.addEventListener('change', shRowEye);
+}
 $('#shTypes').addEventListener('click', (e) => {
   const b = e.target.closest('.chip[data-t]');
   if (!b) return;
@@ -227,10 +236,10 @@ function shRenderView() {
   const s = sh.open && shapeById(sh.open),
     d = $('#shDetail');
   if (!(rts.open && curTab === 'routes')) AHM.map.highlightShape(s && shOnTab() ? s.id : null); // a route card owns the highlight (routes.js)
-  document.querySelectorAll('#shList li.on').forEach((x) => x.classList.remove('on'));
+  document.querySelectorAll('#shList li.on, #rvRows li.on').forEach((x) => x.classList.remove('on'));
   if (sh.form) return shShow(shOnTab());
   if (!s || !shOnTab()) return shShow(false);
-  const li = $(`#shList li[data-sid="${s.id}"]`),
+  const li = $(`#shList li[data-sid="${s.id}"], #rvRows li[data-sid="${s.id}"]`),
     l = $('#lang').value,
     t = shapeType(s.type),
     kind = shapeKind(s.geometry),
@@ -774,6 +783,22 @@ function rvShowView() {
   kit.show($('#rvDraw'), on && v === 'draw');
   $('#shList').hidden = on && v !== 'list';
   $('#shAdd').hidden = on;
+}
+/** The rivers of the list, one row each from the template (name, kind · line · dates, "also called", the eye). */
+function rvRenderRows(rows, l) {
+  kit.list($('#rvRows'), rows.map((s) => ({ id: s.id, s })), 't-rv-row', (n, { s }) => {
+    const also = nameMatch(s, sh.modes[sh.mode].q, l); // an old name found by the search (T-043)
+    n.dataset.sid = s.id;
+    n.classList.toggle('on', sh.open === s.id);
+    kit.fill(n, { name: shapeName(s, l), sub: [shapeType(s.type).label, shapeKind(s.geometry) === 'area' ? 'area' : 'line', shapeWhen(s)].filter(Boolean).join(' · '), also: also ? 'also called ' + also : '' });
+    n.querySelector('[data-bind="also"]').hidden = !also;
+    const eye = n.querySelector('[data-vis]');
+    eye.dataset.vis = s.id;
+    eye.checked = !sh.hidden.has(s.id);
+  });
+  const e = $('#rvRowsEmpty');
+  e.hidden = rows.length > 0;
+  e.textContent = shapes.some((s) => shapeGroup(s) === SH_GROUP.rivers) ? 'No rivers match. Try fewer filters.' : 'No rivers yet.';
 }
 /** Fills the Find and the drawing view from the state (called by shRenderAdd in the Rivers tab). */
 function rvRenderAdd() {
