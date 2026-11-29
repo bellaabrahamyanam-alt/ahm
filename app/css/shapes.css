@@ -242,3 +242,6 @@
 #side #rvDraw .rv-keys { gap: 0; margin: 10px 0 14px; font-size: 13px; line-height: 22px; }
 #side #rvDraw .rv-keys dd { color: var(--ahm-muted); }
 #side #rvDraw .rv-check { font-size: 14px; margin: 0 0 8px; }
+#side #rvSelList .rv-row { gap: 16px; padding-right: 8px; }
+#side #rvSelList .rv-row .mr-tile .mr-i { stroke-width: 2.3; }
+#side .rv-check > input.checkbox:not(:checked) { border-color: #9aa8b4; }
