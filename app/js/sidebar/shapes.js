@@ -604,14 +604,29 @@ function shOpenForm(f) {
     inline = !!f.id && !prev,
     names = f.names && f.names.length ? f.names : [{ lang: l || 'en', name: '' }],
     v = kit.tpl('t-bd-formview'),
+    title = prev ? 'New version of “' + shapeName(prev, l) + '”' : f.id ? 'Edit “' + shapeName(f, l) + '”' : sh.mode === 'rivers' ? 'New river' : f.kind === 'area' ? 'New border (area)' : 'New border (line)',
+    frame = fields.form(inline ? (sh.mode === 'rivers' ? 'Edit river' : 'Edit border') : title, { save: prev ? 'Save version' : 'Save' }), // the Foundation form frame (fields.js), as the layers form
+    namesBox = kit.tpl('t-mr-names'), // the kit's names section (More and Layers use it too)
+    rest = kit.tpl('t-bd-form'),
     q = (x) => v.querySelector(x);
   v.classList.toggle('bd-newver', !!prev);
-  kit.fill(v, {
-    title: prev ? 'New version of “' + shapeName(prev, l) + '”' : f.id ? 'Edit “' + shapeName(f, l) + '”' : sh.mode === 'rivers' ? 'New river' : f.kind === 'area' ? 'New border (area)' : 'New border (line)',
-    sub: prev ? `Move the points on the map, then save with the dates when this shape was true. “${shapeWhen(prev) || 'no dates'}” stays as it is.` : f.id ? 'Names, type, dates and sources. The outline is changed with Edit shape.' : 'Name it, choose a type and give the dates it was true.',
-    save: prev ? 'Save version' : 'Save',
-    langhint: prev ? '' : LANG_HINT,
+  frame.id = 'shForm';
+  v.append(frame);
+  if (!inline) {
+    const banner = kit.tpl('t-bd-banner');
+    kit.fill(banner, { title, sub: prev ? `Move the points on the map, then save with the dates when this shape was true. “${shapeWhen(prev) || 'no dates'}” stays as it is.` : f.id ? 'Names, type, dates and sources. The outline is changed with Edit shape.' : 'Name it, choose a type and give the dates it was true.' });
+    frame.querySelector('.ahm-title').replaceWith(banner);
+  }
+  kit.fill(namesBox, { codeNote: prev ? '' : LANG_HINT });
+  frame.querySelector('[data-body]').append(namesBox, rest);
+  // Save | Cancel of the frame go into the pinned bar (kit mr-bar2); the grey Cancel is the plain kit button
+  const pin = kit.tpl('t-bd-pin');
+  frame.querySelectorAll('.ahm-bar > button').forEach((x) => {
+    x.dataset.shact = x.dataset.act;
+    x.classList.remove('btn-soft');
+    pin.querySelector('.mr-bar2').append(x);
   });
+  frame.querySelector('.ahm-bar').remove();
   fields.nameList(q('[data-names]'), languages.map((x) => ({ code: x.code, name: langName(x.code) })), names);
   const cur = f.type || shTypeList()[0] || 'territory';
   sh.formRefs = {
@@ -630,18 +645,13 @@ function shOpenForm(f) {
   q('.pf-cert').value = f.certainty || '';
   if (inline) {
     // s007: editing happens inside the open card; Save / Cancel take the pinned slot of Add border
-    const bar = q('.bd-bar'),
-      head = kit.tpl('t-bd-edithead');
-    kit.fill(head, { title: sh.mode === 'rivers' ? 'Edit river' : 'Edit border' });
-    q('.bd-headcard').replaceWith(head);
-    bar.remove();
     sh.formNode = v;
     shView(null);
     shRenderList();
-    $('#shAdd').replaceChildren(bar);
+    $('#shAdd').replaceChildren(pin);
     const row = $(`#shList li[data-sid="${f.id}"]`);
     if (row) row.scrollIntoView({ block: 'start' });
-  } else shView(v);
+  } else (v.append(pin), shView(v));
   shSrcOpts(f.sources || []);
   tab(sh.mode === 'rivers' ? 'rivers' : 'shapes');
   const n = $('#shForm [data-value=\"name\"]');

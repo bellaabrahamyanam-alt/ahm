@@ -150,7 +150,7 @@ scenario('borders (browser): list: intro with More, search, type chips with coun
   await row.locator('.bd-eye').click();
   eq(0, await pg.evaluate(() => sh.hidden.size), 'the eye shows it again');
   ok(/Kingdom|Territory|Province|Country|·/.test(await row.locator('.bd-sub').first().innerText()), 'the sub line has type, kind and dates');
-  eq('sticky', await pg.locator('#shAdd .bd-bar').evaluate((e) => getComputedStyle(e).position), 'Add border is pinned');
+  eq('sticky', await pg.locator('#shAdd .bd-pin').evaluate((e) => getComputedStyle(e).position), 'Add border is pinned');
   await pg.locator('#shList li[data-sid] .bd-ht').first().focus();
   await pg.keyboard.press('Enter');
   eq('true', await pg.locator('#shList li[data-sid] .bd-ht').first().getAttribute('aria-expanded'), 'Enter on a row opens its card (keyboard)');
@@ -258,7 +258,7 @@ scenario('borders (browser): a new version: the form has the banner, names, type
   ok(await began.locator('.ahm-seg input').nth(1).isChecked(), 'BCE stays chosen after typing the year');
   await began.locator('.ahm-fmt > summary').click();
   ok(await began.locator('.ahm-fmt').evaluate((e) => e.open), 'the Year menu opens');
-  await pg.click('#shForm h4.bd-cap >> nth=0');
+  await pg.click('#shForm h4.mr-cap >> nth=0');
   ok(!(await began.locator('.ahm-fmt').evaluate((e) => e.open)), 'a click outside closes the Year menu');
   await began.locator('.ahm-fmt > summary').click();
   await pg.keyboard.press('Escape');
