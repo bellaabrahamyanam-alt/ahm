@@ -248,7 +248,21 @@ scenario('borders (browser): a new version: the form has the banner, names, type
   ok((await f.locator('[data-type] .ahm-pill').count()) > 0 && (await f.locator('[data-type] .btn-primary').count()) === 1, 'type pills with one chosen');
   eq('Save version', (await f.locator('[data-shact=save]').innerText()).trim(), 'the save button');
   await shot(pg, 's033-version-form');
-  ok(await pg.locator('#shForm .ahm-name [data-period]').first().isVisible(), 'the Period row of a name is shown (s007)');
+  ok(!(await pg.locator('#shForm .ahm-name [data-period]').first().isVisible()), 'a new version has no Period row under a name (s033); Edit details keeps it (s007)');
+  // the date field is the fixed Foundation one (as in the layers form): CE | BCE stays where it was put, the Year menu closes again
+  const began = pg.locator('#shForm .ahm-date').first();
+  await began.locator('input[type=radio]').nth(1).check({ force: true });
+  await began.locator('[data-f=y]').first().fill('100');
+  await began.locator('.ahm-seg input').nth(1).check({ force: true });
+  await began.locator('[data-f=y]').first().fill('101');
+  ok(await began.locator('.ahm-seg input').nth(1).isChecked(), 'BCE stays chosen after typing the year');
+  await began.locator('.ahm-fmt > summary').click();
+  ok(await began.locator('.ahm-fmt').evaluate((e) => e.open), 'the Year menu opens');
+  await pg.click('#shForm h4.bd-cap >> nth=0');
+  ok(!(await began.locator('.ahm-fmt').evaluate((e) => e.open)), 'a click outside closes the Year menu');
+  await began.locator('.ahm-fmt > summary').click();
+  await pg.keyboard.press('Escape');
+  ok(!(await began.locator('.ahm-fmt').evaluate((e) => e.open)), 'Escape closes it');
   await pg.click('#shForm [data-act=addname]');
   await pg.locator('#shForm [data-value=name]').last().fill('Later outline');
   await pg.locator('#shForm .ahm-date').first().locator('input[type=radio]').nth(1).check({ force: true });

@@ -532,7 +532,10 @@ $('#tab-shapes').addEventListener('click', async (e) => {
 $('#tab-shapes').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b || !sh.form) return;
-  if (b.dataset.act === 'addname') fields.nameAdd($('#shForm [data-names]'), $('#lang').value);
+  if (b.dataset.act === 'addname') {
+    const row = fields.nameAdd($('#shForm [data-names]'), $('#lang').value);
+    if (typeof lyPillNames === 'function') lyPillNames(row);
+  }
   else if (b.dataset.act === 'srcadd') evidenceAddSource($('#shForm')); // the shared part of the place form (placeform.js)
 });
 $('#tab-shapes').addEventListener('submit', (e) => e.preventDefault());
@@ -586,6 +589,14 @@ function shSrcOpts(ticked) {
     box.append(n);
   });
 }
+/** One listener for the pop-ups of the borders form: an outside click or Escape closes them (the same as lyWireMenus in layers.js, for this form). */
+function shWireMenus() {
+  if (shWireMenus.done) return;
+  shWireMenus.done = true;
+  const shut = (except) => document.querySelectorAll('.bd-form details.dropdown[open]').forEach((d) => d !== except && (d.open = false));
+  document.addEventListener('click', (e) => shut(e.target.closest ? e.target.closest('.bd-form details.dropdown') : null));
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && shut(null));
+}
 function shOpenForm(f) {
   sh.form = f;
   const l = $('#lang').value,
@@ -594,6 +605,7 @@ function shOpenForm(f) {
     names = f.names && f.names.length ? f.names : [{ lang: l || 'en', name: '' }],
     v = kit.tpl('t-bd-formview'),
     q = (x) => v.querySelector(x);
+  v.classList.toggle('bd-newver', !!prev);
   kit.fill(v, {
     title: prev ? 'New version of “' + shapeName(prev, l) + '”' : f.id ? 'Edit “' + shapeName(f, l) + '”' : sh.mode === 'rivers' ? 'New river' : f.kind === 'area' ? 'New border (area)' : 'New border (line)',
     sub: prev ? `Move the points on the map, then save with the dates when this shape was true. “${shapeWhen(prev) || 'no dates'}” stays as it is.` : f.id ? 'Names, type, dates and sources. The outline is changed with Edit shape.' : 'Name it, choose a type and give the dates it was true.',
@@ -608,6 +620,9 @@ function shOpenForm(f) {
     to: fields.date(f.date_to || null),
   };
   sh.formRefs.type._pills.forEach((b) => b.prepend(shIconNode(b.dataset.code, 'area'))); // the type marker in front of the name, as in s033
+  if (typeof lyPillNames === 'function') lyPillNames(q('[data-names]')); // the same helpers as the layers form (layers.js): language code + name in the +N menu,
+  if (typeof lyGuardDate === 'function') (lyGuardDate(sh.formRefs.from), lyGuardDate(sh.formRefs.to)); // and a click inside the date field is not read as a format pick
+  shWireMenus();
   q('[data-type]').append(sh.formRefs.type);
   q('[data-from]').append(sh.formRefs.from);
   q('[data-to]').append(sh.formRefs.to);
