@@ -203,22 +203,8 @@ scenario('browser: tabs, sheets, filters, layers (only / hide / search / create 
     ok(await pg.locator('.clear[data-clearfor=q]').isVisible(), 'the search field shows its clear button');
     await pg.click('.clear[data-clearfor=q]'); ok(await pg.inputValue('#q')==='', 'the clear button empties the search');
     
-    await pg.click('[data-tab=layers]'); 
-    ok(await pg.locator('#lyList li[data-lid]').count()===1, 'sample layer listed');
+    // The layer parts of this journey (filters, search, create, choose places, notes, delete) moved to tests/js/ui-layers.test.js (own selectors, same behaviour).
     ok(await pg.locator('#more-cat').count()===1 && await pg.locator('#tab-layers #catList').count()===0, 'categories are in the More tab, not in Layers');
-    // filters
-    const total=await pg.evaluate(()=>run(searchOptions()).length);
-    await pg.click('#lyList [data-lyact=only]');
-    ok(await pg.evaluate(()=>run(searchOptions()).length)===3, 'Only: 3 places (of '+total+')');
-    ok(/only/.test(await pg.locator('#lyActive').innerText()), 'active filter chip shown');
-    await pg.click('#lyList [data-lyact=hide]');
-    ok(await pg.evaluate(()=>run(searchOptions()).length)===total-3, 'Hide: NOT IN -> '+(total-3));
-    await pg.click('[data-tab=explore]'); await pg.click('#lyActive [data-lyact=unfilter]'); await pg.click('[data-tab=layers]');
-    ok(await pg.evaluate(()=>run(searchOptions()).length)===total, 'chip removes the filter');
-    // search layers
-    await pg.fill('#lyQ','zzzz'); ok(await pg.locator('#lyList li[data-lid]').count()===0,'layer search: no match');
-    await pg.fill('#lyQ','urart'); ok(await pg.locator('#lyList li[data-lid]').count()===1,'layer search: match');
-    await pg.fill('#lyQ','');
     // categories (More tab): table rows, "Add" opens the fields, the pencil opens them under the row
     await pg.click('[data-tab=more]'); await pg.click('#more-cat > summary');
     ok(await pg.locator('#catList li').count()===5, '5 categories listed');
@@ -230,41 +216,6 @@ scenario('browser: tabs, sheets, filters, layers (only / hide / search / create 
     await pg.click('#catList li:has-text("Pilgrimage") [data-lyact=editcat]'); ok(await pg.locator('#catAdmin #catForm').count()===1 && await pg.locator('#catList li.mr-on:has-text("Pilgrimage")').count()===1, 'the pencil opens the fields under the list and marks the row');
     await pg.fill('#catForm [data-value=name]','Pilgrimages'); await pg.click('#catSave'); await pg.waitForTimeout(500);
     ok(await pg.locator('#catList li:has-text("Pilgrimages")').count()===1, 'category renamed');
-    // new layer (its own Add layer fold in the Layers tab)
-    await pg.click('[data-tab=layers]'); await pg.evaluate(()=>{document.querySelector('#ly-add').open=true;}); await pg.click('#lyNew'); await pg.fill('#lyForm .nn','Hammurabi campaigns');
-    await pg.click('.ly-dadd'); await pg.fill('.ly-desc .dt','Wars of Babylon.');
-    await pg.selectOption('#lyFCat',{label:'Military campaign'});
-    await pg.check('#lyUseColor'); await pg.click('#lySave'); await pg.waitForTimeout(700);
-    
-    ok(await pg.evaluate(()=>layers.length)===2 && await pg.locator('#lyList li.on').innerText().then(t=>/Hammurabi/.test(t)), 'layer created and opened');
-    // choose places
-    await pg.click('[data-lyact=editplaces]');
-    ok(await pg.locator('#lyPick li').count()>3, 'pick list shown');
-    await pg.locator('#lyPick li').nth(0).locator('input').check(); await pg.locator('#lyPick li').nth(1).locator('input').check();
-    ok(/\+2/.test(await pg.locator('#lyDelta').innerText()), 'delta +2');
-    await pg.click('[data-lyact=saveplaces]'); await pg.waitForTimeout(700);
-    ok(await pg.evaluate(()=>lyById(lyState.open).members.length)===2, 'two members saved');
-    // layer note
-    await pg.click('[data-lyact=addnote]'); await pg.fill('#nTitle','Campaign of year 30'); await pg.fill('#nText','He took the city.');
-    await pg.click('#dSave'); await pg.waitForTimeout(700);
-    ok(await pg.evaluate(()=>layerNotes.length)===1 && /Campaign of year 30/.test(await pg.locator('#lyDetail').innerText()), 'layer note saved and shown');
-    // new place while a layer is open joins it, note tagged
-    await pg.evaluate(()=>openDlg('place',{lon:44.9,lat:40.4,name:'Newtown'}));
-    ok(await pg.locator('#dLayersPlace input:checked').count()===1, 'open layer preselected in the new place dialog');
-    await pg.fill('#nTitle','Newtown note'); await pg.fill('#nText','Tagged text.');
-    await pg.click('#dSave'); await pg.waitForTimeout(900);
-    ok(await pg.evaluate(()=>{const p=places.find(p=>p.names.some(n=>n.name==='Newtown')); return lyMembers[lyState.open].has(p.id) && notes.find(n=>n.place===p.id).layers.includes(lyState.open);}), 'new place joined the layer; note tagged');
-    // place details show layers; leave
-    ok(await pg.locator('#detail .ly-chip').count()===1, 'place details list the layer');
-    await pg.click('#detail [data-lyact=leave]'); await pg.waitForTimeout(700);
-    ok(await pg.evaluate(()=>places.some(p=>p.names.some(n=>n.name==='Newtown')))&&await pg.locator('#detail .ly-chip').count()===0, 'removed from the layer, place still exists');
-    // edit mode: filters bypassed
-    await pg.evaluate(()=>closeDetail()); await pg.click('[data-tab=layers]'); 
-    await pg.click('[data-lyact=only] >> nth=0').catch(()=>{});
-    // delete layer
-    await pg.evaluate(()=>lyOpen(layers[1].id)); await pg.click('[data-lyact=delete]'); await pg.waitForTimeout(700);
-    ok(await pg.evaluate(()=>layers.length)===1 && await pg.evaluate(()=>places.some(p=>p.names.some(n=>n.name==='Newtown'))), 'layer deleted, places kept');
-    await pg.evaluate(()=>{lyState.only.clear();lyState.hide.clear();});
     
 });
 

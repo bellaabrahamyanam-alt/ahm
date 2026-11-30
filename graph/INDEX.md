@@ -6,22 +6,22 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 | domain | files | lines | largest file |
 |---|---|---|---|
-| sidebar | 19 | 5120 | `app/js/sidebar/shapes.js` (829) |
+| sidebar | 19 | 5264 | `app/js/sidebar/shapes.js` (829) |
 | map | 4 | 2727 | `app/js/map/map.js` (1514) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
 | campaigns | 1 | 14 | `app/features/campaigns/main.js` (14) |
-| data | 8 | 4134 | `service/store.php` (2055) |
+| data | 8 | 4164 | `service/store.php` (2074) |
 | shared | 6 | 518 | `docs/prototype/sidebar.js` (256) |
 
 ## Flags
 
 - `app/js/map/map.js` has 1514 lines (limit 600); owner: map
-- `app/js/sidebar/layers.js` has 608 lines (limit 600); owner: sidebar
+- `app/js/sidebar/layers.js` has 752 lines (limit 600); owner: sidebar
 - `app/js/sidebar/routes.js` has 655 lines (limit 600); owner: sidebar
 - `app/js/sidebar/shapes.js` has 829 lines (limit 600); owner: sidebar
-- `dev/save-handler.js` has 1239 lines (limit 600); owner: data
-- `service/store.php` has 2055 lines (limit 600); owner: data
+- `dev/save-handler.js` has 1250 lines (limit 600); owner: data
+- `service/store.php` has 2074 lines (limit 600); owner: data
 
 ## Cross-domain uses of top-level names (not through `AHM.*`; compare with the contract)
 

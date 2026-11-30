@@ -338,21 +338,35 @@
         <!-- /ahm:region tab-routes -->
         <!-- ahm:region tab-layers -->
         <section id="tab-layers" hidden>
-          <div id="lyListView">
-            <p class="sn">
-              A layer is a subset of the main map, for example one campaign.
-              Every place stays on the main map. <b>Only</b> shows just the
-              places and borders of the layer, <b>Hide</b> removes them.
-            </p>
-            <div class="label">Search layers</div>
-            <div data-searchfield="lyQ" data-placeholder="Search layers…"></div>
-            <select id="lyCat" aria-label="Category"></select>
-            <div class="bar"><span id="lyCount"></span></div>
-            <ul id="lyList"></ul>
-            <div id="ly-add">
-              <button id="lyNew" class="wide">+ Add layer</button>
-            </div>
-          </div>
+<svg class="mr-sprite" aria-hidden="true" focusable="false"><defs>
+<symbol id="ly-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="ly-only" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></symbol>
+<symbol id="ly-hide" viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+<symbol id="ly-pick" viewBox="0 0 24 24"><path d="m3 6 2 2 3-3M3 13l2 2 3-3M11 7h10M11 14h10M3 20h2M11 20h10"/></symbol>
+<symbol id="ly-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+<symbol id="ly-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+</defs></svg>
+<div id="ly-list-view" class="ly-view">
+<div id="lyInfo" class="alert alert-soft ly-info" role="note"><svg class="mr-i" aria-hidden="true"><use href="#ly-info"/></svg><span>A layer is a subset of the main map, for example one campaign. Places stay on the main map; use <b>Only</b> to isolate a layer or <b>Hide</b> to remove it.</span></div>
+<div class="ly-find"><label class="input ly-q"><svg class="mr-i" aria-hidden="true"><use href="#ly-search"/></svg><input id="lyQ" type="search" placeholder="Search layers…" autocomplete="off" aria-label="Search layers"></label><select id="lyCat" class="select ly-cat" aria-label="Category"></select></div>
+<div data-state></div>
+<p id="lyCountLine" class="ly-count"><b id="lyCountN"></b> <span id="lyCountT"></span></p>
+<ul id="lyList" class="ly-cards"></ul>
+<p id="lyEmpty" class="mr-empty" hidden><span id="lyEmptyT"></span></p>
+<div id="ly-add" class="ly-pin" hidden><button type="button" id="lyNew" class="btn btn-primary"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add layer</span></button></div>
+</div>
+<div id="ly-pick-view" class="ly-view" hidden>
+<div class="ly-banner" role="note"><b>Choose the places and borders of this layer</b><p>Click places or borders on the map, or tick them below. Everything stays on the main map.</p></div>
+<div id="lyDelta" class="ly-chips"><output id="lyAdd" class="badge badge-primary" aria-label="Places and borders added">+0</output><output id="lyRem" class="badge badge-outline" aria-label="Places and borders removed">−0</output><span class="mr-hint">no changes yet when both are 0</span></div>
+<label class="input ly-q"><svg class="mr-i" aria-hidden="true"><use href="#ly-search"/></svg><input id="lyPickQ" type="search" placeholder="Find a place or border…" autocomplete="off" aria-label="Find a place or border"></label>
+<ul id="lyPick" class="ly-picks"></ul>
+<h4 id="lyPickShCap" class="mr-cap" hidden>Borders</h4>
+<ul id="lyPickShapes" class="ly-picks"></ul>
+<p id="lyPickEmpty" class="mr-empty" hidden><span>Nothing matches.</span></p>
+<p id="lyErr" class="mr-err" role="alert"></p>
+<div class="ly-pin"><div class="mr-bar2"><button type="button" class="btn btn-primary" data-lyact="saveplaces">Save places</button><button type="button" class="btn btn-neutral" data-lyact="cancelplaces">Cancel</button></div></div>
+</div>
+<div id="ly-form-view" class="ly-view" hidden></div>
         </section>
         <!-- /ahm:region tab-layers -->
     <!-- ahm:region footer -->
@@ -571,6 +585,37 @@
     <!-- ahm:region tpl-rivers -->
     <!-- /ahm:region tpl-rivers -->
     <!-- ahm:region tpl-layers -->
+<template id="t-ly-card"><li class="ly-card"><div class="ly-head"><button type="button" class="ly-title" data-lyact="toggle"><b class="ly-name" data-bind="name"></b><span class="ly-catname" data-bind="cat"></span><span class="ly-meta" data-bind="meta"></span></button><div class="join ly-tri" role="radiogroup" aria-label="Show this layer on the map"><label class="btn join-item" title="Show: the layer does not change the map"><input type="radio" class="mr-hide" value="show" aria-label="Show"><svg class="mr-i" aria-hidden="true"><use href="#ly-eye"/></svg></label><label class="btn join-item" title="Only: show on the map only the places of this layer"><input type="radio" class="mr-hide" value="only" aria-label="Only"><svg class="mr-i" aria-hidden="true"><use href="#ly-only"/></svg></label><label class="btn join-item" title="Hide: hide the places of this layer"><input type="radio" class="mr-hide" value="hide" aria-label="Hide"><svg class="mr-i" aria-hidden="true"><use href="#ly-hide"/></svg></label></div></div>
+<div class="ly-detail" data-detail hidden>
+<div class="ly-tools"><button type="button" class="btn btn-ghost btn-sm btn-square text-primary" data-lyact="editlayer" title="Edit layer" aria-label="Edit layer"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square text-primary" data-lyact="editplaces" title="Choose places and borders" aria-label="Choose places and borders"><svg class="mr-i" aria-hidden="true"><use href="#ly-pick"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square text-primary" data-lyact="fit" title="Fit map" aria-label="Fit map"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square text-error ly-del" data-lyact="delete" title="Delete layer" aria-label="Delete layer"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></div>
+<p class="mr-hint" data-bind="names" hidden></p>
+<div class="ly-descs" data-descs></div>
+<h4 class="mr-cap" data-bind="placesCap"></h4>
+<ul class="list mr-rows ly-rows" data-places></ul>
+<button type="button" class="btn btn-link btn-xs mr-more" data-lyact="more" data-bind="moreText" hidden></button>
+<p class="mr-empty" data-noplaces hidden><span>No places yet.</span></p>
+<div data-shapebox hidden><h4 class="mr-cap" data-bind="shapesCap"></h4><ul class="list mr-rows ly-rows" data-shapes></ul></div>
+<h4 class="mr-cap" data-bind="notesCap"></h4>
+<div class="ly-notes" data-notes></div>
+<p class="mr-hint" data-nonotes hidden>No notes yet.</p>
+<button type="button" class="btn btn-primary btn-sm ly-addnote" data-lyact="addnote"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add note</span></button>
+<p class="mr-hint ly-login" data-login hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-lock"/></svg><span>Log in to change layers.</span></p>
+<p class="mr-err" data-err role="alert"></p>
+</div></li></template>
+<template id="t-ly-desc"><div class="ly-desc"><span class="mr-hint" data-bind="lang" hidden></span><p data-bind="text"></p></div></template>
+<template id="t-ly-prow"><li class="list-row mr-trow ly-row"><span class="mr-sym" data-icon></span><span class="mr-lname" data-bind="name"></span><button type="button" class="btn btn-ghost btn-sm btn-square text-primary" data-lyact="leave" title="Take this place out of the layer (it stays on the main map)" aria-label="Take this place out of the layer"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></li></template>
+<template id="t-ly-noteact"><span class="ly-noteact"><button type="button" class="btn btn-ghost btn-xs btn-square text-primary" data-lyact="editnote" title="Edit note" aria-label="Edit note"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button><button type="button" class="btn btn-ghost btn-xs btn-square text-error" data-lyact="deletenote" title="Delete note" aria-label="Delete note"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></span></template>
+<template id="t-ly-pick"><li class="ly-pick"><label class="ly-pickl"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm"><span class="ly-pname" data-bind="name"></span><span class="ly-tag" data-bind="tag"></span></label></li></template>
+<template id="t-ly-chip"><button type="button" class="chip on ly-fchip" data-lyact="unfilter" title="Remove this filter"><span data-bind="text"></span> ✕</button></template>
+<template id="t-ly-form"><div class="ly-fields">
+<div class="ly-sec"><h4 class="mr-cap">Description (one per language, optional)</h4><div class="mr-namelist" data-descs></div><button type="button" class="btn btn-dash btn-primary btn-sm rounded-full" data-act="adddesc"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add a description</span></button></div>
+<div class="ly-sec"><h4 class="mr-cap">Category (optional)</h4><select id="lyFCat" class="select mr-select" aria-label="Category"></select></div>
+<div class="ly-sec"><h4 class="mr-cap">Dates (optional)</h4><p class="ly-sub">From</p><div data-from></div><p class="ly-sub">To</p><div data-to></div></div>
+<div class="ly-sec"><h4 class="mr-cap">Colour (optional)</h4><label class="mr-row ly-use"><input type="checkbox" id="lyUseColor" class="checkbox checkbox-primary checkbox-sm"><span>use a colour</span></label><div class="ly-swatches" role="radiogroup" aria-label="Colour" data-swatches></div></div>
+<p class="mr-err ly-ferr" role="alert" data-ferr hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span data-bind="msg"></span></p>
+</div></template>
+<template id="t-ly-descrow"><div class="ly-descrow"><div data-lang></div><div class="ly-descbox"><textarea class="textarea" data-value="text" rows="3" placeholder="description" aria-label="Description"></textarea><button type="button" class="btn btn-ghost btn-sm btn-square text-primary" data-act="deldesc" title="Remove this description" aria-label="Remove this description"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></div></div></template>
+<template id="t-ly-sw"><label class="ly-sw"><input type="radio" name="lycol" class="mr-hide"><span></span></label></template>
     <!-- /ahm:region tpl-layers -->
     <!-- ahm:region tpl-more -->
 <template id="t-mr-thumb"><label class="mr-thumb"><input type="radio" name="basemap" class="mr-hide"><span class="mr-thumb-img"></span><span class="mr-thumb-name" data-bind="label"></span></label></template>
