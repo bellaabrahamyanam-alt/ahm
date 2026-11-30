@@ -187,8 +187,6 @@
 #side .bd-evid { margin: 0; font-size: 12px; color: var(--ahm-muted); }
 #side .bd-look { display: flex; flex-direction: column; gap: 10px; }
 #side .bd-swatches { display: flex; align-items: center; gap: 8px; }
-#side .bd-swatch { width: 24px; height: 24px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--bd-c); box-shadow: none; }
-#side .bd-swatch[aria-pressed="true"] { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 #side .bd-custom { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 #side .bd-custom::-webkit-color-swatch-wrapper { padding: 0; }
 #side .bd-custom::-webkit-color-swatch { border: 0; border-radius: 50%; }
@@ -240,7 +238,7 @@
 #side .bd-in .bd-vlist .btn.rounded-full { padding: 0 12px; font-size: 12px; }
 #side .bd-swatches { gap: 6px; }
 #side .bd-lyrow .bd-dot { border-radius: 50%; width: 8px; height: 8px; }
-#side .bd-swatch, #side .bd-custom { width: 20px; height: 20px; }
+#side .bd-swatches .ahm-swatch, #side .bd-custom { width: 20px; height: 20px; }
 /* add a border (s075) */
 #bdPanel:not([hidden]) { display: flex; flex-direction: column; min-height: 100%; }
 #side .bd-view { flex: 1; padding-top: 8px; }
@@ -273,3 +271,9 @@
 #side .bd-ht:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
 /* type pills (Foundation) get the tile picture: white on the selected pill */
 #side .bd-tab .btn-primary > img.ti { filter: brightness(0) invert(1); }
+/* the source tick boxes: the list is re-drawn by the shared evidenceAddSource() (placeform.js) with its own labels */
+#side .bd-tab .pf-src { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--color-base-content); }
+#side .bd-ev { display: flex; flex-direction: column; gap: 8px; }
+#side .bd-ev .bd-cap { margin-top: 8px; }
+#side .bd-ev .select, #side .bd-ev .collapse { width: 100%; }
+#side .bd-form-hint { margin-top: 4px; }

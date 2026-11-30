@@ -390,11 +390,12 @@ function shCardBody(s) {
     q('[data-srclist]').append(...(i ? [document.createTextNode(', ')] : []), a);
   });
   UI_SWATCHES.forEach((col) => {
-    const b = kit.tpl('t-bd-swatch');
+    const b = kit.tpl('t-swatch'); // the Foundation swatch (fields.js)
     b.dataset.color = col;
-    b.style.setProperty('--bd-c', col);
+    b.dataset.shact = 'swatch';
+    b.style.background = col;
     b.setAttribute('aria-label', 'Colour ' + col);
-    b.setAttribute('aria-pressed', String(col === String(s.color).toLowerCase()));
+    b.classList.toggle('ahm-on', col === String(s.color).toLowerCase());
     b.disabled = !can;
     q('[data-swatches]').append(b);
   });
@@ -532,7 +533,7 @@ $('#tab-shapes').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b || !sh.form) return;
   if (b.dataset.act === 'addname') fields.nameAdd($('#shForm [data-names]'), $('#lang').value);
-  else if (b.dataset.act === 'srcadd') shAddSource();
+  else if (b.dataset.act === 'srcadd') evidenceAddSource($('#shForm')); // the shared part of the place form (placeform.js)
 });
 $('#tab-shapes').addEventListener('submit', (e) => e.preventDefault());
 
@@ -584,23 +585,6 @@ function shSrcOpts(ticked) {
     kit.fill(n, { title: x.title });
     box.append(n);
   });
-}
-async function shAddSource() {
-  const root = $('#shForm'),
-    box = root.querySelector('.pf-newsrc'),
-    err = box.querySelector('.pf-srcerr'),
-    title = box.querySelector('.pf-st').value.trim();
-  err.textContent = '';
-  try {
-    if (!title) throw Error('Give the source a title.');
-    const r = await postJSON(AHM_CONFIG.url.sourceSave, { title, citation: box.querySelector('.pf-sc').value.trim(), url: box.querySelector('.pf-su').value.trim() });
-    sources = (await loadSources()).slice();
-    shSrcOpts([...root.querySelectorAll('.pf-srcs input')].filter((i) => i.checked).map((i) => i.value).concat(r.id));
-    box.querySelectorAll('input').forEach((i) => (i.value = ''));
-    box.open = false;
-  } catch (e) {
-    err.textContent = e.message;
-  }
 }
 function shOpenForm(f) {
   sh.form = f;
