@@ -122,6 +122,21 @@ const DRAW = () => {
   };
 };
 
+scenario('borders (browser): the search field has the shared ✕: shown with text, clears and refilters', async (pg, S) => {
+  await open(pg, S);
+  const x = pg.locator('#tab-shapes .clear[data-clearfor="shQ"]');
+  ok(await x.evaluate((e) => e.hidden), 'hidden while the field is empty');
+  const all = await pg.locator('#shList li[data-sid]').count();
+  await pg.fill('#shQ', 'zzzz-no-such-border');
+  ok(!(await x.evaluate((e) => e.hidden)), 'shown once there is text');
+  await shot(pg, 'search-clear');
+  eq(0, await pg.locator('#shList li[data-sid]').count(), 'the list is filtered');
+  await x.click();
+  eq('', await pg.inputValue('#shQ'), 'the click empties the field');
+  ok(await x.evaluate((e) => e.hidden), 'hidden again');
+  eq(all, await pg.locator('#shList li[data-sid]').count(), 'the full list is back');
+});
+
 scenario('borders (browser): list: intro with More, search, type chips with counts, eye toggle, hidden row, pinned Add border', async (pg, S) => {
   await open(pg, S);
   ok(await pg.locator('#tab-shapes').isVisible(), 'the Borders tab is shown');

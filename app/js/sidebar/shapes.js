@@ -193,7 +193,7 @@ function shRenderTypes() {
       b.dataset.t = t;
       b.classList.toggle('btn-primary', on);
       b.setAttribute('aria-pressed', String(on));
-      b.querySelector('.bd-dot').style.setProperty('--bd-c', SHAPE_TYPES[t].color || '#475b66');
+      if (SHAPE_TYPES[t].color) b.querySelector('.bd-dot').style.setProperty('--bd-c', SHAPE_TYPES[t].color);
       kit.fill(b, { label: SHAPE_TYPES[t].label, count: c[t] || 0 });
       box.append(b);
     });
@@ -412,7 +412,7 @@ function shCardBody(s) {
     const b = kit.tpl('t-bd-lychip');
     kit.fill(b, { label: lyName(ly, l) });
     b.dataset.lid = ly.id;
-    b.querySelector('.bd-dot').style.setProperty('--bd-c', ly.color || '#475b66');
+    if (ly.color) b.querySelector('.bd-dot').style.setProperty('--bd-c', ly.color);
     q('[data-layers]').append(b);
   });
   kit.show(q('[data-addlayer]'), can && free.length > 0);
