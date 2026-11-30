@@ -18,7 +18,7 @@ const sh = {
   rbase: new Map(), // the selected rivers of the base map: "b:<name>" -> { id, name, geometry }
   rOnly: false, // "Show only these": the map draws only the selected rivers
   boxOn: false, // the rectangle tool of the map is on
-  river: { on: false, seen: false, q: '', lines: [], clicks: [], res: [] }, // rivers: the river lines found by name (only used for drawing and looking, never saved) and the clicks they were used for
+  river: { on: false, seen: false, q: '', lines: [], clicks: [], res: [], shown: null }, // rivers: the river lines found by name (only used for drawing and looking, never saved) and the clicks they were used for
 };
 const shCan = () => AHM_CONFIG.canEdit;
 const shBox = (s) => s._box || (s._box = geomBBox(s.geometry));
@@ -144,6 +144,7 @@ function shPush() {
 function shRenderTypes() {
   const c = {};
   shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).forEach((s) => (c[s.type] = (c[s.type] || 0) + 1));
+  if (sh.mode === 'rivers' && typeof kit !== 'undefined') return rvRenderTypes(c);
   $('#shTypes').innerHTML = shTypeList().filter((t) => c[t] || sh.types.has(t))
     .map((t) => `<button class="chip${sh.types.has(t) ? ' on' : ''}" data-t="${t}">${shIcon(t)}${esc(SHAPE_TYPES[t].label)} <span>${c[t] || 0}</span></button>`)
     .join('');
@@ -536,8 +537,12 @@ async function shRiverFind(q) {
 }
 /** Shows one found river (index) or all of them (null) on the map as a blue draft. */
 function shRiverShow(i) {
+  if (i != null && sh.river.shown === i) i = null; // the same river again: back to all of them
+  sh.river.shown = i;
   const L = i == null ? sh.river.lines : [sh.river.lines[i]];
   AHM.map.showPreview(L.length ? { type: 'MultiLineString', coordinates: L.flatMap(geomLines) } : null);
+  if (i != null && L[0]) AHM.map.fitTo(bboxCorners(geomBBox(L[0]))); // a river you picked is brought into view
+  if (typeof kit !== 'undefined' && sh.mode === 'rivers') rvMarkShown();
 }
 /** Like the road of a route: the points of the river between two clicks (called by the drawing tool for every click after the first). */
 async function shRiverLeg(a, b) {
@@ -707,17 +712,20 @@ async function shImport(file) {
   try {
     const j = JSON.parse(await file.text()),
       feats = (j.type === 'FeatureCollection' ? j.features : j.type === 'Feature' ? [j] : [{ geometry: j, properties: {} }]).filter(
-        (f) => f && f.geometry && /^(Multi)?(Polygon|LineString)$/.test(f.geometry.type)
-      );
-    if (!feats.length) return shMsg('No areas or lines found in this file.');
+        (f) => f && f.geometry && (sh.mode === 'rivers' ? /^(Multi)?LineString$/ : /^(Multi)?(Polygon|LineString)$/).test(f.geometry.type)
+      ),
+      rivers = sh.mode === 'rivers',
+      word = rivers ? 'river' : 'border';
+    if (!feats.length) return shMsg(rivers ? 'No lines found in this file. A river is a line.' : 'No areas or lines found in this file.');
     if (feats.length > 100) return shMsg(`The file has ${feats.length} shapes; the limit is 100 at once. Split it.`);
-    if (!confirm(`Import ${feats.length} shape${feats.length > 1 ? 's' : ''} as borders of type “Territory or area”? You can change the type afterwards.`)) return;
+    const type = SHAPE_TYPES[shTypeList()[0]].label;
+    if (typeof dialogs !== 'undefined' ? !(await dialogs.confirm(rivers ? 'import-rivers' : 'import', { count: feats.length, type })) : !confirm(`Import ${feats.length} shape${feats.length > 1 ? 's' : ''} as ${word}s of type “${type}”? You can change the type afterwards.`)) return;
     const lang = languages.some((l) => l.code === 'en') ? 'en' : languages[0].code;
     let n = 0,
       last = null;
     for (const f of feats) {
       const p = f.properties || {},
-        name = String(p.name || p.NAME || p['name:en'] || p.title || p.admin || '').trim() || 'Imported border ' + (n + 1);
+        name = String(p.name || p.NAME || p['name:en'] || p.title || p.admin || '').trim() || `Imported ${word} ` + (n + 1);
       last = await shCreate({ names: [{ lang, name: name.slice(0, 200) }], type: shTypeList()[0] || 'territory', date_from: null, date_to: null, source: '', geometry: simplifyGeometry(f.geometry) });
       shMsg(`Imported ${++n} of ${feats.length}…`);
     }
@@ -846,6 +854,32 @@ const rvLoaded = () => {
   const n = sh.river.lines.length;
   return n ? `${n} river line${n === 1 ? '' : 's'} loaded (blue). Click near the start, then near the end. Type the river name and press Find.` : 'Type the river name and press Find.';
 };
+/** The river type filter: a chip for each type that has rivers (or is ticked), only when there is a choice. */
+function rvRenderTypes(c) {
+  const ts = shTypeList().filter((t) => c[t] || sh.types.has(t));
+  kit.list($('#rvTypes'), ts.length > 1 ? ts.map((t) => ({ id: t, t })) : [], 't-rv-type', (n, { t }) => {
+    n.dataset.t = t;
+    n.classList.toggle('btn-primary', sh.types.has(t));
+    n.setAttribute('aria-pressed', String(sh.types.has(t)));
+    kit.fill(n, { name: SHAPE_TYPES[t].label, count: c[t] || 0 });
+  });
+}
+$('#rvTypes').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-t]');
+  if (!b) return;
+  sh.types.has(b.dataset.t) ? sh.types.delete(b.dataset.t) : sh.types.add(b.dataset.t);
+  shRefresh();
+});
+/** The row of the river that is shown alone on the map is marked. */
+function rvMarkShown() {
+  document.querySelectorAll('#rvFound li[data-id]').forEach((li) => {
+    const on = +li.dataset.id === sh.river.shown,
+      b = li.querySelector('[data-rvshow]');
+    li.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.title = b.ariaLabel = on ? 'Show all found rivers again' : 'Show only this river on the map';
+  });
+}
 /** The found rivers: a row each, from the template; "Found · N" and the note appear with them. */
 function rvRenderFound() {
   if (typeof kit === 'undefined') return;
@@ -855,6 +889,7 @@ function rvRenderFound() {
       kind = (r.kind || 'river').replace(/^./, (c) => c.toUpperCase());
     kit.fill(n, { name: parts[0], sub: [kind, parts.slice(1, 3).join(', '), Math.round(geomLengthKm(r.geometry)) + ' km'].filter(Boolean).join(' · ') });
   });
+  rvMarkShown();
   $('#rvFoundN').textContent = rs.length;
   $('#rvFoundCap').hidden = !rs.length;
   $('#rvFoundNote').hidden = !rs.length;
@@ -920,6 +955,12 @@ $('#rvArea').addEventListener('input', (e) => {
     kit.fill(n, { name: shapeName(a, l), kind: shapeType(a.type).label });
   });
 });
+$('#rvArea').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const first = $('#rvAreaRes [data-area]'); // Enter takes the first area that matches
+  if (first) first.click();
+});
 $('#rvAreaRes').addEventListener('click', (e) => {
   const b = e.target.closest('[data-area]'),
     a = b && shapeById(b.dataset.area);
@@ -933,6 +974,7 @@ $('#rvSelList').addEventListener('click', (e) => {
     li = e.target.closest('li[data-id]');
   if (x) (sh.rsel.delete(x.dataset.rvdel), rvSync());
   else if (li && !rvIsBase(li.dataset.id)) shOpen(li.dataset.id, true);
+  else if (li) AHM.map.fitTo(bboxCorners(geomBBox(sh.rbase.get(li.dataset.id).geometry))); // a base-map river has no card: the click brings it into view
 });
 $('#rvClear').addEventListener('click', () => {
   sh.rsel.clear();
@@ -962,7 +1004,12 @@ document.addEventListener('click', (e) => {
   if (c) (c.open = true), c.scrollIntoView({ block: 'nearest' });
 });
 // Find rivers (s079)
-$('#rvAdd').addEventListener('click', () => ((sh.adding = true), shRenderAdd()));
+$('#rvAdd').addEventListener('click', () => {
+  sh.adding = true;
+  shRenderAdd();
+  $('#rvFindQ').focus();
+});
+$('#rvFind').addEventListener('keydown', (e) => e.key === 'Escape' && $('#rvClose').click());
 $('#rvClose').addEventListener('click', () => {
   sh.adding = false;
   sh.river.seq = (sh.river.seq || 0) + 1; // a search still on its way is dropped

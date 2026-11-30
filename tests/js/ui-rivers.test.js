@@ -488,3 +488,69 @@ scenario('ui-rivers: the river form (names, type, dates, certainty, sources) sav
   ok(!(await pg.locator('#shForm').count()), 'Cancel removes the form');
   eq([], errs, 'no page errors');
 });
+
+// ---- functionality: show / hide one found river, Enter and Escape, focus, base-map row, type filter, import of rivers ----
+scenario('ui-rivers: a found river toggles on the map and is brought into view; Escape closes Find; the field has the focus', async (pg) => {
+  await seed(pg);
+  await pg.route('**/nominatim.openstreetmap.org/**', OSM());
+  await pg.click('#rvAdd');
+  ok(await E(pg, () => document.activeElement.id === 'rvFindQ'), 'Find opens with the cursor in the name field');
+  await pg.fill('#rvFindQ', 'Akhurian');
+  await pg.keyboard.press('Enter');
+  await pg.waitForSelector('#rvFound li[data-id]');
+  await pg.click('#rvFound li[data-id="1"] [data-rvshow]');
+  eq(['fit', 2], await rec(pg, 'fit'), 'the river you picked is brought into view');
+  eq('true', await pg.getAttribute('#rvFound li[data-id="1"] [data-rvshow]', 'aria-pressed'));
+  ok(await pg.locator('#rvFound li.on[data-id="1"]').count() === 1, 'the shown river is marked');
+  await pg.click('#rvFound li[data-id="1"] [data-rvshow]');
+  eq('false', await pg.getAttribute('#rvFound li[data-id="1"] [data-rvshow]', 'aria-pressed'));
+  ok((await E(pg, () => sh.river.shown)) === null && (await rec(pg, 'preview'))[1] === true, 'the same click again shows all found rivers');
+  await pg.keyboard.press('Escape');
+  ok(!(await pg.locator('#rvFind').isVisible()) && await pg.locator('#rvTab').isVisible(), 'Escape closes Find');
+});
+
+scenario('ui-rivers: Enter picks the first area; a base-map row brings the river into view; the type filter appears when there is a choice', async (pg) => {
+  await seed(pg, [{ ...SHAPE('r4', 'Canal one', 42), type: 'waterway' }]);
+  ok(!(await pg.locator('#rvTypes [data-t]').count()) || (await pg.locator('#rvTypes [data-t]').count()) >= 2, 'no single chip: a filter needs a choice');
+  await pg.fill('#rvArea', 'lori');
+  await pg.keyboard.press('Enter');
+  eq('1 selected', await pg.locator('#rvCount').innerText());
+  eq('', await pg.inputValue('#rvArea'));
+  await pg.evaluate(() => (__base = [{ id: 'b:Zangu', name: 'Zangu', geometry: { type: 'LineString', coordinates: [[44.2, 41], [44.8, 41.2]] } }]));
+  await box(pg, [44, 40.5, 45, 41.5]);
+  await pg.click('#rvSelList li[data-id="b:Zangu"] .rv-name');
+  eq(['fit', 2], await rec(pg, 'fit'), 'a base-map river has no card: the click zooms to it');
+});
+
+scenario('ui-rivers: river type chips filter the list (only when there are two types)', async (pg) => {
+  await seed(pg);
+  const types = await pg.evaluate(() => RIVER_TYPE_LIST.slice(0, 2));
+  if (types.length < 2) return;
+  await pg.evaluate((t) => { shapes[1].type = t[1]; shRenderList(); }, types);
+  eq(2, await pg.locator('#rvTypes [data-t]').count(), 'one chip for each type that has rivers');
+  await pg.click(`#rvTypes [data-t="${types[1]}"]`);
+  eq('true', await pg.getAttribute(`#rvTypes [data-t="${types[1]}"]`, 'aria-pressed'));
+  eq('1 of 3 rivers', await pg.locator('#rvTotal').innerText());
+  eq(1, (await pg.locator('#rvRows > li[data-sid]').count()));
+  await pg.click(`#rvTypes [data-t="${types[1]}"]`);
+  eq('3 of 3 rivers', await pg.locator('#rvTotal').innerText());
+});
+
+scenario('ui-rivers: importing a file in the Rivers tab takes lines only and names them rivers', async (pg) => {
+  await seed(pg);
+  await pg.evaluate(() => { window.__created = []; window.shCreate = async (b) => (__created.push(b), 'new1'); window.shReload = async () => {}; window.shOpen = () => {}; });
+  await pg.click('#rvAdd');
+  const fc = { type: 'FeatureCollection', features: [
+    { type: 'Feature', properties: { name: 'Vorotan' }, geometry: { type: 'LineString', coordinates: [[46, 39], [46.5, 39.5]] } },
+    { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[47, 39], [47.5, 39.5]] } },
+    { type: 'Feature', properties: { name: 'A lake' }, geometry: { type: 'Polygon', coordinates: [[[1, 1], [2, 1], [2, 2], [1, 1]]] } },
+  ] };
+  await pg.setInputFiles('#rvFile', { name: 'r.geojson', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fc)) });
+  await pg.waitForSelector('#ahm-confirm[open]');
+  eq('Import 2 rivers?', (await pg.locator('#ahm-confirm h3').innerText()).trim());
+  await pg.click('#ahm-confirm [data-ok]');
+  await pg.waitForFunction(() => __created.length === 2);
+  eq(['Vorotan', 'Imported river 2'], await E(pg, () => __created.map((c) => c.names[0].name)), 'the polygon is left out; an unnamed line is named river');
+  await pg.setInputFiles('#rvFile', { name: 'p.geojson', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fc.features[2])) });
+  await pg.waitForFunction(() => /No lines found/.test(document.querySelector('#rvFindErr').textContent));
+});

@@ -292,3 +292,8 @@
 #side #shForm .rv-pin { margin-top: 18px; }
 #side .rv-alias { display: inline-flex; align-items: baseline; gap: 4px; }
 #side #shForm .rv-pin { padding-bottom: 8px; box-shadow: 0 8px 0 var(--color-base-100); }
+#side .rv-types { margin: 0 0 10px; }
+#side .rv-chip.btn-primary { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-primary-content); }
+#side .rv-chip.btn-primary small { color: inherit; opacity: 0.8; }
+#side #rvFound li.on { background: color-mix(in oklab, var(--color-primary) 10%, transparent); border-radius: 10px; }
+#side #rvFound [data-rvshow][aria-pressed="true"] { background: color-mix(in oklab, var(--color-primary) 18%, transparent); }

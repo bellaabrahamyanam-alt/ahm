@@ -470,6 +470,7 @@ scenario('browser: foundation v2: confirm (five texts of s068/s069), toast, Esca
     'remove-type': ['Remove the type “Fortress”?', 'Remove', { name: 'Fortress' }],
     'delete-layer': ['Delete the layer “Artaxiad capitals”?', 'Delete', { name: 'Artaxiad capitals' }],
     import: ['Import 8 shapes as borders?', 'Import', { count: 8, type: 'Territory or area' }],
+    'import-rivers': ['Import 3 rivers?', 'Import', { count: 3, type: 'River' }],
     'discard-route': ['Discard this route?', 'Discard', {}],
   };
   for (const [kind, [title, okText, vars]] of Object.entries(texts)) {
@@ -477,7 +478,7 @@ scenario('browser: foundation v2: confirm (five texts of s068/s069), toast, Esca
     ok(await pg.locator('#ahm-confirm').isVisible(), kind + ': open');
     eq(title, (await pg.locator('#ahm-confirm h3').innerText()).trim(), kind + ': title');
     eq(okText, (await pg.locator('#ahm-confirm [data-ok]').innerText()).trim(), kind + ': ok button');
-    eq(kind !== 'import', await pg.locator('#ahm-confirm [data-ok]').evaluate((e) => e.classList.contains('btn-error')), kind + ': danger colour');
+    eq(!kind.startsWith('import'), await pg.locator('#ahm-confirm [data-ok]').evaluate((e) => e.classList.contains('btn-error')), kind + ': danger colour');
     await pg.click('#ahm-confirm [data-ok]'); await pg.waitForTimeout(50);
     eq(true, await pg.evaluate(() => window.__r), kind + ': OK answers true');
   }

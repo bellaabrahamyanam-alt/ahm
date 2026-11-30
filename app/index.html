@@ -282,6 +282,7 @@
           <div id="rvTab" class="rv-view" hidden>
             <p class="rv-intro"><svg class="mr-i" aria-hidden="true"><use href="#rv-info"/></svg><span>Find a river by name, then draw the part you need by clicking two points on it. <button type="button" class="rv-more" data-rvgo="types">More</button></span></p>
             <label class="input rv-search"><svg class="mr-i" aria-hidden="true"><use href="#rv-search"/></svg><input type="search" id="rvQ" placeholder="Search rivers…" autocomplete="off" aria-label="Search rivers" /></label>
+            <div id="rvTypes" class="rv-chips rv-types" role="group" aria-label="River types"></div>
             <div class="rv-count"><output id="rvTotal" for="rvQ"></output><button type="button" id="rvFit" class="btn btn-ghost btn-sm btn-square" title="Zoom the map to the rivers in the list" aria-label="Zoom the map to the rivers in the list"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button></div>
             <details class="collapse mr-card rv-card" id="rv-select" open>
               <summary class="collapse-title mr-head"><span class="mr-ht"><span class="mr-title">Select rivers</span></span><svg class="mr-i mr-chev" aria-hidden="true"><use href="#mr-chev"/></svg></summary>
@@ -557,6 +558,7 @@
     <!-- ahm:region tpl-routes -->
     <!-- /ahm:region tpl-routes -->
     <!-- ahm:region tpl-rivers -->
+    <template id="t-rv-type"><button type="button" class="btn btn-sm rv-chip" data-t="" aria-pressed="false"><span data-bind="name"></span><small data-bind="count"></small></button></template>
     <template id="t-rv-sel"><li class="list-row rv-row" data-id=""><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#rv-river"/></svg></span><span class="list-col-grow rv-name" data-bind="name"></span><span class="rv-tag" data-bind="tag" hidden></span><button type="button" class="btn btn-ghost btn-sm btn-square" data-rvdel title="Remove from the selection" aria-label="Remove from the selection"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></li></template>
     <template id="t-rv-area"><button type="button" class="btn btn-sm rv-chip" data-area=""><span data-bind="name"></span><small data-bind="kind"></small></button></template>
     <template id="t-rv-found"><li class="list-row rv-row" data-id=""><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#mr-drop"/></svg></span><div class="list-col-grow rv-two"><b class="rv-name" data-bind="name"></b><small class="rv-sub" data-bind="sub"></small></div><button type="button" class="btn btn-ghost btn-sm btn-square" data-rvshow title="Show on the map" aria-label="Show on the map"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg></button></li></template>
