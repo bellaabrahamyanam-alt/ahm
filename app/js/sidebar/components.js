@@ -148,7 +148,7 @@ const uiAccordion = (id, icon, title, sub, body, open) =>
   `<details class="acc" id="${esc(id)}"${open ? ' open' : ''}><summary><span class="acc-ico">${icon}</span><span class="acc-t"><b>${esc(title)}</b><small>${esc(sub)}</small></span><span class="acc-chev" aria-hidden="true">⌄</span></summary><div class="acc-body">${body}</div></details>`;
 if (typeof document !== 'undefined' && document.addEventListener)
   document.addEventListener('click', (e) => {
-    if (e.target.closest && e.target.closest('[data-retry]')) location.reload();
+    if (e.target.closest && e.target.closest('.state [data-retry]')) location.reload(); // the blocks of uiState; the Retry of a kit state has its own handler
   });
 
 /** One list row (prototype s1, s22): symbol tile, serif title, grey subtitle, note count on the right. `icon` is HTML; `attrs` is attribute text. */

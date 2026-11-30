@@ -275,6 +275,8 @@
             <symbol id="rv-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
             <symbol id="rv-river" viewBox="0 0 24 24"><path d="M5 17c4 0 3.5-4.5 7-5.5S16 9 19 7"/></symbol>
             <symbol id="rv-rect" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/></symbol>
+            <symbol id="rv-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+            <symbol id="rv-shape" viewBox="0 0 24 24"><path d="M5 18 10 8l5 6 4-8"/><circle cx="5" cy="18" r="1.6"/><circle cx="10" cy="8" r="1.6"/><circle cx="15" cy="14" r="1.6"/><circle cx="19" cy="6" r="1.6"/></symbol>
             <symbol id="rv-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
           </defs></svg>
           <div id="rvTab" class="rv-view" hidden>
@@ -490,7 +492,7 @@
         <p class="ahm-muted" data-bind="body"></p>
         <form method="dialog" class="modal-action ahm-actions">
           <button value="ok" class="btn btn-error" data-ok data-bind="ok"></button>
-          <button value="cancel" class="btn btn-neutral btn-soft">Cancel</button>
+          <button value="cancel" class="btn btn-neutral">Cancel</button>
         </form>
       </div>
       <form method="dialog" class="modal-backdrop"><button aria-label="Close" value="cancel"></button></form>
@@ -559,6 +561,79 @@
     <template id="t-rv-area"><button type="button" class="btn btn-sm rv-chip" data-area=""><span data-bind="name"></span><small data-bind="kind"></small></button></template>
     <template id="t-rv-found"><li class="list-row rv-row" data-id=""><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#mr-drop"/></svg></span><div class="list-col-grow rv-two"><b class="rv-name" data-bind="name"></b><small class="rv-sub" data-bind="sub"></small></div><button type="button" class="btn btn-ghost btn-sm btn-square" data-rvshow title="Show on the map" aria-label="Show on the map"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg></button></li></template>
     <template id="t-rv-row"><li class="list-row rv-row rv-item" data-id="" data-sid=""><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#rv-river"/></svg></span><div class="list-col-grow rv-two"><b class="rv-name" data-bind="name"></b><small class="rv-sub" data-bind="sub"></small><small class="rv-sub" data-bind="also" hidden></small></div><label class="rv-eye" title="Show on the map"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" data-vis="" aria-label="Show on the map" /></label></li></template>
+    <template id="t-rv-alias"><span class="rv-alias"><b data-bind="name"></b><small data-bind="lang"></small></span></template>
+    <template id="t-rv-ver"><button type="button" class="btn btn-sm rounded-full rv-vchip" data-shact="version" data-sid=""><span data-bind="when"></span></button></template>
+    <template id="t-rv-src"><span class="rv-src"><a class="link link-primary" target="_blank" rel="noopener noreferrer" data-bind="link" hidden></a><span data-bind="plain" hidden></span></span></template>
+    <template id="t-rv-layer"><button type="button" class="btn btn-sm rv-chip" data-shact="layer" data-lid=""><i class="rv-dot" aria-hidden="true"></i><span data-bind="name"></span></button></template>
+    <template id="t-rv-card"><div class="rv-cardbox">
+      <header class="rv-chead">
+        <span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#rv-river"/></svg></span>
+        <div class="rv-two list-col-grow"><h3 class="rv-ctitle" data-bind="name"></h3><small class="rv-sub" data-bind="sub"></small></div>
+        <button type="button" class="btn btn-ghost btn-sm btn-square" data-shact="close" title="Close" aria-label="Close"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button>
+      </header>
+      <div class="dock-body rv-cbody">
+        <div class="rv-actions">
+          <button type="button" class="btn btn-ghost btn-sm btn-square" data-shact="edit" data-can title="Edit names, type and dates" aria-label="Edit names, type and dates"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button>
+          <button type="button" class="btn btn-ghost btn-sm btn-square" data-shact="editshape" data-shape title="Edit the shape" aria-label="Edit the shape"><svg class="mr-i" aria-hidden="true"><use href="#rv-shape"/></svg></button>
+          <button type="button" class="btn btn-ghost btn-sm btn-square" data-shact="addversion" data-can title="Add a version for another time" aria-label="Add a version for another time"><svg class="mr-i" aria-hidden="true"><use href="#rv-history"/></svg></button>
+          <button type="button" class="btn btn-ghost btn-sm btn-square" data-shact="fit" title="Fit the map to this river" aria-label="Fit the map to this river"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button>
+          <button type="button" class="btn btn-ghost btn-sm btn-square rv-del" data-shact="delete" data-can title="Delete" aria-label="Delete"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button>
+        </div>
+        <p class="rv-aliases" data-aliases hidden></p>
+        <div data-versions hidden><h4 class="mr-cap">Versions in time · <output data-bind="vn"></output></h4><div class="rv-chips" data-vers></div></div>
+        <p class="mr-hint" data-cert hidden>Certainty: <span data-bind="cert"></span></p>
+        <p class="mr-hint" data-srcs hidden>Sources: <span data-srclist></span></p>
+        <h4 class="mr-cap">Look</h4>
+        <label class="rv-lrow"><span>Colour</span><input type="color" id="shColor" class="rv-color" aria-label="Colour" /></label>
+        <div class="mr-slide rv-lrow2"><label for="shOp" data-bind="oplabel"></label><input type="range" id="shOp" class="range range-primary range-xs" min="0" max="1" step="0.05" /><output id="shOpVal"></output></div>
+        <div class="mr-slide rv-lrow2" data-width><label for="shWidth">Width</label><input type="range" id="shWidth" class="range range-primary range-xs" min="0.5" max="12" step="0.5" /><output id="shWidthVal"></output></div>
+        <label class="rv-check"><input type="checkbox" id="shLabel" class="checkbox checkbox-sm checkbox-primary" /><span>Show the name on the map</span></label>
+        <h4 class="mr-cap">In layers</h4>
+        <div class="rv-chips" data-layers></div>
+        <p class="mr-hint" data-nolayers hidden>Not in a layer yet.</p>
+        <select id="shAddLayer" class="select select-sm rv-addlayer" aria-label="Add to a layer" hidden><option value="">Add to a layer…</option></select>
+        <h4 class="mr-cap">Notes · <output data-bind="nn"></output></h4>
+        <div data-notes></div>
+        <p class="mr-empty" data-nonotes hidden>No notes yet.</p>
+        <button type="button" class="btn btn-primary btn-sm rv-addnote" data-shact="addnote" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add note</span></button>
+        <p class="mr-hint" data-osm hidden>Outline © <a class="link" target="_blank" rel="noopener" data-osmlink>OpenStreetMap contributors</a> (ODbL).</p>
+        <p class="mr-err" id="shErr" role="alert"></p>
+      </div>
+    </div></template>
+    <template id="t-rv-form"><div class="rv-cardbox" id="shForm">
+      <header class="rv-chead"><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#rv-river"/></svg></span><div class="rv-two list-col-grow"><h3 class="rv-ctitle" data-bind="ftitle"></h3></div><button type="button" class="btn btn-ghost btn-sm btn-square" data-shact="cancel" title="Cancel" aria-label="Cancel"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></header>
+      <div class="dock-body rv-cbody">
+        <p class="mr-hint" data-versionhint hidden></p>
+        <h4 class="mr-cap">Names</h4>
+        <div class="rv-names" data-names></div>
+        <button type="button" class="btn btn-ghost btn-sm rv-addname" data-addname><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add another name</span></button>
+        <h4 class="mr-cap">Type</h4>
+        <div data-types></div>
+        <p class="mr-hint">The type sets the line pattern and the first colour. You can change the colour afterwards.</p>
+        <h4 class="mr-cap">Dates (optional)</h4>
+        <p class="mr-hint">Leave “Unknown” when you do not know. Rivers with dates follow the period filter.</p>
+        <div class="rv-dates"><div data-from></div><div data-to></div></div>
+        <label class="rv-check" data-closeprev hidden><input type="checkbox" id="shClosePrev" class="checkbox checkbox-sm checkbox-primary" checked /><span>End the previous version the day before</span></label>
+        <div class="pf-ev">
+          <h4 class="mr-cap">Certainty (optional)</h4>
+          <select class="pf-cert select select-sm" aria-label="Certainty"><option value="">Not stated</option></select>
+          <h4 class="mr-cap">Sources (optional)</h4>
+          <div class="pf-srcs"></div>
+          <p class="mr-hint pf-nosrc" hidden>No sources yet. Add the first one below.</p>
+          <details class="pf-newsrc rv-newsrc"><summary>New source</summary>
+            <input class="pf-st input input-sm" placeholder="Title" aria-label="Source title" />
+            <input class="pf-sc input input-sm" placeholder="Citation (optional)" aria-label="Source citation" />
+            <input class="pf-su input input-sm" placeholder="Link, https://… (optional)" aria-label="Source link" />
+            <button type="button" class="pf-srcadd btn btn-neutral btn-sm">Add source</button>
+            <div class="mr-err pf-srcerr" role="alert"></div>
+          </details>
+        </div>
+        <p class="mr-err" id="shErr" role="alert"></p>
+        <div class="rv-pin rv-pin2"><button type="button" class="btn btn-primary" data-shact="save">Save</button><button type="button" class="btn btn-neutral" data-shact="cancel">Cancel</button></div>
+      </div>
+    </div></template>
+    <template id="t-rv-noteedit"><button type="button" class="btn btn-ghost btn-xs btn-square" data-shact="editnote" data-id="" title="Edit note" aria-label="Edit note"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button></template>
+    <template id="t-rv-pfsrc"><label class="pf-src rv-check"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" value="" /><span data-bind="title"></span></label></template>
     <!-- /ahm:region tpl-rivers -->
     <!-- ahm:region tpl-layers -->
     <!-- /ahm:region tpl-layers -->

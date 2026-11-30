@@ -481,7 +481,7 @@ scenario('browser: foundation v2: confirm (five texts of s068/s069), toast, Esca
     await pg.click('#ahm-confirm [data-ok]'); await pg.waitForTimeout(50);
     eq(true, await pg.evaluate(() => window.__r), kind + ': OK answers true');
   }
-  await ask('delete', { name: 'X' }); await pg.click('#ahm-confirm form .btn-soft'); await pg.waitForTimeout(50);
+  await ask('delete', { name: 'X' }); await pg.click('#ahm-confirm .modal-action button[value="cancel"]'); await pg.waitForTimeout(50);
   eq(false, await pg.evaluate(() => window.__r), 'Cancel answers false');
   await ask('delete', { name: 'X' }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(50);
   eq(false, await pg.evaluate(() => window.__r), 'Escape answers false');

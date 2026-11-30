@@ -251,6 +251,12 @@ function shRenderView() {
     free = layers.filter((ly) => !inLy.includes(ly)),
     osm = /^osm:(node|way|relation)\/(\d+)$/.exec(s.source || '');
   if (li) li.classList.add('on');
+  if (sh.mode === 'rivers' && typeof kit !== 'undefined') {
+    rvRenderCard(s, { l, t, kind, can, when, others, inLy, free, osm }); // the Rivers tab: a static template (frame s074)
+    shShow(true);
+    if (li) revealRow(li);
+    return;
+  }
   d.innerHTML =
     `<div class="dock-head"><span class="tmark" title="${esc(t.label)}">${shIcon(s.type)}</span><h3 class="dock-title">${esc(shapeName(s, l))}</h3><span class="dock-btns">` +
     (can ? shBtn('edit', 'pencil', 'Edit names, type and dates') : '') +
@@ -401,6 +407,7 @@ const shVersionHint = (f) => {
 };
 function shOpenForm(f) {
   sh.form = f;
+  if (sh.mode === 'rivers' && typeof kit !== 'undefined') return rvOpenForm(f);
   const names = f.names && f.names.length ? f.names : [{ lang: $('#lang').value || 'en', name: '' }];
   $('#shDetail').innerHTML =
     `<div class="dock-head"><span class="tmark">${shIcon(f.type || shTypeList()[0] || 'territory')}</span><h3 class="dock-title">${f.prevId ? 'New version of “' + esc(shapeName(shapeById(f.prevId), $('#lang').value)) + '”' : f.id ? 'Edit details' : sh.mode === 'rivers' ? 'New river' : f.kind === 'area' ? 'New border (area)' : 'New border (line)'}</h3><span class="dock-btns">${shBtn('cancel', 'close', 'Cancel')}</span></div>` +
@@ -420,6 +427,7 @@ function shOpenForm(f) {
 }
 placeFormWire($('#shDetail')); // the add / remove name buttons and the date fields (once; the form is drawn many times)
 function shReadForm() {
+  if (sh.mode === 'rivers' && typeof kit !== 'undefined') return rvReadForm();
   const root = $('#shForm'),
     names = pfReadNames(root);
   if (!names.length) throw Error('Give the border at least one name.');
@@ -969,8 +977,6 @@ $('#rvFindForm').addEventListener('submit', (e) => {
   if (!i.value.trim()) return kit.invalid(i, 'Type a river name.');
   shRiverFind(i.value);
 });
-// components.js reloads the page on any [data-retry] click (older state blocks); the Retry of a kit state has its own handler, so the click stops here
-$('#rvFindState').addEventListener('click', (e) => e.target.closest('[data-retry]') && e.stopPropagation());
 $('#rvFindQ').addEventListener('input', (e) => typeof kit !== 'undefined' && kit.clearField(e.target));
 $('#rvFound').addEventListener('click', (e) => {
   const li = e.target.closest('li[data-id]');
@@ -1002,3 +1008,140 @@ $('#rvDrawForm').addEventListener('keydown', (e) => e.key === 'Enter' && e.stopP
 $('#rvUndo').addEventListener('click', () => sh.draw && sh.draw.ctl.undo());
 $('#rvFinish').addEventListener('click', () => shFinishDraw());
 $('#rvCancel').addEventListener('click', () => shCancelDraw());
+/** The card of a river (frame s074): cloned from a template and filled. Its buttons keep their data-shact, so the handlers of #shDetail work as before. */
+function rvRenderCard(s, c) {
+  const n = kit.tpl('t-rv-card'),
+    q = (x) => n.querySelector(x);
+  kit.fill(n, { name: shapeName(s, c.l), sub: [c.t.label, c.kind === 'area' ? 'area' : 'line', c.when].filter(Boolean).join(' · ') });
+  n.querySelectorAll('[data-can]').forEach((b) => (b.hidden = !c.can));
+  q('[data-shape]').hidden = !(c.can && geomToDraw(s.geometry));
+  const al = q('[data-aliases]');
+  c.others.forEach((o) => {
+    const a = kit.tpl('t-rv-alias');
+    kit.fill(a, { name: o.name, lang: '(' + o.lang + ')' });
+    al.append(a);
+  });
+  al.hidden = !c.others.length;
+  const vs = shapeVersions(s);
+  kit.show(q('[data-versions]'), vs.length > 0);
+  if (vs.length) {
+    kit.fill(q('[data-versions]'), { vn: vs.length + 1 });
+    [...vs, s]
+      .sort((a, b) => (dateKey(a.date_from) < dateKey(b.date_from) ? -1 : dateKey(a.date_from) > dateKey(b.date_from) ? 1 : 0))
+      .forEach((v) => {
+        const b = kit.tpl('t-rv-ver');
+        kit.fill(b, { when: shapeWhen(v) || 'no dates' });
+        if (v.id === s.id) (b.removeAttribute('data-shact'), b.removeAttribute('data-sid'), b.classList.add('btn-primary'), b.setAttribute('aria-current', 'true')); // the open one
+        else b.dataset.sid = v.id;
+        q('[data-vers]').append(b);
+      });
+  }
+  const cert = [s.certainty ? CERT_LABELS[s.certainty] : '', s.radius_m ? 'about ' + radiusText(s.radius_m) : ''].filter(Boolean).join(', '),
+    srcs = (s.sources || []).map(sourceById).filter(Boolean);
+  kit.show(q('[data-cert]'), !!cert);
+  kit.fill(n, { cert });
+  kit.show(q('[data-srcs]'), srcs.length > 0);
+  srcs.forEach((x, i) => {
+    const e = kit.tpl('t-rv-src'),
+      link = /^https?:\/\//i.test(x.url || ''),
+      t = e.querySelector(link ? '[data-bind="link"]' : '[data-bind="plain"]');
+    kit.fill(e, link ? { link: x.title } : { plain: x.title });
+    t.hidden = false;
+    t.title = x.citation || '';
+    if (link) t.href = x.url;
+    if (i) q('[data-srclist]').append('; ');
+    q('[data-srclist]').append(e);
+  });
+  const col = q('#shColor'),
+    op = q('#shOp'),
+    w = q('#shWidth'),
+    wv = s.width || c.t.width;
+  col.value = s.color;
+  op.value = s.opacity;
+  kit.fill(n, { oplabel: c.kind === 'area' ? 'Fill opacity' : 'Line opacity' });
+  q('#shOpVal').textContent = Math.round(s.opacity * 100) + '%';
+  w.value = wv;
+  q('#shWidthVal').textContent = wv + ' px';
+  q('[data-width]').hidden = c.kind !== 'line';
+  q('#shLabel').checked = !!s.label;
+  [col, op, w, q('#shLabel')].forEach((e) => (e.disabled = !c.can));
+  c.inLy.forEach((ly) => {
+    const b = kit.tpl('t-rv-layer');
+    b.dataset.lid = ly.id;
+    if (ly.color) b.style.setProperty('--a', ly.color);
+    kit.fill(b, { name: lyName(ly, c.l) });
+    q('[data-layers]').append(b);
+  });
+  q('[data-nolayers]').hidden = c.inLy.length > 0;
+  const sel = q('#shAddLayer');
+  c.free.forEach((ly) => sel.append(new Option(lyName(ly, c.l), ly.id)));
+  sel.hidden = !(c.can && c.free.length);
+  const ns = layerNotes.filter((x) => x.layer === s.id && (!c.l || x.lang === c.l)).sort((a, b) => dateKey(a.date) - dateKey(b.date) || a.title.localeCompare(b.title));
+  kit.fill(n, { nn: ns.length });
+  ns.forEach((x) => {
+    const a = fields.note({ title: x.title, lang: langName(x.lang), when: x.date ? dateText(x.date) : '', text: x.text });
+    if (c.can) {
+      const e = kit.tpl('t-rv-noteedit');
+      e.dataset.id = x.id;
+      a.querySelector('[data-actions]').append(e);
+    }
+    q('[data-notes]').append(a);
+  });
+  q('[data-nonotes]').hidden = ns.length > 0;
+  q('[data-shact="addnote"]').hidden = !c.can;
+  if (c.osm) {
+    q('[data-osmlink]').href = `https://www.openstreetmap.org/${c.osm[1]}/${c.osm[2]}`;
+    q('[data-osm]').hidden = false;
+  }
+  $('#shDetail').replaceChildren(n);
+  n.querySelectorAll('input[type=range]').forEach((r) => typeof mrFill === 'function' && mrFill(r));
+}
+/** The form of a river (new, details, new version): names, type and dates are the Foundation fields; certainty and sources keep the classes placeform.js wires. */
+function rvOpenForm(f) {
+  const n = kit.tpl('t-rv-form'),
+    q = (x) => n.querySelector(x),
+    l = $('#lang').value,
+    prev = f.prevId && shapeById(f.prevId),
+    names = f.names && f.names.length ? f.names : [{ lang: l || 'en', name: '' }];
+  kit.fill(n, { ftitle: prev ? 'New version of “' + shapeName(prev, l) + '”' : f.id ? 'Edit details' : 'New river' });
+  if (prev) {
+    q('[data-versionhint]').textContent = `The outline you just drew is saved as a new version of the same line. “${shapeWhen(prev) || 'no dates'}” stays as it is. Give the dates of the new one; names and type are taken over, change them if they differ.`;
+    q('[data-versionhint]').hidden = false;
+    q('[data-closeprev]').hidden = !!prev.date_to;
+  }
+  fields.nameList(q('[data-names]'), languages, names);
+  q('[data-addname]').addEventListener('click', () => fields.nameAdd(q('[data-names]'), l || 'en').querySelector('[data-value="name"]').focus());
+  q('[data-types]').append(fields.pills(shTypeList().map((t) => ({ code: t, name: SHAPE_TYPES[t].label })), f.type || shTypeList()[0]));
+  q('[data-from]').append(fields.date(f.date_from || null, { label: 'Began' }));
+  q('[data-to]').append(fields.date(f.date_to || null, { label: 'Ended' }));
+  const cert = q('.pf-cert');
+  Object.keys(CERT_LABELS).forEach((k) => cert.append(new Option(CERT_LABELS[k], k)));
+  cert.value = f.certainty || '';
+  sources.forEach((x) => {
+    const r = kit.tpl('t-rv-pfsrc'),
+      i = r.querySelector('input');
+    i.value = x.id;
+    i.checked = (f.sources || []).includes(x.id);
+    kit.fill(r, { title: x.title });
+    q('.pf-srcs').append(r);
+  });
+  q('.pf-nosrc').hidden = sources.length > 0;
+  $('#shDetail').replaceChildren(n);
+  shShow(true);
+  tab('rivers');
+  n.querySelector('[data-value="name"]').focus();
+}
+function rvReadForm() {
+  const root = $('#shForm'),
+    names = fields.readNames(root.querySelector('[data-names]'));
+  if (!names.length) throw Error('Give the river at least one name.');
+  names.forEach((n) => {
+    if (!languages.some((l) => l.code === n.lang)) throw Error(`The language “${n.lang || '?'}” is not in the list. Ask an administrator to add it.`);
+  });
+  const type = root.querySelector('[data-types] > *').dataset.value;
+  if (!type) throw Error('Choose a type. If there is none, an administrator adds one in More > Types.');
+  const from = fields.dateRead(root.querySelector('[data-from] > *'), 'Began'),
+    to = fields.dateRead(root.querySelector('[data-to] > *'), 'Ended');
+  dateOrderCheck(from, to);
+  return { names, type, date_from: from, date_to: to, ...evidenceRead(root, false) };
+}

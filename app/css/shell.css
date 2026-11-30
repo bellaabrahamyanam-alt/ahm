@@ -125,3 +125,14 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 .ahm-brand h1 { font-size: 1.2rem; font-weight: 700; }
 .ahm-logo { width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; }
 #collapse { color: var(--base-href-color); }
+
+/* the confirm dialog (frames s068, s069): dark scrim, dark title, equal buttons */
+#ahm-confirm.modal { background: color-mix(in oklab, #2b343b 96%, transparent); }
+#ahm-confirm .modal-box { max-width: 22rem; padding: 1.1rem 1.1rem 1rem; border-radius: 14px; }
+#ahm-confirm .ahm-title { font-size: 1.0625rem; font-weight: 600; color: var(--color-base-content); }
+#ahm-confirm .ahm-muted { margin-top: 0.4rem; font-size: 0.875rem; line-height: 1.4; }
+#ahm-confirm .ahm-actions { margin-top: 1rem; }
+#ahm-confirm .ahm-actions .btn { height: 2.5rem; min-height: 0; border-radius: 0.625rem; font-weight: 600; }
+#ahm-confirm .ahm-actions .btn-neutral { color: var(--color-primary); }
+#ahm-confirm .modal-backdrop { background: transparent; } /* the scrim is the dialog's own background (daisyUI paints the neutral colour, which is light in this theme) */
+#ahm-confirm .modal-backdrop button { background: transparent; border: 0; box-shadow: none; } /* the click-away button must not paint a grey patch */

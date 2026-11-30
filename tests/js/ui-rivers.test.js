@@ -403,3 +403,88 @@ scenario('ui-rivers audit: every button and field of the three views has a name 
   eq([], await unnamed(), 'drawing view names');
   eq([], await over(), 'drawing view at 320');
 });
+
+// ---- the card and the form of a river (static templates; Foundation fields) ----
+const CARD_SEED = (d) => {
+  shapes[0].certainty = 'approximate';
+  shapes[0].sources = ['s1', 's2'];
+  shapes[0].source = 'osm:relation/123';
+  shapes[0].series = 'ser1';
+  shapes[0].names = [{ lang: 'en', name: 'Debed' }, { lang: 'hy', name: 'Դեբեդ' }];
+  shapes.push({ ...shapes[0], id: 'r1b', names: [{ lang: 'en', name: 'Debed' }] });
+  sources.push({ id: 's1', title: 'Piotrovsky', url: 'https://example.org/p', citation: 'book' }, { id: 's2', title: 'Urartu' });
+  layers.push({ id: 'L1', names: [{ lang: 'en', name: 'Capitals' }], color: '#5a7a2a' }, { id: 'L2', names: [{ lang: 'en', name: 'Trade routes' }] });
+  lyMembers.L1 = new Set(['r1']);
+  layerNotes.push({ id: 'n1', layer: 'r1', lang: 'en', title: 'Extent', date: null, text: 'Reached Lake Sevan.' });
+  shRenderList();
+  shOpen('r1');
+};
+
+scenario('ui-rivers: the river card is a template (names, versions, certainty and sources, look, layers, notes, credit) and its controls keep working', async (pg) => {
+  const errs = [];
+  pg.on('pageerror', (e) => errs.push(e.message));
+  await seed(pg);
+  await pg.evaluate(CARD_SEED);
+  const card = pg.locator('#shDetail');
+  ok(/Debed/.test(await card.locator('.rv-ctitle').innerText()) && /River · line/.test(await card.locator('.rv-chead').innerText()), 'name and kind');
+  ok(/Դեբեդ/.test(await card.locator('[data-aliases]').innerText()), 'the other name with its language');
+  ok(/Versions in time · 2/i.test(await card.locator('[data-versions]').innerText()) && (await card.locator('.rv-vchip').count()) === 2 && (await card.locator('.rv-vchip.btn-primary[aria-current="true"]').count()) === 1, 'two versions, the open one marked');
+  ok(/Certainty: Approximate/.test(await card.innerText()) && /Piotrovsky; Urartu/.test(await card.locator('[data-srcs]').innerText()) && (await card.locator('[data-srcs] a[href="https://example.org/p"]').count()) === 1, 'certainty and sources, a link only where there is a URL');
+  ok(/Capitals/.test(await card.locator('[data-layers]').innerText()) && (await card.locator('#shAddLayer option').allInnerTexts()).join('|').includes('Trade routes') && !(await card.locator('#shAddLayer option').allInnerTexts()).join('|').includes('Capitals'), 'the layer it is in, and the layer it can be added to: ' + (await card.locator('#shAddLayer option').allInnerTexts()).join('|'));
+  ok(/Extent/.test(await card.locator('[data-notes]').innerText()) && /Notes · 1/i.test(await card.innerText()), 'the note');
+  ok((await card.locator('[data-osmlink]').getAttribute('href')) === 'https://www.openstreetmap.org/relation/123', 'the OpenStreetMap credit links to the object');
+  // the look writes the same state as before
+  const sent = [];
+  await pg.evaluate(() => { window.__posts = []; window.postJSON = async (u, b) => (__posts.push(b), { id: b.id }); });
+  await pg.locator('#shLabel').uncheck();
+  ok(await E(pg, () => shapeById('r1').label === false), 'the name checkbox changes the shape');
+  await pg.locator('#shOp').fill('0.5');
+  eq('50%', await pg.locator('#shOpVal').innerText());
+  await pg.locator('#shWidth').fill('6');
+  eq('6 px', await pg.locator('#shWidthVal').innerText());
+  // a click on another version opens it; the layer chip and the buttons are wired by data-shact
+  await pg.click('.rv-vchip:not(.btn-primary)');
+  ok(await E(pg, () => sh.open === 'r1b'), 'a version chip opens that version');
+  await pg.evaluate(() => shOpen('r1'));
+  await pg.click('#shDetail [data-shact="fit"]');
+  eq(['fit', 2], await rec(pg, 'fit'), 'Fit map');
+  await pg.click('#shDetail [data-shact="close"]');
+  ok(!(await card.isVisible()), 'close hides the card');
+  // a viewer who cannot edit: no edit, no delete, no add note, no look controls
+  await pg.evaluate(() => { AHM_CONFIG.canEdit = false; shOpen('r1'); });
+  ok((await card.locator('[data-can]:visible').count()) === 0 && !(await card.locator('[data-shact="addnote"]').isVisible()) && await card.locator('#shColor').isDisabled(), 'read only: no edit buttons');
+  eq([], errs, 'no page errors');
+});
+
+scenario('ui-rivers: the river form (names, type, dates, certainty, sources) saves through the same request as before', async (pg) => {
+  const errs = [];
+  pg.on('pageerror', (e) => errs.push(e.message));
+  await seed(pg);
+  await pg.evaluate(CARD_SEED);
+  await pg.evaluate(() => { window.__posts = []; window.postJSON = async (u, b) => (window.__posts.push(b), { id: b.id || 'new' }); window.shReload = async () => {}; });
+  await pg.click('#shDetail [data-shact="edit"]');
+  ok(await pg.locator('#shForm').isVisible() && /Edit details/.test(await pg.locator('#shForm .rv-ctitle').innerText()), 'Edit details opens the form');
+  eq(2, await pg.locator('#shForm .ahm-name').count(), 'one card for each name');
+  await pg.fill('#shForm .ahm-name >> nth=0 >> [data-value="name"]', 'Debed river');
+  await pg.click('#shForm [data-addname]');
+  eq(3, await pg.locator('#shForm .ahm-name').count(), 'Add another name');
+  await pg.locator('#shForm .pf-cert').selectOption('disputed').catch(() => {});
+  await pg.check('#shForm .pf-srcs input[value="s2"]');
+  await pg.click('#shForm [data-shact="save"]');
+  await pg.waitForTimeout(300);
+  const body = await E(pg, () => __posts[__posts.length - 1]);
+  ok(body && body.id === 'r1' && body.names[0].name === 'Debed river' && body.names.length === 2 && Array.isArray(body.sources) && body.sources.includes('s2'), 'the save body: ' + JSON.stringify(body && { id: body.id, n: body.names, s: body.sources, c: body.certainty }));
+  // a bad name: the message is in the form and nothing is sent
+  const n0 = await E(pg, () => __posts.length);
+  await pg.evaluate(() => shOpenForm({ id: 'r1', kind: 'line', ...shapeById('r1') }));
+  await pg.fill('#shForm .ahm-name >> nth=0 >> [data-value="name"]', '');
+  await pg.fill('#shForm .ahm-name >> nth=1 >> [data-value="name"]', '');
+  await pg.click('#shForm [data-shact="save"]');
+  ok(/at least one name/.test(await pg.locator('#shErr').innerText()) && (await E(pg, () => __posts.length)) === n0, 'no name: the message, no request');
+  // a new river after drawing: "New river", the first river type
+  await pg.evaluate(() => shOpenForm({ id: null, kind: 'line', geometry: { type: 'LineString', coordinates: [[1, 1], [2, 2]] }, type: RIVER_TYPE_LIST[0] }));
+  ok(/New river/.test(await pg.locator('#shForm .rv-ctitle').innerText()), 'New river');
+  await pg.click('#shForm [data-shact="cancel"]');
+  ok(!(await pg.locator('#shForm').count()), 'Cancel removes the form');
+  eq([], errs, 'no page errors');
+});
