@@ -1,13 +1,7 @@
-// Layers tab, layer details, layer forms and categories (sidebar domain). The filter state and the pure rules are in core/layer-rules.js.
-// Prefix `ly` = layers, `cat` = categories.
-
-
-const lySwatch = (c) => `<span class="swatch"${c ? ` style="background:${esc(c)}"` : ' data-none'}></span>`;
-const lyPara = (t) =>
-  t
-    .split(/\n\s*\n/)
-    .map((x) => '<p>' + esc(x) + '</p>')
-    .join('');
+// Layers tab: list, layer card, choosing places and borders, the layer form (sidebar domain; frames s085-s088).
+// Markup is static in app/index.html (regions tab-layers and tpl-layers); this file clones templates (kit.tpl), fills them (kit.fill, kit.list, kit.show)
+// and handles events. It never builds markup from strings, except the block marked `ahm:legacy` at the end, which other tabs still call.
+// The filter state and the pure rules are in core/layer-rules.js. Prefix `ly` = layers, `cat` = categories.
 
 async function postJSON(url, body) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -16,11 +10,19 @@ async function postJSON(url, body) {
   return j;
 }
 
+let lyLoaded = false; // lySet has run once; until then the list shows a loading block
+let lyError = ''; // a load error, shown with Retry instead of the list
+let lyFormOpen = false; // the layer form (s088) is shown instead of the list
+const lyMore = new Set(); // ids of the layers whose place list is shown in full ("+ N more")
+const lyHasKit = () => typeof kit !== 'undefined'; // a node test page has no template kit: nothing to draw there
+
 // ---- data ----
 function lySet(ls, ln, cs) {
   layers = ls;
   layerNotes = ln;
   categories = cs;
+  lyLoaded = true;
+  lyError = '';
   lyMembers = {};
   layers.forEach((l) => (lyMembers[l.id] = new Set(l.members.map((m) => m.place || m.shape))));
   ['only', 'hide'].forEach((k) => [...lyState[k]].forEach((id) => lyById(id) || lyState[k].delete(id))); // deleted by someone
@@ -35,6 +37,11 @@ async function lyReload() {
   lySet(a, b, c);
   update();
 }
+/** A load error (ui.js may call it): the list shows the message and a Retry button. */
+function lyFail(e) {
+  lyError = 'Could not load the layers (' + ((e && e.message) || e) + ').';
+  lyRenderState();
+}
 
 function lyChanged() {
   lyState.noteAll = false;
@@ -45,6 +52,14 @@ function lyToggleFilter(kind, id) {
   const other = kind === 'only' ? 'hide' : 'only';
   lyState[other].delete(id);
   lyState[kind].has(id) ? lyState[kind].delete(id) : lyState[kind].add(id);
+  AHM.state.patch('layers', {});
+  lyChanged();
+}
+/** The three-state control of a card: mode = show (no filter) | only | hide. */
+function lySetMode(id, mode) {
+  lyState.only.delete(id);
+  lyState.hide.delete(id);
+  if (mode === 'only' || mode === 'hide') lyState[mode].add(id);
   AHM.state.patch('layers', {});
   lyChanged();
 }
@@ -60,16 +75,29 @@ function lyClearFilters() {
 function lyRender() {
   lyRenderActive();
   lyRenderList();
-  lyRenderDetail();
-  if (typeof renderCats === "function") renderCats(); // the Categories card (admin.js); a page without it has no card to draw
+  lyRenderView();
+  if (typeof renderCats === 'function') renderCats(); // the Categories card (admin.js); a page without it has no card to draw
 }
-/** The "Layers" line of the Explore filters. */
+/** The loading block or the load error above the list. */
+function lyRenderState() {
+  if (!lyHasKit()) return;
+  const slot = $('#ly-list-view [data-state]');
+  if (lyError) kit.state(slot, 'error', lyError, () => lyReload().catch(lyFail));
+  else if (!lyLoaded) kit.state(slot, 'loading', 'Loading layers…');
+  else slot.replaceChildren();
+}
+/** The "Layers" line of the Explore filters: one removable chip per filter. */
 function lyRenderActive() {
+  if (!lyHasKit()) return;
   const l = $('#lang').value,
-    chip = (kind, id) =>
-      `<button class="chip on" data-lyact="unfilter" data-kind="${kind}" data-lid="${id}" title="Remove this filter">${kind === 'only' ? 'only' : 'not in'} · ${esc(lyName(lyById(id), l))} ✕</button>`;
-  $('#lyActive').innerHTML =
-    [...lyState.only].map((id) => chip('only', id)).join('') + [...lyState.hide].map((id) => chip('hide', id)).join('');
+    chip = (kind, id) => {
+      const b = kit.tpl('t-ly-chip');
+      kit.fill(b, { text: (kind === 'only' ? 'only' : 'not in') + ' · ' + lyName(lyById(id), l) });
+      b.dataset.kind = kind;
+      b.dataset.lid = id;
+      return b;
+    };
+  $('#lyActive').replaceChildren(...[...lyState.only].map((id) => chip('only', id)), ...[...lyState.hide].map((id) => chip('hide', id)));
 }
 function lyHay(ly) {
   return norm(
@@ -82,176 +110,190 @@ function lyHay(ly) {
     ].join(' ')
   );
 }
-function lyRowHTML(ly, l) {
-  const c = catById(ly.category),
-    np = ly.members.filter((m) => m.place).length,
-    ns = ly.members.length - np,
-    meta = [catName(c, l), lyWhen(ly), np + (np === 1 ? ' place' : ' places'), ns ? ns + (ns === 1 ? ' border' : ' borders') : ''].filter(Boolean);
-  return (
-    `<li data-lid="${ly.id}"><div class="t"><b>${lySwatch(ly.color)}${esc(lyName(ly, l))}</b>` +
-    `<span class="ly-btns"><button class="${lyState.only.has(ly.id) ? 'on' : ''}" data-lyact="only" data-lid="${ly.id}" title="Show on the map only the places of this layer">Only</button>` +
-    `<button class="${lyState.hide.has(ly.id) ? 'on' : ''}" data-lyact="hide" data-lid="${ly.id}" title="Hide the places of this layer">Hide</button></span></div>` +
-    `<div class="sn">${esc(meta.join(' · '))}</div></li>`
-  );
+/** Which of the three views is on: the list with the open card (s085, s086), choosing places (s087) or the form (s088). */
+function lyRenderView() {
+  if (!lyHasKit()) return;
+  const pick = !!lyState.editing,
+    form = lyFormOpen && !pick,
+    open = !!(lyState.open && lyById(lyState.open));
+  kit.show($('#ly-list-view'), !pick && !form);
+  kit.show($('#ly-pick-view'), pick);
+  kit.show($('#ly-form-view'), form);
+  kit.show($('#lyInfo'), !open);
+  kit.show($('#lyCountLine'), !open);
+  kit.show($('#ly-add'), !!AHM_CONFIG.canEdit && !open);
+  lyRenderState();
+  if (pick) lyRenderPick();
 }
+/** The cards. A layer that is open is the only card shown (s086); its row stays in the list, so closing it brings the list back. */
 function lyRenderList() {
+  if (!lyHasKit() || !lyLoaded) return;
   const q = norm($('#lyQ').value),
     cat = $('#lyCat').value,
     l = $('#lang').value,
+    open = lyState.open && lyById(lyState.open),
     rows = layers
       .filter((ly) => (!cat || ly.category === cat) && (!q || lyHay(ly).includes(q)))
       .sort((a, b) => lyName(a, l).localeCompare(lyName(b, l)));
-  $('#lyCount').textContent = rows.length + ' of ' + layers.length + ' layers';
-  $('#lyList').innerHTML = rows.length ? rows.map((ly) => lyRowHTML(ly, l)).join('') : '<li class="empty">No layers match.</li>';
-  lyPlaceDetail();
+  $('#lyCountN').textContent = rows.length;
+  $('#lyCountT').textContent = rows.length === layers.length ? (rows.length === 1 ? 'layer' : 'layers') : 'of ' + layers.length + ' layers';
+  kit.list($('#lyList'), (open ? [open] : rows).map((ly) => ({ id: ly.id, ly })), 't-ly-card', (li, { ly }) => lyFillCard(li, ly, l, !!open));
+  kit.show($('#lyEmpty'), !open && !rows.length);
+  $('#lyEmptyT').textContent = layers.length ? 'No layers match.' : 'No layers yet.';
 }
-/** The details of the open layer (#lyDetail) live in the dock under the list; the list keeps all its rows and the open one is marked. */
-function lyPlaceDetail() {
-  const ly = lyState.open && lyById(lyState.open),
-    d = $('#lyDetail');
-  document.querySelectorAll('#lyList li.on').forEach((x) => x.classList.remove('on'));
-  if (!ly) {
-    d.hidden = true;
-    dockSync();
-    return;
-  }
-  let li = $(`#lyList li[data-lid="${ly.id}"]`);
-  if (!li) {
-    // the layer is filtered out of the list: show its row anyway, so the open layer always has a row
-    const e = $('#lyList .empty');
-    if (e) e.remove();
-    $('#lyList').insertAdjacentHTML('afterbegin', lyRowHTML(ly, $('#lang').value));
-    li = $('#lyList li');
-  }
-  li.classList.add('on');
-  dockSync();
-  if (!d.hidden) revealRow(li);
+function lyFillCard(li, ly, l, open) {
+  const c = catById(ly.category),
+    np = ly.members.filter((m) => m.place).length,
+    ns = ly.members.length - np,
+    state = lyState.hide.has(ly.id) ? 'hide' : lyState.only.has(ly.id) ? 'only' : 'show';
+  kit.fill(li.querySelector('.ly-head'), {
+    name: lyName(ly, l),
+    cat: catName(c, l),
+    meta: [lyWhen(ly), np + (np === 1 ? ' place' : ' places'), ns ? ns + (ns === 1 ? ' border' : ' borders') : ''].filter(Boolean).join(' · '),
+  });
+  li.dataset.lid = ly.id;
+  li.dataset.state = state;
+  li.toggleAttribute('data-open', open); // not the class "on": sidebar.css draws its own accent bar on li.on
+  ly.color ? li.style.setProperty('--ly-c', ly.color) : li.style.removeProperty('--ly-c');
+  li.querySelectorAll('.ly-tri input').forEach((r) => {
+    r.name = 'lyst-' + ly.id;
+    r.checked = r.value === state;
+  });
+  li.querySelector('.ly-title').setAttribute('aria-expanded', String(open));
+  kit.show(li.querySelector('[data-detail]'), open);
+  if (open) lyFillDetail(li, ly, l);
+}
+/** The body of the open card: tools, description, places, borders and routes, notes. */
+function lyFillDetail(li, ly, l) {
+  const d = li.querySelector('[data-detail]'),
+    can = AHM_CONFIG.canEdit,
+    q = (s) => d.querySelector(s),
+    byId = new Map(places.map((p) => [p.id, p]));
+  kit.show(q('[data-lyact="editlayer"]'), can);
+  kit.show(q('[data-lyact="editplaces"]'), can);
+  kit.show(q('[data-lyact="delete"]'), !!AHM_CONFIG.canLayerAdmin);
+  kit.fill(d, { names: ly.names.map((n) => n.name + ' [' + n.lang + ']').join(' · ') });
+  kit.show(q('[data-bind="names"]'), ly.names.length > 1);
+  const ds = ly.descriptions.filter((x) => !l || x.lang === l || !ly.descriptions.some((y) => y.lang === l));
+  q('[data-descs]').replaceChildren(
+    ...ds.map((x) => {
+      const n = kit.tpl('t-ly-desc');
+      kit.fill(n, { lang: langName(x.lang), text: x.text });
+      kit.show(n.querySelector('[data-bind="lang"]'), ds.length > 1);
+      return n;
+    })
+  );
+  // places: the first three, then "+ N more"
+  const ps = ly.members.map((m) => m.place && byId.get(m.place)).filter(Boolean),
+    full = lyMore.has(ly.id);
+  kit.fill(d, { placesCap: 'Places · ' + ps.length, moreText: full ? 'Show fewer' : '+ ' + Math.max(0, ps.length - 3) + ' more' });
+  kit.list(q('[data-places]'), (full ? ps : ps.slice(0, 3)).map((p) => ({ id: p.id, p })), 't-ly-prow', (row, { p }) => {
+    kit.fill(row, { name: label(p, l) });
+    row.dataset.pid = p.id;
+    row.querySelector('[data-icon]').replaceChildren(mrCanvas(p.type, 20));
+    kit.show(row.querySelector('[data-lyact="leave"]'), can);
+  });
+  kit.show(q('[data-lyact="more"]'), ps.length > 3);
+  kit.show(q('[data-noplaces]'), !ps.length);
+  // borders and routes
+  const ss = ly.members.map((m) => m.shape && shapeById(m.shape)).filter(Boolean);
+  kit.show(q('[data-shapebox]'), ss.length > 0);
+  kit.fill(d, { shapesCap: 'Borders and routes · ' + ss.length });
+  kit.list(q('[data-shapes]'), ss.map((s) => ({ id: s.id, s })), 't-ly-prow', (row, { s }) => {
+    kit.fill(row, { name: shapeName(s, l) });
+    row.dataset.sid = s.id;
+    row.querySelector('[data-icon]').replaceChildren(mrShapeImg(s.type));
+    kit.show(row.querySelector('[data-lyact="leave"]'), false);
+  });
+  // notes about this layer (the Foundation note), then Add note or the visitor line
+  const ns = layerNotes
+    .filter((n) => n.layer === ly.id && (!l || n.lang === l))
+    .sort((a, b) => dateKey(a.date) - dateKey(b.date) || a.title.localeCompare(b.title));
+  q('[data-notes]').replaceChildren(
+    ...ns.map((n) => {
+      const a = fields.note({ title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : '', text: n.text });
+      if (can) {
+        const b = kit.tpl('t-ly-noteact');
+        b.querySelectorAll('button').forEach((x) => (x.dataset.id = n.id));
+        a.querySelector('[data-actions]').append(b);
+      }
+      return a;
+    })
+  );
+  kit.fill(d, { notesCap: 'Notes about this layer · ' + ns.length });
+  kit.show(q('[data-nonotes]'), !ns.length);
+  kit.show(q('[data-lyact="addnote"]'), can);
+  kit.show(q('[data-login]'), !can);
+  q('[data-err]').textContent = '';
 }
 function lyFillCats() {
-  const v = $('#lyCat').value,
-    l = $('#lang').value;
-  $('#lyCat').innerHTML =
-    '<option value="">All categories</option>' +
-    categories
+  if (!lyHasKit()) return;
+  const sel = $('#lyCat'),
+    v = sel.value,
+    l = $('#lang').value,
+    opt = (value, text) => {
+      const o = kit.tpl('t-mr-opt');
+      o.value = value;
+      o.textContent = text;
+      return o;
+    };
+  sel.replaceChildren(
+    opt('', 'All categories'),
+    ...categories
       .slice()
       .sort((a, b) => catName(a, l).localeCompare(catName(b, l)))
-      .map((c) => `<option value="${c.id}">${esc(catName(c, l))}</option>`)
-      .join('');
-  $('#lyCat').value = categories.some((c) => c.id === v) ? v : '';
-}
-/** The header of the layer card: swatch, name, then edit and close. */
-const lyHeadHTML = (ly, l, can) =>
-  `<div class="dock-head">${lySwatch(ly.color)}<h3 class="dock-title">${esc(lyName(ly, l))}</h3><span class="dock-btns">` +
-  (can ? `<button type="button" class="icon-btn" data-lyact="editlayer" title="Edit layer" aria-label="Edit layer">${AHM.icons.svg('pencil', 16)}</button>` : '') +
-  `<button type="button" class="icon-btn" data-lyact="close" title="Close" aria-label="Close">${AHM.icons.svg('close', 16)}</button></span></div>`;
-function lyRenderDetail() {
-  const ly = lyState.open && lyById(lyState.open);
-  $('#lyDetail').hidden = !ly || curTab !== 'layers';
-  if (!ly) return lyPlaceDetail();
-  const l = $('#lang').value,
-    can = AHM_CONFIG.canEdit,
-    c = catById(ly.category),
-    ns = layerNotes
-      .filter((n) => n.layer === ly.id && (!l || n.lang === l))
-      .sort((a, b) => dateKey(a.date) - dateKey(b.date) || a.title.localeCompare(b.title)),
-    byId = new Map(places.map((p) => [p.id, p])),
-    editing = lyState.editing === ly.id;
-  $('#lyDetail').innerHTML =
-    lyHeadHTML(ly, l, can && !editing) +
-    '<div class="dock-body">' +
-    (ly.names.length > 1
-      ? '<p>' + ly.names.map((n) => `${esc(n.name)} <span class="sn">[${esc(n.lang)}]</span>`).join(' · ') + '</p>'
-      : '') +
-    ly.descriptions
-      .filter((d) => !l || d.lang === l || !ly.descriptions.some((x) => x.lang === l))
-      .map((d) => `<div class="sn">${esc(langName(d.lang))}</div>${lyPara(d.text)}`)
-      .join('') +
-    '<div class="row ly-quick">' +
-    `<button class="${lyState.only.has(ly.id) ? 'on' : ''}" data-lyact="only" data-lid="${ly.id}">Only this layer</button>` +
-    `<button class="${lyState.hide.has(ly.id) ? 'on' : ''}" data-lyact="hide" data-lid="${ly.id}">Hide this layer</button>` +
-    '<button data-lyact="fit">Fit map</button></div>' +
-    (editing
-      ? lyEditPanel(ly, byId)
-      : `<div class="label">Places (${ly.members.filter((m) => m.place).length})</div><ul class="ly-members">` +
-        (ly.members
-          .map((m, i) => byId.get(m.place) && `<li data-pid="${m.place}"><span class="sn">${i + 1}.</span> <b>${esc(label(byId.get(m.place), l))}</b> <span class="badge">${typeIcon(byId.get(m.place).type)}${esc(typeLabel(byId.get(m.place).type, l))}</span></li>`)
-          .filter(Boolean)
-          .join('') || '<li class="empty">No places yet.</li>') +
-        '</ul>' +
-        lyShapeList(ly, l)) +
-    '<div class="label">Notes about this layer</div>' +
-    (ns
-      .map(
-        (n) =>
-          `<div class="ly-note"><div class="note-head"><div class="note-meta"><b>${esc(n.title)}</b> <span class="sn">${n.date ? esc(dateText(n.date)) + ' · ' : ''}${esc(langName(n.lang))}</span></div>${can ? `<button type="button" class="icon-btn sm" data-lyact="editnote" data-id="${n.id}" title="Edit note" aria-label="Edit note">${AHM.icons.svg('pencil', 16)}</button>` : ''}</div>${lyPara(n.text)}</div>`
-      )
-      .join('') || '<p class="sn">No notes yet.</p>') +
-    (AHM_CONFIG.canEdit ? '' : '<div class="sn">Log in to change layers.</div>') +
-    '<div id="lyErr" class="sn err-line"></div></div>' +
-    (can && !editing
-      ? '<div class="dock-foot"><button class="primary" data-lyact="editplaces">Choose places</button><button data-lyact="addnote">Add note</button>' +
-        (AHM_CONFIG.canLayerAdmin ? '<button class="danger" data-lyact="delete">Delete</button>' : '') +
-        '</div>'
-      : '');
-  lyPlaceDetail();
-}
-/** Choosing places: click them on the map or tick them here; nothing is saved until "Save places". */
-function lyEditPanel(ly, byId) {
-  const orig = new Set(ly.members.map((m) => m.place || m.shape)),
-    add = [...lyState.staged].filter((p) => !orig.has(p)).length,
-    rem = [...orig].filter((p) => !lyState.staged.has(p)).length;
-  return (
-    `<div class="ly-edit"><b>Choose the places and borders of this layer</b><div class="sn">Click places or borders (their lines) on the map, or tick them below. Everything stays on the main map. ` +
-    `<span id="lyDelta">${add || rem ? `+${add} −${rem}` : 'no changes yet'}</span></div>` +
-    searchFieldHTML('lyPickQ', 'Find a place or border…') +
-    `<ul id="lyPick">${lyPickRows('', byId)}</ul>` +
-    '<div class="row"><button class="primary" data-lyact="saveplaces">Save places</button><button data-lyact="cancelplaces">Cancel</button></div></div>'
+      .map((c) => opt(c.id, catName(c, l)))
   );
+  sel.value = categories.some((c) => c.id === v) ? v : '';
 }
-function lyPickRows(q, byId) {
-  const l = $('#lang').value;
-  q = norm(q);
-  return (
-    places
-      .filter((p) => !q || p.names.some((n) => norm(n.name).includes(q)))
-      .sort((a, b) => label(a, l).localeCompare(label(b, l)))
-      .map(
-        (p) =>
-          `<li data-pid="${p.id}"><label><input type="checkbox"${lyState.staged.has(p.id) ? ' checked' : ''}> ${esc(label(p, l))}</label> <span class="badge">${esc(typeLabel(p.type, l))}</span></li>`
-      )
-      .join('') +
-      shapes
-        .filter((s) => !q || s.names.some((n) => norm(n.name).includes(q)))
-        .sort((a, b) => shapeName(a, l).localeCompare(shapeName(b, l)))
-        .map((s) => `<li data-pid="${s.id}"><label><input type="checkbox"${lyState.staged.has(s.id) ? ' checked' : ''}> ${esc(shapeName(s, l))}</label> <span class="badge">${shIcon(s.type)}${esc(shapeType(s.type).label)}</span></li>`)
-        .join('') || '<li class="empty">Nothing matches.</li>'
-  );
+/** An error line: in the pick view under the list, otherwise in the open card. */
+function lyShowErr(msg) {
+  const n = lyState.editing ? $('#lyErr') : document.querySelector('#lyList [data-detail]:not([hidden]) [data-err]');
+  if (n) n.textContent = msg;
 }
-/** The borders of an open layer, under its places. */
-function lyShapeList(ly, l) {
-  const ss = ly.members.map((m) => m.shape && shapeById(m.shape)).filter(Boolean);
-  return ss.length
-    ? `<div class="label">Borders and routes (${ss.length})</div><ul class="ly-members">` +
-        ss.map((s) => `<li data-sid="${s.id}"><b>${esc(shapeName(s, l))}</b> <span class="badge">${shIcon(s.type)}${esc(shapeType(s.type).label)}</span></li>`).join('') +
-        '</ul>'
-    : '';
+
+// ---- choosing places and borders (s087): click them on the map or tick them here; nothing is saved until "Save places" ----
+/** How many were added and removed compared with the saved members. */
+function lyCounts() {
+  const ly = lyById(lyState.editing),
+    orig = new Set(ly.members.map((m) => m.place || m.shape));
+  return { add: [...lyState.staged].filter((p) => !orig.has(p)).length, rem: [...orig].filter((p) => !lyState.staged.has(p)).length };
 }
 function lyDelta() {
-  const ly = lyById(lyState.editing),
-    orig = new Set(ly.members.map((m) => m.place || m.shape)),
-    add = [...lyState.staged].filter((p) => !orig.has(p)).length,
-    rem = [...orig].filter((p) => !lyState.staged.has(p)).length;
-  if ($('#lyDelta')) $('#lyDelta').textContent = add || rem ? `+${add} −${rem}` : 'no changes yet';
+  if (!lyById(lyState.editing)) return;
+  const { add, rem } = lyCounts();
+  $('#lyAdd').textContent = '+' + add;
+  $('#lyRem').textContent = '−' + rem;
+}
+function lyRenderPick() {
+  if (!lyHasKit() || !lyById(lyState.editing)) return;
+  const l = $('#lang').value,
+    q = norm($('#lyPickQ').value),
+    ps = places.filter((p) => !q || p.names.some((n) => norm(n.name).includes(q))).sort((a, b) => label(a, l).localeCompare(label(b, l))),
+    ss = shapes.filter((s) => !q || s.names.some((n) => norm(n.name).includes(q))).sort((a, b) => shapeName(a, l).localeCompare(shapeName(b, l))),
+    row = (li, id, name, tag) => {
+      kit.fill(li, { name, tag });
+      li.dataset.pid = id;
+      li.querySelector('input').checked = lyState.staged.has(id);
+    };
+  kit.list($('#lyPick'), ps.map((p) => ({ id: p.id, p })), 't-ly-pick', (li, { p }) => row(li, p.id, label(p, l), typeLabel(p.type, l)));
+  kit.list($('#lyPickShapes'), ss.map((s) => ({ id: s.id, s })), 't-ly-pick', (li, { s }) => row(li, s.id, shapeName(s, l), shapeType(s.type).label));
+  kit.show($('#lyPickShCap'), ss.length > 0);
+  kit.show($('#lyPickEmpty'), !ps.length && !ss.length);
+  lyDelta();
 }
 
 // ---- opening, closing, choosing places ----
 function lyOpen(id) {
   if (!lyById(id)) return;
   lyStopEdit();
+  lyFormOpen = false;
   lyState.open = id;
   lyState.noteAll = false;
   tab('layers');
   lyRenderDetail();
+  const top = $('#ly-list-view');
+  if (top && top.scrollIntoView) top.scrollIntoView({ block: 'start' });
   history.replaceState(null, '', '#layer-' + id);
 }
 function lyClose() {
@@ -261,11 +303,18 @@ function lyClose() {
   lyRenderDetail();
   history.replaceState(null, '', location.pathname + location.search);
 }
+/** The list and the view switch after the open layer or the editing state changed. */
+function lyRenderDetail() {
+  lyRenderList();
+  lyRenderView();
+}
 function lyStartEdit() {
   const ly = lyById(lyState.open);
   if (!ly) return;
   lyState.editing = ly.id;
   lyState.staged = new Set(ly.members.map((m) => m.place || m.shape));
+  $('#lyPickQ').value = '';
+  $('#lyErr').textContent = '';
   AHM.state.patch('layers', {});
   lyRenderDetail();
   update(); // every place is shown now, the members get a ring
@@ -278,11 +327,11 @@ function lyStopEdit() {
   lyRenderDetail();
   update();
 }
-/** A place was clicked on the map or in the list while places are being chosen. */
+/** A place or border was clicked on the map or ticked in the list while members are being chosen. */
 function lyToggleMember(pid) {
   lyState.staged.has(pid) ? lyState.staged.delete(pid) : lyState.staged.add(pid);
   AHM.state.patch('layers', {});
-  const cb = document.querySelector(`#lyPick li[data-pid="${pid}"] input`);
+  const cb = document.querySelector(`#ly-pick-view li[data-pid="${pid}"] input`);
   if (cb) cb.checked = lyState.staged.has(pid);
   lyDelta();
   update();
@@ -298,7 +347,19 @@ async function lySavePlaces() {
     lyState.staged = null;
     await lyReload();
   } catch (e) {
-    $('#lyErr').textContent = e.message;
+    lyShowErr(e.message);
+  }
+}
+/** Delete one note of the open layer, after the confirm modal (the text is added here, like overlays.js does for delete-overlay). */
+async function lyDeleteNote(ly, note) {
+  if (!note) return;
+  dialogs.texts['delete-layer-note'] ||= { title: (v) => `Delete the note “${v.name}”?`, body: () => 'It is removed from this layer. A copy is archived.', ok: 'Delete', danger: true };
+  if (!(await dialogs.confirm('delete-layer-note', { name: note.title }))) return;
+  try {
+    await postJSON(AHM_CONFIG.url.layerSave, { layer_note_delete: { layer_id: ly.id, id: note.id } });
+    await lyReload();
+  } catch (e) {
+    lyShowErr(e.message);
   }
 }
 function lyFit() {
@@ -308,64 +369,275 @@ function lyFit() {
   AHM.map.fitTo([...ps.map((p) => [p.lon, p.lat]), ...ss.flatMap((s) => bboxCorners(geomBBox(s.geometry)))]);
 }
 
-// ---- the layer form (new / change) ----
-const lyDescRow = (d) =>
-  `<div class="row ly-desc"><select class="dl" aria-label="Language">${langOptions(d.lang)}</select>` +
-  `<textarea class="dt" rows="3" placeholder="description" aria-label="Description">${esc(d.text)}</textarea>` +
-  '<button type="button" class="ly-ddel" title="Remove this description">✕</button></div>';
+// ---- the layer form (new / change; s088): the Foundation form frame, name editor, language pills and date field ----
 let lyForm = null; // the layer being changed, or null for a new one
+/** fields.nameRow fills every [data-bind=name] in a row, which blanks the language names of the +N menu: put them back as code + name. */
+function lyPillNames(root) {
+  root.querySelectorAll('[data-menu] li').forEach((li) => {
+    const code = li.querySelector('input').value,
+      lang = languages.find((x) => x.code === code),
+      txt = li.querySelector('[data-bind="name"]');
+    if (!lang || li.querySelector('.ly-code')) return;
+    const c = document.createElement('span');
+    c.className = 'ly-code';
+    c.textContent = code;
+    txt.before(c);
+    txt.textContent = lang.name;
+  });
+}
+
+/** fields.date treats every click inside the field as "a format was chosen" (its root carries data-fmt), which rebuilds the body (CE/BCE
+ *  jumps back) and re-opens the format menu. Only a click on a menu item may reach it. A request for the Foundation is in the report. */
+function lyGuardDate(node) {
+  node.addEventListener('click', (e) => { if (!e.target.closest('.ahm-menu [data-fmt]')) e.stopPropagation(); }, true);
+}
+/** One listener for all pop-ups of the form: an outside click or Escape closes them. */
+function lyWireMenus() {
+  if (lyWireMenus.done) return;
+  lyWireMenus.done = true;
+  const shut = (except) => document.querySelectorAll('#ly-form-view details.dropdown[open]').forEach((d) => d !== except && (d.open = false));
+  document.addEventListener('click', (e) => shut(e.target.closest ? e.target.closest('#ly-form-view details.dropdown') : null));
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && shut(null));
+}
+
 function lyOpenForm(ly) {
   lyForm = ly || null;
-  const names = ly ? ly.names : [{ lang: $('#lang').value || 'en', name: '' }],
-    descs = ly && ly.descriptions.length ? ly.descriptions : [];
-  $('#lyTitle').textContent = ly ? 'Edit layer' : 'Add layer';
-  $('#lyForm').innerHTML =
-    `<div class="label">Names</div><div class="pf-names">${names.map((n) => pfRow(n)).join('')}</div>` +
-    '<button type="button" class="pf-add">+ Add another name</button>' +
-    `<div class="sn">${LANG_HINT}</div>` +
-    '<div class="label">Description (one per language, optional)</div><div id="lyDescs">' +
-    descs.map(lyDescRow).join('') +
-    '</div><button type="button" class="ly-dadd">+ Add a description</button>' +
-    '<div class="label">Category (optional)</div><select id="lyFCat"><option value="">— none —</option>' +
-    categories.map((c) => `<option value="${c.id}"${ly && ly.category === c.id ? ' selected' : ''}>${esc(catName(c, $('#lang').value))}</option>`).join('') +
-    '</select>' +
-    '<div class="label">Dates (optional)</div><div class="pf-sub">From</div>' +
-    dfHTML('ly-from', ly && ly.date_from) +
-    '<div class="pf-sub">To</div>' +
-    dfHTML('ly-to', ly && ly.date_to) +
-    `<div class="label">Colour (optional)</div><div class="row"><label><input type="checkbox" id="lyUseColor"${ly && ly.color ? ' checked' : ''}> use a colour</label>` +
-    `<input type="color" id="lyColor" value="${ly && ly.color ? esc(ly.color) : '#9a3b2e'}"></div>`;
-  $('#lyErr2').textContent = '';
-  lyValidate();
-  $('#lyDlg').showModal();
+  lyFormOpen = true;
+  const l = $('#lang').value || 'en',
+    f = fields.form(ly ? 'Edit layer' : 'Add layer'),
+    host = $('#ly-form-view');
+  f.id = 'lyFormBox';
+  f.addEventListener('submit', (e) => e.preventDefault());
+  host.replaceChildren(f); // in the page first: the language pills measure their row
+  lyRenderView();
+  const body = f.querySelector('[data-body]'),
+    names = kit.tpl('t-mr-names'),
+    rest = kit.tpl('t-ly-form'),
+    q = (s) => rest.querySelector(s);
+  kit.fill(names, { codeNote: 'Language missing? Ask an administrator (More › Languages).' });
+  body.append(names, rest);
+  fields.nameList(names.querySelector('[data-names]'), languages, ly ? ly.names : [{ lang: l, name: '' }]);
+  lyPillNames(names);
+  const addDesc = (d) => {
+    const r = kit.tpl('t-ly-descrow');
+    r._pills = fields.pills(languages, d.lang);
+    r.querySelector('[data-lang]').append(r._pills);
+    lyPillNames(r);
+    kit.fill(r, { text: d.text });
+    q('[data-descs]').append(r);
+  };
+  (ly ? ly.descriptions : []).forEach(addDesc);
+  const cat = q('#lyFCat'),
+    opt = (value, text) => {
+      const o = kit.tpl('t-mr-opt');
+      o.value = value;
+      o.textContent = text;
+      return o;
+    };
+  cat.replaceChildren(opt('', '— none —'), ...categories.map((c) => opt(c.id, catName(c, l))));
+  cat.value = ly && ly.category ? ly.category : '';
+  // dates: Unknown | Exact as in the frame; a stored approximate or range date keeps all four modes so nothing is lost
+  const dopts = (d) => (d && (d.mode === 'approx' || d.mode === 'range') ? {} : { modes: ['none', 'exact'] });
+  f._from = fields.date(ly && ly.date_from, dopts(ly && ly.date_from));
+  f._to = fields.date(ly && ly.date_to, dopts(ly && ly.date_to));
+  lyGuardDate(f._from);
+  lyGuardDate(f._to);
+  lyWireMenus();
+  q('[data-from]').append(f._from);
+  q('[data-to]').append(f._to);
+  // colour: the seven swatches of the style editor; a stored colour that is not one of them is added
+  const use = q('#lyUseColor'),
+    box = q('[data-swatches]'),
+    stored = ly && ly.color ? ly.color : '',
+    all = UI_SWATCHES.slice();
+  if (stored && !all.some((c) => c.toLowerCase() === stored.toLowerCase())) all.push(stored);
+  for (const c of all) {
+    const s = kit.tpl('t-ly-sw'),
+      r = s.querySelector('input');
+    s.style.setProperty('--c', c);
+    r.value = c;
+    r.setAttribute('aria-label', 'Colour ' + c);
+    r.checked = !!stored && c.toLowerCase() === stored.toLowerCase();
+    box.append(s);
+  }
+  use.checked = !!stored;
+  box.addEventListener('change', () => (use.checked = true));
+  use.addEventListener('change', () => {
+    if (use.checked && !box.querySelector('input:checked')) box.querySelector('input').checked = true;
+  });
+  f.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'addname') lyPillNames(fields.nameAdd(names.querySelector('[data-names]')));
+    else if (act === 'adddesc') addDesc({ lang: l, text: '' });
+    else if (act === 'deldesc') b.closest('.ly-descrow').remove();
+    else if (act === 'cancel') lyCloseForm();
+    else if (act === 'save') lySaveForm();
+  });
+  f.addEventListener('input', () => lyFormErr(''));
+  $('#tab-layers').scrollTop = 0;
+  const first = f.querySelector('[data-value="name"]');
+  if (first) first.focus();
+}
+function lyCloseForm() {
+  lyFormOpen = false;
+  lyForm = null;
+  $('#ly-form-view').replaceChildren();
+  lyRenderView();
+}
+function lyFormErr(msg) {
+  const p = document.querySelector('#lyFormBox [data-ferr]');
+  if (!p) return;
+  kit.fill(p, { msg });
+  kit.show(p, !!msg);
 }
 function lyReadForm() {
-  const root = $('#lyForm'),
-    names = lyReadNames(root);
+  const f = $('#lyFormBox'),
+    names = fields.readNames(f.querySelector('[data-names]'));
   if (!names.length) throw Error('Give the layer at least one name.');
-  const descriptions = [...root.querySelectorAll('.ly-desc')]
-    .map((r) => ({ lang: r.querySelector('.dl').value, text: r.querySelector('.dt').value.trim() }))
+  const descriptions = [...f.querySelectorAll('.ly-descrow')]
+    .map((r) => ({ lang: r._pills.dataset.value, text: r.querySelector('textarea').value.trim() }))
     .filter((d) => d.text);
-  const from = dfRead(root.querySelector('.ly-from'), 'From'),
-    to = dfRead(root.querySelector('.ly-to'), 'To');
+  const from = fields.dateRead(f._from, 'From'),
+    to = fields.dateRead(f._to, 'To'),
+    sw = f.querySelector('.ly-swatches input:checked');
   dateOrderCheck(from, to);
   return {
     id: lyForm ? lyForm.id : undefined,
     names,
     descriptions,
-    category: $('#lyFCat').value || null,
+    category: f.querySelector('#lyFCat').value || null,
     date_from: from,
     date_to: to,
-    color: $('#lyUseColor').checked ? $('#lyColor').value : null,
+    color: f.querySelector('#lyUseColor').checked ? (sw ? sw.value : UI_SWATCHES[0]) : null,
   };
 }
-/** [{lang, name}] of the name rows (place form rows, see placeform.js) inside root. */
-const lyReadNames = (root) =>
-  [...root.querySelectorAll('.pf-name')]
-    .map((r) => ({ lang: r.querySelector('.nl').value, name: r.querySelector('.nn').value.trim() }))
-    .filter((n) => n.name);
+async function lySaveForm() {
+  try {
+    const layer = lyReadForm();
+    lyFormErr('');
+    const j = await postJSON(AHM_CONFIG.url.layerSave, { layer });
+    lyCloseForm();
+    await lyReload();
+    lyOpen(j.id);
+  } catch (e) {
+    lyFormErr(e.message);
+  }
+}
 
-// ---- a note of a layer (uses the note dialog of ui.js) ----
+// ---- events ----
+$('#lyQ').addEventListener('input', lyRenderList);
+$('#lyCat').addEventListener('change', lyRenderList);
+$('#lyPickQ').addEventListener('input', lyRenderPick);
+$('#lang').addEventListener('input', () => {
+  lyFillCats();
+  lyRender();
+});
+$('#lyNew').onclick = () => lyOpenForm(null);
+$('#lyList').addEventListener('change', (e) => {
+  const r = e.target,
+    li = r.closest && r.closest('li[data-lid]');
+  if (li && r.type === 'radio') lySetMode(li.dataset.lid, r.value);
+});
+$('#lyList').addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-lyact]'),
+    li = e.target.closest('li[data-lid]'),
+    row = e.target.closest('.ly-row'),
+    ly = li && lyById(li.dataset.lid);
+  if (!ly) return;
+  if (!a) {
+    if (row && row.dataset.pid) show(row.dataset.pid);
+    else if (row && row.dataset.sid) shOpen(row.dataset.sid);
+    return;
+  }
+  const act = a.dataset.lyact,
+    l = $('#lang').value;
+  if (act === 'toggle') lyState.open === ly.id ? lyClose() : lyOpen(ly.id);
+  else if (act === 'fit') lyFit();
+  else if (act === 'editlayer') lyOpenForm(ly);
+  else if (act === 'editplaces') lyStartEdit();
+  else if (act === 'more') (lyMore.has(ly.id) ? lyMore.delete(ly.id) : lyMore.add(ly.id), lyRenderList());
+  else if (act === 'addnote') lyOpenNoteDlg(ly, null);
+  else if (act === 'editnote') lyOpenNoteDlg(ly, layerNotes.find((n) => n.id === a.dataset.id));
+  else if (act === 'deletenote') lyDeleteNote(ly, layerNotes.find((n) => n.id === a.dataset.id));
+  else if (act === 'leave') {
+    try {
+      await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: ly.id, remove: [row.dataset.pid] } });
+      await lyReload();
+    } catch (x) {
+      lyShowErr(x.message);
+    }
+  } else if (act === 'delete' && (await dialogs.confirm('delete-layer', { name: lyName(ly, l) }))) {
+    try {
+      await postJSON(AHM_CONFIG.url.layerDelete, { id: ly.id });
+      lyClose();
+      await lyReload();
+    } catch (x) {
+      lyShowErr(x.message);
+    }
+  }
+});
+$('#ly-pick-view').addEventListener('change', (e) => {
+  const li = e.target.closest && e.target.closest('li[data-pid]');
+  if (li && e.target.type === 'checkbox') lyToggleMember(li.dataset.pid);
+});
+$('#ly-pick-view').addEventListener('click', (e) => {
+  const a = e.target.closest('[data-lyact]');
+  if (!a) return;
+  if (a.dataset.lyact === 'saveplaces') lySavePlaces();
+  else if (a.dataset.lyact === 'cancelplaces') lyStopEdit();
+});
+$('#lyActive').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-lyact="unfilter"]');
+  if (b) lyToggleFilter(b.dataset.kind, b.dataset.lid);
+});
+// place details: layers of the place
+$('#detail').addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-lyact]');
+  if (!a || !cur) return;
+  const act = a.dataset.lyact;
+  if (act === 'noteall') {
+    e.preventDefault();
+    lyState.noteAll = true;
+    show(cur.id);
+  } else if (act === 'goto') {
+    e.preventDefault();
+    const id = a.dataset.lid;
+    closeDetail();
+    lyOpen(id);
+  } else if (act === 'leave') {
+    try {
+      await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: a.dataset.lid, remove: [cur.id] } });
+      await lyReload();
+      show(cur.id);
+    } catch (x) {
+      alert(x.message);
+    }
+  }
+});
+$('#detail').addEventListener('change', async (e) => {
+  if (e.target.id !== 'lyJoin' || !e.target.value || !cur) return;
+  try {
+    await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: e.target.value, add: [cur.id] } });
+    await lyReload();
+    show(cur.id);
+  } catch (x) {
+    alert(x.message);
+  }
+});
+lyRenderState();
+lyRenderView();
+
+// ahm:legacy-start
+// Helpers that the Explore, Borders and Routes tabs still call, and that still return or write markup strings (their owners rewrite the callers;
+// then this block is deleted). tests/js/ui-layers.test.js checks that nothing outside this block builds markup.
+const lySwatch = (c) => `<span class="swatch"${c ? ` style="background:${esc(c)}"` : ' data-none'}></span>`;
+const lyPara = (t) =>
+  t
+    .split(/\n\s*\n/)
+    .map((x) => '<p>' + esc(x) + '</p>')
+    .join('');
 /** The notes of a border or a route, as a block of its card. `attr` = the data attribute of its buttons (`shact` or `rtact`). */
 function lyOwnerNotesHTML(id, l, attr) {
   const can = AHM_CONFIG.canEdit,
@@ -419,8 +691,6 @@ async function lyDlgSave() {
     $('#dErr').textContent = e.message;
   }
 }
-
-// ---- layer choices inside the place / note dialog ----
 /** Fills the "layers" tick boxes of the dialog: all layers for a new place, the layers of the place for a note. */
 function lyDlgLayers(mode, p, note) {
   const l = $('#lang').value,
@@ -446,8 +716,7 @@ function lyDlgLayers(mode, p, note) {
   );
 }
 const lyDlgChecked = () => [...document.querySelectorAll('#dLayersPlace input:checked, #dLayersNote input:checked')].map((i) => i.value);
-
-// ---- the layers of one place (place details) ----
+/** The layers of one place (place details). */
 function lyPlaceHTML(p) {
   const l = $('#lang').value,
     mine = layers.filter((x) => lyMembers[x.id].has(p.id)),
@@ -480,129 +749,4 @@ function lyScopeHTML(scope, shown, total) {
     '<a href="#" data-lyact="noteall">Show all notes</a></div>'
   );
 }
-
-// ---- small icons ----
-// The categories (the dictionary the layers are grouped by) are drawn and edited by the Categories card of the More tab: renderCats() in admin.js.
-// small icons shared with the languages table in ui.js
-const ICON_PENCIL =
-  '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
-const ICON_PLUS =
-  '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>';
-
-// ---- events ----
-$('#lyQ').addEventListener('input', lyRenderList);
-$('#lyCat').addEventListener('change', lyRenderList);
-$('#lang').addEventListener('input', () => {
-  lyFillCats();
-  lyRender();
-});
-$('#lyNew').onclick = () => lyOpenForm(null);
-$('#ly-add').hidden = !AHM_CONFIG.canEdit;
-$('#lyList').addEventListener('click', (e) => {
-  // the details handle their own clicks (they may already have re-rendered, so ask the original event path, not the detached target)
-  if (e.composedPath().includes($('#lyDetail'))) return;
-  const b = e.target.closest('[data-lyact]'),
-    li = e.target.closest('li[data-lid]');
-  if (b) lyToggleFilter(b.dataset.lyact, b.dataset.lid);
-  else if (li && lyState.open === li.dataset.lid) {
-    if (!lyState.editing) lyClose(); // a second click on the open layer folds it
-  } else if (li) lyOpen(li.dataset.lid);
-});
-$('#lyActive').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-lyact="unfilter"]');
-  if (b) lyToggleFilter(b.dataset.kind, b.dataset.lid);
-});
-$('#lyDetail').addEventListener('click', async (e) => {
-  const li = e.target.closest('.ly-members li[data-pid]'),
-    pk = e.target.closest('#lyPick li[data-pid]'),
-    a = e.target.closest('[data-lyact]'),
-    ly = lyById(lyState.open);
-  if (pk) {
-    if (e.target.tagName !== 'INPUT') e.preventDefault(); // the label would toggle the box a second time
-    return lyToggleMember(pk.dataset.pid);
-  }
-  if (li && !a) return show(li.dataset.pid);
-  const sli = e.target.closest('.ly-members li[data-sid]');
-  if (sli && !a) return shOpen(sli.dataset.sid);
-  if (!a || !ly) return;
-  const act = a.dataset.lyact;
-  if (act === 'only' || act === 'hide') lyToggleFilter(act, ly.id);
-  else if (act === 'fit') lyFit();
-  else if (act === 'close') lyClose();
-  else if (act === 'editlayer') lyOpenForm(ly);
-  else if (act === 'editplaces') lyStartEdit();
-  else if (act === 'saveplaces') lySavePlaces();
-  else if (act === 'cancelplaces') lyStopEdit();
-  else if (act === 'addnote') lyOpenNoteDlg(ly, null);
-  else if (act === 'editnote') lyOpenNoteDlg(ly, layerNotes.find((n) => n.id === a.dataset.id));
-  else if (act === 'delete' && confirm(`Delete the layer “${lyName(ly, $('#lang').value)}”? Its places and their notes stay on the map. A copy is archived.`)) {
-    try {
-      await postJSON(AHM_CONFIG.url.layerDelete, { id: ly.id });
-      lyClose();
-      await lyReload();
-    } catch (x) {
-      $('#lyErr').textContent = x.message;
-    }
-  }
-});
-$('#lyDetail').addEventListener('input', (e) => {
-  if (e.target.id !== 'lyPickQ') return;
-  $('#lyPick').innerHTML = lyPickRows(e.target.value);
-});
-// place details: layers of the place
-$('#detail').addEventListener('click', async (e) => {
-  const a = e.target.closest('[data-lyact]');
-  if (!a || !cur) return;
-  const act = a.dataset.lyact;
-  if (act === 'noteall') {
-    e.preventDefault();
-    lyState.noteAll = true;
-    show(cur.id);
-  } else if (act === 'goto') {
-    e.preventDefault();
-    const id = a.dataset.lid;
-    closeDetail();
-    lyOpen(id);
-  } else if (act === 'leave') {
-    try {
-      await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: a.dataset.lid, remove: [cur.id] } });
-      await lyReload();
-      show(cur.id);
-    } catch (x) {
-      alert(x.message);
-    }
-  }
-});
-$('#detail').addEventListener('change', async (e) => {
-  if (e.target.id !== 'lyJoin' || !e.target.value || !cur) return;
-  try {
-    await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: e.target.value, add: [cur.id] } });
-    await lyReload();
-    show(cur.id);
-  } catch (x) {
-    alert(x.message);
-  }
-});
-// the layer form
-placeFormWire($('#lyForm'));
-$('#lyForm').addEventListener('click', (e) => {
-  if (e.target.closest('.ly-dadd')) $('#lyDescs').insertAdjacentHTML('beforeend', lyDescRow({ lang: $('#lang').value || 'en', text: '' }));
-  else if (e.target.closest('.ly-ddel')) e.target.closest('.ly-desc').remove();
-});
-$('#lyCancel').onclick = () => $('#lyDlg').close();
-// Save is off until the layer has at least one name
-const lyValidate = () => ($('#lySave').disabled = !lyReadNames($('#lyForm')).length);
-$('#lyForm').addEventListener('input', lyValidate);
-$('#lyForm').addEventListener('click', () => setTimeout(lyValidate)); // a name row may have been removed
-$('#lySave').onclick = async () => {
-  try {
-    const layer = lyReadForm();
-    $('#lyErr2').textContent = 'Saving…';
-    const j = await postJSON(AHM_CONFIG.url.layerSave, { layer });
-    await lyReload();
-    $('#lyDlg').close();
-    lyOpen(j.id);
-  } catch (e) {
-    $('#lyErr2').textContent = e.message;
-  }
-};
+// ahm:legacy-end
