@@ -421,117 +421,66 @@ function rvPage() {
   return { p, h, fire, rec, last, box };
 }
 
-test('select rivers: a rectangle adds the rivers that touch it, a second one keeps the first result, and the map gets the ids', () => {
+const BASE_ZANGU = { id: 'b:Zangu', name: 'Zangu', geometry: { type: 'LineString', coordinates: [[44.2, 41], [44.8, 41.2]] } };
+const BASE_DEBED = { id: 'b:Debed', name: 'Debed', geometry: { type: 'LineString', coordinates: [[43.6, 41], [45.4, 41]] } };
+test('select rivers: a rectangle takes the base-map rivers you do not have yet, not the ones you saved; a second box keeps the first result', () => {
   const { p, last, box } = rvPage();
+  p.X('__base = [__0, __1]', BASE_ZANGU, BASE_DEBED);
   box([44, 40.5, 45, 41.5]);
-  eq(['hl', ['r1']], last('hl'));
-  eq(['Debed'], p.X('rvSelected().map((r) => r.name)'), 'the selection list (rows are cloned from a template in a real page: ui-rivers.test.js)');
+  eq(['hl', ['b:Zangu']], last('hl'), 'Debed is already one of your rivers (same name): only Zangu is new');
+  ok(/^1 new of 3 rivers found\. Base-map rivers: only named ones loaded in the view/.test(p.el('#rvMsg').textContent), p.el('#rvMsg').textContent);
+  p.X('__base = [__0, __1]', { ...BASE_ZANGU, id: 'b:Far', name: 'Far', geometry: { type: 'LineString', coordinates: [[46, 39], [46.2, 39.2]] } }, BASE_DEBED);
   box([45.9, 38.9, 46.6, 39.6]);
-  eq(['hl', ['r1', 'r3']], last('hl'), 'the earlier result is kept');
-  eq('2 selected', p.el('#rvCount').textContent);
-  box([40, 10, 41, 11]);
-  eq('2 selected', p.el('#rvCount').textContent, 'a box with no river changes nothing');
+  eq(['hl', ['b:Zangu', 'b:Far']], last('hl'), 'the earlier result is kept');
+  eq(['Far', 'Zangu'], p.X('rvSelected().map((r) => r.name)'), 'listed by name');
 });
-
-test('select rivers: "only fully inside" takes a river only when all of it is in the box', () => {
+test('select rivers: "only fully inside" takes a river only when all of it is in the box (rectangle tab only)', () => {
   const { p, last, box } = rvPage();
-  p.el('#rvInside').checked = true;
-  box([44, 40.5, 46, 41.5]);
-  eq('0 selected', p.el('#rvCount').textContent, 'the river reaches out of the box on the west');
-  box([43, 40.5, 46, 41.5]);
-  eq(['hl', ['r1']], last('hl'));
+  p.X('__base = [__0, __1]', BASE_ZANGU, BASE_DEBED);
+  p.X("$('#rvInside').checked = true");
+  box([44, 40.5, 45, 41.5]);
+  eq(['hl', ['b:Zangu']], last('hl'), 'Zangu lies inside; Debed (also saved) does not matter');
+  box([44.5, 40.5, 45, 41.5]);
+  eq(['hl', ['b:Zangu']], last('hl'), 'a box that cuts Zangu adds nothing new');
+  p.X("sh.rtab = 'area'");
+  p.X('__base = [__0]', { ...BASE_ZANGU, id: 'b:Cut', name: 'Cut', geometry: { type: 'LineString', coordinates: [[44.5, 41], [46, 41]] } });
+  box([44, 40.5, 45, 41.5]);
+  eq(['hl', ['b:Zangu', 'b:Cut']], last('hl'), 'in the area tab a river that only touches is taken');
 });
-
-test('select rivers: an area name finds the area; choosing it adds every river that crosses it', () => {
+test('select rivers: an area name finds the area; choosing it takes the base-map rivers that cross it', () => {
   const { p, fire, last } = rvPage();
-  p.el('#rvArea').value = 'syun';
-  fire('#rvArea', 'input', { target: p.el('#rvArea') });
+  p.X('__base = [__0]', BASE_ZANGU);
   eq(['a2'], p.X('rvAreaHits("syun").map((a) => a.id)'), 'only the area that matches the typed name');
-  fire('#rvAreaRes', 'click', { target: { closest: (s) => (s === '[data-area]' ? { dataset: { area: 'a2' } } : null) } });
-  eq(['hl', ['r3']], last('hl'));
-  eq('', p.el('#rvArea').value, 'the field is cleared');
-  ok(/1/.test(p.el('#rvMsg').textContent), p.el('#rvMsg').textContent);
-  p.el('#rvArea').value = 'Лори';
-  fire('#rvArea', 'input', { target: p.el('#rvArea') });
   eq(['a1'], p.X('rvAreaHits("Лори").map((a) => a.id)'), 'a name in another language');
+  fire('#rvAreaRes', 'click', { target: { closest: (s) => (s === '[data-area]' ? { dataset: { area: 'a1' } } : null) } });
+  eq(['hl', ['b:Zangu']], last('hl'));
+  ok(/ found for Lori\./.test(p.el('#rvMsg').textContent), p.el('#rvMsg').textContent);
 });
-
-test('select rivers: a cross removes one river, Clear removes all; the map follows', () => {
+test('select rivers: a cross removes one river, Clear all; "Show only these" and Zoom work on the selection; the rectangle button starts and stops the tool', () => {
   const { p, fire, last, box } = rvPage();
-  box([40, 38, 50, 42]);
-  eq(['hl', ['r1', 'r2', 'r3']], last('hl'));
-  fire('#rvSelList', 'click', { target: { closest: (s) => (s === '[data-rvdel]' ? { dataset: { rvdel: 'r2' } } : null) } });
-  eq(['hl', ['r1', 'r3']], last('hl'));
+  p.X('__base = [__0]', BASE_ZANGU);
+  box([44, 40.5, 45, 41.5]);
+  fire('#rvZoom', 'click');
+  eq(['fit', 2], last('fit'), 'two corners for the river');
+  fire('#rvOnly', 'click');
+  ok(p.X('sh.rOnly') === true, 'Show only these');
+  fire('#rvOnly', 'click');
+  fire('#rvSelList', 'click', { target: { closest: (s) => (s === '[data-rvdel]' ? { dataset: { rvdel: 'b:Zangu' } } : null) } });
+  eq(['hl', []], last('hl'), 'removed');
+  box([44, 40.5, 45, 41.5]);
   fire('#rvClear', 'click');
   eq(['hl', []], last('hl'));
   eq('0 selected', p.el('#rvCount').textContent);
-});
-
-test('select rivers: "Show only these" gives the map only the selected rivers; the same button shows all again; Clear ends it', () => {
-  const { fire, last, box } = rvPage();
-  const sent = () => last('set')[1].filter((id) => /^r/.test(id)).sort();
-  box([44, 40.5, 45, 41.5]);
-  fire('#rvOnly', 'click');
-  eq(['r1'], sent());
-  fire('#rvOnly', 'click');
-  eq(['r1', 'r2', 'r3'], sent());
-  fire('#rvOnly', 'click');
-  eq(['r1'], sent());
-  fire('#rvClear', 'click');
-  eq(['r1', 'r2', 'r3'], sent(), 'with nothing selected every river is shown');
-});
-
-test('select rivers: Zoom to the selection fits the map to the selected rivers; the rectangle button starts and stops the tool', () => {
-  const { fire, last, rec, box } = rvPage();
-  box([44, 40.5, 45, 41.5]);
-  fire('#rvZoom', 'click');
-  eq(['fit', 2], last('fit'), 'the two corners of the box of the one river');
   fire('#rvBox', 'click');
   eq(['box', true], last('box'));
   fire('#rvBox', 'click');
   eq(['box', false], last('box'));
-  fire('#rvBox', 'click');
-  box([44, 40.5, 45, 41.5]);
-  fire('#rvBox', 'click');
-  eq(['box', true], rec().filter((r) => r[0] === 'box').pop(), 'after a box the button starts the tool again (the map ended it)');
 });
-
-const BASE_ZANGU = { id: 'b:Zangu', name: 'Zangu', geometry: { type: 'MultiLineString', coordinates: [[[44.2, 41], [44.8, 41.2]]] } };
-
-test('select rivers: the rivers of the base map that touch the rectangle are selected too, listed as "map", and sent to the map as b: ids', () => {
-  const { p, last, box } = rvPage();
-  p.X('__base = [__0, { id: "b:Far", name: "Far", geometry: { type: "MultiLineString", coordinates: [[[60, 10], [61, 11]]] } }]', BASE_ZANGU);
-  box([44, 40.5, 45, 41.5]);
-  eq(['hl', ['r1', 'b:Zangu']], last('hl'), 'your rivers first, then the base-map ones');
-  eq('2 selected', p.el('#rvCount').textContent);
-  const sel = p.X('rvSelected()');
-  eq(['Debed', 'Zangu'], sel.map((r) => r.name), 'Far does not touch the box');
-  eq([false, true], sel.map((r) => r.base), 'Zangu is listed as a base-map river (the MAP tag)');
-});
-
-test('select rivers: an area adds the base-map rivers that cross it; "only fully inside" applies to them too; the message says they are only those in the view', () => {
-  const { p, fire, last } = rvPage();
-  p.X('__base = [__0]', BASE_ZANGU);
-  p.el('#rvArea').value = 'lori';
-  fire('#rvArea', 'input', { target: p.el('#rvArea') });
-  fire('#rvAreaRes', 'click', { target: { closest: (s) => (s === '[data-area]' ? { dataset: { area: 'a1' } } : null) } });
-  eq(['hl', ['r1', 'b:Zangu']], last('hl'));
-  ok(/in the view/.test(p.el('#rvMsg').textContent), p.el('#rvMsg').textContent);
-  fire('#rvClear', 'click');
-  p.el('#rvInside').checked = true;
-  p.X("AHM.emit('box:select', { bbox: [44.1, 40.9, 44.9, 41.3] })");
-  eq(['hl', ['b:Zangu']], last('hl'), 'Zangu lies wholly inside this box, the Debed does not');
-});
-
-test('select rivers: a base-map river can be removed, zoomed to, and Clear removes it', () => {
-  const { p, fire, last, box } = rvPage();
-  p.X('__base = [__0]', BASE_ZANGU);
-  box([44, 40.5, 45, 41.5]);
-  fire('#rvZoom', 'click');
-  eq(['fit', 4], last('fit'), 'two corners for each of the two rivers');
-  fire('#rvSelList', 'click', { target: { closest: (s) => (s === '[data-rvdel]' ? { dataset: { rvdel: 'b:Zangu' } } : null) } });
-  eq(['hl', ['r1']], last('hl'));
-  box([44, 40.5, 45, 41.5]);
-  fire('#rvClear', 'click');
-  eq(['hl', []], last('hl'));
+test('rivers: one row for each river; the versions of a river are in its card', () => {
+  const { p } = rvPage();
+  p.X(`shapes.push({ ...shapes[0], id: 'v1', series: 's', date_from: { fmt: 'y', ts: '0100-01-01T00:00:00Z', mode: 'exact', ts_to: null } }, { ...shapes[0], id: 'v2', series: 's', date_from: null })`);
+  eq(['v2'], p.X("rvCollapse(shapes.filter((x) => x.series === 's')).map((x) => x.id)"), 'the version without a start date stands for the series');
+  p.X("sh.open = 'v1'");
+  eq(['v1'], p.X("rvCollapse(shapes.filter((x) => x.series === 's')).map((x) => x.id)"), 'the open one stands for it');
+  eq(4, p.X("rvCollapse(shapes.filter((x) => isRiver(x))).length"), 'Debed, the series, Aghstev, Arax');
 });

@@ -18,7 +18,11 @@ const sh = {
   rbase: new Map(), // the selected rivers of the base map: "b:<name>" -> { id, name, geometry }
   rOnly: false, // "Show only these": the map draws only the selected rivers
   boxOn: false, // the rectangle tool of the map is on
-  river: { on: false, seen: false, q: '', lines: [], clicks: [], res: [], shown: null }, // rivers: the river lines found by name (only used for drawing and looking, never saved) and the clicks they were used for
+  river: { on: false, seen: false, q: '', lines: [], clicks: [], res: [], kept: [], snap: null, err: '', seq: 0 },
+  selecting: false, // the Select view of the Rivers tab is open
+  rtab: 'rect', // its tab: 'rect' (rectangle) or 'area' (area name)
+  rmore: false, // all selected rivers are listed, not only the first three
+  rconfirm: null, // the id of the river whose delete bar is open // rivers: the river lines found by name (only used for drawing and looking, never saved) and the clicks they were used for
 };
 const shCan = () => AHM_CONFIG.canEdit;
 const shBox = (s) => s._box || (s._box = geomBBox(s.geometry));
@@ -75,6 +79,8 @@ function shSetMode(m) {
   sh.mode = m;
   sh.open = null;
   sh.adding = false;
+  sh.selecting = false;
+  sh.rconfirm = null;
   if (m === 'rivers' && !sh.river.seen) (sh.river.on = true), (sh.river.seen = true); // the first time, the Rivers tab follows a river by default; after that the choice is kept
   const t = SH_TEXT[m];
   $('#shQ').value = sh.modes[m].q;
@@ -155,6 +161,7 @@ function shRenderList() {
   shRenderTypes();
   $('#shCount').textContent = $('#rvTotal').textContent = rows.length + ' of ' + shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).length + ' ' + shWord();
   if (sh.mode === 'rivers' && typeof kit !== 'undefined') {
+    $('#rvTotal').textContent = rvCountText(rows);
     $('#shList').replaceChildren(); // the Rivers tab lists its rivers in #rvRows (static template)
     return rvRenderRows(rows, l);
   }
@@ -238,6 +245,7 @@ function shRenderView() {
     d = $('#shDetail');
   if (!(rts.open && curTab === 'routes')) AHM.map.highlightShape(s && shOnTab() ? s.id : null); // a route card owns the highlight (routes.js)
   document.querySelectorAll('#shList li.on, #rvRows li.on').forEach((x) => x.classList.remove('on'));
+  if (sh.mode === 'rivers' && typeof kit !== 'undefined') return rvRenderOpen(); // the Rivers tab: the card or the form is inline in the list
   if (sh.form) return shShow(shOnTab());
   if (!s || !shOnTab()) return shShow(false);
   const li = $(`#shList li[data-sid="${s.id}"], #rvRows li[data-sid="${s.id}"]`),
@@ -252,12 +260,6 @@ function shRenderView() {
     free = layers.filter((ly) => !inLy.includes(ly)),
     osm = /^osm:(node|way|relation)\/(\d+)$/.exec(s.source || '');
   if (li) li.classList.add('on');
-  if (sh.mode === 'rivers' && typeof kit !== 'undefined') {
-    rvRenderCard(s, { l, t, kind, can, when, others, inLy, free, osm }); // the Rivers tab: a static template (frame s074)
-    shShow(true);
-    if (li) revealRow(li);
-    return;
-  }
   d.innerHTML =
     `<div class="dock-head"><span class="tmark" title="${esc(t.label)}">${shIcon(s.type)}</span><h3 class="dock-title">${esc(shapeName(s, l))}</h3><span class="dock-btns">` +
     (can ? shBtn('edit', 'pencil', 'Edit names, type and dates') : '') +
@@ -306,7 +308,18 @@ async function shStyle(s, patch) {
   }
 }
 const shCur = () => sh.open && shapeById(sh.open);
-$('#shDetail').addEventListener('input', (e) => {
+async function shDoDelete(s) {
+  try {
+    await postJSON(shUrl().shapeDelete, { id: s.id });
+    sh.open = null;
+    history.replaceState(null, '', location.pathname + location.search);
+    await shReload();
+    await lyReload();
+  } catch (err) {
+    shErr(err.message);
+  }
+}
+const shDetailInput = (e) => {
   const s = shCur();
   if (!s || sh.form) return;
   if (e.target.id === 'shColor') AHM.map.previewShape(s.id, { color: e.target.value });
@@ -315,8 +328,8 @@ $('#shDetail').addEventListener('input', (e) => {
     $('#shOpVal').textContent = Math.round(e.target.value * 100) + '%';
   }
   if (e.target.id === 'shWidth') $('#shWidthVal').textContent = e.target.value + ' px';
-});
-$('#shDetail').addEventListener('change', async (e) => {
+};
+const shDetailChange = async (e) => {
   const s = shCur();
   if (!s || sh.form) return;
   if (e.target.id === 'shColor') shStyle(s, { color: e.target.value });
@@ -332,8 +345,8 @@ $('#shDetail').addEventListener('change', async (e) => {
       shErr(err.message);
     }
   }
-});
-$('#shDetail').addEventListener('click', async (e) => {
+};
+const shDetailClick = async (e) => {
   const b = e.target.closest('[data-shact]');
   if (!b) return;
   const act = b.dataset.shact,
@@ -355,19 +368,17 @@ $('#shDetail').addEventListener('click', async (e) => {
   else if (act === 'version') shOpen(b.dataset.sid, true);
   else if (act === 'addversion') shStartVersion(s);
   else if (act === 'delete') {
+    if (sh.mode === 'rivers' && typeof kit !== 'undefined') return rvAskDelete(s); // a bar at the bottom of the panel
     const name = shapeName(s, $('#lang').value);
     if (typeof dialogs !== 'undefined' ? !(await dialogs.confirm('delete', { name })) : !confirm(`Delete “${name}”? It also leaves its layers. A copy of the old file stays in the archive on the server.`)) return; // the Foundation confirm (frame s068)
-    try {
-      await postJSON(shUrl().shapeDelete, { id: s.id });
-      sh.open = null;
-      history.replaceState(null, '', location.pathname + location.search);
-      await shReload();
-      await lyReload();
-    } catch (err) {
-      shErr(err.message);
-    }
+    await shDoDelete(s);
   }
-});
+};
+for (const el of [$('#shDetail'), $('#rvRows')]) {
+  el.addEventListener('input', shDetailInput);
+  el.addEventListener('change', shDetailChange);
+  el.addEventListener('click', shDetailClick);
+}
 
 /** The chips of all versions of a series, the open one marked (oldest first, by the start date); `act` is the data attribute of the click (borders and rivers: shact, routes: rtact). */
 function shVersionChips(s, act = 'data-shact="version"') {
@@ -500,10 +511,15 @@ function shStartDraw(kind, existing, version = null) {
 }
 /** The line under the river tool: in the Rivers tab it is the note of the Find or the drawing view. */
 const shRiverMsg = (m) => {
-  const el = sh.mode === 'rivers' ? $(sh.draw ? '#rvDrawMsg' : '#rvFindMsg') : $('#shRiverMsg') || $('#shAddMsg');
+  if (sh.mode === 'rivers' && typeof kit !== 'undefined') {
+    if (sh.draw) rvDrawNote(m);
+    else $('#rvFindMsg').textContent = m;
+    return;
+  }
+  const el = $('#shRiverMsg') || $('#shAddMsg');
   if (el) el.textContent = m;
 };
-/** Finds rivers by name on OpenStreetMap: several can come back. They are only shown on the map and used by the drawing tool, never saved. */
+/** Looks a river up on OpenStreetMap by name (Rivers tab: the Find view; Borders tab: the drawing panel). */
 async function shRiverFind(q) {
   const rv = sh.river,
     rivers = sh.mode === 'rivers' && typeof kit !== 'undefined',
@@ -513,36 +529,30 @@ async function shRiverFind(q) {
   rv.q = q;
   const mine = (rv.seq = (rv.seq || 0) + 1),
     stale = () => mine !== rv.seq || (sh.mode === 'rivers' && !sh.adding && !sh.draw); // a newer search, or the view was closed meanwhile: the answer is dropped
-  shRiverMsg('Searching…');
-  if (find) kit.state($('#rvFindState'), 'loading', 'Searching…');
+  shRiverMsg(find ? '' : 'Searching…');
+  if (find) rvRiverSearchUi('loading');
   try {
     const rs = await geocodeShapes(q, $('#lang').value, 0.0005);
     if (stale()) return;
     rv.res = rs.filter((r) => /LineString$/.test(r.geometry.type) && (!r.kind || ['river', 'stream', 'canal', 'drain', 'ditch', 'brook', 'waterway'].includes(r.kind))); // only waterways, not villages or boundaries of the same name
     rv.lines = rv.res.map((r) => r.geometry);
-    shRiverShow(null);
     const none = 'No river line found. Try another spelling.';
-    if (find) {
-      $('#rvFindState').replaceChildren();
-      if (!rv.lines.length) kit.state($('#rvFindState'), 'empty', none);
-      shRiverMsg('');
-    } else shRiverMsg(rivers && sh.draw ? (rv.lines.length ? rvLoaded() : none) : rv.lines.length ? '' : none);
+    if (rivers) rvPreview();
+    else shRiverShow();
+    if (find) (rvRiverSearchUi(rv.res.length ? null : 'none'), shRiverMsg(''));
+    else shRiverMsg(rv.res.length ? '' : none);
   } catch (e) {
     if (stale()) return;
-    if (find) kit.state($('#rvFindState'), 'down', e.message, () => shRiverFind(q));
+    rv.err = e.message;
+    if (find) rvRiverSearchUi('down');
     else shRiverMsg(e.message);
-    if (find) shRiverMsg('');
   }
-  rvRenderFound();
+  if (rivers) (rvRenderFound(), rvRenderKept());
 }
-/** Shows one found river (index) or all of them (null) on the map as a blue draft. */
-function shRiverShow(i) {
-  if (i != null && sh.river.shown === i) i = null; // the same river again: back to all of them
-  sh.river.shown = i;
-  const L = i == null ? sh.river.lines : [sh.river.lines[i]];
+/** The found rivers on the map, in blue. */
+function shRiverShow() {
+  const L = sh.river.lines;
   AHM.map.showPreview(L.length ? { type: 'MultiLineString', coordinates: L.flatMap(geomLines) } : null);
-  if (i != null && L[0]) AHM.map.fitTo(bboxCorners(geomBBox(L[0]))); // a river you picked is brought into view
-  if (typeof kit !== 'undefined' && sh.mode === 'rivers') rvMarkShown();
 }
 /** Like the road of a route: the points of the river between two clicks (called by the drawing tool for every click after the first). */
 async function shRiverLeg(a, b) {
@@ -550,7 +560,7 @@ async function shRiverLeg(a, b) {
   if (!rv.on || !sh.draw || sh.draw.kind !== 'line' || sh.draw.mode !== 'new') return null;
   // the river whose line passes nearest to both clicks (within RIVER_CLICK_KM); its name is told, so a wrong river is seen at once
   const cut = () =>
-    rv.res
+    (sh.mode === 'rivers' ? rvSources() : rv.res)
       .map((r) => ({ ...riverSection(r.geometry, a, b), name: r.name.split(',').slice(0, 2).join(',') }))
       .filter((r) => r.coords)
       .sort((x, y) => x.offKm - y.offKm)[0];
@@ -559,14 +569,16 @@ async function shRiverLeg(a, b) {
     // no river loaded near these clicks: take the name of the river under them from the base map and find it on OpenStreetMap
     const nm = AHM.map.riverNameAt(a) || AHM.map.riverNameAt(b);
     if (nm) {
-      shRiverMsg(`Looking for ${nm}…`);
+      if (sh.mode !== 'rivers') shRiverMsg(`Looking for ${nm}…`);
       await shRiverFind(nm);
       best = cut();
     }
   }
-  if (!best) return shRiverMsg('No river found at these two points: a straight line was used. Click right on the river, or type its name above.'), null;
+  if (!best) return shRiverMsg(sh.mode === 'rivers' ? 'The two points are not on the same river. Move the last point.' : 'No river found at these two points: a straight line was used. Click right on the river, or type its name above.'), null;
   rv.clicks.push(a, b); // only a click that got a section is dropped from the line at the end (the section starts and ends on the river)
-  shRiverMsg(`River section of ${best.km.toFixed(1)} km (${best.name}). Click again to continue along it, or Finish.`);
+  rv.snap = best.name.split(',')[0];
+  shRiverMsg(sh.mode === 'rivers' ? '' : `River section of ${best.km.toFixed(1)} km (${best.name}). Click again to continue along it, or Finish.`);
+  if (sh.mode === 'rivers' && sh.draw && sh.draw.ctl) rvDrawSync(sh.draw.ctl.getGeometry());
   return best.coords;
 }
 const shDrawErr = (m) => {
@@ -776,36 +788,68 @@ function shSet(list) {
   shRenderAdd();
 }
 
-// ---- the Rivers tab (T-057, frames s077-s079): the markup is static (regions tab-rivers / tpl-rivers of index.html); this code fills it, shows and hides it ----
-// Three views of the same tab: the list (search, "Select rivers", the rivers), "Find rivers" (sh.adding) and the drawing panel (sh.draw).
+// ---- the Rivers tab (T-057): static markup (regions tab-rivers / tpl-rivers of index.html); this code fills it, shows and hides it ----
+// Views of the one tab: the list (with the open card or form inline), the Select view, Add a river (Find), and the drawing panel.
 const rvIsBase = (id) => id.startsWith('b:');
-const rvName = (id) => (rvIsBase(id) ? sh.rbase.get(id).name : shapeName(shapeById(id), $('#lang').value));
-/** The selection with names, in the order of the list. */
-const rvSelected = () =>
-  [...sh.rsel].map((id) => ({ id, name: rvName(id), base: rvIsBase(id) })).sort((a, b) => a.name.localeCompare(b.name));
-/** The areas that match what was typed (at most 8), with the label of their type. */
+const rvOwn = () => shapes.filter(isRiver);
+const rvSaved = (name) => rvOwn().some((s) => s.names.some((n) => n.name.toLowerCase() === String(name).toLowerCase())); // a base-map river you already have
+/** The selection: base-map rivers that are not yet in your rivers; "Add N rivers" saves them. */
+const rvSelected = () => [...sh.rsel].map((id) => ({ id, name: sh.rbase.get(id).name, base: true })).sort((a, b) => a.name.localeCompare(b.name));
+/** The areas that match what was typed (at most 8). */
 const rvAreaHits = (q) => areasByName(shapes, q).slice(0, 8);
+const rvView = () => (sh.draw ? 'draw' : sh.adding ? 'find' : sh.selecting ? 'select' : 'list');
+const rvHasCard = () => !!(sh.form || (sh.open && shapeById(sh.open) && shOnTab()));
+/** The rivers a line can follow: the ones you kept on the map, then the ones just found. */
+const rvSources = () => [...sh.river.kept, ...sh.river.res.filter((r) => !sh.river.kept.some((k) => k.name === r.name))];
 const rvBoxBtn = () => {
   const b = $('#rvBox');
   b.classList.toggle('btn-primary', sh.boxOn);
   b.classList.toggle('btn-neutral', !sh.boxOn);
   b.setAttribute('aria-pressed', String(sh.boxOn));
 };
-/** Which of the three views shows; the Borders tab shows none of them. */
+/** Which view shows; the Borders tab shows none of them. The Period bar gives way to the pinned bars of this tab (CSS). */
 function rvShowView() {
   if (typeof kit === 'undefined') return;
   const on = sh.mode === 'rivers',
-    v = sh.draw ? 'draw' : sh.adding ? 'find' : 'list';
+    v = rvView(),
+    card = rvHasCard(),
+    can = shCan();
   $('#tab-shapes').classList.toggle('rv-mode', on);
-  kit.show($('#rvTab'), on && v === 'list');
-  kit.show($('#rvAddBar'), on && v === 'list');
+  kit.show($('#rvTab'), on && (v === 'list' || v === 'select'));
   kit.show($('#rvFind'), on && v === 'find');
   kit.show($('#rvDraw'), on && v === 'draw');
-  $('#shList').hidden = on && v !== 'list';
+  $('#rvIntro').hidden = v !== 'list' || card;
+  $('#rvCountRow').hidden = v === 'list' && (card || !rvOwn().length);
+  $('#rvSelOpen').hidden = !can;
+  $('#rvSelOpen').setAttribute('aria-expanded', String(v === 'select'));
+  $('#rvSelOpen').classList.toggle('rv-pressed', v === 'select');
+  $('#rvSelect').hidden = v !== 'select';
+  $('#rvRows').hidden = v === 'select';
+  $('#rvPinList').hidden = !(v === 'list' && can && !sh.rconfirm);
+  $('#rvPinSel').hidden = v !== 'select';
+  $('#rvConfirm').hidden = !(on && sh.rconfirm);
+  $('#shList').hidden = on;
   $('#shAdd').hidden = on;
+  if (on) $('#shDetail').hidden = true; // the card and the form are inline in the list
+  if (v !== 'list') $('#rvEmptyBlock').hidden = $('#rvRowsEmpty').hidden = true;
 }
-/** The rivers of the list, one row each from the template (name, kind · line · dates, "also called", the eye). */
+/** The rivers of the list, one row each from the template; then the open card or form takes the place of its row. */
+/** One row for each river: the versions of a river (one series) are in its card, not in the list. The open version, else the one that begins first, stands for the series. */
+function rvCollapse(list) {
+  const out = [],
+    seen = new Map(),
+    key = (x) => (x.date_from && x.date_from.ts) || '';
+  for (const x of list) {
+    const g = x.series && seen.get(x.series);
+    if (!x.series) out.push(x);
+    else if (!g) (seen.set(x.series, x), out.push(x));
+    else if (sh.open === x.id || (sh.open !== g.id && key(x) < key(g))) (out[out.indexOf(g)] = x, seen.set(x.series, x));
+  }
+  return out;
+}
+const rvCountText = (rows) => `${rvCollapse(rows).length} of ${rvCollapse(rvOwn()).length} rivers`;
 function rvRenderRows(rows, l) {
+  rows = rvCollapse(rows);
   kit.list($('#rvRows'), rows.map((s) => ({ id: s.id, s })), 't-rv-row', (n, { s }) => {
     const also = nameMatch(s, sh.modes[sh.mode].q, l); // an old name found by the search (T-043)
     n.dataset.sid = s.id;
@@ -816,43 +860,131 @@ function rvRenderRows(rows, l) {
     eye.dataset.vis = s.id;
     eye.checked = !sh.hidden.has(s.id);
   });
-  rvSelRows(); // the selection shows names in the language of the page too
+  const none = !rvOwn().length;
+  $('#rvEmptyBlock').hidden = !(none && rvView() === 'list' && !rvHasCard());
   const e = $('#rvRowsEmpty');
-  e.hidden = rows.length > 0;
-  e.textContent = shapes.some((s) => shapeGroup(s) === SH_GROUP.rivers) ? 'No rivers match. Try fewer filters.' : 'No rivers yet.';
+  e.hidden = !(!none && !rows.length && rvView() === 'list' && !rvHasCard());
+  e.textContent = 'No rivers match. Try fewer filters.';
+  rvRenderOpen();
 }
-/** Fills the Find and the drawing view from the state (called by shRenderAdd in the Rivers tab). */
+/** The open card (or the form) sits in the list where its row was. */
+function rvRenderOpen() {
+  if (typeof kit === 'undefined') return;
+  const ul = $('#rvRows');
+  ul.querySelectorAll(':scope > .rv-opencard').forEach((n) => n.remove());
+  ul.querySelectorAll(':scope > li[hidden]').forEach((n) => (n.hidden = false));
+  if (sh.mode !== 'rivers') return;
+  const f = sh.form,
+    s = sh.open && shapeById(sh.open),
+    shown = f || (s && shOnTab());
+  let node = null,
+    row = null;
+  if (f) ((node = rvFormNode(f)), (row = f.id && ul.querySelector(`:scope > li[data-sid="${f.id}"]`)));
+  else if (shown) ((node = rvCardNode(s)), (row = ul.querySelector(`:scope > li[data-sid="${s.id}"]`)));
+  if (node) {
+    if (row) ((row.hidden = true), row.before(node));
+    else ul.prepend(node);
+  }
+  rvShowView();
+  if (node) {
+    if (f) node.querySelector('[data-value="name"]').focus();
+    node.scrollIntoView({ block: 'nearest' });
+  }
+}
+/** Fills the Find view and the drawing view from the state (called by shRenderAdd in the Rivers tab). */
 function rvRenderAdd() {
   if (typeof kit === 'undefined') return;
+  rvShowView();
   const d = sh.draw,
-    can = shCan(),
     rv = sh.river;
-  $('#rvFollow').checked = $('#rvFollowDraw').checked = rv.on;
-  $('#rvFollow').closest('label').hidden = !can; // following a river is for drawing
-  $('#rvOr').hidden = !can;
+  $('#rvOr').hidden = !shCan();
   $('#rvFindQ').value = rv.q;
+  $('#rvDrawFollow').disabled = !rvSources().length;
   rvRenderFound();
+  rvRenderKept();
   if (!d) return;
   const newLine = d.kind === 'line' && d.mode === 'new';
-  $('#rvDrawTitle').textContent = d.mode === 'version' ? 'New version: move the points' : d.mode === 'edit' ? 'Editing the shape' : 'Drawing a river';
+  $('#rvFollowDraw').checked = rv.on;
   $('#rvFollowDraw').closest('label').hidden = !newLine;
-  $('#rvDrawForm').hidden = !(newLine && rv.on);
-  $('#rvDrawQ').value = rv.q;
-  $('#rvFinish').textContent = d.mode === 'version' ? 'Next: dates' : d.mode === 'edit' ? 'Save shape' : 'Finish';
   $('#rvDrawErr').textContent = '';
-  $('#rvDrawMsg').textContent = newLine && rv.on ? rvLoaded() : '';
+  rvDrawNote('');
+  rv.snap = null;
+  $('#rvFinish').textContent = d.mode === 'version' ? 'Next: dates' : d.mode === 'edit' ? 'Save shape' : 'Finish';
   rvDrawSync(d.ctl.getGeometry());
 }
-/** The point count and the Finish button follow the drawing tool. */
+const rvDrawNote = (m) => {
+  $('#rvDrawMsg').textContent = m || '';
+  $('#rvDrawMsgBox').hidden = !m;
+};
+/** The point count, the steps and the Finish button follow the drawing tool. */
 function rvDrawSync(g) {
-  if (typeof kit === 'undefined' || !sh.draw) return;
-  const n = sh.draw.ctl.points().length;
-  $('#rvPts').textContent = sh.draw.mode === 'version' ? 'The outline you started from is not changed. Move the points to the outline for the other time, then press Next to give its dates.' : `${n} point${n === 1 ? '' : 's'} so far.`;
+  const d = sh.draw;
+  if (typeof kit === 'undefined' || !d) return;
+  const n = d.ctl.points().length,
+    rv = sh.river,
+    follow = rv.on && d.kind === 'line' && d.mode === 'new',
+    st = $('#rvSteps').children;
+  $('#rvDrawTitle').textContent = d.mode === 'version' ? 'New version: move the points' : d.mode === 'edit' ? 'Editing the shape' : follow ? 'Drawing a river part' : 'Drawing a river';
+  $('#rvPts').textContent =
+    d.mode === 'version'
+      ? 'The outline you started from is not changed. Move the points to the outline for the other time, then press Next to give its dates.'
+      : follow
+        ? `${rv.snap || (rvSources()[0] && rvSources()[0].name.split(',')[0]) || 'No river loaded'} · the line follows the river between your points.`
+        : `${n} point${n === 1 ? '' : 's'} so far.`;
+  if (follow) {
+    kit.fill($('#rvSteps'), n >= 1 ? { t1: 'Start point set', d1: rv.snap ? `Snapped to the ${rv.snap}.` : 'On the river.' } : { t1: 'Click near the start', d1: 'Click right on the river you found.' });
+    kit.fill($('#rvSteps'), n >= 2 ? { t2: 'End point set', d2: 'Click again to continue along the river, or Finish.' } : { t2: 'Click near the end', d2: 'Drag a point to move it. Right-click removes it. Esc cancels.' });
+    st[0].dataset.state = n >= 1 ? 'done' : 'now';
+    st[1].dataset.state = n >= 2 ? 'done' : n >= 1 ? 'now' : 'todo';
+    st[1].hidden = false;
+  } else {
+    kit.fill($('#rvSteps'), { t1: d.mode === 'edit' ? 'Move the points' : 'Click the map to add points', d1: 'Drag a point to move it. Right-click removes it. Backspace undoes. Enter or a double click finishes. Esc cancels.', t2: '', d2: '' });
+    st[0].dataset.state = g ? 'done' : 'now';
+    st[1].hidden = true;
+  }
   $('#rvFinish').disabled = !g;
 }
-const rvLoaded = () => {
-  const n = sh.river.lines.length;
-  return n ? `${n} river line${n === 1 ? '' : 's'} loaded (blue). Click near the start, then near the end. Type the river name and press Find.` : 'Type the river name and press Find.';
+/** The found rivers: a row each; the eye keeps one on the map (it stays after the next search). */
+function rvRenderFound() {
+  if (typeof kit === 'undefined') return;
+  const rs = sh.river.res;
+  kit.list($('#rvFound'), rs.map((r, i) => ({ id: i, r })), 't-rv-found', (n, { r }) => {
+    const parts = r.name.split(',').map((x) => x.trim()),
+      kind = (r.kind || 'river').replace(/^./, (c) => c.toUpperCase()),
+      kept = sh.river.kept.some((k) => k.name === r.name),
+      b = n.querySelector('[data-rvkeep]');
+    kit.fill(n, { name: parts[0], sub: [kind, parts.slice(1, 3).join(', '), Math.round(geomLengthKm(r.geometry)) + ' km'].filter(Boolean).join(' · ') });
+    n.classList.toggle('on', kept);
+    b.setAttribute('aria-pressed', String(kept));
+    b.title = b.ariaLabel = kept ? 'Take off the map' : 'Keep on the map';
+  });
+  $('#rvFoundN').textContent = rs.length;
+  $('#rvFoundCap').hidden = !rs.length;
+  $('#rvLarge').hidden = !rs.some((r) => geomLengthKm(r.geometry) > 200);
+}
+/** "On the map, not saved": the rivers you kept. */
+function rvRenderKept() {
+  if (typeof kit === 'undefined') return;
+  const k = sh.river.kept;
+  kit.list($('#rvKept'), k.map((r) => ({ id: r.name, r })), 't-rv-kept', (n, { r }) => {
+    kit.fill(n, { name: r.name.split(',')[0] });
+    n.querySelector('[data-rvunkeep]').dataset.rvunkeep = r.name;
+  });
+  $('#rvKeptN').textContent = k.length;
+  $('#rvKeptCap').hidden = !k.length;
+  $('#rvDrawFollow').disabled = !rvSources().length;
+}
+/** What the map shows of the river search: everything found and everything kept, in blue. */
+function rvPreview() {
+  const L = rvSources().map((r) => r.geometry);
+  AHM.map.showPreview(L.length ? { type: 'MultiLineString', coordinates: L.flatMap(geomLines) } : null);
+}
+const rvRiverSearchUi = (state) => {
+  $('#rvSearching').hidden = state !== 'loading';
+  $('#rvNone').hidden = state !== 'none';
+  $('#rvOr').hidden = state === 'loading' || !shCan(); // while it searches, only the search is on the screen
+  $('#rvDown').hidden = state !== 'down';
+  if (state === 'down') $('#rvDown span').textContent = sh.river.err || 'The search service did not answer.';
 };
 /** The river type filter: a chip for each type that has rivers (or is ticked), only when there is a choice. */
 function rvRenderTypes(c) {
@@ -870,69 +1002,106 @@ $('#rvTypes').addEventListener('click', (e) => {
   sh.types.has(b.dataset.t) ? sh.types.delete(b.dataset.t) : sh.types.add(b.dataset.t);
   shRefresh();
 });
-/** The row of the river that is shown alone on the map is marked. */
-function rvMarkShown() {
-  document.querySelectorAll('#rvFound li[data-id]').forEach((li) => {
-    const on = +li.dataset.id === sh.river.shown,
-      b = li.querySelector('[data-rvshow]');
-    li.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', String(on));
-    b.title = b.ariaLabel = on ? 'Show all found rivers again' : 'Show only this river on the map';
-  });
-}
-/** The found rivers: a row each, from the template; "Found · N" and the note appear with them. */
-function rvRenderFound() {
-  if (typeof kit === 'undefined') return;
-  const rs = sh.river.res;
-  kit.list($('#rvFound'), rs.map((r, i) => ({ id: i, r })), 't-rv-found', (n, { r }) => {
-    const parts = r.name.split(',').map((x) => x.trim()),
-      kind = (r.kind || 'river').replace(/^./, (c) => c.toUpperCase());
-    kit.fill(n, { name: parts[0], sub: [kind, parts.slice(1, 3).join(', '), Math.round(geomLengthKm(r.geometry)) + ' km'].filter(Boolean).join(' · ') });
-  });
-  rvMarkShown();
-  $('#rvFoundN').textContent = rs.length;
-  $('#rvFoundCap').hidden = !rs.length;
-  $('#rvFoundNote').hidden = !rs.length;
-}
+// ---- the Select view: base-map rivers by rectangle or area name; "Add N rivers" saves them ----
 function rvSelRows() {
-  kit.list($('#rvSelList'), rvSelected(), 't-rv-sel', (n, r) => {
-    kit.fill(n, { name: r.name, tag: 'MAP' });
-    n.querySelector('[data-bind="tag"]').hidden = !r.base;
+  const all = rvSelected(),
+    shown = sh.rmore ? all : all.slice(0, 3);
+  kit.list($('#rvSelList'), shown, 't-rv-sel', (n, r) => {
+    kit.fill(n, { name: r.name });
     n.querySelector('[data-rvdel]').dataset.rvdel = r.id;
   });
-  $('#rvEmpty').hidden = sh.rsel.size > 0;
+  $('#rvEmpty').hidden = all.length > 0;
+  document.querySelector('.rv-selhead').hidden = !all.length;
+  const m = $('#rvMore2');
+  m.hidden = all.length <= 3;
+  m.textContent = sh.rmore ? 'Show fewer' : `+ ${all.length - 3} more`;
 }
-/** Selected rivers: the list, the count, the map. */
 function rvSync() {
-  [...sh.rsel].forEach((id) => (rvIsBase(id) ? sh.rbase.has(id) : shapeById(id)) || sh.rsel.delete(id)); // a river that was deleted leaves the selection
+  [...sh.rsel].forEach((id) => sh.rbase.has(id) || sh.rsel.delete(id));
   if (!sh.rsel.size) sh.rOnly = false;
-  $('#rvCount').textContent = sh.rsel.size + ' selected';
+  const n = sh.rsel.size;
+  $('#rvCount').textContent = n + ' selected';
   const o = $('#rvOnly'),
     t = sh.rOnly ? 'Show all rivers' : 'Show only these';
   o.title = t;
   o.setAttribute('aria-label', t);
   o.setAttribute('aria-pressed', String(sh.rOnly));
+  $('#rvAddSel').disabled = !n;
+  $('#rvAddSel').textContent = n ? `Add ${n} river${n === 1 ? '' : 's'}` : 'Add rivers';
   if (typeof kit !== 'undefined') rvSelRows();
-  AHM.map.highlightRivers([...sh.rsel].sort((a, b) => rvIsBase(a) - rvIsBase(b))); // your rivers first
+  AHM.map.highlightRivers([...sh.rsel]);
   shPush();
 }
 const rvIds = (area) => {
-  const mode = $('#rvInside').checked ? 'inside' : 'cross',
+  const mode = sh.rtab === 'rect' && $('#rvInside').checked ? 'inside' : 'cross',
     base = AHM.map.baseRivers(),
-    own = riversTouching(shapes.filter(isRiver), area, mode),
-    ids = riversTouching(base, area, mode);
-  ids.forEach((id) => sh.rbase.set(id, base.find((b) => b.id === id)));
-  return { ids: [...own, ...ids], base: ids.length };
+    own = riversTouching(rvOwn(), area, mode),
+    ids = riversTouching(base, area, mode),
+    fresh = ids.filter((id) => !rvSaved(base.find((b) => b.id === id).name));
+  fresh.forEach((id) => sh.rbase.set(id, base.find((b) => b.id === id)));
+  return { fresh, total: own.length + ids.length };
 };
-/** The ids of every river that touches `area` (a box or a geometry): the ones you added, then the rivers of the base map that are loaded in the view. */
+/** The rivers that touch `area` (a box or a geometry): `fresh` are base-map rivers you do not have yet. */
 const rvFound = rvIds;
-/** Adds the rivers found; says how many were new. */
-function rvAdd(found, what) {
+function rvAdd(f, what) {
   const n = sh.rsel.size;
-  found.ids.forEach((id) => sh.rsel.add(id));
-  $('#rvMsg').textContent = `${sh.rsel.size - n} new of ${found.ids.length} rivers found${what ? ' for ' + what : ''}.${found.base ? ' Base-map rivers: only those with a name that are loaded in the view; zoom to the area first.' : ''}`;
+  f.fresh.forEach((id) => sh.rsel.add(id));
+  $('#rvMsg').textContent = `${sh.rsel.size - n} new of ${f.total} rivers found${what ? ' for ' + what : ''}. Base-map rivers: only named ones loaded in the view; zoom to the area first.`;
+  $('#rvSelErr').textContent = '';
   rvSync();
 }
+/** "Add N rivers": each selected base-map river is saved as a river of its own. */
+async function rvSaveSel() {
+  const ids = [...sh.rsel];
+  if (!ids.length) return;
+  const lang = $('#lang').value || 'en',
+    btn = $('#rvAddSel');
+  btn.disabled = true;
+  try {
+    let n = 0;
+    for (const id of ids) {
+      const b = sh.rbase.get(id);
+      await shCreate({ names: [{ lang, name: b.name.slice(0, 200) }], type: RIVER_TYPE_LIST[0], date_from: null, date_to: null, source: '', geometry: simplifyGeometry(b.geometry) });
+      btn.textContent = `Adding ${++n} of ${ids.length}…`;
+    }
+    sh.rsel.clear();
+    sh.rbase.clear();
+    sh.rOnly = false;
+    sh.selecting = false;
+    $('#rvMsg').textContent = '';
+    await shReload();
+    rvSync();
+    shRenderAdd();
+    if (typeof dialogs !== 'undefined') dialogs.toast(`${ids.length} river${ids.length === 1 ? '' : 's'} added.`);
+  } catch (e) {
+    $('#rvSelErr').textContent = 'Could not add the rivers: ' + e.message;
+    rvSync();
+  }
+}
+const rvLeaveSelect = () => {
+  if (sh.boxOn) AHM.map.selectBox(false), (sh.boxOn = false), rvBoxBtn();
+  sh.selecting = false;
+  shRenderAdd();
+};
+$('#rvSelOpen').addEventListener('click', () => (sh.selecting ? rvLeaveSelect() : ((sh.selecting = true), shRenderAdd(), rvSync())));
+$('#rvSelClose').addEventListener('click', rvLeaveSelect);
+$('#rvCancelSel').addEventListener('click', () => {
+  sh.rsel.clear();
+  sh.rbase.clear();
+  $('#rvMsg').textContent = '';
+  rvSync();
+  rvLeaveSelect();
+});
+$('#rvAddSel').addEventListener('click', rvSaveSel);
+document.querySelectorAll('[data-rvtab]').forEach((b) =>
+  b.addEventListener('click', () => {
+    sh.rtab = b.dataset.rvtab;
+    document.querySelectorAll('[data-rvtab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    $('#rvPaneRect').hidden = sh.rtab !== 'rect';
+    $('#rvPaneArea').hidden = sh.rtab !== 'area';
+    if (sh.rtab === 'area' && sh.boxOn) AHM.map.selectBox(false), (sh.boxOn = false), rvBoxBtn();
+  })
+);
 $('#rvBox').addEventListener('click', () => {
   sh.boxOn = !sh.boxOn;
   AHM.map.selectBox(sh.boxOn);
@@ -973,9 +1142,9 @@ $('#rvSelList').addEventListener('click', (e) => {
   const x = e.target.closest('[data-rvdel]'),
     li = e.target.closest('li[data-id]');
   if (x) (sh.rsel.delete(x.dataset.rvdel), rvSync());
-  else if (li && !rvIsBase(li.dataset.id)) shOpen(li.dataset.id, true);
   else if (li) AHM.map.fitTo(bboxCorners(geomBBox(sh.rbase.get(li.dataset.id).geometry))); // a base-map river has no card: the click brings it into view
 });
+$('#rvMore2').addEventListener('click', () => ((sh.rmore = !sh.rmore), rvSelRows()));
 $('#rvClear').addEventListener('click', () => {
   sh.rsel.clear();
   sh.rbase.clear();
@@ -987,10 +1156,10 @@ $('#rvOnly').addEventListener('click', () => {
   rvSync();
 });
 $('#rvZoom').addEventListener('click', () => {
-  const pts = [...sh.rsel].flatMap((id) => bboxCorners(rvIsBase(id) ? geomBBox(sh.rbase.get(id).geometry) : shBox(shapeById(id))));
+  const pts = [...sh.rsel].flatMap((id) => bboxCorners(geomBBox(sh.rbase.get(id).geometry)));
   if (pts.length) AHM.map.fitTo(pts);
 });
-// the search field and the count of the Rivers tab drive the shared list (#shQ is the search field of both tabs)
+// ---- the list header ----
 $('#rvQ').addEventListener('input', (e) => {
   $('#shQ').value = e.target.value;
   shRefresh();
@@ -1003,7 +1172,7 @@ document.addEventListener('click', (e) => {
   const c = $('#more-' + go.dataset.rvgo);
   if (c) (c.open = true), c.scrollIntoView({ block: 'nearest' });
 });
-// Find rivers (s079)
+// ---- Add a river (Find) ----
 $('#rvAdd').addEventListener('click', () => {
   sh.adding = true;
   shRenderAdd();
@@ -1013,7 +1182,7 @@ $('#rvFind').addEventListener('keydown', (e) => e.key === 'Escape' && $('#rvClos
 $('#rvClose').addEventListener('click', () => {
   sh.adding = false;
   sh.river.seq = (sh.river.seq || 0) + 1; // a search still on its way is dropped
-  $('#rvFindState').replaceChildren();
+  rvRiverSearchUi(null);
   $('#rvFindMsg').textContent = '';
   AHM.map.showPreview(null);
   shRenderAdd();
@@ -1025,59 +1194,80 @@ $('#rvFindForm').addEventListener('submit', (e) => {
   shRiverFind(i.value);
 });
 $('#rvFindQ').addEventListener('input', (e) => typeof kit !== 'undefined' && kit.clearField(e.target));
+$('#rvRetry').addEventListener('click', () => shRiverFind(sh.river.q));
 $('#rvFound').addEventListener('click', (e) => {
   const li = e.target.closest('li[data-id]');
-  if (li) shRiverShow(+li.dataset.id);
+  if (!li) return;
+  const r = sh.river.res[+li.dataset.id],
+    k = sh.river.kept,
+    at = k.findIndex((x) => x.name === r.name);
+  at >= 0 ? k.splice(at, 1) : k.push(r);
+  rvRenderFound();
+  rvRenderKept();
+  rvPreview();
+  if (at < 0) AHM.map.fitTo(bboxCorners(geomBBox(r.geometry))); // a river you keep is brought into view
 });
-$('#rvOr').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-rvact]');
-  if (!b) return;
-  if (b.dataset.rvact === 'draw') shStartDraw('line');
-  else $('#rvFile').click();
+$('#rvKept').addEventListener('click', (e) => {
+  const x = e.target.closest('[data-rvunkeep]');
+  if (!x) return;
+  sh.river.kept = sh.river.kept.filter((r) => r.name !== x.dataset.rvunkeep);
+  rvRenderFound();
+  rvRenderKept();
+  rvPreview();
 });
+$('#rvDrawFollow').addEventListener('click', () => ((sh.river.on = true), shStartDraw('line')));
+$('#rvDrawFree').addEventListener('click', () => ((sh.river.on = false), shStartDraw('line')));
+$('#rvImport').addEventListener('click', () => $('#rvFile').click());
 $('#rvFile').addEventListener('change', (e) => {
   if (e.target.files[0]) shImport(e.target.files[0]);
   e.target.value = '';
 });
-const rvFollowSet = (on) => {
-  sh.river.on = on;
-  $('#rvFollow').checked = $('#rvFollowDraw').checked = on;
-  if (sh.draw && sh.mode === 'rivers') rvRenderAdd();
-};
-$('#rvFollow').addEventListener('change', (e) => rvFollowSet(e.target.checked));
-$('#rvFollowDraw').addEventListener('change', (e) => rvFollowSet(e.target.checked));
-// the drawing panel (s077)
-$('#rvDrawForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  shRiverFind($('#rvDrawQ').value);
+// ---- the drawing panel ----
+$('#rvFollowDraw').addEventListener('change', (e) => {
+  sh.river.on = e.target.checked;
+  rvDrawNote('');
+  rvDrawSync(sh.draw && sh.draw.ctl.getGeometry());
 });
-$('#rvDrawForm').addEventListener('keydown', (e) => e.key === 'Enter' && e.stopPropagation()); // Enter finds the river; only outside the field it finishes the line
 $('#rvUndo').addEventListener('click', () => sh.draw && sh.draw.ctl.undo());
+$('#rvAgain').addEventListener('click', () => {
+  if (!sh.draw) return;
+  while (sh.draw.ctl.points().length) sh.draw.ctl.undo();
+  sh.river.clicks = [];
+  sh.river.snap = null;
+  rvDrawNote('');
+  rvDrawSync(null);
+});
 $('#rvFinish').addEventListener('click', () => shFinishDraw());
 $('#rvCancel').addEventListener('click', () => shCancelDraw());
-/** The card of a river (frame s074): cloned from a template and filled. Its buttons keep their data-shact, so the handlers of #shDetail work as before. */
-function rvRenderCard(s, c) {
+// ---- the card of a river, inline in the list ----
+const RV_SWATCHES = ['#b3261e', '#2c6291', '#587535', '#c9a227', '#7b1fa2', '#475b66'];
+function rvCardNode(s) {
   const n = kit.tpl('t-rv-card'),
-    q = (x) => n.querySelector(x);
-  kit.fill(n, { name: shapeName(s, c.l), sub: [c.t.label, c.kind === 'area' ? 'area' : 'line', c.when].filter(Boolean).join(' · ') });
-  n.querySelectorAll('[data-can]').forEach((b) => (b.hidden = !c.can));
-  q('[data-shape]').hidden = !(c.can && geomToDraw(s.geometry));
-  const al = q('[data-aliases]');
-  c.others.forEach((o) => {
+    q = (x) => n.querySelector(x),
+    l = $('#lang').value,
+    t = shapeType(s.type),
+    kind = shapeKind(s.geometry),
+    can = shCan(),
+    inLy = layers.filter((ly) => lyMembers[ly.id] && lyMembers[ly.id].has(s.id)),
+    free = layers.filter((ly) => !inLy.includes(ly)),
+    osm = /^osm:(node|way|relation)\/(\d+)$/.exec(s.source || ''),
+    vs = shapeVersions(s);
+  kit.fill(n, { name: shapeName(s, l), sub: [t.label, kind === 'area' ? 'area' : 'line', vs.length ? `${vs.length + 1} versions` : shapeWhen(s)].filter(Boolean).join(' · ') });
+  n.querySelectorAll('[data-can]').forEach((b) => (b.hidden = !can));
+  q('[data-shape]').hidden = !(can && geomToDraw(s.geometry));
+  s.names.forEach((o) => {
     const a = kit.tpl('t-rv-alias');
-    kit.fill(a, { name: o.name, lang: '(' + o.lang + ')' });
-    al.append(a);
+    kit.fill(a, { name: o.name, lang: o.lang.toUpperCase() });
+    q('[data-aliases]').append(a);
   });
-  al.hidden = !c.others.length;
-  const vs = shapeVersions(s);
   kit.show(q('[data-versions]'), vs.length > 0);
   if (vs.length) {
     kit.fill(q('[data-versions]'), { vn: vs.length + 1 });
     [...vs, s]
-      .sort((a, b) => (dateKey(a.date_from) < dateKey(b.date_from) ? -1 : dateKey(a.date_from) > dateKey(b.date_from) ? 1 : 0))
+      .sort((a, b) => ((a.date_from && a.date_from.ts) || '').localeCompare((b.date_from && b.date_from.ts) || '')) // no start date first: the whole period
       .forEach((v) => {
         const b = kit.tpl('t-rv-ver');
-        kit.fill(b, { when: shapeWhen(v) || 'no dates' });
+        kit.fill(b, { when: shapeWhen(v) || 'whole period' });
         if (v.id === s.id) (b.removeAttribute('data-shact'), b.removeAttribute('data-sid'), b.classList.add('btn-primary'), b.setAttribute('aria-current', 'true')); // the open one
         else b.dataset.sid = v.id;
         q('[data-vers]').append(b);
@@ -1085,49 +1275,64 @@ function rvRenderCard(s, c) {
   }
   const cert = [s.certainty ? CERT_LABELS[s.certainty] : '', s.radius_m ? 'about ' + radiusText(s.radius_m) : ''].filter(Boolean).join(', '),
     srcs = (s.sources || []).map(sourceById).filter(Boolean);
-  kit.show(q('[data-cert]'), !!cert);
+  kit.show(q('[data-ev]'), !!(cert || srcs.length));
+  q('[data-certline]').hidden = !cert;
   kit.fill(n, { cert });
-  kit.show(q('[data-srcs]'), srcs.length > 0);
+  q('[data-srcline]').hidden = !srcs.length;
+  q('[data-evsep]').hidden = !(cert && srcs.length);
   srcs.forEach((x, i) => {
     const e = kit.tpl('t-rv-src'),
       link = /^https?:\/\//i.test(x.url || ''),
-      t = e.querySelector(link ? '[data-bind="link"]' : '[data-bind="plain"]');
+      tx = e.querySelector(link ? '[data-bind="link"]' : '[data-bind="plain"]');
     kit.fill(e, link ? { link: x.title } : { plain: x.title });
-    t.hidden = false;
-    t.title = x.citation || '';
-    if (link) t.href = x.url;
-    if (i) q('[data-srclist]').append('; ');
+    tx.hidden = false;
+    tx.title = x.citation || '';
+    if (link) tx.href = x.url;
+    if (i) q('[data-srclist]').append(', ');
     q('[data-srclist]').append(e);
   });
-  const col = q('#shColor'),
-    op = q('#shOp'),
-    w = q('#shWidth'),
-    wv = s.width || c.t.width;
-  col.value = s.color;
-  op.value = s.opacity;
-  kit.fill(n, { oplabel: c.kind === 'area' ? 'Fill opacity' : 'Line opacity' });
-  q('#shOpVal').textContent = Math.round(s.opacity * 100) + '%';
-  w.value = wv;
-  q('#shWidthVal').textContent = wv + ' px';
-  q('[data-width]').hidden = c.kind !== 'line';
-  q('#shLabel').checked = !!s.label;
-  [col, op, w, q('#shLabel')].forEach((e) => (e.disabled = !c.can));
-  c.inLy.forEach((ly) => {
-    const b = kit.tpl('t-rv-layer');
-    b.dataset.lid = ly.id;
-    if (ly.color) b.style.setProperty('--a', ly.color);
-    kit.fill(b, { name: lyName(ly, c.l) });
-    q('[data-layers]').append(b);
-  });
-  q('[data-nolayers]').hidden = c.inLy.length > 0;
-  const sel = q('#shAddLayer');
-  c.free.forEach((ly) => sel.append(new Option(lyName(ly, c.l), ly.id)));
-  sel.hidden = !(c.can && c.free.length);
-  const ns = layerNotes.filter((x) => x.layer === s.id && (!c.l || x.lang === c.l)).sort((a, b) => dateKey(a.date) - dateKey(b.date) || a.title.localeCompare(b.title));
+  // the look: only for someone who can change it (frame: a read-only card has none)
+  q('[data-lookblock]').hidden = !can;
+  q('[data-layerblock]').hidden = !can;
+  if (can) {
+    const cur = String(s.color || '').toLowerCase();
+    RV_SWATCHES.forEach((c) => {
+      const b = kit.tpl('t-rv-swatch');
+      b.dataset.color = c;
+      b.style.setProperty('--c', c);
+      b.title = b.ariaLabel = c;
+      b.setAttribute('aria-pressed', String(c === cur));
+      q('[data-swatches]').append(b);
+    });
+    const col = q('#shColor'),
+      op = q('#shOp'),
+      w = q('#shWidth'),
+      wv = s.width || t.width;
+    col.value = s.color;
+    q('.rv-custom').classList.toggle('rv-on', !RV_SWATCHES.includes(cur));
+    op.value = s.opacity;
+    kit.fill(n, { oplabel: kind === 'area' ? 'Fill opacity' : 'Line opacity' });
+    q('#shOpVal').textContent = Math.round(s.opacity * 100) + '%';
+    w.value = wv;
+    q('#shWidthVal').textContent = wv + ' px';
+    q('[data-width]').hidden = kind !== 'line';
+    q('#shLabel').checked = !!s.label;
+    inLy.forEach((ly) => {
+      const b = kit.tpl('t-rv-layer');
+      b.dataset.lid = ly.id;
+      if (ly.color) b.style.setProperty('--a', ly.color);
+      kit.fill(b, { name: lyName(ly, l) });
+      q('[data-layers]').append(b);
+    });
+    const sel = q('#shAddLayer');
+    free.forEach((ly) => sel.append(new Option(lyName(ly, l), ly.id)));
+    sel.hidden = !free.length;
+  }
+  const ns = layerNotes.filter((x) => x.layer === s.id && (!l || x.lang === l)).sort((a, b) => dateKey(a.date) - dateKey(b.date) || a.title.localeCompare(b.title));
   kit.fill(n, { nn: ns.length });
   ns.forEach((x) => {
     const a = fields.note({ title: x.title, lang: langName(x.lang), when: x.date ? dateText(x.date) : '', text: x.text });
-    if (c.can) {
+    if (can) {
       const e = kit.tpl('t-rv-noteedit');
       e.dataset.id = x.id;
       a.querySelector('[data-actions]').append(e);
@@ -1135,16 +1340,39 @@ function rvRenderCard(s, c) {
     q('[data-notes]').append(a);
   });
   q('[data-nonotes]').hidden = ns.length > 0;
-  q('[data-shact="addnote"]').hidden = !c.can;
-  if (c.osm) {
-    q('[data-osmlink]').href = `https://www.openstreetmap.org/${c.osm[1]}/${c.osm[2]}`;
+  q('[data-shact="addnote"]').hidden = !can;
+  if (osm) {
+    q('[data-osmlink]').href = `https://www.openstreetmap.org/${osm[1]}/${osm[2]}`;
     q('[data-osm]').hidden = false;
   }
-  $('#shDetail').replaceChildren(n);
+  q('[data-lock]').hidden = can;
   n.querySelectorAll('input[type=range]').forEach((r) => typeof mrFill === 'function' && mrFill(r));
+  return n;
 }
-/** The form of a river (new, details, new version): names, type and dates are the Foundation fields; certainty and sources keep the classes placeform.js wires. */
-function rvOpenForm(f) {
+$('#rvRows').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-color]'),
+    s = shCur();
+  if (c && s && shCan()) shStyle(s, { color: c.dataset.color });
+});
+// ---- delete: the bar at the bottom of the panel (frame "delete"), not a dialog ----
+function rvAskDelete(s) {
+  sh.rconfirm = s.id;
+  rvShowView();
+  $('#rvDelNo').focus();
+}
+const rvCloseDelete = () => {
+  sh.rconfirm = null;
+  rvShowView();
+};
+$('#rvDelNo').addEventListener('click', rvCloseDelete);
+$('#rvConfirm').addEventListener('keydown', (e) => e.key === 'Escape' && rvCloseDelete());
+$('#rvDelOk').addEventListener('click', async () => {
+  const s = sh.rconfirm && shapeById(sh.rconfirm);
+  rvCloseDelete();
+  if (s) await shDoDelete(s);
+});
+// ---- the form of a river (new, details, new version): names, type and dates are the Foundation fields; certainty and sources keep the classes placeform.js wires ----
+function rvFormNode(f) {
   const n = kit.tpl('t-rv-form'),
     q = (x) => n.querySelector(x),
     l = $('#lang').value,
@@ -1152,7 +1380,7 @@ function rvOpenForm(f) {
     names = f.names && f.names.length ? f.names : [{ lang: l || 'en', name: '' }];
   kit.fill(n, { ftitle: prev ? 'New version of “' + shapeName(prev, l) + '”' : f.id ? 'Edit details' : 'New river' });
   if (prev) {
-    q('[data-versionhint]').textContent = `The outline you just drew is saved as a new version of the same line. “${shapeWhen(prev) || 'no dates'}” stays as it is. Give the dates of the new one; names and type are taken over, change them if they differ.`;
+    q('[data-versionhint]').textContent = `The outline you just drew is saved as a new version of the same line. “${shapeWhen(prev) || 'whole period'}” stays as it is. Give the dates of the new one; names and type are taken over, change them if they differ.`;
     q('[data-versionhint]').hidden = false;
     q('[data-closeprev]').hidden = !!prev.date_to;
   }
@@ -1173,11 +1401,9 @@ function rvOpenForm(f) {
     q('.pf-srcs').append(r);
   });
   q('.pf-nosrc').hidden = sources.length > 0;
-  $('#shDetail').replaceChildren(n);
-  shShow(true);
-  tab('rivers');
-  n.querySelector('[data-value="name"]').focus();
+  return n;
 }
+const rvOpenForm = () => rvRenderOpen();
 function rvReadForm() {
   const root = $('#shForm'),
     names = fields.readNames(root.querySelector('[data-names]'));

@@ -160,10 +160,10 @@ scenario('browser: the Rivers tab lists only rivers, has its own add panel and f
   ok(await pg.locator('#tab-shapes').isVisible() && (await pg.locator('.tabs .tab-active').innerText()) === 'Rivers', 'the Rivers tab shows the shapes panel and is the selected tab');
   ok(/1 of 1 rivers/.test(await pg.locator('#rvTotal').innerText()) && (await pg.locator('#rvRows li[data-sid]').count()) === 1, 'the Rivers list has the river');
   await pg.click('#rvAdd');
-  ok(await pg.locator('#rvFind').isVisible() && /Find rivers/.test(await pg.locator('#rvFind').innerText()) && !(await pg.locator('#shAdd').isVisible()), 'the Rivers tab has the Find rivers view, not the border add panel');
+  ok(await pg.locator('#rvFind').isVisible() && /Add a river/.test(await pg.locator('#rvFind').innerText()) && !(await pg.locator('#shAdd').isVisible()), 'the Rivers tab has the Add a river view, not the border add panel');
   await pg.fill('#rvFindQ', 'Araks'); await pg.click('#rvFindForm button[type=submit]'); await pg.waitForTimeout(500);
   ok((await pg.locator('#rvFound li[data-id]').count()) === 2, 'a search finds several rivers');
-  ok((await pg.locator('#rvFound [data-shadd]').count()) === 0 && (await pg.locator('#rvFound [data-rvshow]').count()) === 2, 'found rivers cannot be added: the + only shows one on the map');
+  ok((await pg.locator('#rvFound [data-shadd]').count()) === 0 && (await pg.locator('#rvFound [data-rvkeep]').count()) === 2, 'found rivers cannot be added: the eye only keeps one on the map');
   ok((await pg.locator('#rvRows li[data-sid]').count()) === 1, 'finding rivers saves nothing');
   const leg = await pg.evaluate(async () => {
     sh.draw = { kind: 'line', mode: 'new' }; // the drawing tool asks shRiverLeg for the points between two clicks
@@ -179,7 +179,7 @@ scenario('browser: the Rivers tab lists only rivers, has its own add panel and f
   ok(!/Test river/.test(await pg.locator('#shList').innerText()) && /\+ Add border/.test(await pg.locator('#shAdd').innerText()), 'the Borders tab does not list the river and has its own add button');
   await pg.evaluate(() => tab('rivers'));
   await pg.click('#rvRows li[data-sid] b');
-  ok(/Test river/.test(await pg.locator('#shDetail').innerText()) && (await pg.locator('#shWidth').count()) === 1, 'the river card opens with a Width slider');
+  ok(/Test river/.test(await pg.locator('#rvRows .rv-opencard').innerText()) && (await pg.locator('#shWidth').count()) === 1, 'the river card opens inline with a Width slider');
 });
 
 scenario('browser: tabs, sheets, filters, layers (only / hide / search / create / choose places / notes / delete), categories', null, async (pg, S) => {
