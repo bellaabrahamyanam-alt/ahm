@@ -159,9 +159,9 @@ function shRenderList() {
   const l = $('#lang').value,
     rows = shVisible();
   shRenderTypes();
-  $('#shCount').textContent = $('#rvTotal').textContent = rows.length + ' of ' + shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).length + ' ' + shWord();
+  $('#shCount').textContent = rows.length + ' of ' + shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).length + ' ' + shWord();
   if (sh.mode === 'rivers' && typeof kit !== 'undefined') {
-    $('#rvTotal').textContent = rvCountText(rows);
+    rvSetTotal(rows);
     $('#shList').replaceChildren(); // the Rivers tab lists its rivers in #rvRows (static template)
     return rvRenderRows(rows, l);
   }
@@ -847,7 +847,10 @@ function rvCollapse(list) {
   }
   return out;
 }
-const rvCountText = (rows) => `${rvCollapse(rows).length} of ${rvCollapse(rvOwn()).length} rivers`;
+/** "3 of 3 rivers", the first number in bold. */
+function rvSetTotal(rows) {
+  kit.fill($('#rvTotal'), { tn: rvCollapse(rows).length, trest: `of ${rvCollapse(rvOwn()).length} rivers` });
+}
 function rvRenderRows(rows, l) {
   rows = rvCollapse(rows);
   kit.list($('#rvRows'), rows.map((s) => ({ id: s.id, s })), 't-rv-row', (n, { s }) => {

@@ -410,3 +410,4 @@
 #side .rv-swatches { flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
 #side .rv-lrow { grid-template-columns: minmax(64px, 100px) minmax(0, 1fr); }
 #side .rv-lrow2 { grid-template-columns: minmax(64px, 100px) minmax(0, 1fr) auto; }
+#side .rv-count output b { font-weight: 700; }

@@ -136,3 +136,18 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 #ahm-confirm .ahm-actions .btn-neutral { color: var(--color-primary); }
 #ahm-confirm .modal-backdrop { background: transparent; } /* the scrim is the dialog's own background (daisyUI paints the neutral colour, which is light in this theme) */
 #ahm-confirm .modal-backdrop button { background: transparent; border: 0; box-shadow: none; } /* the click-away button must not paint a grey patch */
+
+/* the header and the tabs of the final design: a serif title, a 32 px mark, small labels */
+.ahm-head { gap: 0.75rem; padding: 0.9rem 1rem 0.2rem 1.25rem; }
+.ahm-logo { width: 2rem; height: 2rem; border-radius: 0.5rem; }
+.ahm-logo svg:first-child { width: 1.1rem; height: 1.1rem; }
+.ahm-brand h1 { font-family: var(--font-serif); font-size: 1.0625rem; font-weight: 600; line-height: 1.25; }
+.ahm-brand p { margin-top: 0; font-size: 0.6875rem; letter-spacing: 0.1em; }
+.ahm-tab { gap: 0.15rem; padding: 0.55rem 0 0.5rem; font-size: 0.75rem; font-weight: 400; color: var(--ahm-muted); }
+.ahm-tab svg { width: 1.125rem; height: 1.125rem; }
+.ahm-tab.tab-active { font-weight: 500; }
+.ahm-tab { padding: 0.6rem 0 0.7rem; color: #5b676d; }
+.ahm-tab svg { width: 1.2rem; height: 1.2rem; }
+.ahm-tab.tab-active { color: var(--base-href-color); }
+.ahm-tab svg { width: 1.3rem; height: 1.3rem; }
+.ahm-tabs { border-bottom-color: #dcd8bb; }
