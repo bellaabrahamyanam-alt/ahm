@@ -1,3 +1,5 @@
+/* global shapes, shapeGroup, getComputedStyle, sh, document, innerWidth, shNewUuid, postJSON, shUrl, shBody, shCreate, shReload, shOpen, shapeById, __push, shCancelDraw, shOpenForm, window, $, tab, shCur, Event, shRenderList */
+// ^ names that exist only inside the page, in the callbacks of pg.evaluate; the file is linted with Node globals only.
 // Borders tab: tests of tasks/borders.md (own file, so that parallel workers never edit the same test file).
 // Logic in node; the UI in a real Chromium (docs/design-migration/05-browser-testing.md). Screenshots (400x860) go to $AHM_SHOTS or <tmp>/ahm-borders-shots.
 const { load, UI_STANDINS } = require('./lib/ctx');
@@ -11,28 +13,51 @@ const SHOTS = process.env.AHM_SHOTS || path.join(os.tmpdir(), 'ahm-borders-shots
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 // ---- node: the rule (no markup built in JS in the borders code) and the markup is where it belongs ----
-test('borders (node): the borders code builds no markup from strings (list, card, form, add and drawing panels)', () => {
+// The functions of shapes.js that belong to the borders tab are checked by NAME. The two below are other workers' code (still strings) and are the only exceptions.
+const MARKUP_ALLOWED = new Set(['shVersionChips', 'shRenderRiversAdd']);
+function fnBodies(src) {
+  const out = {};
+  for (const m of src.matchAll(/^(?:async )?function (\w+)\s*\([^\n]*\{(?:\n|[^\n]*\}$)/gm)) {
+    const oneLine = /\}$/.test(m[0]);
+    out[m[1]] = oneLine ? m[0] : src.slice(m.index, src.indexOf('\n}\n', m.index) + 3);
+  }
+  return out;
+}
+/** What a function builds as markup: HTML-setting calls, esc(), and any string or template that starts a tag. */
+function markupIn(code) {
+  const bare = code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+  return bare.split('\n').filter((l) => /innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment|\besc\(/.test(l) || /['"`]\s*<\/?[a-zA-Z]/.test(l));
+}
+test('borders (node): the guard itself finds markup built from strings', () => {
+  eq(1, markupIn("function f() {\n  el.innerHTML = 'x';\n}").length, 'innerHTML');
+  eq(1, markupIn("function f() {\n  el.append(x + '<b>' + y);\n}").length, "'<b>' literal");
+  eq(1, markupIn('function f() {\n  return `<i>${x}</i>`;\n}').length, 'template literal with a tag');
+  eq(1, markupIn("function f() {\n  return esc(x);\n}").length, 'esc()');
+  eq(0, markupIn("function f() {\n  return a < b && c > d; // '<b>' in a comment\n}").length, 'comparisons and comments are fine');
+});
+test('borders (node): no borders function builds markup from strings (list, card, form, add and drawing panels)', () => {
   const js = read('app/js/sidebar/shapes.js'),
     a = js.indexOf('// ---- the list ----'),
     b = js.indexOf('async function shSaveForm'),
-    c = js.indexOf('function shRenderAdd()'),
+    c = js.indexOf('// ---- adding: OpenStreetMap search'),
     d = js.indexOf('async function shAddOsm');
   ok(a > 0 && b > a && c > b && d > c, 'the markers are found');
-  for (const [name, code] of [['list+card+form', js.slice(a, b)], ['add+drawing', js.slice(c, d)]]) {
-    // the rivers branch of shRenderAdd is the rivers worker's and stays as it was
-    const part = name === 'add+drawing' ? code.replace(/ {2}\} else if \(sh\.mode === 'rivers'\) \{[\s\S]*?\} else if \(sh\.adding\) \{/, '') : code;
-    const bad = part.split('\n').filter((l) => /innerHTML|insertAdjacentHTML|outerHTML|\besc\(/.test(l.replace(/\/\/.*$/, '')));
-    // shVersionChips (string, kept for routes.js) sits inside the first slice
-    const real = bad.filter((l) => !/shVersionChips|shapeWhen\(v\) \|\| 'no dates'\)\}<\/span/.test(l));
-    eq([], real, name + ': lines that build markup');
-  }
+  const fns = { ...fnBodies(js.slice(a, b)), ...fnBodies(js.slice(c, d)) };
+  ok(Object.keys(fns).length > 20, 'many functions found: ' + Object.keys(fns).length);
+  const bad = {};
+  for (const [name, code] of Object.entries(fns)) if (!MARKUP_ALLOWED.has(name) && markupIn(code).length) bad[name] = markupIn(code);
+  eq({}, bad, 'borders functions that build markup');
+  for (const name of MARKUP_ALLOWED) ok(fns[name], 'the allowed function exists, else drop it from the list: ' + name);
 });
 test('borders (node): the templates and the static regions exist; the tab keeps its ids', () => {
   const html = read('app/index.html');
   for (const id of ['t-bd-card', 't-bd-type', 't-bd-row', 't-bd-chip', 't-bd-src', 't-bd-notebtn', 't-bd-srcopt', 't-bd-lychip', 't-bd-name', 't-bd-formview', 't-bd-addbtn', 't-bd-add', 't-bd-geo', 't-bd-draw']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
   const tab = html.slice(html.indexOf('<!-- ahm:region tab-borders -->'), html.indexOf('<!-- /ahm:region tab-borders -->'));
-  for (const id of ['shIntro', 'shQ', 'shTypes', 'shCount', 'shFit', 'shList', 'shAdd', 'rvSel']) ok(tab.includes(`id="${id}"`), '#' + id);
-  ok(/id="bdPanel"/.test(tab) && /class="input bd-search/.test(tab), 'the panel container and the daisyUI input');
+  for (const id of ['shIntro', 'shTypes', 'shCount', 'shFit', 'shList', 'shAdd', 'rvSel']) ok(tab.includes(`id="${id}"`), '#' + id);
+  ok(/id="bdPanel"/.test(tab), 'the panel container');
+  // both search fields are the shared field with its clear button (AGENTS.md: every search field is the shared one)
+  ok(tab.includes('data-searchfield="shQ"'), 'the list search is the shared field');
+  ok(html.includes('data-clearfor="shGeoQ"') && !html.includes('bd-search'), 'the add view search is the shared field, no own copy');
 });
 test('borders (node): shapes.css defines no class that daisyUI owns in the new (bd-) rules', () => {
   const css = read('app/css/shapes.css').slice(read('app/css/shapes.css').indexOf('Borders tab (bd-*)'));
@@ -97,9 +122,9 @@ function scenario(name, fn) {
 // the panel frames are 400x860 of the open desktop panel (the page itself is a phone sheet below 700px): shoot its left 400x860
 const shot = async (pg, name, phone) => {
   fs.mkdirSync(SHOTS, { recursive: true });
-  if (phone) return pg.evaluate(() => document.activeElement && document.activeElement.blur()).then(() => pg.waitForTimeout(300)).then(() => pg.screenshot({ path: path.join(SHOTS, name + '.png') })); // dialogs are centred on the page: shoot the 400px page itself
+  if (phone) return pg.evaluate(() => globalThis.document.activeElement && globalThis.document.activeElement.blur()).then(() => pg.waitForTimeout(300)).then(() => pg.screenshot({ path: path.join(SHOTS, name + '.png') })); // dialogs are centred on the page: shoot the 400px page itself
   await pg.setViewportSize({ width: 800, height: 860 });
-  await pg.evaluate(() => document.activeElement && document.activeElement.blur());
+  await pg.evaluate(() => globalThis.document.activeElement && globalThis.document.activeElement.blur());
   await pg.waitForTimeout(300);
   await pg.screenshot({ path: path.join(SHOTS, name + '.png'), clip: { x: 0, y: 0, width: 400, height: 860 } });
   await pg.setViewportSize({ width: 400, height: 860 });
@@ -108,16 +133,16 @@ const open = async (pg, S) => {
   await pg.goto(S.base + '/');
   await pg.waitForTimeout(1200);
   await pg.addStyleTag({ content: '.campaigns-badge { display: none !important; }' }); // the dev badge of another feature floats over the bottom of the phone sheet
-  await pg.evaluate(() => { AHM.map.showPreview = () => {}; tab('shapes'); });
+  await pg.evaluate(() => { globalThis.AHM.map.showPreview = () => {}; globalThis.tab('shapes'); });
 };
 // a drawing tool stand-in whose points the test controls
 const DRAW = () => {
-  window.__pts = [];
-  AHM.map.drawShape = ({ kind }, cb) => {
-    const g = () => (kind === 'area' ? (__pts.length >= 3 ? { type: 'Polygon', coordinates: [[...__pts, __pts[0]]] } : null) : __pts.length >= 2 ? { type: 'LineString', coordinates: __pts } : null);
-    const ctl = { remove() {}, undo() { __pts.pop(); cb(g()); }, points: () => __pts, getGeometry: g };
-    window.__ctl = ctl;
-    window.__push = (n) => { for (let i = 0; i < n; i++) __pts.push([44 + __pts.length * 0.1, 40 + (__pts.length % 2) * 0.1]); cb(g()); };
+  const pts = (globalThis.__pts = []);
+  globalThis.AHM.map.drawShape = ({ kind }, cb) => {
+    const g = () => (kind === 'area' ? (pts.length >= 3 ? { type: 'Polygon', coordinates: [[...pts, pts[0]]] } : null) : pts.length >= 2 ? { type: 'LineString', coordinates: pts } : null);
+    const ctl = { remove() {}, undo() { pts.pop(); cb(g()); }, points: () => pts, getGeometry: g };
+    globalThis.__ctl = ctl;
+    globalThis.__push = (n) => { for (let i = 0; i < n; i++) pts.push([44 + pts.length * 0.1, 40 + (pts.length % 2) * 0.1]); cb(g()); };
     return ctl;
   };
 };
@@ -362,4 +387,112 @@ scenario('borders (browser): Edit details opens inside the open card (s007), Sav
   await pg.waitForTimeout(800);
   ok(/renamed/.test(await pg.evaluate((i) => JSON.stringify(shapeById(i).names), id)), 'Save keeps the new name');
   ok((await pg.locator('#shList .bd-open [data-shact=edit]').count()) === 1, 'and the card is back');
+});
+
+// ---- v4: the defects the owner saw, and the frames ----
+// Geometry that daisyUI decides (button heights, line boxes) is only checked when AHM_DAISYUI_CSS points at the real CSS; the rest is our own CSS.
+const geometry = (name) => (daisyFile() ? true : (console.log('    (' + name + ': geometry needs AHM_DAISYUI_CSS, skipped)'), false));
+const openFirstCard = async (pg) => {
+  await pg.locator('#shList li[data-sid] .bd-ht').first().click();
+  await pg.waitForTimeout(300);
+};
+scenario('borders (browser): a colour change shows at once: the ring moves with the swatch; a colour outside the swatches rings the custom circle (v4 17)', async (pg, S) => {
+  await open(pg, S);
+  await openFirstCard(pg);
+  const sw = pg.locator('#shList .bd-swatches .ahm-swatch');
+  const state = () => pg.evaluate(() => ({ on: [...document.querySelectorAll('#shList .bd-swatches .ahm-swatch')].map((x, i) => (x.classList.contains('ahm-on') ? i : -1)).filter((i) => i >= 0), val: document.querySelector('#shColor').value, custom: document.querySelector('#shColor').classList.contains('bd-on'), color: shCur().color }));
+  const posts = [];
+  pg.on('request', (r) => r.method() === 'POST' && /shape/i.test(r.url()) && posts.push(r.url()));
+  for (const i of [3, 5]) {
+    await sw.nth(i).click();
+    await pg.waitForTimeout(300);
+    const col = await sw.nth(i).getAttribute('data-color'),
+      a = await state();
+    eq([i], a.on, 'swatch ' + i + ' has the ring');
+    eq(col, a.color, 'swatch ' + i + ' is the saved colour');
+    eq(col, a.val, 'the custom input follows');
+    ok(!a.custom, 'the custom circle has no ring while a swatch has it');
+  }
+  eq(2, posts.length, 'one save per click');
+  await pg.evaluate(() => {
+    const i = document.querySelector('#shColor');
+    i.value = '#123456';
+    i.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await pg.waitForTimeout(300);
+  const b = await state();
+  eq([], b.on, 'no swatch has the ring for a custom colour');
+  ok(b.custom && b.color === '#123456', 'the custom circle has it: ' + JSON.stringify(b));
+  eq('2px', await pg.locator('#shColor').evaluate((e) => getComputedStyle(e).outlineWidth), 'the ring on the circle is drawn');
+  // swatch fill comes from --bd-c, not an inline background
+  ok(await sw.first().evaluate((e) => !e.style.background && !!e.style.getPropertyValue('--bd-c')), 'swatches colour through --bd-c');
+});
+scenario('borders (browser): both search fields are the shared field: typing shows the clear button, clicking it empties and refilters (v4 9)', async (pg, S) => {
+  await open(pg, S);
+  const clear = pg.locator('.clear[data-clearfor=shQ]');
+  ok(await clear.evaluate((e) => e.hidden), 'no clear button while the field is empty');
+  const all = await pg.locator('#shList li[data-sid]').count();
+  await pg.fill('#shQ', 'zzzzqq');
+  ok(!(await clear.evaluate((e) => e.hidden)), 'the clear button shows with text');
+  eq(0, await pg.locator('#shList li[data-sid]').count(), 'the list is filtered');
+  await clear.click();
+  eq('', await pg.inputValue('#shQ'), 'clear empties the field');
+  eq(all, await pg.locator('#shList li[data-sid]').count(), 'and the list is back');
+  await pg.click('[data-shadd=open]');
+  await pg.waitForTimeout(300);
+  const c2 = pg.locator('.clear[data-clearfor=shGeoQ]');
+  ok(await pg.locator('#shGeoQ').evaluate((e) => !!e.closest('.field')), 'the add view search is a .field');
+  await pg.fill('#shGeoQ', 'Lori');
+  ok(!(await c2.evaluate((e) => e.hidden)), 'its clear button shows');
+  await c2.click();
+  eq('', await pg.inputValue('#shGeoQ'), 'and empties it');
+});
+scenario('borders (browser): "also called" shows only for an old name found by the search; other names sit on one line; no documentation block (v4 6, 12, 13)', async (pg, S) => {
+  await open(pg, S);
+  await pg.evaluate(() => {
+    const s = shapes.find((x) => x.type === 'kingdom');
+    s.names.push({ lang: 'xur', name: 'Zzurartu', date_from: null, date_to: null }, { lang: 'hy', name: 'Zzուրարտու', date_from: null, date_to: null });
+    shRenderList();
+  });
+  const row = (n) => pg.locator('#shList li[data-sid]', { hasText: n });
+  await pg.fill('#shQ', 'Zzurartu');
+  ok(/also called Zzurartu/.test(await pg.locator('#shList').innerText()), 'an old name found by the search shows "also called ..."');
+  await pg.fill('#shQ', '');
+  ok(!/also called/.test(await pg.locator('#shList').innerText()), 'no search, no "also called"');
+  const id = await pg.evaluate(() => shapes.find((x) => x.type === 'kingdom').id);
+  await pg.fill('#shQ', await pg.evaluate((i) => shapeName(shapeById(i), $('#lang').value), id));
+  ok(!/also called/.test(await pg.locator('#shList').innerText()), 'the displayed name itself does not say "also called"');
+  await pg.fill('#shQ', '');
+  await pg.locator('#shList li[data-sid="' + id + '"] .bd-ht').click();
+  await pg.waitForTimeout(300);
+  const names = pg.locator('#shList .bd-open .bd-names .bd-name');
+  ok((await names.count()) >= 2, 'the other names are listed');
+  const tops = await names.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  eq(1, new Set(tops).size, 'the other names sit on one line: ' + tops);
+  ok(!(await pg.locator('#shList').innerText()).includes('Other titles of this panel'), 'the documentation block of the frames is not in the DOM');
+  await pg.click('[data-shadd=open]');
+  await pg.waitForTimeout(200);
+  const visible = await pg.locator('#shGeoRes .bd-msg, #shGeoRes .bd-status, #shAdd [role=status]').evaluateAll((els) => els.filter((e) => e.offsetParent !== null).length);
+  ok(visible <= 1, 'at most one status line in the add view at a time: ' + visible);
+});
+scenario('borders (browser): the pinned bar has its top line in the list, add and form views, and reaches the panel edges (v4 16)', async (pg, S) => {
+  await open(pg, S);
+  const bar = () => pg.evaluate(() => {
+    const p = document.querySelector('#shAdd .bd-pin, #bdPanel .bd-pin'),
+      b = document.querySelector('.body').getBoundingClientRect(),
+      r = p.getBoundingClientRect();
+    return { line: getComputedStyle(p).borderTopWidth, left: r.left - b.left, right: b.right - r.right, shown: p.offsetParent !== null };
+  });
+  const check = async (what) => {
+    const x = await bar();
+    ok(x.shown && x.line === '1px', what + ': a 1px top line (' + JSON.stringify(x) + ')');
+    ok(x.left <= 1 && x.right <= 18, what + ': reaches the panel edges (' + JSON.stringify(x) + ')');
+  };
+  await check('list');
+  await pg.click('[data-shadd=open]');
+  await pg.waitForTimeout(300);
+  await check('add');
+  await pg.evaluate(() => shOpenForm({ id: null, kind: 'area', geometry: shapes.find((x) => x.type === 'kingdom').geometry }));
+  await pg.waitForTimeout(300);
+  await check('form');
 });
