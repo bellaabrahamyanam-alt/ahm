@@ -26,9 +26,10 @@ const shBox = (s) => s._box || (s._box = geomBBox(s.geometry));
 const shUrl = () => AHM_CONFIG.url;
 
 // ---- the type marker: a small picture of the line pattern and the fill of the type, like the markers of the place types ----
-const shIcons = {};
-function shIcon(type) {
-  if (shIcons[type]) return shIcons[type];
+const shIcons = {}; // one cache: admin.js empties it when a type colour changes
+/** The marker of a type as a data URL (the canvas picture). */
+function shIconSrc(type) {
+  if (shIcons['src:' + type]) return shIcons['src:' + type];
   const t = shapeType(type),
     c = document.createElement('canvas');
   c.width = c.height = 32;
@@ -57,7 +58,11 @@ function shIcon(type) {
     x.fill();
     x.stroke();
   }
-  return (shIcons[type] = `<img class="ti" alt="" width="16" height="16" src="${c.toDataURL()}">`);
+  return (shIcons['src:' + type] = c.toDataURL());
+}
+/** The same marker as an <img> string (routes.js and admin.js still build markup from strings). */
+function shIcon(type) {
+  return shIcons[type] || (shIcons[type] = `<img class="ti" alt="" width="16" height="16" src="${shIconSrc(type)}">`);
 }
 
 /** The marker of a type as an <img> element. With a kind ("area" or "line") it is the tile picture of the list rows: a hexagon with the pale fill of the type, or a wavy line. */
@@ -67,7 +72,7 @@ function shIconNode(type, kind) {
   i.alt = '';
   i.width = i.height = 16;
   if (!kind) {
-    i.src = /src="([^"]+)"/.exec(shIcon(type))[1];
+    i.src = shIconSrc(type);
     return i;
   }
   const key = type + ':' + kind;
@@ -118,8 +123,9 @@ function shSetMode(m) {
   const t = SH_TEXT[m];
   $('#shQ').value = sh.modes[m].q;
   $('#shQ').placeholder = t.ph;
+  searchFieldSync();
   shIntroText(t);
-  $('#shSearchLbl').textContent = t.search;
+  $('#shQ').setAttribute('aria-label', t.search);
   $('#shFit').title = t.fit;
   shRenderList();
   shRenderAdd();
@@ -193,7 +199,7 @@ function shRenderTypes() {
       b.dataset.t = t;
       b.classList.toggle('btn-primary', on);
       b.setAttribute('aria-pressed', String(on));
-      b.querySelector('.bd-dot').style.setProperty('--bd-c', SHAPE_TYPES[t].color || '#475b66');
+      b.querySelector('.bd-dot').style.setProperty('--bd-c', SHAPE_TYPES[t].color || UI_SWATCHES[0]);
       kit.fill(b, { label: SHAPE_TYPES[t].label, count: c[t] || 0 });
       box.append(b);
     });
@@ -201,6 +207,7 @@ function shRenderTypes() {
 function shRenderList() {
   if (typeof kit === 'undefined') return; // the node test pages (layers.test.js uiPage) load no templates
   const l = $('#lang').value,
+    typed = $('#shQ') ? $('#shQ').value : sh.modes[sh.mode].q, // the field is the truth: modes[].q is only written when the tab is left
     rows = shVisible(),
     all = shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).length,
     ul = $('#shList');
@@ -216,7 +223,7 @@ function shRenderList() {
     ...rows.map((s) => {
       const t = shapeType(s.type),
         when = shapeWhen(s),
-        also = nameMatch(s, sh.modes[sh.mode].q, l), // an old name found by the search (T-043)
+        also = nameMatch(s, typed, l), // an old name found by the search (T-043)
         li = kit.tpl('t-bd-row'),
         eye = li.querySelector('[data-vis]');
       li.dataset.sid = s.id;
@@ -393,13 +400,14 @@ function shCardBody(s) {
     const b = kit.tpl('t-swatch'); // the Foundation swatch (fields.js)
     b.dataset.color = col;
     b.dataset.shact = 'swatch';
-    b.style.background = col;
+    b.style.setProperty('--bd-c', col);
     b.setAttribute('aria-label', 'Colour ' + col);
     b.classList.toggle('ahm-on', col === String(s.color).toLowerCase());
     b.disabled = !can;
     q('[data-swatches]').append(b);
   });
   q('#shColor').value = s.color;
+  q('#shColor').classList.toggle('bd-on', !UI_SWATCHES.includes(String(s.color).toLowerCase()));
   q('#shOp').value = s.opacity;
   q('#shOpVal').textContent = Math.round(s.opacity * 100) + '%';
   q('#shWidth').value = w;
@@ -412,7 +420,7 @@ function shCardBody(s) {
     const b = kit.tpl('t-bd-lychip');
     kit.fill(b, { label: lyName(ly, l) });
     b.dataset.lid = ly.id;
-    b.querySelector('.bd-dot').style.setProperty('--bd-c', ly.color || '#475b66');
+    b.querySelector('.bd-dot').style.setProperty('--bd-c', ly.color || UI_SWATCHES[0]);
     q('[data-layers]').append(b);
   });
   kit.show(q('[data-addlayer]'), can && free.length > 0);
@@ -454,6 +462,18 @@ const shErr = (m) => {
 };
 const shBody = (s, o = {}) => ({ id: s.id, names: s.names, type: s.type, color: s.color, opacity: s.opacity, ...(s.width ? { width: s.width } : {}), label: s.label, date_from: s.date_from, date_to: s.date_to, source: s.source || '', ...o });
 /** Saves a look change at once (the map is already showing it). */
+/** The card shows the saved colour at once: the ring goes on the swatch, or on the custom circle when no swatch has it. */
+function shMarkColour(s) {
+  const col = String(s.color).toLowerCase();
+  let hit = false;
+  document.querySelectorAll('#shList .bd-swatches .ahm-swatch').forEach((b) => {
+    const on = b.dataset.color === col;
+    hit = hit || on;
+    b.classList.toggle('ahm-on', on);
+  });
+  const c = $('#shColor');
+  if (c) (c.value = s.color), c.classList.toggle('bd-on', !hit);
+}
 async function shStyle(s, patch) {
   const old = Object.fromEntries(Object.keys(patch).map((k) => [k, s[k]]));
   Object.assign(s, patch);
@@ -462,6 +482,7 @@ async function shStyle(s, patch) {
   try {
     await postJSON(shUrl().shapeSave, shBody(s));
     shErr('');
+    if ('color' in patch) shMarkColour(s);
   } catch (e) {
     Object.assign(s, old);
     shPush();
@@ -853,6 +874,17 @@ AHM.on('draw:cancel', () => sh.draw && shCancelDraw());
 AHM.on('shape:click', ({ id }) => (lyState.editing ? lyToggleMember(id) : shOpen(id)));
 
 // ---- adding: OpenStreetMap search, drawing, a file ----
+/** The Rivers tab's add panel. Rivers worker's code: it still builds markup from strings, the borders guard test skips this function by name. */
+function shRenderRiversAdd(box) {
+  shView(null);
+  box.innerHTML =
+    `<div class="sh-banner"><b>Find rivers</b><div class="sn">Search OpenStreetMap by name. Several rivers can be found; they are only shown (blue), not saved.</div>` +
+    `<div class="row"><input type="text" id="shRvQ" placeholder="River name, e.g. Araks" value="${esc(sh.river.q)}"><button type="button" data-shadd="rvfind">Find</button></div><ul id="shRvRes"></ul><div class="err-line" id="shAddMsg"></div></div>` +
+    (shCan()
+      ? `<button type="button" class="wide" data-shadd="drawline">+ Draw a river</button><div class="row"><button type="button" data-shadd="import">GeoJSON file…</button></div><input type="file" id="shFile" accept=".geojson,.json,application/geo+json,application/json" hidden>`
+      : '');
+  shRenderRivers();
+}
 function shRenderAdd() {
   const box = $('#shAdd');
   if (sh.form) return; // the form view is up (shOpenForm)
@@ -876,18 +908,12 @@ function shRenderAdd() {
     shView(p);
     shDrawSync(d.ctl.getGeometry());
   } else if (sh.mode === 'rivers') {
-    shView(null);
-    box.innerHTML =
-      `<div class="sh-banner"><b>Find rivers</b><div class="sn">Search OpenStreetMap by name. Several rivers can be found; they are only shown (blue), not saved.</div>` +
-      `<div class="row"><input type="text" id="shRvQ" placeholder="River name, e.g. Araks" value="${esc(sh.river.q)}"><button type="button" data-shadd="rvfind">Find</button></div><ul id="shRvRes"></ul><div class="err-line" id="shAddMsg"></div></div>` +
-      (shCan()
-        ? `<button type="button" class="wide" data-shadd="drawline">+ Draw a river</button><div class="row"><button type="button" data-shadd="import">GeoJSON file…</button></div><input type="file" id="shFile" accept=".geojson,.json,application/geo+json,application/json" hidden>`
-        : '');
-    shRenderRivers();
+    shRenderRiversAdd(box);
   } else if (sh.adding) {
     box.textContent = '';
     shView(kit.tpl('t-bd-add'));
     $('#shGeoQ').value = sh.geoQ;
+    searchFieldSync();
     shRenderGeo();
   } else {
     shView(null);
