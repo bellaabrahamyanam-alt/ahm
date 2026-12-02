@@ -1,64 +1,91 @@
 // Sidebar places: filters and the result list, the selected point, place details and their long notes.
-const mark = (t, q) => {
+// The Explore markup is static (index.html, regions tab-explore and tpl-explore): this part only clones templates, fills them and toggles `hidden`.
+/** The three parts of a search hit: the text before, the hit, the text after (the row template puts the hit in <mark>). */
+const markParts = (t, q) => {
   const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1;
-  if (i < 0) return esc(t.slice(0, 100)) + "…";
+  if (i < 0) return { pre: t.slice(0, 100) + '…', hit: '', post: '' };
   const a = Math.max(0, i - 30);
-  return (
-    (a ? "…" : "") +
-    esc(t.slice(a, i)) +
-    "<mark>" +
-    esc(t.slice(i, i + q.length)) +
-    "</mark>" +
-    esc(t.slice(i + q.length, i + q.length + 70)) +
-    "…"
-  );
+  return { pre: (a ? '…' : '') + t.slice(a, i), hit: t.slice(i, i + q.length), post: t.slice(i + q.length, i + q.length + 70) + '…' };
 };
+const exIcons = new Map(); // type symbols as data URLs, drawn once
+/** The map symbol of a type as an <img> element. */
+function exIcon(type, px) {
+  const k = type + ':' + px;
+  if (!exIcons.has(k)) exIcons.set(k, iconCanvas(type, px, 2).toDataURL());
+  const img = document.createElement('img');
+  img.alt = '';
+  img.width = img.height = px;
+  img.src = exIcons.get(k);
+  return img;
+}
+/** The state block that replaces the list: kind = loading | error | empty, or '' to show the list again. */
+function exState(kind, text) {
+  if (typeof kit === 'undefined') return;
+  const box = $('#exState');
+  if (!kind) box.replaceChildren();
+  else if (kind === 'empty') box.replaceChildren(kit.fill(kit.tpl('t-ex-empty'), { title: 'No places match.', text: 'Try fewer filters.' }));
+  else kit.state(box, kind, text, kind === 'error' ? () => location.reload() : undefined);
+  $('#list').hidden = !!kind;
+}
 // ---- filters and results ----
-function fillLangs() {
-  const v = $("#lang").value;
-  const langs = [
-    ...new Set([
-      ...places.flatMap((p) => p.names.map((n) => n.lang)),
-      ...notes.map((n) => n.lang),
-    ]),
-  ].sort();
-  $("#lang").innerHTML =
-    '<option value="">All languages</option>' +
-    langs
-      .map((l) => `<option value="${esc(l)}">${esc(langName(l))} (${esc(l)})</option>`)
-      .join("");
-  $("#lang").value = v;
+let exLang = null; // the language filter node of the kit (chips and the "+N" picker)
+const exLangSel = () => (exLang ? exLang.selected() : []);
+/** The language chips with counts of places (names or notes in that language); `keep` = the codes that stay selected. */
+function fillLangs(keep = exLangSel()) {
+  if (typeof kit === 'undefined') return;
+  const cnt = {};
+  places.forEach((p) => new Set([...p.names.map((n) => n.lang), ...(by[p.id] || []).map((n) => n.lang)]).forEach((l) => (cnt[l] = (cnt[l] || 0) + 1)));
+  exLang = fields.langFilter(
+    Object.keys(cnt).sort().map((code) => ({ code, name: code, count: cnt[code] })),
+    keep.filter((c) => cnt[c]),
+    5,
+  );
+  $('#langFilter').replaceChildren(exLang);
+  exLangSync();
+}
+/** #lang keeps the value the other tabs read: the one chosen language, or '' for none or several. */
+function exLangSync() {
+  const s = exLangSel();
+  $('#lang').value = s.length === 1 ? s[0] : '';
+}
+/** One filter chip: text, count, pressed state and an optional type symbol. */
+function exChip(n, text, count, on, icon) {
+  kit.fill(n, { text, n: count });
+  n.classList.toggle('btn-primary', on);
+  n.setAttribute('aria-pressed', String(on));
+  const ic = n.querySelector('[data-icon]');
+  ic.hidden = !icon;
+  if (icon && ic.dataset.t !== icon) {
+    ic.dataset.t = icon;
+    ic.replaceChildren(exIcon(icon, 14));
+  }
 }
 function fillTypes() {
+  if (typeof kit === 'undefined') return;
   const c = {},
-    l = $("#lang").value;
+    l = $('#lang').value;
   places.forEach((p) => (c[p.type] = (c[p.type] || 0) + 1));
-  $("#typeChips").innerHTML = Object.keys(c)
-    .sort((a, b) => typeLabel(a, l).localeCompare(typeLabel(b, l)))
-    .map(
-      (t) =>
-        `<button class="chip${state.types.has(t) ? " on" : ""}" data-t="${esc(t)}">${typeIcon(t)}${esc(typeLabel(t, l))} <span>${c[t]}</span></button>`,
-    )
-    .join("");
+  const codes = Object.keys(c).sort((a, b) => typeLabel(a, l).localeCompare(typeLabel(b, l)));
+  kit.list($('#typeChips'), codes.map((t) => ({ id: t })), 't-ex-chip', (n, it) => exChip(n, typeLabel(it.id, l), c[it.id], state.types.has(it.id), it.id));
   renderTypes(); // the list of the Place types fold shows the same names and counts
   fillEvidence();
 }
 /** The certainty and source chips of Filters (T-046): the counts are of places; only sources that a place uses are listed. */
 function fillEvidence() {
+  if (typeof kit === 'undefined') return;
   const cc = {},
     sc = {};
   places.forEach((p) => {
     if (p.certainty) cc[p.certainty] = (cc[p.certainty] || 0) + 1;
     (p.sources || []).forEach((s) => (sc[s] = (sc[s] || 0) + 1));
   });
-  $('#certChips').innerHTML = Object.keys(CERT_LABELS)
-    .map((k) => `<button class="chip${state.certainty.has(k) ? ' on' : ''}" data-cert="${k}">${CERT_LABELS[k]} <span>${cc[k] || 0}</span></button>`)
-    .join('');
+  kit.list($('#certChips'), Object.keys(CERT_LABELS).map((k) => ({ id: k })), 't-ex-chip', (n, it) => exChip(n, CERT_LABELS[it.id], cc[it.id] || 0, state.certainty.has(it.id), ''));
   const used = sources.filter((s) => sc[s.id]);
-  $('#srcLabel').hidden = $('#srcChips').hidden = !used.length;
-  $('#srcChips').innerHTML = used
-    .map((s) => `<button class="chip${state.sources.has(s.id) ? ' on' : ''}" data-src="${s.id}" title="${esc(s.citation || '')}">${esc(s.title)} <span>${sc[s.id]}</span></button>`)
-    .join('');
+  $('#srcBox').hidden = !used.length;
+  kit.list($('#srcChips'), used.map((s) => ({ id: s.id, s })), 't-ex-chip', (n, it) => {
+    exChip(n, it.s.title, sc[it.id], state.sources.has(it.id), '');
+    n.title = it.s.citation || '';
+  });
 }
 function setData(p, n) {
   places = p;
@@ -68,58 +95,110 @@ function setData(p, n) {
   fillLangs();
   fillTypes();
 }
-function placeRowHTML(p, hits, l, q) {
-  return (
-    `<li data-id="${p.id}"><div class="t"><span class="tmark" title="${esc(typeLabel(p.type, l))}">${typeIcon(p.type)}</span><b>${esc(label(p, l))}</b></div>` +
-    (placeWhen(p) ? `<div class="sn">${esc(placeWhen(p))}</div>` : "") +
-    (nameMatch(p, q, l) ? `<div class="sn">also called ${esc(nameMatch(p, q, l))}</div>` : "") + // an old name found by the search (T-043)
-    (hits[0] ? `<div class="sn">${mark(hits[0].text, q)}</div>` : "") +
-    "</li>"
-  );
+/** Fills one list row (cloned from t-ex-row): symbol, name, dates, "also called", the first note hit, the note count. */
+function exRowFill(n, p, hits, l, q) {
+  const also = nameMatch(p, q, l),
+    cnt = (by[p.id] || []).length,
+    h = hits[0] ? markParts(hits[0].text, q) : { pre: '', hit: '', post: '' };
+  kit.fill(n, { name: label(p, l), when: placeWhen(p), also: also || '', notes: cnt, ...h });
+  kit.show(n.querySelector('[data-also]'), !!also);
+  kit.show(n.querySelector('[data-hit]'), !!hits[0]);
+  kit.show(n.querySelector('[data-notes]'), cnt > 0);
+  const ic = n.querySelector('[data-icon]');
+  if (ic.dataset.t !== p.type) {
+    ic.dataset.t = p.type;
+    ic.replaceChildren(exIcon(p.type, 20));
+  }
+  ic.title = typeLabel(p.type, l);
+  return n;
 }
 // The details of the open place (#detail) live in the dock under the list; the list keeps all its rows and the open one is marked.
 function placeDetail() {
-  const d = $("#detail");
-  document.querySelectorAll("#list li.on").forEach((x) => x.classList.remove("on"));
+  const d = $('#detail');
+  document.querySelectorAll('#list li.on').forEach((x) => x.classList.remove('on'));
   if (!cur) {
     d.hidden = true;
     dockSync();
     return;
   }
   let li = $(`#list li[data-id="${cur.id}"]`);
-  if (!li) {
+  if (!li && typeof kit !== 'undefined') {
     // the place is filtered out of the list: show its row anyway, so the open place always has a row
-    const e = $("#list .empty");
-    if (e) e.remove();
-    $("#list").insertAdjacentHTML("afterbegin", placeRowHTML(cur, [], $("#lang").value, ""));
-    li = $("#list li");
+    exState('');
+    li = exRowFill(kit.tpl('t-ex-row'), cur, [], $('#lang').value, '');
+    li.dataset.id = cur.id;
+    $('#list').prepend(li);
   }
-  li.classList.add("on");
+  if (li) li.classList.add('on');
   d.hidden = false;
   dockSync();
-  revealRow(li);
+  if (li) revealRow(li);
 }
-/** What run() needs from the sidebar fields (INTERFACES.md I-3). */
-const searchOptions = () => ({ q: $("#q").value, lang: $("#lang").value, sort: $("#sort").value, period: periodBounds(), certainty: state.certainty, sources: state.sources });
+/** What run() needs from the sidebar fields (INTERFACES.md I-3). At the moment of the time bar the list is sorted by date. */
+const searchOptions = () => ({ q: $('#q').value, lang: $('#lang').value, sort: typeof timeActive === 'function' && timeActive() ? 'date' : $('#sort').value, period: periodBounds(), certainty: state.certainty, sources: state.sources });
+/** The places that pass every filter. Several chosen languages: a place passes with any of them. */
+function exRun() {
+  const o = searchOptions(),
+    sel = exLangSel();
+  if (sel.length < 2) return run({ ...o, lang: sel[0] || '' });
+  const ok = new Set(sel.flatMap((l) => run({ ...o, lang: l }).map((r) => r.p.id)));
+  return run({ ...o, lang: '' }).filter((r) => ok.has(r.p.id));
+}
+/** The chips of the active filters (the type, certainty and source chips of Filters again, the period and the moment). */
+function exActive() {
+  const l = $('#lang').value,
+    items = [
+      ...[...state.types].map((t) => ({ id: 'type:' + t, text: typeLabel(t, l) })),
+      ...[...state.certainty].map((k) => ({ id: 'cert:' + k, text: CERT_LABELS[k] })),
+      ...[...state.sources].map((s) => ({ id: 'src:' + s, text: (sourceById(s) || {}).title || s })),
+    ];
+  if (periodActive()) {
+    const [a, b] = periodDates();
+    items.push({ id: 'period', text: 'Period ' + spanText(a, b).replace(/^(from|until) /, '') });
+  }
+  if (timeActive()) items.push({ id: 'time', text: 'Time: ' + dateText({ fmt: 'y', ts: timeState.at, mode: 'exact', ts_to: null }) });
+  kit.list($('#fActive'), items, 't-ex-fchip', (n, it) => kit.fill(n, { text: it.text }));
+}
+/** The active-filters row shows while it holds a chip (the layer chips come from layers.js). */
+function exActiveSync() {
+  const n = $('#fActive').children.length + $('#lyActive').children.length;
+  $('#activeBar').hidden = !n;
+  $('#exClearAll').hidden = !n;
+}
 function update() {
-  const r = run(searchOptions()),
-    l = $("#lang").value,
-    q = $("#q").value.trim();
-  const nf = state.types.size + state.certainty.size + state.sources.size + (l ? 1 : 0) + (periodActive() ? 1 : 0) + (timeActive() ? 1 : 0) + lyFilterCount();
-  $("#fcount").textContent = nf ? `(${nf})` : "";
-  const chip = (k, t) => `<button class="chip on" data-clear="${k}" title="Remove this filter">${t} ✕</button>`;
-  // the selected types and the language are shown inside Filters, so only the period is repeated here
-  $("#fActive").innerHTML = (periodActive() ? chip("period", "period") : "") + (timeActive() ? chip("time", "Time: " + dateText({ fmt: "y", ts: timeState.at, mode: "exact", ts_to: null })) : "");
-  $("#count").textContent = r.length + " of " + places.length + " places";
-  $("#list").innerHTML = r.length
-    ? r.map(({ p, hits }) => placeRowHTML(p, hits, l, q)).join("")
-    : '<li class="empty">No places match. Try fewer filters.</li>';
+  if (typeof fields !== 'undefined' && !$('#fFrom .ahm-date')) initPeriod(); // fields.js loads after this file: the two date fields are made on the first update
+  const r = exRun(),
+    l = $('#lang').value,
+    q = $('#q').value.trim();
+  const nl = exLangSel().length,
+    nf = state.types.size + state.certainty.size + state.sources.size + nl + (periodActive() ? 1 : 0) + (timeActive() ? 1 : 0) + lyFilterCount();
+  if (typeof kit !== 'undefined') {
+    const fc = $('#fcount');
+    fc.textContent = nf;
+    fc.hidden = !nf;
+    const open = !$('#exFilters').hidden;
+    $('#exFilterBtn').classList.toggle('btn-primary', open || nf > 0);
+    $('#exFilterBtn').classList.toggle('btn-neutral', !(open || nf > 0));
+    exActive();
+    const narrowed = !!q || nf - (timeActive() ? 1 : 0) > 0;
+    kit.fill($('#count'), {
+      countN: r.length,
+      countT: (narrowed ? ' of ' + places.length : '') + (!narrowed && r.length === 1 ? ' place' : ' places') + (timeActive() ? ' at ' + dateText({ fmt: 'y', ts: timeState.at, mode: 'approx', ts_to: null }) : ''),
+    });
+    if (r.length) {
+      exState('');
+      kit.list($('#list'), r.map(({ p, hits }) => ({ id: p.id, p, hits })), 't-ex-row', (n, it) => exRowFill(n, it.p, it.hits, l, q));
+    } else {
+      $('#list').replaceChildren();
+      exState('empty');
+    }
+  }
   placeDetail();
   const fc = {
-    type: "FeatureCollection",
+    type: 'FeatureCollection',
     features: r.map(({ p }) => ({
-      type: "Feature",
-      geometry: { type: "Point", coordinates: [p.lon, p.lat] },
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
       properties: {
         id: p.id,
         name: label(p, l),
@@ -127,77 +206,103 @@ function update() {
         type_code: p.type,
         dates: placeWhen(p),
         halo: lyHalo(p.id),
-        certainty: p.certainty || "", // T-046: the map draws a circle for approximate and disputed places
+        certainty: p.certainty || '', // T-046: the map draws a circle for approximate and disputed places
         radius_m: p.radius_m || 0,
-        faded: timeLook(p) === "faded", // only possible at the moment of the time bar (T-040)
+        faded: timeLook(p) === 'faded', // only possible at the moment of the time bar (T-040)
       },
     })),
   };
   AHM.map.setFeatures(fc);
   shRefresh(); // the borders follow the same filters
 }
-$("#activeBar").addEventListener("click", (e) => {
-  const k = e.target.closest("[data-clear]") && e.target.closest("[data-clear]").dataset.clear;
-  if (!k) return;
-  if (k.startsWith("type:")) state.types.delete(k.slice(5));
-  else if (k === "lang") $("#lang").value = "";
-  else if (k === "period") initPeriod();
-  else if (k === "time") return tbOff();
-  fillTypes();
-  update();
-});
-["q", "lang", "sort"].forEach((i) =>
-  $("#" + i).addEventListener("input", update),
-);
-// the period filter: two date fields (dfWire first, so a changed format is redrawn before the list is refiltered)
-initPeriod();
-["#fFrom", "#fTo"].forEach((s) => {
-  dfWire($(s));
-  ["input", "change"].forEach((ev) => $(s).addEventListener(ev, update));
-});
-$("#typeChips").addEventListener("click", (e) => {
-  const t = e.target.closest(".chip");
-  if (!t) return;
-  state.types.has(t.dataset.t)
-    ? state.types.delete(t.dataset.t)
-    : state.types.add(t.dataset.t);
-  fillTypes();
-  update();
-});
-$("#certChips").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-cert]");
-  if (!b) return;
-  state.certainty.has(b.dataset.cert) ? state.certainty.delete(b.dataset.cert) : state.certainty.add(b.dataset.cert);
-  fillEvidence();
-  update();
-});
-$("#srcChips").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-src]");
-  if (!b) return;
-  state.sources.has(b.dataset.src) ? state.sources.delete(b.dataset.src) : state.sources.add(b.dataset.src);
-  fillEvidence();
-  update();
-});
-$("#reset").onclick = () => {
-  ["q", "lang"].forEach((i) => ($("#" + i).value = ""));
-  initPeriod();
+/** Takes every filter away (not the search text): types, certainty, sources, languages, the period, the layer filters and the moment. */
+function exClearFilters() {
   state.types.clear();
   state.certainty.clear();
   state.sources.clear();
+  fillLangs([]);
+  initPeriod();
   lyClearFilters();
-  $("#geo").innerHTML = "";
-  searchFieldSync();
+  if (timeActive()) tbOff();
   fillTypes();
   update();
+}
+/** "Reset filters": the search text, the other places and every filter. */
+function exReset() {
+  $('#q').value = '';
+  $('#geo').replaceChildren();
+  searchFieldSync();
+  exClearFilters();
+}
+['q', 'lang', 'sort'].forEach((i) => $('#' + i).addEventListener('input', update));
+// the period filter: two date fields of the kit (made by update(), the first time); a changed field refilters the list
+/** One format menu serves both period fields (the first one is shown, explore.css): the second follows it. */
+function exPeriodFmt() {
+  const a = $('#fFrom .ahm-date'),
+    b = $('#fTo .ahm-date');
+  if (!a || !b || a.dataset.fmt === b.dataset.fmt) return;
+  periodSetField('to', { ...(fields.dateSafe(b) || { ts: null, ts_to: null }), fmt: a.dataset.fmt, mode: 'exact' });
+}
+['#fFrom', '#fTo'].forEach((s) => {
+  $(s).addEventListener('change', exPeriodFmt);
+  ['input', 'change'].forEach((ev) => $(s).addEventListener(ev, update));
+});
+if (typeof kit !== 'undefined') {
+  $('#langFilter').addEventListener('change', () => {
+    exLangSync();
+    $('#lang').dispatchEvent(new Event('input')); // update() and the layers tab listen to it
+  });
+  kit.on($('#typeChips'), 'click', '[data-id]', (e, b) => {
+    state.types.has(b.dataset.id) ? state.types.delete(b.dataset.id) : state.types.add(b.dataset.id);
+    fillTypes();
+    update();
+  });
+  kit.on($('#certChips'), 'click', '[data-id]', (e, b) => {
+    state.certainty.has(b.dataset.id) ? state.certainty.delete(b.dataset.id) : state.certainty.add(b.dataset.id);
+    fillEvidence();
+    update();
+  });
+  kit.on($('#srcChips'), 'click', '[data-id]', (e, b) => {
+    state.sources.has(b.dataset.id) ? state.sources.delete(b.dataset.id) : state.sources.add(b.dataset.id);
+    fillEvidence();
+    update();
+  });
+  kit.on($('#fActive'), 'click', '[data-id]', (e, b) => {
+    const [k, v] = b.dataset.id.split(/:(.*)/s);
+    if (k === 'type') state.types.delete(v);
+    else if (k === 'cert') state.certainty.delete(v);
+    else if (k === 'src') state.sources.delete(v);
+    else if (k === 'period') initPeriod();
+    else if (k === 'time') return tbOff();
+    fillTypes();
+    update();
+  });
+  $('#exClearAll').addEventListener('click', exClearFilters);
+  kit.on($('#exState'), 'click', '[data-act="reset"]', exReset);
+  $('#exFilterBtn').addEventListener('click', () => {
+    const b = $('#exFilterBtn'),
+      open = $('#exFilters').hidden;
+    $('#exFilters').hidden = !open;
+    b.setAttribute('aria-expanded', String(open));
+    update();
+  });
+  if (typeof MutationObserver !== 'undefined') new MutationObserver(exActiveSync).observe($('#activeBar'), { childList: true, subtree: true });
+}
+$('#fit').onclick = () => {
+  AHM.map.fitTo(exRun().map(({ p }) => [p.lon, p.lat]));
 };
-$("#fit").onclick = () => {
-  AHM.map.fitTo(run(searchOptions()).map(({ p }) => [p.lon, p.lat]));
-};
-$("#list").addEventListener("click", (e) => {
-  const li = e.target.closest("li[data-id]");
+$('#list').addEventListener('click', (e) => {
+  const li = e.target.closest('li[data-id]');
   if (!li || e.detail > 1) return; // the second click of a double click is left to the dblclick handler
   if (cur && cur.id === li.dataset.id && !editMk) closeDetail(); // a second click on the open place folds it
   else show(li.dataset.id);
+});
+$('#list').addEventListener('keydown', (e) => {
+  const li = e.target.closest && e.target.closest('li[data-id]');
+  if (li && e.target === li && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    li.click();
+  }
 });
 // Double click on a place (map or list): open its details if they are not open yet, then move the map to it.
 function focusPlace(id) {
@@ -207,13 +312,13 @@ function focusPlace(id) {
   AHM.map.focusPlace(id);
 }
 // A double click zooms; it must not select the name under the pointer (dragging still selects text).
-[$("#list"), $("#lyList")].forEach((el) =>
-  el.addEventListener("mousedown", (e) => {
+[$('#list'), $('#lyList')].forEach((el) =>
+  el.addEventListener('mousedown', (e) => {
     if (e.detail > 1) e.preventDefault();
   }),
 );
-$("#list").addEventListener("dblclick", (e) => {
-  const li = e.target.closest("li[data-id]");
+$('#list').addEventListener('dblclick', (e) => {
+  const li = e.target.closest('li[data-id]');
   if (li && !lyState.editing) focusPlace(li.dataset.id);
 });
 // ---- selected point on the map ----

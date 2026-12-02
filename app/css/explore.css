@@ -1,1 +1,97 @@
 /* Explore tab: styles of this screen only (tasks/explore.md). Shared look lives in sidebar.css and base.css (foundation, read only). New class names must not collide with daisyUI (see docs/design-migration/02-shared-components.md). */
+
+/* Every rule starts with #side so that it wins over the older global rules of sidebar.css. Prefix ex-; the parts come from the panel kit (mr-*). */
+#side #tab-explore { padding: 0 2px; }
+#side #tab-explore:not([hidden]) { display: flex; flex-direction: column; gap: 10px; min-height: 100%; }
+#side #tab-explore [hidden] { display: none !important; }
+
+/* ---- search, filter button with the red count (s001, s002) ---- */
+#side .ex-find { display: flex; gap: 8px; }
+#side .ex-q { flex: 1 1 auto; min-width: 0; background: var(--color-base-300); border-color: #e3dfc6; color: var(--color-base-content); box-shadow: none; }
+#side .ex-q > input { border: 0; background: none; box-shadow: none; padding: 0; min-height: 0; width: 100%; height: auto; outline: 0; }
+#side .ex-clear { flex: none; display: inline-flex; border: 0; padding: 2px; background: none; color: var(--ahm-muted); cursor: pointer; border-radius: 6px; min-height: 0; }
+#side .ex-clear:hover { color: var(--color-base-content); }
+#side .ex-find .indicator { flex: none; }
+#side .ex-find .indicator-item { font-weight: 700; }
+
+/* ---- the active filters: removable chips and Clear all (s002, s060) ---- */
+#side .ex-active { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+#side .ex-chips { display: contents; }
+#side .ex-fchip, #side #lyActive .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 0; height: 26px; padding: 0 10px; border: 1px solid #c9d8ec; border-radius: 999px; background: #dfe9f6; color: var(--color-primary); font: 500 12.5px/1 var(--font-ui); box-shadow: none; }
+#side #lyActive .chip.on:hover { background: #d3e1f3; }
+#side .ex-fchip .mr-i { width: 12px; height: 12px; }
+#side #exClearAll { padding: 0 4px; min-height: 0; height: 26px; font-size: 13px; text-decoration: none; font-weight: 500; }
+
+/* ---- the filter sections: type, certainty, source chips, language, period (s002, s055) ---- */
+#side .ex-filters { display: flex; flex-direction: column; }
+#side .ex-filters > .mr-cap:first-child { margin-top: 0; }
+#side .ex-filters .ex-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+#side .ex-chip, #side #langFilter .ahm-pill { gap: 6px; min-height: 0; height: 26px; padding: 0 11px; border: 1px solid #e3dfc6; background: var(--color-base-100); color: var(--color-base-content); font: 500 12.5px/1 var(--font-ui); box-shadow: none; }
+#side .ex-chip.btn-primary, #side #langFilter .ahm-pill.btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-primary-content); }
+#side .ex-chip .ex-ic { display: inline-flex; }
+#side .ex-chip .ex-n { font-size: 11px; opacity: 0.7; font-weight: 500; }
+#side .ex-prow { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; }
+#side .ex-prow > .mr-i { margin-top: 10px; color: var(--color-primary); }
+#side .ex-pdate { flex: 1 1 auto; min-width: 0; }
+#side .ex-pdate .ahm-modes { display: none; }
+
+/* ---- count line, sort and fit (s001, s022) ---- */
+#side .ex-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#side .ex-count { margin: 0; font-size: 13px; color: var(--ahm-muted); }
+#side .ex-count b { color: var(--color-base-content); font-weight: 700; }
+#side .ex-tools { display: flex; gap: 2px; }
+#side .ex-sort { position: relative; }
+#side .ex-sort select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+/* ---- the list: kit rows (s001, s022) ---- */
+#side .ex-list { margin: 0; padding: 0; list-style: none; }
+#side .ex-row { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-radius: 10px; cursor: pointer; }
+#side .ex-row::after { display: none; }
+#side .ex-row:hover { background: color-mix(in srgb, var(--color-base-300) 55%, transparent); }
+#side .ex-row.on { background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
+#side .ex-row:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+#side .ex-row .mr-sym { width: 34px; height: 34px; }
+#side .ex-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#side .ex-name { font-size: 16px; font-weight: 600; line-height: 20px; color: var(--color-base-content); overflow-wrap: anywhere; }
+#side .ex-sub, #side .ex-hit { font-size: 13px; line-height: 1.35; color: #5c6a72; }
+#side .ex-sub:empty { display: none; }
+#side .ex-hit mark { background: #f6e27a; color: inherit; border-radius: 2px; }
+#side .ex-hit mark:empty { display: none; }
+#side .ex-notes { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ahm-muted); }
+
+/* ---- the empty state (s060); loading and error come from the kit ---- */
+#side .ex-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 8px 12px; text-align: center; }
+#side .ex-empty b { font-size: 16px; font-weight: 600; }
+#side .ex-empty .mr-hint { margin: 0 0 8px; font-size: 14px; }
+#side .ex-etile { width: 44px; height: 44px; color: var(--color-primary); margin-bottom: 6px; }
+#side .ex-etile .mr-i { width: 20px; height: 20px; }
+
+/* the language filter of the kit (s002, s055): same chips, a dashed "+N" button */
+#side #langFilter .ahm-pill { border: 1px solid #e3dfc6; background: var(--color-base-100); color: var(--color-base-content); }
+#side #langFilter .ahm-more > summary { height: 26px; min-height: 0; padding: 0 11px; border: 1px dashed #b9b393; background: none; color: var(--color-base-content); font: 500 12.5px/1 var(--font-ui); box-shadow: none; }
+#side #langFilter .ahm-more { position: static; }
+#side #langFilter .ahm-menu { z-index: 20; top: calc(100% + 6px); left: 0; right: 0; width: auto; max-height: 24rem; overflow: auto; border: 1px solid #e3dfc6; box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); }
+
+/* ---- the period: the format menu of the first field serves both fields, in the caption row (s002) ---- */
+#side .ex-pbox { position: relative; }
+#side .ex-pdate .ahm-date { display: flex; flex-direction: column; gap: 0; }
+#side #fFrom .ahm-fmt { position: absolute; top: 8px; right: 0; }
+#side #fTo .ahm-fmt { display: none; }
+#side .ex-pdate .ahm-fmt > summary { height: 28px; min-height: 0; border: 0; background: var(--color-neutral); color: var(--color-primary); font-size: 13px; }
+#side .ex-pdate .ahm-row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+#side .ex-pdate .ahm-row input.input { flex: 1 1 auto; min-width: 0; height: 38px; font-size: 15px; background: var(--color-base-300); border-color: #e3dfc6; box-shadow: none; }
+#side .ex-pdate .ahm-hint { display: none; }
+#side .ex-pdate .ahm-date.ahm-bad input[data-f]:not(:placeholder-shown) { border-color: var(--color-error); }
+#side .ex-pdate .ahm-seg { flex: none; gap: 0; padding: 3px; border-radius: 10px; background: var(--color-neutral); }
+#side .ex-pdate .ahm-seg .btn { min-height: 0; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--ahm-muted); box-shadow: none; }
+#side .ex-pdate .ahm-seg .btn:checked { background: var(--color-primary); color: var(--color-primary-content); }
+/* the picker rows: the older global li / checkbox rules of sidebar.css are switched off here (s055) */
+#side #langFilter .ahm-menu .menu { display: flex; flex-direction: column; gap: 2px; padding: 8px 8px 4px; }
+#side #langFilter .ahm-menu li { display: block; height: auto; padding: 0; border: 0; border-radius: 8px; }
+#side #langFilter .ahm-menu li > label { display: flex; align-items: center; gap: 12px; width: 100%; height: auto; min-height: 36px; padding: 6px 12px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+#side #langFilter .ahm-menu li > label > span:nth-child(2) { flex: 1 1 auto; }
+#side #langFilter .ahm-menu li:has(input:checked) { background: color-mix(in srgb, var(--color-base-content) 9%, transparent); }
+#side #langFilter .ahm-menu li:has(input:checked) > label > span:nth-child(2) { font-weight: 700; color: var(--color-primary); }
+#side #langFilter .ahm-menu .checkbox { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; border-radius: 4px; }
+#side #langFilter .ahm-menu .badge { background: none; border: 0; color: var(--ahm-muted); font-size: 13px; }
+#side #langFilter .ahm-menu .ahm-row { padding: 6px 12px 10px; border-top: 1px solid #e3dfc6; }

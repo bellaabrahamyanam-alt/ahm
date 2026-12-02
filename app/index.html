@@ -53,47 +53,34 @@
       <!-- /ahm:region shell -->
         <!-- ahm:region tab-explore -->
         <section id="tab-explore">
-          <details class="filters">
-            <summary>
-              Filters
-              <span id="fcount"></span>
-            </summary>
-            <div class="label">Type</div>
-            <div id="typeChips" class="chips"></div>
-            <div class="label">Certainty</div>
-            <div id="certChips" class="chips"></div>
-            <div class="label" id="srcLabel" hidden>Source</div>
-            <div id="srcChips" class="chips" hidden></div>
-            <div class="label">Language</div>
-            <select id="lang"></select>
-            <div class="label">Period</div>
-            <div class="sn">From</div>
-            <div id="fFrom"></div>
-            <div class="sn">To</div>
-            <div id="fTo"></div>
-            <small class="sn"
-              >Shows places that existed in the period. Places with no known
-              dates are hidden while a period is set.</small
-            >
-          </details>
-          <div id="activeBar" class="chips"><span id="fActive"></span><span id="lyActive"></span></div>
-          <div class="searchbar">
-            <div data-searchfield="q" data-placeholder="Search places, names, notes… (Enter: other places)"></div>
-            <button id="reset" title="Clear search and filters">Reset</button>
-          </div>
-          <div class="bar">
-            <span id="count"></span>
-            <span>
-              <button id="fit" title="Zoom the map to the results">
-                Fit map
-              </button>
-              <select id="sort">
-                <option value="name">A–Z</option>
-                <option value="date">By date</option>
-              </select>
-            </span>
-          </div>
-          <ul id="list"></ul>
+<svg class="mr-sprite" aria-hidden="true" focusable="false"><defs>
+<symbol id="ex-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+<symbol id="ex-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+<symbol id="ex-doc" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 13h5M10 17h5"/></symbol>
+<symbol id="ex-from" viewBox="0 0 24 24"><path d="M4 5v14M9 12h11M16 8l4 4-4 4"/></symbol>
+<symbol id="ex-to" viewBox="0 0 24 24"><path d="M20 5v14M4 12h11M11 8l4 4-4 4"/></symbol>
+<symbol id="ex-warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
+</defs></svg>
+<div class="ex-find">
+<label class="input ex-q"><svg class="mr-i" aria-hidden="true"><use href="#ex-search"/></svg><input id="q" type="search" placeholder="Search places, names, notes…" autocomplete="off" aria-label="Search places"><button type="button" class="ex-clear" data-clearfor="q" title="Clear search" aria-label="Clear search" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></label>
+<div class="indicator"><span id="fcount" class="indicator-item badge badge-error badge-sm" hidden></span><button type="button" id="exFilterBtn" class="btn btn-square btn-neutral text-primary" aria-expanded="false" aria-controls="exFilters" title="Filters" aria-label="Filters"><svg class="mr-i" aria-hidden="true"><use href="#ex-sliders"/></svg></button></div>
+</div>
+<div id="activeBar" class="ex-active" hidden><span id="fActive" class="ex-chips"></span><span id="lyActive" class="ex-chips"></span><button type="button" id="exClearAll" class="btn btn-link btn-sm" hidden>Clear all</button></div>
+<div id="exFilters" class="ex-filters" hidden>
+<h4 class="mr-cap">Type</h4><div id="typeChips" class="ex-chips"></div>
+<h4 class="mr-cap">Certainty</h4><div id="certChips" class="ex-chips"></div>
+<div id="srcBox" hidden><h4 class="mr-cap">Source</h4><div id="srcChips" class="ex-chips"></div></div>
+<h4 class="mr-cap">Language</h4><div id="langFilter"></div><input type="hidden" id="lang" value="">
+<div class="ex-pbox"><h4 class="mr-cap">Period</h4>
+<div class="ex-prow"><svg class="mr-i" aria-hidden="true"><use href="#ex-from"/></svg><div id="fFrom" class="ex-pdate"></div></div>
+<div class="ex-prow"><svg class="mr-i" aria-hidden="true"><use href="#ex-to"/></svg><div id="fTo" class="ex-pdate"></div></div>
+<p class="mr-hint" title="Places with no known dates are hidden while a period is set.">Empty field = no limit.</p></div>
+</div>
+<div class="ex-bar"><p id="count" class="ex-count" role="status"><b id="countN" data-bind="countN"></b><span id="countT" data-bind="countT"></span></p>
+<div class="ex-tools"><label class="btn btn-ghost btn-square btn-sm text-primary ex-sort" title="Sort"><svg class="mr-i" aria-hidden="true"><use href="#mr-ud"/></svg><select id="sort" aria-label="Sort places"><option value="name">A–Z</option><option value="date">By date</option></select></label>
+<button type="button" id="fit" class="btn btn-ghost btn-square btn-sm text-primary" title="Zoom the map to the results" aria-label="Fit map"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button></div></div>
+<div id="exState"></div>
+          <ul id="list" class="list ex-list"></ul>
           <div id="dock" hidden><div id="detail" hidden></div><div id="lyDetail" hidden></div><div id="shDetail" hidden></div><div id="rtDetail" hidden></div></div>
           <div id="geo"></div>
         </section>
@@ -506,6 +493,11 @@
     <template id="t-row"><li class="list-row ahm-listrow"><div class="ahm-ico" data-icon></div><div class="ahm-grow"><div class="ahm-rt" data-bind="title"></div><div class="ahm-hint" data-bind="sub"></div></div><span class="ahm-hint" data-bind="count"></span></li></template>
     <!-- /ahm:region templates -->
     <!-- ahm:region tpl-explore -->
+<template id="t-ex-row"><li class="list-row ex-row" tabindex="0" role="button"><span class="mr-sym" data-icon></span><div class="ex-main"><b class="ex-name" data-bind="name"></b><span class="ex-sub" data-bind="when"></span><span class="ex-sub" data-also hidden>also called <span data-bind="also"></span></span><span class="ex-hit" data-hit hidden><span data-bind="pre"></span><mark data-bind="hit"></mark><span data-bind="post"></span></span></div><span class="ex-notes" data-notes hidden><svg class="mr-i" aria-hidden="true"><use href="#ex-doc"/></svg><span data-bind="notes"></span></span></li></template>
+<template id="t-ex-chip"><button type="button" class="btn btn-sm rounded-full ex-chip" aria-pressed="false"><span class="ex-ic" data-icon></span><span data-bind="text"></span><span class="ex-n" data-bind="n"></span></button></template>
+<template id="t-ex-fchip"><button type="button" class="btn btn-sm btn-soft btn-primary rounded-full ex-fchip" title="Remove this filter"><span data-bind="text"></span><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></template>
+<template id="t-ex-empty"><div class="ex-empty" role="status"><span class="mr-sym ex-etile"><svg class="mr-i" aria-hidden="true"><use href="#ex-search"/></svg></span><b data-bind="title"></b><p class="mr-hint" data-bind="text"></p><button type="button" class="btn btn-neutral btn-sm text-primary" data-act="reset">Reset filters</button></div></template>
+<template id="t-ex-search"><div class="field"><input type="search" autocomplete="off"><button type="button" class="clear" title="Clear" aria-label="Clear" hidden>✕</button></div></template>
     <!-- /ahm:region tpl-explore -->
     <!-- ahm:region tpl-borders -->
     <template id="t-bd-card"><div class="bd-in">
