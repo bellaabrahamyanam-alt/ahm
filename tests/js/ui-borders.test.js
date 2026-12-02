@@ -1,4 +1,4 @@
-/* global shapes, shapeGroup, getComputedStyle, sh, document, innerWidth, shNewUuid, postJSON, shUrl, shBody, shCreate, shReload, shOpen, shapeById, __push, shCancelDraw, shOpenForm, window, $, tab, shCur, Event, shRenderList */
+/* global shapes, shapeGroup, getComputedStyle, sh, document, innerWidth, shNewUuid, postJSON, shUrl, shBody, shCreate, shReload, shOpen, shapeById, __push, shCancelDraw, shOpenForm, window, $, tab, shCur, Event, shRenderList, shapeName */
 // ^ names that exist only inside the page, in the callbacks of pg.evaluate; the file is linted with Node globals only.
 // Borders tab: tests of tasks/borders.md (own file, so that parallel workers never edit the same test file).
 // Logic in node; the UI in a real Chromium (docs/design-migration/05-browser-testing.md). Screenshots (400x860) go to $AHM_SHOTS or <tmp>/ahm-borders-shots.
@@ -495,4 +495,86 @@ scenario('borders (browser): the pinned bar has its top line in the list, add an
   await pg.evaluate(() => shOpenForm({ id: null, kind: 'area', geometry: shapes.find((x) => x.type === 'kingdom').geometry }));
   await pg.waitForTimeout(300);
   await check('form');
+});
+
+const openVersionForm = (pg) =>
+  pg.evaluate(() => {
+    const s = shapes.find((x) => x.type === 'kingdom');
+    shOpenForm({ kind: 'area', prevId: s.id, series: shNewUuid(), names: s.names, type: s.type, source: '', geometry: s.geometry, look: { color: s.color, opacity: s.opacity, label: s.label } });
+  });
+const mid = (loc) => loc.evaluate((e) => e.scrollIntoView({ block: 'center' })); // the sticky bar must not sit on the element we click or hover
+scenario('borders (browser): form: "+N" is an outlined pill; the date message never sits under the Year pill; the Unknown | Exact track has its own hover (v4 18, 19, 20)', async (pg, S) => {
+  await open(pg, S);
+  await openVersionForm(pg);
+  const f = pg.locator('#bdPanel');
+  // 18: "+N" like the Year pill, not daisyUI's soft grey-blue box
+  const more = f.locator('.ahm-more > summary:visible').first();
+  ok((await more.count()) === 1, 'the form has a visible "+N" button');
+  const m = await more.evaluate((e) => {
+    const c = getComputedStyle(e);
+    return { border: c.borderTopWidth, radius: parseFloat(c.borderTopLeftRadius), h: e.getBoundingClientRect().height };
+  });
+  eq('1px', m.border, '+N has a 1px border');
+  ok(m.radius >= 14, '+N is a pill: ' + m.radius);
+  eq(28, Math.round(m.h), '+N is 28px high');
+  await mid(more);
+  await more.hover();
+  await pg.waitForTimeout(200);
+  // 19: a long date message wraps in its own track; the Year pill is never on top of it, also at 360px
+  const began = f.locator('.ahm-date').first();
+  await mid(began.locator('input[type=radio]').nth(1));
+  await began.locator('input[type=radio]').nth(1).click({ force: true });
+  await pg.waitForTimeout(300); // the field redraws after the click
+  ok(await f.locator('.ahm-date').first().locator('input[type=radio]').nth(1).isChecked(), 'Exact is chosen');
+  for (const w of [400, 360]) {
+    await pg.setViewportSize({ width: w, height: 860 });
+    await began.locator('[data-f=y]').first().fill('0');
+    await pg.waitForTimeout(150);
+    const r = await began.evaluate((e) => {
+      const a = e.querySelector('.ahm-fmt').getBoundingClientRect(),
+        h = e.querySelector('[data-bind="preview"]'),
+        b = h.getBoundingClientRect(),
+        pane = document.querySelector('.body').getBoundingClientRect();
+      return { text: h.textContent.trim(), apart: a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5, inside: b.left >= pane.left - 1 && b.right <= pane.right + 1 };
+    });
+    ok(/Year must be a whole number/.test(r.text), w + 'px: the message is shown: ' + r.text);
+    ok(r.apart, w + 'px: the Year pill and the message do not overlap');
+    ok(r.inside, w + 'px: the message stays inside the panel');
+  }
+  await pg.setViewportSize({ width: 400, height: 860 });
+  // 20: hover on the mode track: an unchecked segment gets a light fill, the checked one does not change, the shape stays
+  const seg = began.locator('.ahm-modes input');
+  const look = (i) => seg.nth(i).evaluate((e) => ({ bg: getComputedStyle(e).backgroundColor, color: getComputedStyle(e).color, r: getComputedStyle(e).borderTopLeftRadius, h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width }));
+  const idle = await look(0),
+    checkedIdle = await look(1);
+  await mid(seg.nth(0));
+  await seg.nth(0).hover();
+  await pg.waitForTimeout(250);
+  const hov = await look(0);
+  ok(hov.bg !== idle.bg || hov.color !== idle.color, 'hover changes the unchecked segment: ' + JSON.stringify([idle, hov]));
+  eq([idle.r, idle.h, idle.w], [hov.r, hov.h, hov.w], 'hover does not move or reshape it');
+  await mid(seg.nth(1));
+  await seg.nth(1).hover();
+  await pg.waitForTimeout(250);
+  eq(checkedIdle, await look(1), 'hovering the checked segment changes nothing');
+});
+scenario('borders (browser): Add to a layer is one pill with an invisible select on top (v4 21)', async (pg, S) => {
+  await open(pg, S);
+  await openFirstCard(pg);
+  const r = await pg.evaluate(() => {
+    const l = document.querySelector('#shList .bd-addlayer');
+    l.hidden = false; // shown only when a free layer exists; this test is about its drawing
+    // the select fills the padding box: the border and the unstyled select's min height allow a few px
+    const sel = l.querySelector('select'),
+      c = getComputedStyle(sel),
+      a = l.getBoundingClientRect(),
+      b = sel.getBoundingClientRect();
+    return { op: c.opacity, pos: c.position, nowrap: getComputedStyle(l).whiteSpace, inside: b.left + b.width / 2 > a.left && b.left + b.width / 2 < a.right && b.top + b.height / 2 > a.top && b.top + b.height / 2 < a.bottom, covers: Math.abs(b.width - a.width) <= 4 && Math.abs(b.height - a.height) <= 6, radius: parseFloat(getComputedStyle(l).borderTopLeftRadius), h: a.height };
+  });
+  eq('0', r.op, 'the select is invisible');
+  eq('absolute', r.pos, 'and sits on top of the pill');
+  ok(r.inside && r.covers, 'it covers exactly the pill: ' + JSON.stringify(r));
+  eq('nowrap', r.nowrap, 'the label stays on one line');
+  ok(r.radius >= 14, 'the pill is round');
+  if (geometry('add-layer height')) ok(r.h <= 34, 'one line high: ' + r.h);
 });
