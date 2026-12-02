@@ -610,14 +610,6 @@ function shSrcOpts(ticked) {
     box.append(n);
   });
 }
-/** One listener for the pop-ups of the borders form: an outside click or Escape closes them (the same as lyWireMenus in layers.js, for this form). */
-function shWireMenus() {
-  if (shWireMenus.done) return;
-  shWireMenus.done = true;
-  const shut = (except) => document.querySelectorAll('.bd-form details.dropdown[open]').forEach((d) => d !== except && (d.open = false));
-  document.addEventListener('click', (e) => shut(e.target.closest ? e.target.closest('.bd-form details.dropdown') : null));
-  document.addEventListener('keydown', (e) => e.key === 'Escape' && shut(null));
-}
 function shOpenForm(f) {
   sh.form = f;
   const l = $('#lang').value,
@@ -657,8 +649,6 @@ function shOpenForm(f) {
   };
   sh.formRefs.type._pills.forEach((b) => b.prepend(shIconNode(b.dataset.code, 'area'))); // the type marker in front of the name, as in s033
   if (typeof lyPillNames === 'function') lyPillNames(q('[data-names]')); // the same helpers as the layers form (layers.js): language code + name in the +N menu,
-  if (typeof lyGuardDate === 'function') (lyGuardDate(sh.formRefs.from), lyGuardDate(sh.formRefs.to)); // and a click inside the date field is not read as a format pick
-  shWireMenus();
   q('[data-type]').append(sh.formRefs.type);
   q('[data-from]').append(sh.formRefs.from);
   q('[data-to]').append(sh.formRefs.to);

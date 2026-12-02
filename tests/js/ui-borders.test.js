@@ -289,6 +289,9 @@ scenario('borders (browser): a new version: the form has the banner, names, type
   await began.locator('.ahm-fmt > summary').click();
   await pg.keyboard.press('Escape');
   ok(!(await began.locator('.ahm-fmt').evaluate((e) => e.open)), 'Escape closes it');
+  await began.locator('.ahm-fmt > summary').click();
+  await began.locator('.ahm-fmt > summary').click();
+  ok(!(await began.locator('.ahm-fmt').evaluate((e) => e.open)), 'a second click on the Year button closes it (v4 23)');
   await pg.click('#shForm [data-act=addname]');
   await pg.locator('#shForm [data-value=name]').last().fill('Later outline');
   await pg.locator('#shForm .ahm-date').first().locator('input[type=radio]').nth(1).check({ force: true });
@@ -397,6 +400,35 @@ const openFirstCard = async (pg) => {
   await pg.locator('#shList li[data-sid] .bd-ht').first().click();
   await pg.waitForTimeout(300);
 };
+scenario('borders (browser): one Year dropdown everywhere: the one in a name\'s Period editor closes by its button, outside and Escape; hovering "Period: unknown" changes nothing; the search field does not stretch (v4 23, 24, 25)', async (pg, S) => {
+  await open(pg, S);
+  await pg.setViewportSize({ width: 400, height: 1100 });
+  eq('0', await pg.locator('#bdMain > .field').evaluate((e) => getComputedStyle(e).flexGrow), 'the search field does not grow in the column (no blank box under it)');
+  await pg.evaluate(() => { const s = shapes.find((x) => x.type === 'kingdom'); shOpen(s.id); });
+  await pg.click('#shList .bd-open [data-shact=edit]');
+  const row = pg.locator('#shForm .ahm-name').first();
+  await mid(row.locator('[data-act=period]'));
+  const col = () => row.locator('[data-bind=period]').evaluate((e) => getComputedStyle(e).color);
+  const idle = await col();
+  await row.locator('.ahm-period .ahm-grow').hover();
+  await pg.waitForTimeout(250);
+  eq(idle, await col(), 'hovering "Period: unknown" does not recolour it (v4 24)');
+  const same = await pg.locator('#shList .bd-open').evaluate((e) => { const c = getComputedStyle(e); return c.getPropertyValue('--a-hover').trim() === c.getPropertyValue('--a').trim() && c.getPropertyValue('--row-hover-bg').trim() === 'transparent'; });
+  ok(same, 'inside the open card the hover colour of <b> and rows is the idle one (sidebar.css li:hover rules neutralised)');
+  await row.locator('[data-act=period]').click();
+  const dd = row.locator('.ahm-period-body .ahm-fmt').first(),
+    isOpen = () => dd.evaluate((e) => e.open);
+  await dd.locator('> summary').click();
+  ok(await isOpen(), 'the Year menu of the Period editor opens');
+  await dd.locator('> summary').click();
+  ok(!(await isOpen()), 'a second click on its button closes it');
+  await dd.locator('> summary').click();
+  await pg.click('#shForm h3, #shForm h4 >> nth=0');
+  ok(!(await isOpen()), 'a click outside closes it');
+  await dd.locator('> summary').click();
+  await pg.keyboard.press('Escape');
+  ok(!(await isOpen()), 'Escape closes it');
+});
 scenario('borders (browser): a colour change shows at once: the ring moves with the swatch; a colour outside the swatches rings the custom circle (v4 17)', async (pg, S) => {
   await open(pg, S);
   await openFirstCard(pg);

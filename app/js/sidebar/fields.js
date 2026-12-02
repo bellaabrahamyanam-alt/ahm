@@ -29,6 +29,12 @@ function pillFit(widths, avail, plusW, sel, gap = 6) {
   return { shown, more: n - shown.length };
 }
 
+// The pop-ups of every form (Year format, "+N"): a click outside or Escape closes them; a click on their own button toggles them.
+// Capture phase, so a handler that stops the click inside a form cannot keep another pop-up open.
+const fieldsShut = (except) => document.querySelectorAll('details.dropdown[open]').forEach((d) => d !== except && (d.open = false));
+document.addEventListener('click', (e) => fieldsShut(e.target.closest ? e.target.closest('details.dropdown') : null), true);
+document.addEventListener('keydown', (e) => e.key === 'Escape' && fieldsShut(null));
+
 const fields = {
   // ---------- date field (s047, s048) ----------
   /** date = null (unknown) or { fmt, ts, mode, ts_to }; opts { modes, names, fmt, label }. */
@@ -70,7 +76,7 @@ const fields = {
     });
     node.addEventListener('input', () => fields._dateSync(node));
     node.addEventListener('click', (e) => {
-      const f = e.target.closest('[data-fmt]');
+      const f = e.target.closest('.ahm-menu [data-fmt]'); // the root carries data-fmt too: only a click on a menu item is a format pick
       if (f) {
         const keep = fields._dateTry(node);
         node.dataset.fmt = f.dataset.fmt;

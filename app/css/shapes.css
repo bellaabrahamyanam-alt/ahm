@@ -220,6 +220,9 @@
 #bdMain:has(.bd-open) > .bd-intro { display: none; }
 #bdMain:has(.bd-open) > .field { margin-top: 12px; }
 /* the search field: the shared .field, dressed as in s073 (cream, hairline, magnifier on the left) */
+#bdMain > .field { flex: none; } /* the shared .field is flex:1: in this column it would take all the free height (a blank box under the input) */
+/* the open card is an li: sidebar.css recolours every <b> in a hovered li (the blinking "unknown"); here hovering changes nothing */
+#side .bd-item { --a-hover: var(--a); --row-hover-bg: transparent; }
 #bdMain > .field input { height: 38px; padding: 0 28px 0 36px; border: 1px solid var(--bd-field-line); border-radius: 10px; background: var(--color-base-200) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7378' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 12px 50% / 16px; }
 #bdMain > .field input:focus { outline: 2px solid var(--color-primary); outline-offset: -1px; }
 /* notes inside the card (the Foundation note template, restyled for this tab only) */
