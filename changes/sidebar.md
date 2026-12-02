@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-01 Borders tab v4: fixes after the critic review of v2 (branch feat/ui-borders-v4)
+- What: a colour change shows at once (ring on the swatch or on the custom circle); "+N", "Add to a layer" and the Year pill are drawn as in the frames; the date message wraps in its own track and never sits under the Year pill; hover, active and focus states for the Unknown | Exact | Approx. | Range track; both search fields are the shared field with its clear button; the pinned bar has the frame's top line and reaches the panel edges; one declaration per CSS selector; colours are `--bd-*` custom properties in one rule; the type markers come from `shIconSrc` (no markup parsed back with a regex); the kit pencil and hexagon replace two copies; the guard test works by function name and has a self-test.
+- Why: `tasks/borders.md` ("Update 2026-12-01"), the owner's screenshots of v2.
+- Files: `app/css/shapes.css`, `app/index.html`, `app/js/sidebar/shapes.js`, `tests/js/ui-borders.test.js`, `tests/js/browser.test.js`, `app/dist/`, `graph/`, `context/`.
+- Verify: `node tests/js/run.js borders`. By hand: change a colour in an open card; open a new version form and enter year 0 at 360 px; hover the Unknown | Exact track.
+- Follow-ups: not seen with daisyUI (offline here): the frame-against-screenshot comparison (item 5) and the 28 px, 36 px and 71 px sizes are not checked; `rounded-full` is a Tailwind class that no stylesheet defines, so every pill in the other tabs is a rounded rectangle too; the magnifier of the frames is missing in the shared search field; requests for the main agent: move the `bd-` icons into the kit sprite, the date-field rules into the shared CSS, one shared pinned bar in the `.foot` slot (Layers has the same fault).
+
 ## 2026-11-23 Shared foundation fixes after a browser check
 - Fixed: daisyUI owns the class `.stack` (panel layout collapsed to 20 px): renamed `.pane`; `.label`, `.tabs`, `.badge` reset. Footer is the last item of the panel and hidden while a form is open. Date format popup (s47), name Period row Set / Edit / Done (s28), list row, note, form frame, confirm, toast, offline toast. Browser tests added.
 - Files: `app/js/sidebar/` (components, datefield, placeform, period, layout, ui), `app/css/sidebar.css`, `app/index.html`, `tests/js/`.
