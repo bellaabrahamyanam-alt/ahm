@@ -206,6 +206,7 @@ scenario('borders (browser): card: icons on top, look, layers, notes; a version 
   ok((await card.locator('[data-swatches] .ahm-swatch').count()) >= 6 && (await card.locator('#shLabel').count()) === 1 && (await card.locator('#shOp').count()) === 1, 'LOOK has swatches, opacity and the name toggle');
   ok(/in layers/i.test(await card.innerText()) && /notes/i.test(await card.innerText()) && (await card.locator('[data-shact=addnote]').count()) === 1, 'In layers and Notes (with Add note)');
   await shot(pg, 's074-card');
+  ok((await pg.locator('#shTypes .bd-chip').count()) > 0 && (await pg.locator('#shTypes').isVisible()) && (await pg.locator('.bd-countline').isVisible()) && (await pg.locator('.bd-intro').isHidden()), 'with a card open the type chips and the count stay under the search; only the intro folds (v4 22)');
   await card.locator('[data-vlist] [data-shact=version]').click();
   card = pg.locator('#shList .bd-open');
   eq(ids.b, await pg.evaluate(() => sh.open), 'a version chip opens the other version');
@@ -503,7 +504,7 @@ const openVersionForm = (pg) =>
     shOpenForm({ kind: 'area', prevId: s.id, series: shNewUuid(), names: s.names, type: s.type, source: '', geometry: s.geometry, look: { color: s.color, opacity: s.opacity, label: s.label } });
   });
 const mid = (loc) => loc.evaluate((e) => e.scrollIntoView({ block: 'center' })); // the sticky bar must not sit on the element we click or hover
-scenario('borders (browser): form: "+N" is an outlined pill; the date message never sits under the Year pill; the Unknown | Exact track has its own hover (v4 18, 19, 20)', async (pg, S) => {
+scenario('borders (browser): form: "+N" is an outlined pill; the date message never sits under the Year pill; the Unknown | Exact track has no hover of its own (v4 18, 19, 20)', async (pg, S) => {
   await open(pg, S);
   await openVersionForm(pg);
   const f = pg.locator('#bdPanel');
@@ -542,21 +543,15 @@ scenario('borders (browser): form: "+N" is an outlined pill; the date message ne
     ok(r.inside, w + 'px: the message stays inside the panel');
   }
   await pg.setViewportSize({ width: 400, height: 860 });
-  // 20: hover on the mode track: an unchecked segment gets a light fill, the checked one does not change, the shape stays
-  const seg = began.locator('.ahm-modes input');
-  const look = (i) => seg.nth(i).evaluate((e) => ({ bg: getComputedStyle(e).backgroundColor, color: getComputedStyle(e).color, r: getComputedStyle(e).borderTopLeftRadius, h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width }));
-  const idle = await look(0),
-    checkedIdle = await look(1);
+  // 20: no hover effect of our own on the Unknown | Exact track (owner: annoying); it must look as in Layers
+  const seg = began.locator('.ahm-modes input'),
+    look = (i) => seg.nth(i).evaluate((e) => ({ bg: getComputedStyle(e).backgroundColor, color: getComputedStyle(e).color, h: e.getBoundingClientRect().height }));
+  const idle = await look(0);
   await mid(seg.nth(0));
   await seg.nth(0).hover();
   await pg.waitForTimeout(250);
-  const hov = await look(0);
-  ok(hov.bg !== idle.bg || hov.color !== idle.color, 'hover changes the unchecked segment: ' + JSON.stringify([idle, hov]));
-  eq([idle.r, idle.h, idle.w], [hov.r, hov.h, hov.w], 'hover does not move or reshape it');
-  await mid(seg.nth(1));
-  await seg.nth(1).hover();
-  await pg.waitForTimeout(250);
-  eq(checkedIdle, await look(1), 'hovering the checked segment changes nothing');
+  eq(await look(0), idle, 'hovering the unchecked segment changes nothing');
+  ok(!/\.ahm-(modes|seg)[^{]*:hover/.test(require('fs').readFileSync(require('path').join(__dirname, '../../app/css/shapes.css'), 'utf8')), 'shapes.css has no :hover rule on the mode track');
 });
 scenario('borders (browser): Add to a layer is one pill with an invisible select on top (v4 21)', async (pg, S) => {
   await open(pg, S);
