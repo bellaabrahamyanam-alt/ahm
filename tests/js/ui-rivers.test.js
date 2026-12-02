@@ -179,8 +179,8 @@ scenario('ui-rivers: a click opens the card inline in the list (the dock stays c
   // the look writes the same requests as before
   await pg.locator('#shLabel').check();
   ok((await E(pg, () => __posts[__posts.length - 1])).b.label === true, 'the name checkbox is saved');
-  await pg.click('.rv-swatch[data-color="#b3261e"]');
-  ok((await E(pg, () => __posts[__posts.length - 1])).b.color === '#b3261e', 'a colour swatch is saved');
+  await pg.click('.rv-swatch[data-color="#a63d2a"]');
+  ok((await E(pg, () => __posts[__posts.length - 1])).b.color === '#a63d2a', 'a colour swatch is saved');
   await pg.locator('#shOp').fill('0.5');
   eq('50%', await pg.locator('#shOpVal').innerText());
   await pg.locator('#shWidth').fill('6');

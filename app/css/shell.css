@@ -151,3 +151,7 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 .ahm-tab.tab-active { color: var(--base-href-color); }
 .ahm-tab svg { width: 1.3rem; height: 1.3rem; }
 .ahm-tabs { border-bottom-color: #dcd8bb; }
+.ahm-head { padding-top: 1.05rem; }
+#side .ahm-tabs { margin-top: 0.4rem; }
+.ahm-tab { padding: 0.55rem 0 0.42rem; }
+.ahm-tab { padding-bottom: 0.25rem; }

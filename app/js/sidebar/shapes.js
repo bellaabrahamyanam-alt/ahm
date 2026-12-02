@@ -791,6 +791,18 @@ function shSet(list) {
 // ---- the Rivers tab (T-057): static markup (regions tab-rivers / tpl-rivers of index.html); this code fills it, shows and hides it ----
 // Views of the one tab: the list (with the open card or form inline), the Select view, Add a river (Find), and the drawing panel.
 const rvIsBase = (id) => id.startsWith('b:');
+/** Dates as the prototype writes them in this tab: "1233 CE", "1st c. BCE". The shared formatter leaves CE out; here it is spelled. */
+const rvOne = (d, ts) => {
+  const t = dateOne(d.fmt, ts).replace(' century', ' c.').replace(' millennium', ' mill.');
+  return ['y', 'c', 'm'].includes(d.fmt) && dateFromTs(d.fmt, ts).era === 'CE' ? t + ' CE' : t;
+};
+const rvDate = (d) => (!d ? '' : d.mode === 'range' ? rvOne(d, d.ts) + ' – ' + rvOne(d, d.ts_to) : (d.mode === 'approx' ? 'c. ' : '') + rvOne(d, d.ts));
+const rvSpan = (from, to) =>
+  from && to ? (from.mode === 'range' || to.mode === 'range' ? `from ${rvDate(from)} to ${rvDate(to)}` : `${rvDate(from)} – ${rvDate(to)}`) : from ? 'from ' + rvDate(from) : to ? 'until ' + rvDate(to) : '';
+const rvWhen = (x) => rvSpan(x.date_from, x.date_to);
+/** When a river begins, in seconds; a river without a start date comes first (it is there for the whole period). */
+const rvStart = (x) => (x.date_from ? isoToSec(x.date_from.ts) : -Infinity);
+const rvScript = (t) => (/[\u0530-\u058F]/.test(t) ? 'hy' : /[\u0400-\u04FF]/.test(t) ? 'cy' : /[\u0590-\u06FF]/.test(t) ? 'sem' : 'la');
 const rvOwn = () => shapes.filter(isRiver);
 const rvSaved = (name) => rvOwn().some((s) => s.names.some((n) => n.name.toLowerCase() === String(name).toLowerCase())); // a base-map river you already have
 /** The selection: base-map rivers that are not yet in your rivers; "Add N rivers" saves them. */
@@ -838,7 +850,7 @@ function rvShowView() {
 function rvCollapse(list) {
   const out = [],
     seen = new Map(),
-    key = (x) => (x.date_from && x.date_from.ts) || '';
+    key = rvStart;
   for (const x of list) {
     const g = x.series && seen.get(x.series);
     if (!x.series) out.push(x);
@@ -852,12 +864,14 @@ function rvSetTotal(rows) {
   kit.fill($('#rvTotal'), { tn: rvCollapse(rows).length, trest: `of ${rvCollapse(rvOwn()).length} rivers` });
 }
 function rvRenderRows(rows, l) {
-  rows = rvCollapse(rows);
+  rows = rvCollapse(rows).sort((a, b) => (rvStart(a) === rvStart(b) ? shapeName(a, l).localeCompare(shapeName(b, l)) : rvStart(a) < rvStart(b) ? -1 : 1)); // in time, as the prototype lists them; no start date first
   kit.list($('#rvRows'), rows.map((s) => ({ id: s.id, s })), 't-rv-row', (n, { s }) => {
-    const also = nameMatch(s, sh.modes[sh.mode].q, l); // an old name found by the search (T-043)
+    const shown = shapeName(s, l),
+      alt = s.names.map((x) => x.name).find((x) => x !== shown && rvScript(x) === rvScript(shown)), // another name a reader of this script can read
+      also = nameMatch(s, sh.modes[sh.mode].q, l) || alt; // a name found by the search (T-043), else another name
     n.dataset.sid = s.id;
     n.classList.toggle('on', sh.open === s.id);
-    kit.fill(n, { name: shapeName(s, l), sub: [shapeType(s.type).label, shapeKind(s.geometry) === 'area' ? 'area' : 'line', shapeWhen(s)].filter(Boolean).join(' · '), also: also ? 'also called ' + also : '' });
+    kit.fill(n, { name: shown, sub: [shapeType(s.type).label, shapeKind(s.geometry) === 'area' ? 'area' : 'line', rvWhen(s)].filter(Boolean).join(' · '), also: also ? 'also called ' + also : '' });
     n.querySelector('[data-bind="also"]').hidden = !also;
     const eye = n.querySelector('[data-vis]');
     eye.dataset.vis = s.id;
@@ -1243,7 +1257,7 @@ $('#rvAgain').addEventListener('click', () => {
 $('#rvFinish').addEventListener('click', () => shFinishDraw());
 $('#rvCancel').addEventListener('click', () => shCancelDraw());
 // ---- the card of a river, inline in the list ----
-const RV_SWATCHES = ['#b3261e', '#2c6291', '#587535', '#c9a227', '#7b1fa2', '#475b66'];
+const RV_SWATCHES = ['#a63d2a', '#2c6291', '#587535', '#c9a227', '#7b1fa2', '#475b66']; // as in the prototype
 function rvCardNode(s) {
   const n = kit.tpl('t-rv-card'),
     q = (x) => n.querySelector(x),
@@ -1255,7 +1269,7 @@ function rvCardNode(s) {
     free = layers.filter((ly) => !inLy.includes(ly)),
     osm = /^osm:(node|way|relation)\/(\d+)$/.exec(s.source || ''),
     vs = shapeVersions(s);
-  kit.fill(n, { name: shapeName(s, l), sub: [t.label, kind === 'area' ? 'area' : 'line', vs.length ? `${vs.length + 1} versions` : shapeWhen(s)].filter(Boolean).join(' · ') });
+  kit.fill(n, { name: shapeName(s, l), sub: [t.label, kind === 'area' ? 'area' : 'line', vs.length ? `${vs.length + 1} versions` : rvWhen(s)].filter(Boolean).join(' · ') });
   n.querySelectorAll('[data-can]').forEach((b) => (b.hidden = !can));
   q('[data-shape]').hidden = !(can && geomToDraw(s.geometry));
   s.names.forEach((o) => {
@@ -1267,10 +1281,10 @@ function rvCardNode(s) {
   if (vs.length) {
     kit.fill(q('[data-versions]'), { vn: vs.length + 1 });
     [...vs, s]
-      .sort((a, b) => ((a.date_from && a.date_from.ts) || '').localeCompare((b.date_from && b.date_from.ts) || '')) // no start date first: the whole period
+        .sort((a, b) => (rvStart(a) < rvStart(b) ? -1 : rvStart(a) > rvStart(b) ? 1 : 0)) // no start date first: the whole period
       .forEach((v) => {
         const b = kit.tpl('t-rv-ver');
-        kit.fill(b, { when: shapeWhen(v) || 'whole period' });
+        kit.fill(b, { when: rvWhen(v) || 'whole period' });
         if (v.id === s.id) (b.removeAttribute('data-shact'), b.removeAttribute('data-sid'), b.classList.add('btn-primary'), b.setAttribute('aria-current', 'true')); // the open one
         else b.dataset.sid = v.id;
         q('[data-vers]').append(b);
@@ -1334,7 +1348,7 @@ function rvCardNode(s) {
   const ns = layerNotes.filter((x) => x.layer === s.id && (!l || x.lang === l)).sort((a, b) => dateKey(a.date) - dateKey(b.date) || a.title.localeCompare(b.title));
   kit.fill(n, { nn: ns.length });
   ns.forEach((x) => {
-    const a = fields.note({ title: x.title, lang: langName(x.lang), when: x.date ? dateText(x.date) : '', text: x.text });
+    const a = fields.note({ title: x.title, lang: x.lang, when: rvDate(x.date), text: x.text });
     if (can) {
       const e = kit.tpl('t-rv-noteedit');
       e.dataset.id = x.id;
@@ -1383,7 +1397,7 @@ function rvFormNode(f) {
     names = f.names && f.names.length ? f.names : [{ lang: l || 'en', name: '' }];
   kit.fill(n, { ftitle: prev ? 'New version of “' + shapeName(prev, l) + '”' : f.id ? 'Edit details' : 'New river' });
   if (prev) {
-    q('[data-versionhint]').textContent = `The outline you just drew is saved as a new version of the same line. “${shapeWhen(prev) || 'whole period'}” stays as it is. Give the dates of the new one; names and type are taken over, change them if they differ.`;
+    q('[data-versionhint]').textContent = `The outline you just drew is saved as a new version of the same line. “${rvWhen(prev) || 'whole period'}” stays as it is. Give the dates of the new one; names and type are taken over, change them if they differ.`;
     q('[data-versionhint]').hidden = false;
     q('[data-closeprev]').hidden = !!prev.date_to;
   }
