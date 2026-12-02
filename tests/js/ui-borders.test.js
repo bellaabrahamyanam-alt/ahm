@@ -405,6 +405,17 @@ scenario('borders (browser): one Year dropdown everywhere: the one in a name\'s 
   await pg.setViewportSize({ width: 400, height: 1100 });
   eq('0', await pg.locator('#bdMain > .field').evaluate((e) => getComputedStyle(e).flexGrow), 'the search field does not grow in the column (no blank box under it)');
   await pg.evaluate(() => { const s = shapes.find((x) => x.type === 'kingdom'); shOpen(s.id); });
+  // 26: the pointer over the open card (or a closed row) changes nothing: the card keeps its cream background
+  const bg = () => pg.locator('#shList .bd-item').evaluateAll((l) => l.map((e) => getComputedStyle(e).backgroundColor + '|' + getComputedStyle(e).borderTopColor));
+  await pg.mouse.move(395, 855);
+  const still = await bg();
+  for (const sel of ['#shList .bd-open .bd-head', '#shList .bd-open .bd-actions', '#shList .bd-open .bd-look', '#shList .bd-item:not(.bd-open) .bd-head']) {
+    const el = pg.locator(sel).first();
+    await mid(el);
+    await el.hover({ position: { x: 4, y: 4 } });
+    await pg.waitForTimeout(200);
+    eq(still, await bg(), 'hovering ' + sel + ' changes no row background (v4 26)');
+  }
   await pg.click('#shList .bd-open [data-shact=edit]');
   const row = pg.locator('#shForm .ahm-name').first();
   await mid(row.locator('[data-act=period]'));

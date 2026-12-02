@@ -149,7 +149,6 @@
 /* ---- rows and the open card (s073, s074) ---- */
 #side .bd-list { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
 #side .bd-item { margin: 0; padding: 0; border: 1px solid transparent; border-radius: 12px; background: none; }
-#side .bd-item:hover { background: none; }
 #side .bd-head { display: flex; align-items: center; gap: 12px; padding: 9px 10px; cursor: pointer; }
 #side .bd-item .mr-tile { width: 32px; height: 32px; }
 #side .bd-ht { display: flex; flex-direction: column; flex: 1; min-width: 0; }

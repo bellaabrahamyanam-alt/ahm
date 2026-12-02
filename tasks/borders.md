@@ -112,3 +112,4 @@ Done when: `node tests/js/run.js 2>&1 | tail -15` has no FAIL except the three p
 
 22. (owner, 2026-12-02) With a card open the type chips and the "N of M borders" line stay under the search field (the frame s074 hides them; the owner prefers them). The Year-format dropdown is the Layers one; the Unknown | Exact track has no hover of its own; the search field is cream with a hairline and a magnifier (s073).
 23. (owner, 2026-12-02) One Year dropdown everywhere: a click on its button closes it, also in the name Period editor (fixed in `fields.date`, shared). 24. "Period: unknown" does not change on hover. 25. The search field of the list does not stretch (blank box under it).
+26. (owner, 2026-12-02) Hovering anywhere over the open card or a row changes no background (the open card keeps its cream fill). Check the borders work with the real daisyUI CSS: AHM_DAISYUI_CSS=<path to daisyui.css 5.8.2>.
