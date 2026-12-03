@@ -96,3 +96,78 @@
 #side #langFilter .ahm-menu .badge { background: none; border: 0; color: var(--ahm-muted); font-size: 13px; }
 #side #langFilter .ahm-menu .ahm-row { padding: 6px 12px 10px; border-top: 1px solid #e3dfc6; }
 #side #exState:empty { display: none; }
+
+/* ---- the place card in the dock (s003, s070, s071, s098): only while #detail is the open detail ---- */
+#side #dock:has(#detail:not([hidden])) { background: none; border: 0; box-shadow: none; padding: 0 2px 8px; }
+#side #detail { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+#side .ex-card { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; border: 1px solid #e3dfc6; border-left: 3px solid var(--color-primary); border-radius: 14px; background: color-mix(in srgb, var(--color-base-100) 60%, transparent); overflow: hidden; }
+#side .ex-chead { gap: 12px; padding: 12px 12px 10px 14px; border-bottom: 1px solid #e3dfc6; background: none; }
+#side .ex-chead .mr-sym { width: 34px; height: 34px; }
+#side .ex-ctitle { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+#side .ex-ctitle .dock-title { font-size: 16px; font-weight: 700; color: var(--color-primary); white-space: normal; }
+#side .ex-chead .dock-btns { align-items: center; gap: 4px; }
+#side .ex-card .btn-square { width: 32px; height: 32px; min-height: 0; padding: 0; }
+#side .ex-card .dock-body { padding: 8px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+#side .ex-ctools { display: flex; gap: 2px; margin-left: -6px; }
+#side .ex-flip { transform: scaleX(-1); }
+#side .ex-names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+#side .ex-name-row { display: inline-flex; align-items: baseline; gap: 6px; }
+#side .ex-lang { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ahm-muted); }
+#side .ex-nm { font-size: 15px; font-weight: 500; }
+#side .ex-evid { margin: 0; font-size: 13px; color: #5c6a72; }
+#side .ex-evid a { color: var(--color-primary); }
+#side .ex-card .mr-cap { margin: 10px 0 2px; }
+#side .ex-card .ex-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+#side .ex-card .mr-hint { margin: 0; font-size: 13px; }
+#side .ex-lchip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 12px; border: 1px solid #e3dfc6; border-radius: 999px; background: var(--color-base-100); font-size: 13px; font-weight: 500; }
+#side .ex-lchip a { display: inline-flex; align-items: center; gap: 6px; color: var(--color-base-content); text-decoration: none; }
+#side .ex-lchip .swatch { width: 9px; height: 9px; margin: 0; border-radius: 50%; background: var(--c, transparent); border: 0; }
+#side .ex-lchip button { display: inline-flex; border: 0; background: none; padding: 2px; min-height: 0; color: var(--ahm-muted); cursor: pointer; }
+#side .ex-lchip button .mr-i { width: 12px; height: 12px; }
+#side .ex-join { position: relative; display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; height: 28px; padding: 0 12px; border: 1px dashed #b9b393; border-radius: 999px; color: var(--color-primary); font-size: 13px; font-weight: 500; }
+#side .ex-join select { appearance: none; border: 0; background: none; color: inherit; font: inherit; padding: 0; min-height: 0; height: auto; width: auto; cursor: pointer; }
+#side .ex-join select:focus { outline: 0; }
+#side .ex-dashed { border-style: dashed; border-color: #b9b393; background: none; color: var(--color-primary); }
+#side .ex-rchip .ex-ic { display: inline-flex; }
+#side .ex-nhead { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+#side .ex-nhead .mr-cap { margin: 6px 0; }
+#side .ex-ntools { display: flex; align-items: center; gap: 2px; }
+#side .ex-scope { margin: 0; font-size: 13px; color: #5c6a72; }
+#side .ex-scope a { font-weight: 600; color: var(--color-primary); }
+/* the notes: a vertical time line with a dot at each note (s045, s098) */
+#side .ex-notelist { list-style: none; margin: 4px 0 0; padding: 0 0 0 4px; display: flex; flex-direction: column; gap: 14px; position: relative; }
+#side .ex-notelist::before { content: ""; position: absolute; left: 8px; top: 8px; bottom: 6px; border-left: 2px solid #d5cfae; }
+#side #detail .ex-note { position: relative; padding: 0 0 0 26px; border: 0; background: none; margin: 0; }
+#side .ex-dot { position: absolute; left: 0; top: 6px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--color-primary); background: var(--color-base-100); }
+#side .ex-note .note-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+#side .ex-ntitle { font-size: 15px; font-weight: 700; }
+#side .ex-nbtns { display: flex; flex: none; gap: 0; margin: -4px -6px 0 0; }
+#side .ex-nbtns .btn-square { width: 28px; height: 28px; }
+#side .ex-nmeta { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; font-size: 12.5px; color: var(--ahm-muted); }
+#side .ex-nmeta .badge { background: var(--color-neutral); color: var(--color-base-content); border: 0; font-weight: 600; }
+#side .ex-ndate { display: inline-flex; align-items: center; gap: 4px; }
+#side .ex-ndate .mr-i { width: 12px; height: 12px; }
+#side #detail .ex-note .note-body { font-size: 14px; line-height: 1.5; }
+#side #detail .ex-note .ex-para { margin: 0 0 8px; white-space: pre-line; }
+#side #detail .ex-note .note-more { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 2px 0; min-height: 0; color: var(--color-primary); font-weight: 600; font-size: 14px; cursor: pointer; }
+#side #detail .ex-note .note-more::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform 0.2s; }
+#side #detail .ex-note .note-more.is-open::after { transform: translateY(1px) rotate(225deg); }
+#side .ex-pager { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+#side .ex-pages { display: inline-flex; gap: 4px; }
+#side .ex-page { min-height: 0; width: 32px; height: 32px; padding: 0; border: 0; background: none; font-weight: 600; }
+#side .ex-page.btn-primary { background: var(--color-primary); color: var(--color-primary-content); }
+#side .ex-left { transform: rotate(90deg); }
+#side .ex-right { transform: rotate(-90deg); }
+#side .ex-range { margin-left: auto; font-size: 13px; color: var(--ahm-muted); }
+#side .ex-lock { display: flex; gap: 8px; margin: 8px 0 0; font-size: 14px; color: #5c6a72; }
+#side .ex-lock .mr-i { flex: none; margin-top: 3px; }
+#side .ex-lock a { font-weight: 700; color: var(--color-primary); }
+#side .ex-up { transform: rotate(180deg); }
+#side .ex-max { margin-left: auto; }
+#side .ex-name-row { padding: 0; border: 0; background: none; min-height: 0; }
+#side .ex-foot { margin-top: 10px; }
+#side .ex-foot .btn { height: 40px; min-height: 0; padding: 0 20px; font-size: 15px; gap: 8px; }
+#side #detail .ex-ntitle { color: var(--color-base-content); text-decoration: none; }
+/* the larger panel (s098): the card takes the whole tab, the search and the list step aside */
+#side:has(#dock.max:not([hidden]) #detail:not([hidden])) #tab-explore > :is(.ex-find, #activeBar, #exFilters, .ex-bar, #exState, #list, #geo) { display: none; }
+#side #detail .ex-note .note-body, #side #detail .ex-note .note-body p { color: var(--color-base-content); opacity: 1; }

@@ -60,6 +60,9 @@
 <symbol id="ex-from" viewBox="0 0 24 24"><path d="M4 5v14M9 12h11M16 8l4 4-4 4"/></symbol>
 <symbol id="ex-to" viewBox="0 0 24 24"><path d="M20 5v14M4 12h11M11 8l4 4-4 4"/></symbol>
 <symbol id="ex-sort" viewBox="0 0 24 24"><path d="M8 19V5m0 0L4 9m4-4 4 4M16 5v14m0 0-4-4m4 4 4-4"/></symbol>
+<symbol id="ex-max" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></symbol>
+<symbol id="ex-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></symbol>
+<symbol id="ex-min" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M10 14l-7 7M14 10l7-7"/></symbol>
 <symbol id="ex-warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
 </defs></svg>
 <div class="ex-find">
@@ -82,7 +85,38 @@
 <button type="button" id="fit" class="btn btn-ghost btn-square btn-sm text-primary" title="Zoom the map to the results" aria-label="Fit map"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button></div></div>
 <div id="exState"></div>
           <ul id="list" class="list ex-list"></ul>
-          <div id="dock" hidden><div id="detail" hidden></div><div id="lyDetail" hidden></div><div id="shDetail" hidden></div><div id="rtDetail" hidden></div></div>
+          <div id="dock" hidden><div id="detail" hidden>
+<div id="exCard" class="ex-card">
+<div class="dock-head ex-chead"><span class="mr-sym ex-ctile" data-icon></span><div class="ex-ctitle"><h3 class="dock-title" id="exName"></h3><span class="ex-sub" id="exWhen"></span></div>
+<span class="dock-btns"><span class="ex-notes" id="exNoteN" hidden><svg class="mr-i" aria-hidden="true"><use href="#ex-doc"/></svg><span id="exNoteNum"></span></span>
+<button type="button" class="btn btn-ghost btn-square btn-sm text-primary" data-act="closedetail" title="Close" aria-label="Close"><svg class="mr-i ex-up" aria-hidden="true"><use href="#mr-chev"/></svg></button></span></div>
+<div class="dock-body">
+<div class="ex-ctools">
+<button type="button" class="btn btn-ghost btn-square btn-sm text-primary" data-act="editplace" title="Edit place" aria-label="Edit place"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button>
+<button type="button" class="btn btn-ghost btn-square btn-sm text-primary" data-act="from" title="Route from here" aria-label="Route from here"><svg class="mr-i" aria-hidden="true"><use href="#mr-nav"/></svg></button>
+<button type="button" class="btn btn-ghost btn-square btn-sm text-primary" data-act="to" title="Route to here" aria-label="Route to here"><svg class="mr-i ex-flip" aria-hidden="true"><use href="#mr-nav"/></svg></button>
+<button type="button" class="btn btn-ghost btn-square btn-sm text-primary" data-act="locate" title="Show on the map" aria-label="Show on the map"><svg class="mr-i" aria-hidden="true"><use href="#mr-locate"/></svg></button>
+<button type="button" class="btn btn-ghost btn-square btn-sm text-primary ex-max" data-act="dockmax" title="Larger panel" aria-label="Larger panel"><svg class="mr-i" aria-hidden="true"><use href="#ex-max"/></svg></button></div>
+<ul class="ex-names" id="exNames"></ul>
+<p class="ex-evid" id="exCert" hidden></p>
+<p class="ex-evid" id="exSrcs" hidden>Sources: <span id="exSrcList"></span></p>
+<h4 class="mr-cap">Layers</h4>
+<div class="ex-chips" id="exLayers"></div><p class="mr-hint" id="exNoLayers" hidden>Not in any layer.</p>
+<label class="ex-join" id="exJoinBox" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><select id="lyJoin" aria-label="Add to a layer"></select></label>
+<div id="exRoutesBox" hidden><h4 class="mr-cap">Routes</h4><div class="ex-chips" id="exRoutes"></div><p class="mr-hint" id="exNoRoutes" hidden>No route passes here.</p><div class="ex-chips"><button type="button" class="btn btn-sm rounded-full ex-chip ex-dashed" id="exRFrom" title="Open “Find a path” with this place as the start">Find a path from here…</button><button type="button" class="btn btn-sm rounded-full ex-chip ex-dashed" id="exRStart" title="Start drawing a route at this place">Start a route here</button></div></div>
+<div class="ex-nhead"><h4 class="mr-cap" id="exNotesCap">Notes</h4><span class="ex-ntools"><button type="button" class="btn btn-sm btn-neutral text-primary" data-note-all hidden></button><button type="button" class="btn btn-ghost btn-square btn-sm text-primary" id="exNSort" title="Newest first" aria-label="Sort notes" hidden><svg class="mr-i" aria-hidden="true"><use href="#ex-sort"/></svg></button></span></div>
+<div class="ex-chips" id="exNLangs" hidden></div>
+<p class="ex-scope sn" id="exScope" hidden>Notes of the layer<span data-bind="s"></span> <span data-bind="names"></span> (<span data-bind="shown"></span> of <span data-bind="total"></span>). <a href="#" data-lyact="noteall">Show all notes</a></p>
+<ol class="ex-notelist" id="exNotes"></ol>
+<p class="mr-hint" id="exNoNotes" hidden>No notes yet.</p>
+<nav class="ex-pager" id="exPager" aria-label="Notes pages" hidden><button type="button" class="btn btn-ghost btn-square btn-sm text-primary" data-page="prev" aria-label="Previous page"><svg class="mr-i ex-left" aria-hidden="true"><use href="#mr-chev"/></svg></button><span id="exPages" class="ex-pages"></span><button type="button" class="btn btn-ghost btn-square btn-sm text-primary" data-page="next" aria-label="Next page"><svg class="mr-i ex-right" aria-hidden="true"><use href="#mr-chev"/></svg></button><output id="exRange" class="ex-range"></output></nav>
+<div class="ex-foot" id="exCardFoot"><button type="button" class="btn btn-primary" data-act="note"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add note</button></div>
+<p class="ex-lock" id="exLock" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-lock"/></svg><span><span id="exLockText"></span> <a id="exLogin" href="#" hidden>Log in</a></span></p>
+</div>
+
+</div>
+<div id="exEdit" hidden></div>
+</div><div id="lyDetail" hidden></div><div id="shDetail" hidden></div><div id="rtDetail" hidden></div></div>
           <div id="geo"></div>
         </section>
         <!-- /ahm:region tab-explore -->
@@ -499,6 +533,12 @@
 <template id="t-ex-fchip"><button type="button" class="btn btn-sm btn-soft btn-primary rounded-full ex-fchip" title="Remove this filter"><span data-bind="text"></span><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></template>
 <template id="t-ex-empty"><div class="ex-empty" role="status"><span class="mr-sym ex-etile"><svg class="mr-i" aria-hidden="true"><use href="#ex-search"/></svg></span><b data-bind="title"></b><p class="mr-hint" data-bind="text"></p><button type="button" class="btn btn-neutral btn-sm text-primary" data-act="reset">Reset filters</button></div></template>
 <template id="t-ex-search"><div class="field"><input type="search" autocomplete="off"><button type="button" class="clear" title="Clear" aria-label="Clear" hidden>✕</button></div></template>
+<template id="t-ex-name"><li class="ex-name-row"><span class="ex-lang" data-bind="lang"></span><span class="ex-nm" data-bind="name"></span></li></template>
+<template id="t-ex-lchip"><span class="chip ex-lchip"><a data-lyact="goto"><span class="swatch" data-sw></span><span data-bind="name"></span></a><button type="button" data-lyact="leave" title="Take this place out of the layer (it stays on the main map)" aria-label="Take this place out of the layer"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></span></template>
+<template id="t-ex-rchip"><button type="button" class="btn btn-sm rounded-full ex-chip ex-rchip"><span class="ex-ic" data-icon></span><span data-bind="text"></span></button></template>
+<template id="t-ex-note"><li class="note ex-note"><span class="ex-dot"></span><div class="note-head"><b class="ex-ntitle" data-bind="title"></b><span class="ex-nbtns"><button type="button" class="btn btn-ghost btn-square btn-sm text-primary" data-act="editnote" title="Edit note" aria-label="Edit note"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button><button type="button" class="btn btn-ghost btn-square btn-sm text-error" data-act="delnote" title="Delete note" aria-label="Delete note"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></span></div><div class="ex-nmeta"><span class="badge badge-sm" data-bind="lang"></span><span class="ex-ndate" data-date hidden><svg class="mr-i" aria-hidden="true"><use href="#ex-clock"/></svg><span data-bind="date"></span></span><span class="ex-ndate" data-nodate hidden>No date</span></div><div class="note-body"></div><button type="button" class="note-more" hidden aria-expanded="false" data-note-toggle></button></li></template>
+<template id="t-ex-para"><p class="ex-para"></p></template>
+<template id="t-ex-page"><button type="button" class="btn btn-sm btn-square ex-page" data-bind="n"></button></template>
     <!-- /ahm:region tpl-explore -->
     <!-- ahm:region tpl-borders -->
     <template id="t-bd-card"><div class="bd-in">

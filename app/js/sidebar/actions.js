@@ -83,6 +83,8 @@ $("#detail").addEventListener("click", (e) => {
   else if (a === "saveedit") saveEditPlace();
   else if (a === "closedetail") closeDetail();
   else if (a === "dockmax") setDockFull(!dockFull);
+  else if (a === "locate") AHM.map.focusPlace(cur.id);
+  else if (a === "delnote") deleteNote(b.dataset.id);
   else if (a === "editnote")
     openDlg(
       "note",
@@ -184,7 +186,7 @@ function openDlg(mode, p, note) {
 $("#dCancel").onclick = () => $("#dlg").close();
 
 // Sends one change to the server, reloads the data and shows the place.
-async function saveAndShow(body) {
+async function saveAndShow(body, keepId) {
   const r = await fetch(AHM_CONFIG.url.save, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -195,7 +197,18 @@ async function saveAndShow(body) {
   const [p, n] = await Promise.all([loadPlaces(), loadNotesIndex()]);
   setData(p, n);
   await lyReload(); // layers changed too (a new place may have joined some)
-  show(j.id);
+  show(keepId || j.id);
+}
+/** Delete one note of the open place after the confirm dialog (the server action `note_delete` is a request to the server team). */
+async function deleteNote(id) {
+  const n = notes.find((x) => x.id === id);
+  if (!n || !cur || !(await dialogs.confirm("delete", { name: n.title }))) return;
+  try {
+    await saveAndShow({ note_delete: { id, place_id: cur.id } }, cur.id);
+    dialogs.toast("Note deleted", "ok");
+  } catch (e) {
+    dialogs.toast(e.message, "error");
+  }
 }
 $("#dSave").onclick = async () => {
   if (dlg.mode === "lnote") return lyDlgSave(); // a note of a layer
@@ -233,7 +246,9 @@ function editPlace(p) {
   cur = p;
   AHM.state.set('selected', p.id);
   placeDetail();
-  $("#detail").innerHTML =
+  $("#exCard").hidden = true;
+  $("#exEdit").hidden = false;
+  $("#exEdit").innerHTML =
     '<div class="dock-head"><h3 class="dock-title">Edit place</h3></div>' +
     '<div class="dock-body"><div class="sn">Drag the red pin on the map to move the place, or type the coordinates.</div>' +
     placeFormHTML(p) +

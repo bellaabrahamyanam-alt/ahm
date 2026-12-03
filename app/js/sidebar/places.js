@@ -322,18 +322,6 @@ $('#list').addEventListener('dblclick', (e) => {
   if (li && !lyState.editing) focusPlace(li.dataset.id);
 });
 // ---- selected point on the map ----
-const edit = (...a) => (AHM_CONFIG.canEdit ? a : []); // add/edit buttons only for people who may change data
-const editHint = AHM_CONFIG.canEdit
-  ? ""
-  : '<div class="sn">' +
-    (AHM_CONFIG.loggedIn
-      ? "Adding places and notes is limited to administrators."
-      : `<a href="${AHM_CONFIG.loginUrl}">Log in</a> to add places and notes.`) +
-    "</div>";
-const btns = (...a) =>
-  a
-    .map(([k, t, c]) => `<button data-act="${k}"${c ? ` class="${c}"` : ""}>${t}</button>`)
-    .join(" ");
 // A click on an empty point of the map opens a small menu at that point (map.js): add place, route from, route to.
 const pointActions = (p) => [
   ...(p && p.shapes && p.shapes.length ? [{ id: "border", icon: "area", label: "Open border: " + shapeName(shapeById(p.shapes[0].id), $("#lang").value) }] : []),
@@ -370,206 +358,324 @@ $("#dlg").addEventListener("close", () => {
   pick = null;
   AHM.map.setPick(null);
 });
-// ---- place details (open in the list, under the place; the map does not move) ----
-const iconBtn = (act, icon, text, extra = "", cls = "") =>
-  `<button type="button" class="icon-btn${cls ? " " + cls : ""}" data-act="${act}" ${extra} title="${text}" aria-label="${text}">${AHM.icons.svg(icon, 16)}</button>`;
-// The header of the place card: type marker (its title is the type), name, then edit / route from / route to / close.
-const placeHeadHTML = (p, l) =>
-  `<div class="dock-head"><span class="tmark" title="${esc(typeLabel(p.type, l))}">${typeIcon(p.type)}</span>` +
-  `<h3 class="dock-title">${esc(label(p, l))}</h3><span class="dock-btns">` +
-  (AHM_CONFIG.canEdit ? iconBtn("editplace", "pencil", "Edit place") : "") +
-  iconBtn("from", "route-from", "Route from here") +
-  iconBtn("to", "route-to", "Route to here") +
-  iconBtn("dockmax", "chevron-down", dockFull ? "Smaller panel" : "Larger panel") +
-  iconBtn("closedetail", "close", "Close") +
-  "</span></div>";
+// ---- place details: the card in the dock (static markup #exCard in index.html; this code fills it) ----
 // The dock can take the whole panel (hiding the list) while a long note is read; the choice is remembered.
 // (dockFull, not dockMax: dockMax() is the height limit of the drag-handle above.)
 let dockFull = false;
 try {
-  dockFull = localStorage.getItem("ahm-dock-max") === "1";
+  dockFull = localStorage.getItem('ahm-dock-max') === '1';
 } catch (e) {}
-$("#dock").classList.toggle("max", dockFull);
+$('#dock').classList.toggle('max', dockFull);
+function exDockBtn() {
+  const b = $('#detail [data-act="dockmax"]');
+  if (!b) return;
+  b.title = dockFull ? 'Smaller panel' : 'Larger panel';
+  b.setAttribute('aria-label', b.title);
+  const u = b.querySelector('use');
+  if (u) u.setAttribute('href', dockFull ? '#ex-min' : '#ex-max');
+}
 function setDockFull(v) {
   dockFull = v;
-  $("#dock").classList.toggle("max", v);
+  $('#dock').classList.toggle('max', v);
   try {
-    localStorage.setItem("ahm-dock-max", v ? "1" : "0");
+    localStorage.setItem('ahm-dock-max', v ? '1' : '0');
   } catch (e) {}
-  const b = $("#detail [data-act=dockmax]");
-  if (b) {
-    b.title = v ? "Smaller panel" : "Larger panel";
-    b.setAttribute("aria-label", b.title);
-    requestAnimationFrame(fitNotes);
-  }
+  exDockBtn();
+  requestAnimationFrame(fitNotes);
+}
+const NOTES_PER_PAGE = 3;
+let exN = { lang: '', desc: false, page: 0 }; // the notes list of the open place: language chip, sort direction, page
+let exNotesAll = []; // the notes of the open place that pass the layer scope and the language of the panel, sorted by date
+/** A small <img> element from a data URL (no markup string). */
+function exImg(src, px) {
+  const i = document.createElement('img');
+  i.alt = '';
+  i.width = i.height = px;
+  i.src = src;
+  return i;
+}
+/** The sources of a place as links (only http and https are links), separated by "; ". */
+function exSources(list) {
+  const out = [];
+  list.forEach((s, i) => {
+    if (i) out.push('; ');
+    const ok = /^https?:\/\//i.test(s.url || ''),
+      n = document.createElement(ok ? 'a' : 'span');
+    n.textContent = s.title;
+    n.title = s.citation || '';
+    if (ok) Object.assign(n, { href: s.url, target: '_blank', rel: 'noopener noreferrer' });
+    out.push(n);
+  });
+  return out;
+}
+/** The head of the card and what does not wait for the note texts: names, certainty, sources, layers, routes. */
+function exCardHead(p, l) {
+  $('#exEdit').hidden = true;
+  $('#exCard').hidden = false;
+  $('#exName').textContent = label(p, l);
+  $('#exWhen').textContent = placeWhen(p);
+  const ic = $('#exCard .ex-ctile'),
+    all = (by[p.id] || []).length;
+  ic.title = typeLabel(p.type, l);
+  ic.replaceChildren(exIcon(p.type, 20));
+  $('#exNoteNum').textContent = all;
+  $('#exNoteN').hidden = !all;
+  exDockBtn();
+  const can = AHM_CONFIG.canEdit;
+  $('#exCard [data-act="editplace"]').hidden = !can;
+  $('#exCardFoot').hidden = !can;
+  $('#exNames').replaceChildren(...p.names.filter((n) => !l || n.lang === l).map((n) => kit.fill(kit.tpl('t-ex-name'), { lang: n.lang, name: n.name })));
+  const srcs = (p.sources || []).map(sourceById).filter(Boolean),
+    cert = [p.certainty ? CERT_LABELS[p.certainty] : '', p.radius_m ? 'about ' + radiusText(p.radius_m) : ''].filter(Boolean).join(', ');
+  $('#exCert').hidden = !cert;
+  $('#exCert').textContent = cert ? 'Certainty: ' + cert : '';
+  $('#exSrcs').hidden = !srcs.length;
+  $('#exSrcList').replaceChildren(...exSources(srcs));
+  exLayersFill(p, l, can);
+  exRoutesFill(p, l);
+  const lock = !can;
+  $('#exLock').hidden = !lock;
+  $('#exLockText').textContent = AHM_CONFIG.loggedIn ? 'Adding places and notes is limited to administrators.' : 'Adding places and notes is limited to administrators.';
+  $('#exLogin').hidden = !!AHM_CONFIG.loggedIn;
+  $('#exLogin').href = AHM_CONFIG.loginUrl || '#';
+}
+/** The layers of the place: chips (name goes to the layer, ✕ takes the place out) and the "Add to a layer" menu. */
+function exLayersFill(p, l, can) {
+  const mine = layers.filter((x) => lyMembers[x.id].has(p.id)),
+    others = layers.filter((x) => !lyMembers[x.id].has(p.id));
+  kit.list($('#exLayers'), mine.map((x) => ({ id: x.id, x })), 't-ex-lchip', (n, it) => {
+    kit.fill(n, { name: lyName(it.x, l) });
+    const a = n.querySelector('a'),
+      b = n.querySelector('button'),
+      sw = n.querySelector('.swatch');
+    a.href = '#layer-' + it.id;
+    a.dataset.lid = b.dataset.lid = it.id;
+    it.x.color ? sw.style.setProperty('--c', it.x.color) : sw.style.removeProperty('--c');
+    sw.toggleAttribute('data-none', !it.x.color);
+    b.hidden = !can;
+  });
+  $('#exNoLayers').hidden = mine.length > 0;
+  $('#exJoinBox').hidden = !(can && others.length);
+  const sel = $('#lyJoin');
+  sel.replaceChildren(new Option('Add to a layer', ''), ...others.map((x) => new Option(lyName(x, l), x.id)));
+}
+/** The routes that pass the place, and the shortcuts into "Find a path" and into drawing a route. */
+function exRoutesFill(p, l) {
+  const all = typeof shapes !== 'undefined' ? shapes.filter(isRoute) : [];
+  $('#exRoutesBox').hidden = !all.length;
+  if (!all.length) return;
+  const through = routesThrough(all, p.id);
+  kit.list($('#exRoutes'), through.map((r) => ({ id: r.id, r })), 't-ex-rchip', (n, it) => {
+    kit.fill(n, { text: shapeName(it.r, l) });
+    n.dataset.rtopen = it.id;
+    n.querySelector('[data-icon]').replaceChildren(exImg(shIconSrc(it.r.type), 16));
+  });
+  $('#exNoRoutes').hidden = through.length > 0;
+  $('#exRFrom').dataset.rtfrom = p.id;
+  $('#exRStart').dataset.rtstart = p.id;
+  $('#exRStart').hidden = !rtCan();
+}
+/** The notes list of the card: language chips, sort, one page of notes, the pages. */
+function exNotesRender() {
+  const all = exNotesAll,
+    langs = [...new Set(all.map((x) => x.n.lang))];
+  if (exN.lang && !langs.includes(exN.lang)) exN.lang = '';
+  $('#exNotesCap').textContent = 'Notes · ' + all.length;
+  kit.show($('#exNLangs'), langs.length > 1);
+  kit.list($('#exNLangs'), [{ id: '*' }, ...langs.map((c) => ({ id: c }))], 't-ex-chip', (n, it) => {
+    const c = it.id === '*' ? '' : it.id;
+    exChip(n, c || 'All', c ? all.filter((x) => x.n.lang === c).length : all.length, exN.lang === c, '');
+    n.dataset.lang = c;
+  });
+  const shown = (exN.lang ? all.filter((x) => x.n.lang === exN.lang) : all.slice()),
+    list = exN.desc ? shown.reverse() : shown,
+    pages = Math.max(1, Math.ceil(list.length / NOTES_PER_PAGE));
+  exN.page = Math.min(exN.page, pages - 1);
+  const slice = list.slice(exN.page * NOTES_PER_PAGE, (exN.page + 1) * NOTES_PER_PAGE),
+    can = AHM_CONFIG.canEdit;
+  $('#exNSort').hidden = all.length < 2;
+  $('#exNoNotes').hidden = all.length > 0;
+  kit.list($('#exNotes'), slice.map((x) => ({ id: x.n.id, x })), 't-ex-note', (li, it) => {
+    const n = it.x.n;
+    li.dataset.nid = n.id;
+    li.lang = n.lang;
+    kit.fill(li, { title: n.title, lang: n.lang, date: n.date ? dateText(n.date) : '' });
+    kit.show(li.querySelector('[data-date]'), !!n.date);
+    kit.show(li.querySelector('[data-nodate]'), !n.date);
+    li.querySelectorAll('[data-act="editnote"], [data-act="delnote"]').forEach((b) => {
+      b.dataset.id = n.id;
+      b.hidden = !can;
+    });
+    li.querySelector('.note-body').replaceChildren(
+      ...String(it.x.text)
+        .trim()
+        .split(/\n\s*\n/)
+        .filter((t) => t.trim())
+        .map((t) => Object.assign(kit.tpl('t-ex-para'), { textContent: t.trim() })),
+    );
+  });
+  const nav = $('#exPager');
+  nav.hidden = pages < 2;
+  kit.list($('#exPages'), Array.from({ length: pages }, (_, i) => ({ id: String(i) })), 't-ex-page', (b, it) => {
+    kit.fill(b, { n: +it.id + 1 });
+    b.classList.toggle('btn-primary', +it.id === exN.page);
+    b.setAttribute('aria-current', String(+it.id === exN.page));
+  });
+  nav.querySelector('[data-page="prev"]').disabled = exN.page === 0;
+  nav.querySelector('[data-page="next"]').disabled = exN.page >= pages - 1;
+  $('#exRange').textContent = list.length ? `${exN.page * NOTES_PER_PAGE + 1}–${exN.page * NOTES_PER_PAGE + slice.length} of ${list.length}` : '';
+  fitNotes();
 }
 let showSeq = 0;
 async function show(id) {
   const p = places.find((x) => x.id === id);
   if (!p) return;
   if (lyState.editing) return lyToggleMember(id); // choosing places for a layer
-  if (curTab !== "explore") tab("explore"); // the list lives in the Explore tab
+  if (curTab !== 'explore') tab('explore'); // the list lives in the Explore tab
   stopEditPlace();
   AHM.map.hideMenu(); // a chosen place replaces the point menu and its pin
   cur = p;
   const seq = ++showSeq;
   AHM.state.set('selected', p.id);
-  const l = $("#lang").value;
+  const l = $('#lang').value;
   const scope = lyScope(id, true),
     inLang = (by[id] || []).filter((n) => !l || n.lang === l);
   const ns = inLang
     .filter((n) => lyNoteVisible(n, scope))
     .sort((a, b) => byDateKey({ date_from: a.date }, { date_from: b.date }) || a.title.localeCompare(b.title));
-  const oldBody = $("#detail .dock-body"),
+  const oldBody = $('#detail .dock-body'),
     keepScroll = oldBody && shownId === p.id ? oldBody.scrollTop : 0; // the same place redrawn: stay where the reader was
-  $("#detail").innerHTML = placeHeadHTML(p, l); // the new header at once: no frame shows the previous place
+  if (typeof kit !== 'undefined') exCardHead(p, l); // the new header at once: no frame shows the previous place
   placeDetail();
-  history.replaceState(null, "", "#place-" + id);
-  const bodies = await Promise.all(
-    ns.map((n) => loadNoteBody(n).catch(() => n.text)),
-  );
+  history.replaceState(null, '', '#place-' + id);
+  const bodies = await Promise.all(ns.map((n) => loadNoteBody(n).catch(() => n.text)));
   if (seq !== showSeq) return; // another place was chosen while the notes were loading
   noteText = {};
   ns.forEach((n, i) => (noteText[n.id] = bodies[i]));
-  if (shownId !== p.id) noteOpen.clear(); // another place: its notes start folded
+  if (shownId !== p.id) {
+    noteOpen.clear(); // another place: its notes start folded, on the first page, in every language
+    exN = { lang: '', desc: false, page: 0 };
+  }
   shownId = p.id;
-  $("#detail").innerHTML =
-    placeHeadHTML(p, l) +
-    `<div class="dock-body"><p class="names">` +
-    p.names
-      .filter((n) => !l || n.lang === l)
-      .map((n) => `<span lang="${esc(n.lang)}">${esc(n.name)}</span> <span class="sn">[${esc(n.lang)}]</span>`)
-      .join(" · ") +
-    "</p>" +
-    evidenceHTML(p) + // certainty, radius and sources (T-046)
-    lyPlaceHTML(p) +
-    rtPlaceHTML(p) +
-    lyScopeHTML(scope, ns.length, inLang.length) +
-    (ns.length > 1
-      ? `<div class="note-tools" hidden><span class="sn">${ns.length} notes</span><button type="button" class="note-all" data-note-all></button></div>`
-      : "") +
-    (ns.map((n, i) => noteHTML(n, bodies[i])).join("") || '<p class="sn">No notes yet.</p>') +
-    editHint +
-    `</div><div class="dock-foot">` +
-    btns(...edit(["note", "Add note", "primary"])) +
-    "</div>";
-  fitNotes();
-  const body = $("#detail .dock-body");
+  if (typeof kit === 'undefined') return;
+  exNotesAll = ns.map((n, i) => ({ n, text: bodies[i] }));
+  kit.show($('#exScope'), !!scope);
+  if (scope) {
+    kit.fill($('#exScope'), { s: scope.length > 1 ? 's' : '', names: scope.map((x) => lyName(lyById(x), l)).join(', '), shown: ns.length, total: inLang.length });
+  }
+  exNotesRender();
+  const body = $('#detail .dock-body');
   if (body && keepScroll) body.scrollTop = keepScroll;
 }
-// ---- long notes: a folded preview with a "more…" toggle, so one long note never buries the rest of the place ----
+// ---- long notes: a folded preview with a "Show more" toggle, so one long note never buries the rest of the place ----
 const NOTE_LINES = 6; // lines of a folded note
 const noteOpen = new Set(); // ids of long notes the reader has opened; kept while the panel is redrawn
 let shownId = null; // the place whose details are drawn
-// Paragraphs are separated by a blank line; a single line break inside one is kept.
-const para = (t) =>
-  String(t)
-    .trim()
-    .split(/\n\s*\n/)
-    .filter((x) => x.trim())
-    .map((x) => "<p>" + esc(x.trim()).replace(/\n/g, "<br>") + "</p>")
-    .join("");
-const noteHTML = (n, text) =>
-  `<div class="note" data-nid="${esc(n.id)}" lang="${esc(n.lang)}"><div class="note-head"><div class="note-meta"><b>${esc(n.title)}</b> <span class="sn">${n.date ? esc(dateText(n.date)) + " · " : ""}${esc(langName(n.lang))}</span></div>${AHM_CONFIG.canEdit ? iconBtn("editnote", "pencil", "Edit note", `data-id="${esc(n.id)}"`, "sm") : ""}</div><div class="note-body" id="nb-${esc(n.id)}">${para(text)}</div><button type="button" class="note-more" hidden aria-expanded="false" aria-controls="nb-${esc(n.id)}" data-note-toggle></button></div>`;
-const reduceMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lineHeightOf = (el) => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.45;
 function noteLabels(note) {
   const open = noteOpen.has(note.dataset.nid),
-    btn = note.querySelector(".note-more");
-  btn.textContent = open ? "less" : "more…";
-  btn.setAttribute("aria-expanded", String(open));
+    btn = note.querySelector('.note-more');
+  btn.textContent = open ? 'Show less' : 'Show more';
+  btn.classList.toggle('is-open', open);
+  btn.setAttribute('aria-expanded', String(open));
 }
 // Measure every note: only a note that is really longer than the fold gets the toggle (a short one is shown whole).
 function fitNotes() {
-  const root = $("#detail");
+  const root = $('#detail');
   if (!root) return;
   let longs = 0;
-  root.querySelectorAll(".note").forEach((note) => {
-    const body = note.querySelector(".note-body"),
-      btn = note.querySelector(".note-more");
+  root.querySelectorAll('.note').forEach((note) => {
+    const body = note.querySelector('.note-body'),
+      btn = note.querySelector('.note-more');
     if (!body || !btn) return;
-    body.classList.remove("is-clamped");
-    body.style.maxHeight = "";
+    body.classList.remove('is-clamped');
+    body.style.maxHeight = '';
     const long = body.scrollHeight > lineHeightOf(body) * (NOTE_LINES + 2); // folding must hide at least two lines to be worth a toggle
-    note.classList.toggle("is-long", long);
+    note.classList.toggle('is-long', long);
     btn.hidden = !long;
     if (long) {
       longs++;
-      body.classList.toggle("is-clamped", !noteOpen.has(note.dataset.nid));
+      body.classList.toggle('is-clamped', !noteOpen.has(note.dataset.nid));
       noteLabels(note);
     }
   });
-  const tools = root.querySelector(".note-tools");
-  if (tools) {
-    tools.hidden = longs < 2;
-    const all = tools.querySelector("[data-note-all]"),
-      anyFolded = [...root.querySelectorAll(".note.is-long")].some((n) => !noteOpen.has(n.dataset.nid));
-    all.textContent = anyFolded ? "Expand all" : "Collapse all";
+  const all = root.querySelector('[data-note-all]');
+  if (all) {
+    all.hidden = longs < 2;
+    all.textContent = [...root.querySelectorAll('.note.is-long')].some((n) => !noteOpen.has(n.dataset.nid)) ? 'Expand all' : 'Collapse all';
   }
 }
 // Open or fold one note; animated unless the reader prefers less motion.
 function setNote(note, open, animate = true) {
   const id = note.dataset.nid,
-    body = note.querySelector(".note-body"),
+    body = note.querySelector('.note-body'),
     foldPx = Math.round(lineHeightOf(body) * NOTE_LINES);
   open ? noteOpen.add(id) : noteOpen.delete(id);
   noteLabels(note);
   const done = () => {
-    body.classList.remove("anim");
-    body.style.maxHeight = "";
-    body.classList.toggle("is-clamped", !open);
+    body.classList.remove('anim');
+    body.style.maxHeight = '';
+    body.classList.toggle('is-clamped', !open);
   };
   if (!animate || reduceMotion()) return done();
-  body.classList.add("anim", "is-clamped");
+  body.classList.add('anim', 'is-clamped');
   if (open) {
-    body.style.maxHeight = foldPx + "px";
+    body.style.maxHeight = foldPx + 'px';
     void body.offsetHeight; // start from the fold
-    body.style.maxHeight = body.scrollHeight + "px";
+    body.style.maxHeight = body.scrollHeight + 'px';
   } else {
-    body.classList.remove("is-clamped");
-    body.style.maxHeight = body.scrollHeight + "px";
-    body.classList.add("is-clamped");
+    body.classList.remove('is-clamped');
+    body.style.maxHeight = body.scrollHeight + 'px';
+    body.classList.add('is-clamped');
     void body.offsetHeight;
-    body.style.maxHeight = foldPx + "px";
-    const scroller = $("#detail .dock-body");
-    if (scroller && note.getBoundingClientRect().top < scroller.getBoundingClientRect().top)
-      note.scrollIntoView({ block: "start", behavior: "smooth" }); // the head of a note folded from far below is brought back into view
+    body.style.maxHeight = foldPx + 'px';
+    const scroller = $('#detail .dock-body');
+    if (scroller && note.getBoundingClientRect().top < scroller.getBoundingClientRect().top) note.scrollIntoView({ block: 'start', behavior: 'smooth' }); // the head of a note folded from far below is brought back into view
   }
   let ended = false;
   const finish = () => (ended ? 0 : ((ended = true), done()));
-  body.addEventListener("transitionend", finish, { once: true });
+  body.addEventListener('transitionend', finish, { once: true });
   setTimeout(finish, 400); // in case no transition event comes (display change, hidden tab)
 }
-$("#detail").addEventListener("click", (e) => {
-  const t = e.target.closest("[data-note-toggle], [data-note-all]");
-  if (!t) return;
-  if (t.hasAttribute("data-note-all")) {
-    const notesEl = [...$("#detail").querySelectorAll(".note.is-long")],
-      open = notesEl.some((n) => !noteOpen.has(n.dataset.nid)); // any folded: open all; else fold all
-    notesEl.forEach((n) => setNote(n, open));
-    setTimeout(fitNotes, 420);
-  } else {
-    const note = t.closest(".note");
-    setNote(note, !noteOpen.has(note.dataset.nid));
-    setTimeout(fitNotes, 420); // refresh the "Expand all / Collapse all" label
+$('#detail').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-note-toggle], [data-note-all]');
+  if (t) {
+    if (t.hasAttribute('data-note-all')) {
+      const notesEl = [...$('#detail').querySelectorAll('.note.is-long')],
+        open = notesEl.some((n) => !noteOpen.has(n.dataset.nid)); // any folded: open all; else fold all
+      notesEl.forEach((n) => setNote(n, open));
+    } else {
+      const note = t.closest('.note');
+      setNote(note, !noteOpen.has(note.dataset.nid));
+    }
+    return setTimeout(fitNotes, 420); // refresh the "Expand all / Collapse all" label
   }
+  const lg = e.target.closest('#exNLangs [data-lang]'),
+    pg = e.target.closest('#exPager [data-page], #exPager .ex-page'),
+    so = e.target.closest('#exNSort');
+  if (lg) exN = { ...exN, lang: lg.dataset.lang, page: 0 };
+  else if (so) exN = { ...exN, desc: !exN.desc, page: 0 };
+  else if (pg) exN.page = pg.dataset.page === 'prev' ? exN.page - 1 : pg.dataset.page === 'next' ? exN.page + 1 : +pg.dataset.id;
+  else return;
+  exNotesRender();
 });
 // A narrower or wider sidebar re-wraps the text: measure the notes again (only when the width really changed).
 {
   let lastW = 0,
     raf = 0;
   new ResizeObserver(() => {
-    const w = $("#detail").clientWidth;
+    const w = $('#detail').clientWidth;
     if (!w || w === lastW) return;
     lastW = w;
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(fitNotes);
-  }).observe($("#detail"));
+  }).observe($('#detail'));
 }
 function closeDetail() {
   stopEditPlace();
   cur = null;
   AHM.state.set('selected', null);
   update(); // folds the details and removes the highlight of the row
-  history.replaceState(null, "", location.pathname + location.search);
+  history.replaceState(null, '', location.pathname + location.search);
 }

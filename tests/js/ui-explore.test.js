@@ -200,3 +200,64 @@ scenario('ui-explore: Enter or click on a row opens the place; second click fold
   await pg.keyboard.press('Enter');
   ok(await pg.locator('#detail').isVisible(), 'Enter on a focused row opens it');
 });
+
+scenario('ui-explore: place card (editor): head, names, layers, routes, notes, buttons', async (pg) => {
+  await pg.click('#list li[data-id] >> nth=1');
+  await pg.waitForSelector('#exNotes li');
+  const id = await E(pg, () => cur.id);
+  ok(await pg.locator('#exCard').isVisible() && (await pg.locator('#exEdit').isHidden()), 'the card shows, the edit area is hidden');
+  eq(await E(pg, () => label(cur, $('#lang').value)), await pg.textContent('#exName'), 'the name');
+  ok((await pg.locator('#exNames li').count()) >= 1, 'a row per name');
+  ok((await pg.locator('#exCard [data-act="editplace"]').isVisible()) && (await pg.locator('#exCardFoot').isVisible()), 'an editor sees Edit place and Add note');
+  ok((await pg.locator('#exLock').isHidden()), 'no lock line for an editor');
+  ok((await pg.locator('#exNotes li.note').count()) >= 1 && (await pg.locator('#exNotes li .note-body p').count()) >= 1, 'notes with paragraphs');
+  ok(await pg.locator('#exNotes [data-act="delnote"]').first().isVisible(), 'a delete button on a note');
+  ok((await pg.locator('#exNoLayers').isVisible()) || (await pg.locator('#exLayers .ex-lchip').count()) > 0, 'layers: chips or "Not in any layer."');
+  eq('#place-' + id, await E(pg, () => location.hash), 'the deep link');
+  await pg.click('#detail [data-act="dockmax"]');
+  ok(await pg.locator('#dock.max').count() === 1 && (await pg.locator('#list').isHidden()), 'larger panel: the card takes the tab, the list steps aside');
+  await pg.click('#detail [data-act="dockmax"]');
+  await pg.click('#detail [data-act="closedetail"]');
+  ok(await pg.locator('#detail').isHidden() && (await pg.locator('#list li.on').count()) === 0, 'the chevron folds the card');
+});
+
+scenario('ui-explore: place card (visitor): lock line, no edit buttons', async (pg) => {
+  await E(pg, () => { AHM_CONFIG.canEdit = false; AHM_CONFIG.loggedIn = false; AHM_CONFIG.loginUrl = '/login'; });
+  await pg.click('#list li[data-id] >> nth=1');
+  await pg.waitForSelector('#exNotes li');
+  ok(await pg.locator('#exLock').isVisible() && (await pg.locator('#exLogin').isVisible()) && (await pg.getAttribute('#exLogin', 'href')) === '/login', 'lock line with Log in');
+  ok((await pg.locator('#exCard [data-act="editplace"]').isHidden()) && (await pg.locator('#exCardFoot').isHidden()), 'no Edit place, no Add note');
+  ok((await pg.locator('#exNotes [data-act="editnote"]:visible').count()) === 0, 'no note buttons');
+  await E(pg, () => (AHM_CONFIG.loggedIn = true));
+  await pg.click('#detail [data-act="closedetail"]');
+  await pg.click('#list li[data-id] >> nth=1');
+  ok(await pg.locator('#exLogin').isHidden(), 'a logged-in non-editor gets the sentence without Log in');
+});
+
+scenario('ui-explore: notes list: language chips, sort, pages of 3, "1-3 of 8"', async (pg) => {
+  await pg.click('#list li[data-id] >> nth=1');
+  await pg.waitForSelector('#exNotes li');
+  await E(pg, () => {
+    const langs = ['en', 'en', 'en', 'en', 'en', 'ru', 'ru', 'hy'];
+    exNotesAll = langs.map((lang, i) => ({ n: { id: 'f' + i, title: 'Note ' + i, lang, date: i % 2 ? { fmt: 'y', mode: 'exact', ts: secToIso(-86400 * 365 * (200 - i)) } : null }, text: 'Text ' + i + '\n\nSecond paragraph' }));
+    exN = { lang: '', desc: false, page: 0 };
+    exNotesRender();
+  });
+  eq(3, await pg.locator('#exNotes li').count(), 'three notes per page');
+  eq('1–3 of 8', await pg.textContent('#exRange'), 'the range');
+  eq('Notes · 8', await pg.textContent('#exNotesCap'), 'caption with the count');
+  eq(3, await pg.locator('#exPages .ex-page').count(), 'three pages');
+  await pg.click('#exPager [data-page="next"]');
+  eq('4–6 of 8', await pg.textContent('#exRange'), 'next page');
+  await pg.click('#exPages .ex-page >> nth=2');
+  eq('7–8 of 8', await pg.textContent('#exRange'), 'a page number');
+  ok(await pg.locator('#exPager [data-page="next"]').isDisabled(), 'next is off on the last page');
+  await pg.click('#exNLangs [data-lang="ru"]');
+  eq(2, await pg.locator('#exNotes li').count(), 'the ru chip shows two notes');
+  ok(await pg.locator('#exPager').isHidden(), 'one page: no pager');
+  await pg.click('#exNLangs [data-lang=""]');
+  const first = await pg.textContent('#exNotes li .ex-ntitle');
+  await pg.click('#exNSort');
+  ok((await pg.textContent('#exNotes li .ex-ntitle')) !== first, 'the sort button reverses the order');
+  ok((await pg.locator('#exNotes li [data-nodate]:not([hidden]), #exNotes li [data-date]:not([hidden])').count()) >= 1, 'dates or "No date" show');
+});
