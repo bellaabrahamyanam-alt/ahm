@@ -9,7 +9,7 @@
 #side .ex-find { display: flex; gap: 8px; }
 #side .ex-q { flex: 1 1 auto; min-width: 0; background: var(--color-base-300); border-color: #e3dfc6; color: var(--color-base-content); box-shadow: none; }
 #side .ex-q > input { border: 0; background: none; box-shadow: none; padding: 0; min-height: 0; width: 100%; height: auto; outline: 0; }
-#side .ex-clear { flex: none; display: inline-flex; border: 0; padding: 2px; background: none; color: var(--ahm-muted); cursor: pointer; border-radius: 6px; min-height: 0; }
+#side .ex-q .ex-clear { position: static; transform: none; flex: none; display: inline-flex; border: 0; padding: 2px; background: none; color: var(--ahm-muted); cursor: pointer; border-radius: 6px; min-height: 0; }
 #side .ex-clear:hover { color: var(--color-base-content); }
 #side .ex-find .indicator { flex: none; }
 #side .ex-find .indicator-item { font-weight: 700; }
@@ -45,7 +45,7 @@
 
 /* ---- the list: kit rows (s001, s022) ---- */
 #side .ex-list { margin: 0; padding: 0; list-style: none; }
-#side .ex-row { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-radius: 10px; cursor: pointer; }
+#side .ex-row { border: 0; box-shadow: none; background: none; display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-radius: 10px; cursor: pointer; }
 #side .ex-row::after { display: none; }
 #side .ex-row:hover { background: color-mix(in srgb, var(--color-base-300) 55%, transparent); }
 #side .ex-row.on { background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
@@ -63,8 +63,8 @@
 #side .ex-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 8px 12px; text-align: center; }
 #side .ex-empty b { font-size: 16px; font-weight: 600; }
 #side .ex-empty .mr-hint { margin: 0 0 8px; font-size: 14px; }
-#side .ex-etile { width: 44px; height: 44px; color: var(--color-primary); margin-bottom: 6px; }
-#side .ex-etile .mr-i { width: 20px; height: 20px; }
+#side .ex-empty .ex-etile { width: 44px; height: 44px; color: var(--color-primary); margin-bottom: 6px; }
+#side .ex-empty .ex-etile .mr-i { width: 20px; height: 20px; }
 
 /* the language filter of the kit (s002, s055): same chips, a dashed "+N" button */
 #side #langFilter .ahm-pill { border: 1px solid #e3dfc6; background: var(--color-base-100); color: var(--color-base-content); }
@@ -95,3 +95,4 @@
 #side #langFilter .ahm-menu .checkbox { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; border-radius: 4px; }
 #side #langFilter .ahm-menu .badge { background: none; border: 0; color: var(--ahm-muted); font-size: 13px; }
 #side #langFilter .ahm-menu .ahm-row { padding: 6px 12px 10px; border-top: 1px solid #e3dfc6; }
+#side #exState:empty { display: none; }

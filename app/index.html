@@ -59,10 +59,11 @@
 <symbol id="ex-doc" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 13h5M10 17h5"/></symbol>
 <symbol id="ex-from" viewBox="0 0 24 24"><path d="M4 5v14M9 12h11M16 8l4 4-4 4"/></symbol>
 <symbol id="ex-to" viewBox="0 0 24 24"><path d="M20 5v14M4 12h11M11 8l4 4-4 4"/></symbol>
+<symbol id="ex-sort" viewBox="0 0 24 24"><path d="M8 19V5m0 0L4 9m4-4 4 4M16 5v14m0 0-4-4m4 4 4-4"/></symbol>
 <symbol id="ex-warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
 </defs></svg>
 <div class="ex-find">
-<label class="input ex-q"><svg class="mr-i" aria-hidden="true"><use href="#ex-search"/></svg><input id="q" type="search" placeholder="Search places, names, notes…" autocomplete="off" aria-label="Search places"><button type="button" class="ex-clear" data-clearfor="q" title="Clear search" aria-label="Clear search" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></label>
+<label class="input ex-q"><svg class="mr-i" aria-hidden="true"><use href="#ex-search"/></svg><input id="q" type="search" placeholder="Search places, names, notes…" autocomplete="off" aria-label="Search places"><button type="button" class="clear ex-clear" data-clearfor="q" title="Clear search" aria-label="Clear search" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></label>
 <div class="indicator"><span id="fcount" class="indicator-item badge badge-error badge-sm" hidden></span><button type="button" id="exFilterBtn" class="btn btn-square btn-neutral text-primary" aria-expanded="false" aria-controls="exFilters" title="Filters" aria-label="Filters"><svg class="mr-i" aria-hidden="true"><use href="#ex-sliders"/></svg></button></div>
 </div>
 <div id="activeBar" class="ex-active" hidden><span id="fActive" class="ex-chips"></span><span id="lyActive" class="ex-chips"></span><button type="button" id="exClearAll" class="btn btn-link btn-sm" hidden>Clear all</button></div>
@@ -77,7 +78,7 @@
 <p class="mr-hint" title="Places with no known dates are hidden while a period is set.">Empty field = no limit.</p></div>
 </div>
 <div class="ex-bar"><p id="count" class="ex-count" role="status"><b id="countN" data-bind="countN"></b><span id="countT" data-bind="countT"></span></p>
-<div class="ex-tools"><label class="btn btn-ghost btn-square btn-sm text-primary ex-sort" title="Sort"><svg class="mr-i" aria-hidden="true"><use href="#mr-ud"/></svg><select id="sort" aria-label="Sort places"><option value="name">A–Z</option><option value="date">By date</option></select></label>
+<div class="ex-tools"><label class="btn btn-ghost btn-square btn-sm text-primary ex-sort" title="Sort"><svg class="mr-i" aria-hidden="true"><use href="#ex-sort"/></svg><select id="sort" aria-label="Sort places"><option value="name">A–Z</option><option value="date">By date</option></select></label>
 <button type="button" id="fit" class="btn btn-ghost btn-square btn-sm text-primary" title="Zoom the map to the results" aria-label="Fit map"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button></div></div>
 <div id="exState"></div>
           <ul id="list" class="list ex-list"></ul>

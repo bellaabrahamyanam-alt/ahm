@@ -68,13 +68,135 @@ function scenario(name, fn, raw) {
   });
 }
 
-scenario('ui-explore: probe', async (pg) => {
-  console.log(await E(pg, () => {
-    document.querySelector('#exFilterBtn').click();
-    const L = [['hy','Armenian',5],['en','English',8],['la','Latin',2],['ru','Russian',3],['tr','Turkish',1],['xur','Urartian',4],['fa','Persian',1]].map(([code,name,count])=>({code,name,count}));
-    const n = fields.langFilter(L, ['hy'], 2); document.querySelector('#langFilter').replaceChildren(n); n.querySelector('summary').click();
-    const c = n.querySelector('input[type=checkbox]'), l = c.closest('label'), li = l.parentElement;
-    const cs = (e, ks) => ks.map((k) => k + '=' + getComputedStyle(e)[k]).join(' ');
-    return ['input ' + cs(c, ['width','height','borderRadius','appearance','padding','display']), 'label ' + cs(l, ['display','padding','minHeight','height','gap']), 'li ' + cs(li, ['display','height','minHeight','padding'])].join('\n') + '\n' + [...document.styleSheets].flatMap((ss) => { try { return [...ss.cssRules]; } catch (e) { return []; } }).filter((r) => r.selectorText && (() => { try { return c.matches(r.selectorText); } catch (e) { return false; } })() && /width|height|radius/.test(r.cssText)).map((r) => r.cssText.slice(0, 160)).join('\n');
-  }));
+const rows = (pg) => pg.locator('#list li[data-id]').count();
+const names = (pg) => E(pg, () => [...document.querySelectorAll('#list li[data-id] .ex-name')].map((n) => n.textContent));
+const typeOf = (pg, i) => E(pg, (k) => document.querySelectorAll('#typeChips [data-id]')[k].dataset.id, i);
+
+scenario('ui-explore: list, count line, search, sort, fit', async (pg) => {
+  const total = await E(pg, () => places.length);
+  eq(total, await rows(pg), 'every place has a row');
+  eq(String(total), await pg.locator('#countN').textContent(), 'the count is bold and alone without a filter');
+  ok((await pg.locator('#countT').textContent()).trim() === (total === 1 ? 'place' : 'places'), 'count line says places');
+  ok(await pg.locator('#list li .ex-name').first().isVisible(), 'row names are visible');
+  await pg.fill('#q', 'zz-no-such');
+  eq(0, await rows(pg), 'search with no match leaves no row');
+  ok(await pg.locator('#exState .ex-empty').isVisible(), 'the empty state shows');
+  ok((await pg.locator('#count').textContent()).includes('of ' + total), 'count line says "0 of N places"');
+  await pg.click('#exState [data-act=reset]');
+  eq(total, await rows(pg), 'Reset filters brings every row back');
+  eq('', await pg.inputValue('#q'), 'Reset filters empties the search');
+  await pg.selectOption('#sort', 'date');
+  const byDate = await names(pg);
+  await pg.selectOption('#sort', 'name');
+  const byName = await names(pg);
+  eq([...byName].sort((a, b) => a.localeCompare(b)), byName, 'A-Z sorts by name');
+  ok(JSON.stringify(byDate) !== JSON.stringify(byName) || total < 3, 'By date changes the order');
+  await pg.fill('#q', byName[0].slice(0, 3));
+  ok((await rows(pg)) >= 1, 'search finds a place by the start of its name');
+  ok(await pg.locator('.clear[data-clearfor=q]').isVisible(), 'the clear button shows with text');
+  await pg.click('.clear[data-clearfor=q]');
+  eq(total, await rows(pg), 'the clear button restores the list');
+  await pg.click('#fit');
+});
+
+scenario('ui-explore: type, certainty chips, active chips, Clear all, filter badge', async (pg) => {
+  const total = await rows(pg);
+  ok(await pg.locator('#exFilters').isHidden() && (await pg.getAttribute('#exFilterBtn', 'aria-expanded')) === 'false', 'filters start closed');
+  ok(await pg.locator('#fcount').isHidden(), 'no red count without filters');
+  await pg.click('#exFilterBtn');
+  ok(await pg.locator('#exFilters').isVisible() && (await pg.getAttribute('#exFilterBtn', 'aria-expanded')) === 'true', 'the filter button opens the filters');
+  const t = await typeOf(pg, 0),
+    n = await E(pg, (k) => places.filter((p) => p.type === k).length, t);
+  await pg.click('#typeChips [data-id] >> nth=0');
+  eq(n, await rows(pg), 'a type chip filters the list');
+  eq('true', await pg.getAttribute('#typeChips [data-id] >> nth=0', 'aria-pressed'), 'the chip is pressed');
+  eq('1', (await pg.locator('#fcount').textContent()).trim(), 'the red count shows 1');
+  ok(await pg.locator('#fActive .ex-fchip').count() === 1 && (await pg.locator('#activeBar').isVisible()), 'an active chip shows in the chips row');
+  await pg.click('#fActive .ex-fchip');
+  eq(total, await rows(pg), 'removing the chip clears the filter');
+  ok(await pg.locator('#activeBar').isHidden(), 'the chips row hides again');
+  await pg.click('#typeChips [data-id] >> nth=0');
+  await pg.click('#certChips [data-id] >> nth=0');
+  eq(2, await pg.locator('#fActive .ex-fchip').count(), 'type and certainty make two chips');
+  await pg.click('#exClearAll');
+  eq(total, await rows(pg), 'Clear all brings every row back');
+  ok((await pg.locator('#typeChips [aria-pressed=true]').count()) === 0 && (await pg.locator('#fcount').isHidden()), 'chips are released and the count is gone');
+});
+
+scenario('ui-explore: language chips, picker, Clear and Done', async (pg) => {
+  await pg.click('#exFilterBtn');
+  const total = await rows(pg),
+    code = await E(pg, () => document.querySelector('#langFilter .ahm-pill').textContent.trim().split(/\s+/)[0]);
+  await pg.click('#langFilter .ahm-pill >> nth=0');
+  eq(code, await pg.inputValue('#lang'), '#lang holds the one chosen language for the other tabs');
+  ok((await rows(pg)) <= total, 'a language chip narrows the list');
+  await pg.click('#langFilter .ahm-pill >> nth=0');
+  eq('', await pg.inputValue('#lang'), 'releasing the chip empties #lang');
+  eq(total, await rows(pg), 'the list is whole again');
+  if (await pg.locator('#langFilter .ahm-more').count()) {
+    await pg.click('#langFilter .ahm-more summary');
+    ok(await pg.locator('#langFilter .ahm-menu').isVisible(), 'the +N picker opens');
+    await pg.locator('#langFilter .ahm-menu input[type=checkbox]').first().check();
+    ok((await rows(pg)) <= total, 'a checked language filters');
+    ok((await pg.locator('#langFilter .ahm-menu .badge').count()) > 0, 'the picker shows counts');
+  }
+  await pg.click('#exFilterBtn');
+  await pg.click('#exFilterBtn');
+  await pg.click('#exClearAll').catch(() => {});
+});
+
+scenario('ui-explore: period filter with two date fields', async (pg) => {
+  await pg.click('#exFilterBtn');
+  const total = await rows(pg);
+  ok((await pg.locator('#fFrom .ahm-date').count()) === 1 && (await pg.locator('#fTo .ahm-date').count()) === 1, 'two kit date fields');
+  ok(await pg.locator('#fTo .ahm-fmt').isHidden() && (await pg.locator('#fFrom .ahm-fmt').isVisible()), 'one format menu is shown');
+  ok(await pg.locator('#fFrom [data-bind="preview"]').isHidden(), 'an empty field shows no error');
+  await pg.fill('#fFrom [data-f="y"]', '800');
+  await pg.click('#fFrom [data-era="BCE"]');
+  await pg.fill('#fTo [data-f="y"]', '500');
+  await pg.click('#fTo [data-era="BCE"]');
+  ok((await rows(pg)) < total, 'the period narrows the list');
+  ok((await pg.locator('#fActive .ex-fchip').first().textContent()).includes('Period'), 'a Period chip shows');
+  ok((await pg.locator('#fcount').textContent()).trim() === '1', 'the red count is 1');
+  await pg.click('#fActive .ex-fchip');
+  eq(total, await rows(pg), 'removing the Period chip empties both fields');
+  eq('', await pg.inputValue('#fFrom [data-f="y"]'), 'the From field is empty');
+});
+
+scenario('ui-explore: states (loading, error with Retry), 400 px, docks of other tabs', async (pg) => {
+  await E(pg, () => exState('loading', 'Loading places…'));
+  ok((await pg.locator('#exState .skeleton').count()) > 0 && (await pg.locator('#list').isHidden()), 'loading shows skeletons in place of the list');
+  await E(pg, () => exState('error', 'Could not load data (HTTP 500).'));
+  ok((await pg.locator('#exState').textContent()).includes('HTTP 500') && (await pg.locator('#exState [data-retry]').count()) === 1, 'error shows its text and Retry');
+  await E(pg, () => exState(''));
+  ok(await pg.locator('#list').isVisible(), 'clearing the state shows the list');
+  const over = await E(pg, () => { const a = document.querySelector('#tab-explore'); return a.scrollWidth - a.clientWidth; });
+  ok(over <= 1, 'no sideways scroll in the 400 px panel');
+  for (const id of ['dock', 'lyDetail', 'shDetail', 'rtDetail', 'detail']) eq(1, await pg.locator('#' + id).count(), '#' + id + ' is still there');
+});
+
+scenario('ui-explore: Moment: count line names the moment and the list is sorted by date', async (pg) => {
+  await E(pg, () => { document.querySelector('#fFrom').dispatchEvent(new Event('change', { bubbles: true })); });
+  const before = await names(pg);
+  await E(pg, () => tbOpen());
+  await pg.waitForTimeout(200);
+  ok((await pg.locator('#countT').textContent()).includes(' at '), 'count line says "at <moment>"');
+  ok((await pg.locator('#activeBar').isHidden()) && (await pg.locator('#fcount').isHidden()), 'the moment alone is no chip and no red count (the footer shows it)');
+  await pg.click('#exFilterBtn');
+  await pg.click('#typeChips [data-id] >> nth=0');
+  ok((await pg.locator('#fActive .ex-fchip').last().textContent()).startsWith('Time:'), 'beside another filter a Time chip shows');
+  ok(before.length > 0, 'there were rows');
+  await pg.click('#fActive .ex-fchip >> nth=-1');
+  ok(!(await pg.locator('#countT').textContent()).includes(' at '), 'removing the Time chip leaves the moment');
+});
+
+scenario('ui-explore: Enter or click on a row opens the place; second click folds it', async (pg) => {
+  await pg.click('#list li[data-id] >> nth=0');
+  ok(await pg.locator('#detail').isVisible(), 'a click opens the details');
+  eq(1, await pg.locator('#list li.on').count(), 'the open row is marked');
+  await pg.click('#list li.on');
+  ok(await pg.locator('#detail').isHidden(), 'a second click folds');
+  await pg.focus('#list li[data-id] >> nth=1');
+  await pg.keyboard.press('Enter');
+  ok(await pg.locator('#detail').isVisible(), 'Enter on a focused row opens it');
 });

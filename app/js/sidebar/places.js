@@ -144,8 +144,8 @@ function exRun() {
   const ok = new Set(sel.flatMap((l) => run({ ...o, lang: l }).map((r) => r.p.id)));
   return run({ ...o, lang: '' }).filter((r) => ok.has(r.p.id));
 }
-/** The chips of the active filters (the type, certainty and source chips of Filters again, the period and the moment). */
-function exActive() {
+/** The chips of the active filters (the type, certainty and source chips of Filters again, the period). The moment shows as a chip only beside other filters: alone, the footer already shows it (s022, s060); `others` = how many other filters there are. */
+function exActive(others) {
   const l = $('#lang').value,
     items = [
       ...[...state.types].map((t) => ({ id: 'type:' + t, text: typeLabel(t, l) })),
@@ -156,7 +156,7 @@ function exActive() {
     const [a, b] = periodDates();
     items.push({ id: 'period', text: 'Period ' + spanText(a, b).replace(/^(from|until) /, '') });
   }
-  if (timeActive()) items.push({ id: 'time', text: 'Time: ' + dateText({ fmt: 'y', ts: timeState.at, mode: 'exact', ts_to: null }) });
+  if (timeActive() && others) items.push({ id: 'time', text: 'Time: ' + dateText({ fmt: 'y', ts: timeState.at, mode: 'exact', ts_to: null }) });
   kit.list($('#fActive'), items, 't-ex-fchip', (n, it) => kit.fill(n, { text: it.text }));
 }
 /** The active-filters row shows while it holds a chip (the layer chips come from layers.js). */
@@ -171,7 +171,7 @@ function update() {
     l = $('#lang').value,
     q = $('#q').value.trim();
   const nl = exLangSel().length,
-    nf = state.types.size + state.certainty.size + state.sources.size + nl + (periodActive() ? 1 : 0) + (timeActive() ? 1 : 0) + lyFilterCount();
+    nf = state.types.size + state.certainty.size + state.sources.size + nl + (periodActive() ? 1 : 0) + lyFilterCount();
   if (typeof kit !== 'undefined') {
     const fc = $('#fcount');
     fc.textContent = nf;
@@ -179,8 +179,8 @@ function update() {
     const open = !$('#exFilters').hidden;
     $('#exFilterBtn').classList.toggle('btn-primary', open || nf > 0);
     $('#exFilterBtn').classList.toggle('btn-neutral', !(open || nf > 0));
-    exActive();
-    const narrowed = !!q || nf - (timeActive() ? 1 : 0) > 0;
+    exActive(nf);
+    const narrowed = !!q || nf > 0;
     kit.fill($('#count'), {
       countN: r.length,
       countT: (narrowed ? ' of ' + places.length : '') + (!narrowed && r.length === 1 ? ' place' : ' places') + (timeActive() ? ' at ' + dateText({ fmt: 'y', ts: timeState.at, mode: 'approx', ts_to: null }) : ''),
@@ -273,7 +273,7 @@ if (typeof kit !== 'undefined') {
     else if (k === 'cert') state.certainty.delete(v);
     else if (k === 'src') state.sources.delete(v);
     else if (k === 'period') initPeriod();
-    else if (k === 'time') return tbOff();
+    else if (k === 'time') tbOff();
     fillTypes();
     update();
   });
