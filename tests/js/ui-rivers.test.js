@@ -22,7 +22,7 @@ test('ui-rivers: the rivers part of shapes.js builds no markup from strings; the
   ok(!/<section/.test(region('tpl-rivers')) && !/<section/.test(region('tab-rivers')), 'no <section> (tab() hides every section of the panel)');
   const css = fs.readFileSync(path.join(ROOT, 'app/css/shapes.css'), 'utf8');
   const block = css.slice(css.indexOf('/* rivers (task rivers.md'));
-  ok(block.split('\n').filter((l) => /\{/.test(l)).every((l) => /^#side[ :]/.test(l)), 'every rivers rule starts with #side');
+  ok(block.split('\n').filter((l) => /\{/.test(l)).every((l) => /^(#side[ :]|@keyframes rv-)/.test(l)), 'every rivers rule starts with #side');
 });
 
 function playwright() {
@@ -176,6 +176,18 @@ scenario('ui-rivers: a click opens the card inline in the list (the dock stays c
   ok(/Capitals/.test(await c.locator('[data-layers]').innerText()) && (await c.locator('#shAddLayer option').allInnerTexts()).join('|').includes('Trade routes') && !(await c.locator('#shAddLayer option').allInnerTexts()).join('|').includes('Capitals'), 'the layer it is in; the layers it can be added to');
   ok(/Border river/.test(await c.locator('[data-notes]').innerText()) && /Notes · 1/i.test(await c.innerText()), 'the note');
   eq('https://www.openstreetmap.org/relation/123', await c.locator('[data-osmlink]').getAttribute('href'));
+  // a note is deleted after a confirm (frame: the trash icon beside the pencil)
+  ok((await c.locator('[data-shact="delnote"]').count()) === 1 && (await c.locator('[data-shact="editnote"]').count()) === 1, 'a note has a pencil and a trash icon');
+  await c.locator('[data-shact="delnote"]').click();
+  await pg.waitForSelector('#ahm-confirm[open]');
+  eq('Delete this note?', (await pg.locator('#ahm-confirm h3').innerText()).trim());
+  await pg.click('#ahm-confirm .modal-action button[value="cancel"]');
+  ok(!(await E(pg, () => __posts.some((x) => x.b && x.b.layer_note_delete))), 'Cancel sends nothing');
+  await c.locator('[data-shact="delnote"]').click();
+  await pg.waitForSelector('#ahm-confirm[open]');
+  await pg.click('#ahm-confirm [data-ok]');
+  await pg.waitForFunction(() => __posts.some((x) => x.b && x.b.layer_note_delete));
+  eq({ layer_id: 'r1', id: 'n1' }, await E(pg, () => __posts.filter((x) => x.b && x.b.layer_note_delete).pop().b.layer_note_delete), 'the delete request names the river and the note');
   // the look writes the same requests as before
   await pg.locator('#shLabel').check();
   ok((await E(pg, () => __posts[__posts.length - 1])).b.label === true, 'the name checkbox is saved');
@@ -203,7 +215,7 @@ scenario('ui-rivers: a viewer who cannot edit: no look, no layers, no edit butto
   await pg.evaluate(() => { AHM_CONFIG.canEdit = false; shOpen('r2'); shOpen('r1'); });
   const c = card(pg);
   ok(!(await c.locator('[data-lookblock]').isVisible()) && !(await c.locator('[data-layerblock]').isVisible()), 'no look, no layers');
-  ok((await c.locator('[data-can]:visible').count()) === 0 && !(await c.locator('[data-shact="addnote"]').isVisible()) && (await c.locator('[data-shact="editnote"]').count()) === 0, 'no edit, version, delete, note buttons');
+  ok((await c.locator('[data-can]:visible').count()) === 0 && !(await c.locator('[data-shact="addnote"]').isVisible()) && (await c.locator('[data-shact="editnote"]').count()) === 0 && (await c.locator('[data-shact="delnote"]').count()) === 0, 'no edit, version, delete, note buttons');
   ok(await c.locator('[data-shact="fit"]').isVisible() && /Log in to change rivers/.test(await c.locator('[data-lock]').innerText()), 'Fit stays; the lock line');
   ok(!(await pg.locator('#rvPinList').isVisible()) && !(await pg.locator('#rvSelOpen').isVisible()), 'no Add river bar, no Select button');
 });

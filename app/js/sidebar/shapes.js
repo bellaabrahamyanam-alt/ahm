@@ -363,6 +363,16 @@ const shDetailClick = async (e) => {
   else if (act === 'layer') lyOpen(b.dataset.lid);
   else if (act === 'addnote') lyOpenNoteDlg(s, null, 'border');
   else if (act === 'editnote') lyOpenNoteDlg(s, layerNotes.find((n) => n.id === b.dataset.id), 'border');
+  else if (act === 'delnote') {
+    if (typeof dialogs !== 'undefined' ? !(await dialogs.confirm('delete-note', {})) : !confirm('Delete this note? A copy of the old note stays in the archive on the server.')) return;
+    try {
+      await postJSON(AHM_CONFIG.url.layerSave, { layer_note_delete: { layer_id: s.id, id: b.dataset.id } });
+      await lyReload();
+      shRenderView();
+    } catch (err) {
+      shErr(err.message);
+    }
+  }
   else if (act === 'edit') shOpenForm({ id: s.id, kind: shapeKind(s.geometry), ...s });
   else if (act === 'editshape') shStartDraw(shapeKind(s.geometry), s);
   else if (act === 'version') shOpen(b.dataset.sid, true);
@@ -837,6 +847,7 @@ function rvShowView() {
   $('#rvSelOpen').classList.toggle('rv-pressed', v === 'select');
   $('#rvSelect').hidden = v !== 'select';
   $('#rvRows').hidden = v === 'select';
+  $('#rvRows').classList.toggle('rv-confirming', !!sh.rconfirm); // while the delete bar is open only the river in question is shown
   $('#rvPinList').hidden = !(v === 'list' && can && !sh.rconfirm);
   $('#rvPinSel').hidden = v !== 'select';
   $('#rvConfirm').hidden = !(on && sh.rconfirm);
@@ -997,6 +1008,7 @@ function rvPreview() {
   AHM.map.showPreview(L.length ? { type: 'MultiLineString', coordinates: L.flatMap(geomLines) } : null);
 }
 const rvRiverSearchUi = (state) => {
+  $('#rvFind').dataset.search = state || ''; // while it searches the banner is only the title and the field
   $('#rvSearching').hidden = state !== 'loading';
   $('#rvNone').hidden = state !== 'none';
   $('#rvOr').hidden = state === 'loading' || !shCan(); // while it searches, only the search is on the screen
@@ -1350,9 +1362,10 @@ function rvCardNode(s) {
   ns.forEach((x) => {
     const a = fields.note({ title: x.title, lang: x.lang, when: rvDate(x.date), text: x.text });
     if (can) {
-      const e = kit.tpl('t-rv-noteedit');
-      e.dataset.id = x.id;
-      a.querySelector('[data-actions]').append(e);
+      const e = kit.tpl('t-rv-noteedit'),
+        d = kit.tpl('t-rv-notedel');
+      e.dataset.id = d.dataset.id = x.id;
+      a.querySelector('[data-actions]').append(e, d);
     }
     q('[data-notes]').append(a);
   });
@@ -1363,6 +1376,7 @@ function rvCardNode(s) {
     q('[data-osm]').hidden = false;
   }
   q('[data-lock]').hidden = can;
+  q('.rv-card').classList.toggle('rv-ro', !can);
   n.querySelectorAll('input[type=range]').forEach((r) => typeof mrFill === 'function' && mrFill(r));
   return n;
 }

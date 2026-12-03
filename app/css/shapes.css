@@ -430,4 +430,101 @@
 #side .rv-rows > li.rv-opencard:first-child { margin-top: -2px; }
 #side .rv-find-gap, #side #rvFind .rv-banner { margin-bottom: 4px; }
 #side #rvFind .rv-cap { margin-top: 6px; }
-#side .rv-pin { bottom: -19px; margin-bottom: -19px; padding-bottom: 19px; }
+#side .rv-pin { bottom: -22px; margin-bottom: -22px; padding-bottom: 19px; }
+#side .rv-cardbody .ahm-note [data-actions] { display: inline-flex; gap: 2px; }
+#side .rv-cardbody .ahm-note .btn { color: var(--color-primary); }
+#side .rv-cardbody .ahm-note .btn.rv-del { color: var(--color-error); }
+/* fourth pass: round swatches, thicker sliders, darker labels, blue source links */
+#side .rv-swatch { min-height: 0; min-width: 0; width: 22px; height: 22px; aspect-ratio: 1; border-width: 2px; box-shadow: 0 0 0 1px #d9d4b4; }
+#side .rv-swatch[aria-pressed="true"], #side .rv-custom.rv-on { box-shadow: 0 0 0 2px var(--color-primary); }
+#side .rv-swatches { gap: 7px; }
+#side .rv-lrow > span:first-child, #side .rv-lrow2 label { color: color-mix(in oklab, var(--color-base-content) 82%, transparent); }
+#side .rv-lrow2 input.range::-webkit-slider-runnable-track { height: 4px; border-radius: 3px; }
+#side .rv-lrow2 input.range::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -6px; }
+#side .rv-lrow2 input.range { --range-thumb-size: 16px; height: 20px; }
+#side .rv-ev .rv-src a.link { color: var(--color-primary); }
+/* fifth pass: notes as in the prototype */
+#side .rv-cardbody .ahm-note h4 { font: 700 14px/19px var(--font-serif); color: var(--color-base-content); }
+#side .rv-cardbody .ahm-note p { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--color-base-content); }
+#side .rv-cardbody .ahm-note { border-left-color: #e1dcc0; }
+#side .rv-cardbody .ahm-note .ahm-hint .badge::after { content: '·'; margin-left: 8px; color: var(--ahm-muted); }
+#side .rv-addnote { height: 32px; padding: 0 16px; font-size: 13px; border-radius: 10px; margin-top: 12px; }
+#side .rv-addlayer { width: 7.6rem; border-color: #c4bfa2; font-size: 13px; }
+#side .rv-chip { font-size: 13px; }
+#side .rv-cardbody .mr-hint[data-osm] { margin-top: 14px; font-size: 12.5px; }
+/* sixth pass: vertical rhythm of the card */
+#side .rv-vchip { height: 28px; }
+#side .rv-ev { margin-top: 11px; }
+#side .rv-lrow, #side .rv-lrow2 { margin: 6px 0; }
+/* seventh pass: measured against the prototype row by row */
+#side .rv-cardbody [data-versions] .mr-cap { margin-top: 14px; }
+#side .rv-ev { margin-top: 12px; }
+#side .rv-cardbody [data-lookblock] > .mr-cap { margin-top: 19px; }
+#side .rv-cardbody .rv-check { margin: 3px 0 0; }
+#side .rv-cardbody [data-layerblock] > .mr-cap { margin-top: 21px; }
+#side .rv-cardbody > .mr-cap:not([data-versions] .mr-cap) { margin-top: 9px; }
+#side .rv-cardbody .ahm-note .ahm-hint { margin-top: -4px; }
+#side .rv-addnote { margin-top: 14px; }
+#side .rv-cardbody .mr-hint[data-osm] { margin-top: 9px; }
+#side .rv-cardbody [data-lookblock] > .mr-cap { margin-top: 17px; }
+#side .rv-cardbody .rv-check { margin: 0; }
+#side .rv-cardbody [data-layerblock] > .mr-cap { margin-top: 18px; }
+#side .rv-cardbody [data-lookblock] .rv-check { margin-top: -4px; }
+/* select view: measured against the prototype */
+#side .rv-selcard .rv-cardhead { padding-block: 4px 3px; }
+#side .rv-selcard .rv-cardbody { padding-top: 0; }
+#side .rv-seg { margin: 6px 0 8px; }
+#side .rv-seg .btn { height: 28px; }
+#side .rv-selcard .rv-area { margin: 0 0 6px; height: 34px; }
+#side .rv-selcard .rv-chips { margin: 0; }
+#side .rv-selcard .mr-hint { font-size: 11.5px; line-height: 16px; margin: 6px 0 0; }
+#side .rv-selhead { margin: 10px 0 0; }
+#side .rv-more2 { margin-left: 36px; }
+#side .rv-selcard .rv-cardhead { padding-block: 7px 5px; }
+#side .rv-seg { margin: 9px 0 8px; }
+#side .rv-selcard .rv-area { margin-bottom: 11px; }
+#side .rv-selcard .mr-hint { margin-top: 8px; }
+#side .rv-selcard .rv-rows > li { padding-block: 8.5px; }
+/* find view: measured against the prototype */
+#side #rvKeptCap { margin-top: 18px; }
+#side #rvOr .rv-cap { margin-top: 14px; }
+#side .rv-badge { background: color-mix(in oklab, var(--ahm-muted) 10%, transparent); }
+#side .rv-bigbtn { border-radius: 9px; }
+#side #rvFind[data-search="loading"] .rv-banner .rv-sub { display: none; }
+#side .rv-skrow { padding: 14px 0; }
+#side .rv-spin { margin: 14px 0 6px; }
+#side .rv-spin .loading { -webkit-mask: none; mask: none; width: 16px; height: 16px; border: 2px solid color-mix(in oklab, var(--color-primary) 22%, transparent); border-top-color: var(--color-primary); border-radius: 50%; background: none; animation: rv-spin 0.9s linear infinite; }
+@keyframes rv-spin { to { transform: rotate(360deg); } }
+#side .rv-none .mr-tile.rv-big { width: 34px; height: 34px; border-radius: 10px; background: var(--color-base-200); border: 1px solid #d9d4b4; color: var(--color-base-content); }
+#side .rv-none .mr-tile.rv-big .mr-i { width: 16px; height: 16px; }
+#side .rv-none { gap: 4px; padding: 20px 12px 12px; }
+#side .rv-none h3 { margin-top: 12px; font: 700 15px/20px var(--font-ui); }
+#side .rv-alert { background: #f8e1e6; border-color: #eec2cd; color: var(--color-error); }
+#side .rv-alert .btn { font-size: 13.5px; }
+/* read-only card */
+#side .rv-ro .rv-cardbody > .mr-cap { margin-top: 17px !important; }
+#side .rv-ro .ahm-note .ahm-hint { margin-top: 2px; }
+#side .rv-ro .rv-lock { margin-top: 16px; }
+#side .rv-ro .rv-cardbody .mr-hint[data-osm] { margin-top: 25px; }
+#side .rv-ro .rv-lock { margin-top: 14px; }
+/* the delete bar of the prototype */
+#side .rv-confirming > li:not(.rv-opencard) { display: none; }
+#side .rv-confirm { gap: 14px; padding: 14px 16px 16px; }
+#side .rv-confirm p { font-size: 13px; line-height: 19px; }
+#side .rv-confirm .btn-error { height: 34px; padding: 0 20px; font-size: 13px; border-radius: 9px; }
+#side .rv-confirm .btn-link { font-size: 13px; }
+#side .rv-confirm .btn-link:focus-visible { outline: none; text-decoration: underline; }
+/* eighth pass: the card head, icons and sliders at the prototype's size */
+#side .rv-cardhead .rv-ctitle { font-size: 16px; font-weight: 700; line-height: 20px; }
+#side .rv-cardhead .rv-sub { font-size: 13px; line-height: 18px; }
+#side .rv-actions .mr-i { width: 19px; height: 19px; }
+#side .rv-lrow2 { grid-template-columns: minmax(64px, 100px) minmax(0, 1fr) 40px; }
+#side .rv-lrow2 output { min-width: 40px; margin-right: -4px; }
+#side .rv-lrow2 input.range::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -7px; }
+/* the content of the Rivers tab starts 16 px from the edge, as in the prototype */
+#side .body:has(#tab-shapes.rv-mode:not([hidden])) { padding-left: 16px; }
+#side .rv-pin, #side .rv-confirm { margin-left: -16px; }
+#side .rv-swatches { gap: 6px; }
+#side .rv-lrow { grid-template-columns: minmax(64px, 98px) minmax(0, 1fr); }
+#side .rv-lrow2 { grid-template-columns: minmax(64px, 98px) minmax(0, 1fr) 40px; }
+#side .rv-vchip { padding: 0 12px; }

@@ -270,7 +270,7 @@ class main
         return is_array($in) ? $in : null;
     }
 
-    /** POST JSON {layer} | {layer_members} | {layer_note}: create or change a layer, its places or its notes. Editors. */
+    /** POST JSON {layer} | {layer_members} | {layer_note} | {layer_note_delete}: create or change a layer, its places or its notes, or delete a note. Editors. */
     public function layer_save()
     {
         if ($g = $this->editor_guard()) {

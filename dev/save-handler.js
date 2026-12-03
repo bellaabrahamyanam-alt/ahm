@@ -870,6 +870,22 @@ function saveLayerNote(inp) {
   rebuildLayerNotesIndex();
   return nid;
 }
+// Deletes one note of a layer or a shape: {layer_id, id}. A copy of the old file stays in archive/.
+function deleteLayerNote(inp) {
+  const lid = String(inp.layer_id || ''),
+    nid = String(inp.id || '');
+  if (!UUID.test(lid) || (layerIndex(layersData(), lid) < 0 && !shapeIds().has(lid))) throw bad('unknown layer or border');
+  const file = path.join(LNOTES, lid, nid + '.md');
+  if (!UUID.test(nid) || !fs.existsSync(file)) throw bad('unknown note');
+  fs.renameSync(file, archivePath(`layer-note-${lid}-${nid}`, 'md'));
+  try {
+    fs.rmdirSync(path.dirname(file));
+  } catch (e) {
+    /* other notes stay */
+  }
+  rebuildLayerNotesIndex();
+  return true;
+}
 // layer-notes/index.json: generated from the note files, used for showing and searching.
 function rebuildLayerNotesIndex() {
   fs.mkdirSync(LNOTES, { recursive: true });
@@ -915,11 +931,12 @@ function deleteLayer(id) {
   rebuildIndex();
   return true;
 }
-// One of {layer}, {layer_members}, {layer_note}. Returns what the browser needs.
+// One of {layer}, {layer_members}, {layer_note}, {layer_note_delete}. Returns what the browser needs.
 function layerSave(inp) {
   if (inp.layer && typeof inp.layer === 'object') return { id: saveLayer(inp.layer) };
   if (inp.layer_members && typeof inp.layer_members === 'object') return { members: saveMembers(inp.layer_members) };
   if (inp.layer_note && typeof inp.layer_note === 'object') return { id: saveLayerNote(inp.layer_note) };
+  if (inp.layer_note_delete && typeof inp.layer_note_delete === 'object') return { deleted: deleteLayerNote(inp.layer_note_delete) };
   throw bad('nothing to save');
 }
 // ---------------- shapes: borders and routes (same rules as service/store.php) ----------------

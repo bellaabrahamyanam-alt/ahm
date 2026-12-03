@@ -471,6 +471,7 @@ scenario('browser: foundation v2: confirm (five texts of s068/s069), toast, Esca
     'delete-layer': ['Delete the layer “Artaxiad capitals”?', 'Delete', { name: 'Artaxiad capitals' }],
     import: ['Import 8 shapes as borders?', 'Import', { count: 8, type: 'Territory or area' }],
     'import-rivers': ['Import 3 rivers?', 'Import', { count: 3, type: 'River' }],
+    'delete-note': ['Delete this note?', 'Delete', {}],
     'discard-route': ['Discard this route?', 'Discard', {}],
   };
   for (const [kind, [title, okText, vars]] of Object.entries(texts)) {

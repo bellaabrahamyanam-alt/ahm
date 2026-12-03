@@ -5,6 +5,7 @@ const DIALOG_TEXTS = {
   delete: { title: (v) => `Delete “${v.name}”?`, body: () => 'It also leaves its layers. A copy of the old file stays in the archive on the server.', ok: 'Delete', danger: true },
   'remove-type': { title: (v) => `Remove the type “${v.name}”?`, body: () => 'Only possible when no place or shape uses it.', ok: 'Remove', danger: true },
   'delete-layer': { title: (v) => `Delete the layer “${v.name}”?`, body: () => 'Its places and their notes stay on the map. A copy is archived.', ok: 'Delete', danger: true },
+  'delete-note': { title: () => 'Delete this note?', body: () => 'A copy of the old note stays in the archive on the server.', ok: 'Delete', danger: true },
   'import-rivers': { title: (v) => `Import ${v.count} river${v.count > 1 ? 's' : ''}?`, body: (v) => `They get the type “${v.type}”. You can change the type afterwards.`, ok: 'Import', danger: false },
   import: { title: (v) => `Import ${v.count} shapes as borders?`, body: (v) => `They get the type “${v.type}”. You can change the type afterwards.`, ok: 'Import', danger: false },
   'discard-route': { title: () => 'Discard this route?', body: () => 'The points you clicked are lost.', ok: 'Discard', danger: true },

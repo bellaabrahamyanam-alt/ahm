@@ -276,6 +276,27 @@ test('layer notes: add, edit, index; language and title are checked', function (
     });
 });
 
+test('layer notes: a note is deleted (a copy stays in archive/), the index follows, unknown notes are refused', function () {
+    $s = fresh_store($dir);
+    $id = new_layer($s);
+    $a = $s->save_layer_note(['layer_id' => $id, 'note' => ['lang' => 'en', 'title' => 'One', 'text' => 'first']]);
+    $b = $s->save_layer_note(['layer_id' => $id, 'note' => ['lang' => 'en', 'title' => 'Two', 'text' => 'second']]);
+    same(2, count($s->layer_notes_index()['notes']));
+    same(true, $s->delete_layer_note(['layer_id' => $id, 'id' => $a]));
+    $ix = $s->layer_notes_index()['notes'];
+    same(1, count($ix));
+    same('Two', $ix[0]['title']);
+    ok(count(glob("$dir/archive/layer-note-$id-$a*.md")) === 1, 'a copy of the deleted note is archived');
+    throws('/unknown note/', function () use ($s, $id, $a) {
+        $s->delete_layer_note(['layer_id' => $id, 'id' => $a]);
+    });
+    throws('/unknown layer/', function () use ($s, $b) {
+        $s->delete_layer_note(['layer_id' => NOPE, 'id' => $b]);
+    });
+    same(true, $s->layer_save(['layer_note_delete' => ['layer_id' => $id, 'id' => $b]])['deleted']);
+    same(0, count($s->layer_notes_index()['notes']));
+});
+
 // ---- dispatcher ----
 test('layer_save dispatches {layer}, {layer_members}, {layer_note} and refuses an empty body', function () {
     $s = fresh_store($dir);
