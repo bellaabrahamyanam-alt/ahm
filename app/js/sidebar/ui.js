@@ -40,5 +40,6 @@ Promise.all([loadPlaces(), loadNotesIndex(), loadLanguages(), loadLayers(), load
   })
   .catch(
     (e) =>
-      (($("#count").textContent = "Could not load data (" + e.message + ")."), ($("#list").innerHTML = stateHtml("error", "Could not load the data (" + e.message + ").", true))),
+      (rtFail(e),
+      ($("#count").textContent = "Could not load data (" + e.message + ")."), ($("#list").innerHTML = stateHtml("error", "Could not load the data (" + e.message + ").", true))),
   );

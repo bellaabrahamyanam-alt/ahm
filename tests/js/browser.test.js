@@ -286,10 +286,10 @@ scenario('browser: a new version of a route in one go: the path opens for editin
   ok(/Next: dates/.test(await pg.locator('#rtFinish').innerText()) && /New version: move the points/.test(await pg.locator('#rtAdd').innerText()), 'banner and button say what to do');
   eq(old.n, await pg.evaluate(() => shapes.length), 'nothing is saved yet');
   await pg.click('#rtFinish');
-  ok(/New version of/.test(await pg.locator('#rtDetail .dock-title').innerText()) && /stays as it is/.test(await pg.locator('#rtDetail').innerText()), 'Next opens the form titled as a new version');
-  eq('Test road', await pg.locator('#rtForm .nn').first().inputValue(), 'the name is taken over');
+  ok(/New version of/.test(await pg.locator('#rtForm h3.rt-title').innerText()) && /stays as it is/.test(await pg.locator('#rtForm').innerText()), 'Next opens the form titled as a new version');
+  eq('Test road', await pg.locator('#rtNames .ahm-name input[type="text"]').first().inputValue(), 'the name is taken over');
   // the dates: began in the year 1200
-  await pg.selectOption('#rtForm .pf-from .df-mode', 'exact'); await pg.selectOption('#rtForm .pf-from .df-fmt', 'y'); await pg.fill('#rtForm .pf-from .df-y', '1200');
+  await pg.check('#rtForm [data-from] .ahm-date input[value=exact]'); await pg.fill('#rtForm [data-from] .ahm-date [data-f=y]', '1200');
   await pg.click('[data-rtact=save]'); await pg.waitForTimeout(900);
   const after = await pg.evaluate(() => shapes.map((s) => ({ id: s.id, series: s.series || null, geometry: JSON.stringify(s.geometry), color: s.color, to: s.date_to })));
   eq(old.n + 1, after.length, 'one route was added');
@@ -299,7 +299,7 @@ scenario('browser: a new version of a route in one go: the path opens for editin
   ok(added.geometry !== first.geometry, 'the new version has the moved path');
   eq('#aa5500', added.color, 'the look is taken over');
   ok(first.to !== null, 'the first version now ends before the new one: ' + JSON.stringify(first.to));
-  ok(/Versions in time \(2\)/i.test(await pg.locator('#rtDetail').innerText()), 'the route card lists both versions');
+  ok(/Versions in time · 2/i.test(await pg.locator('#rtList li.rt-open').innerText()), 'the route card lists both versions');
   // Cancel in the drawing step returns to the route
   await pg.evaluate((id) => rtOpen(id), old.id);
   await pg.click('[data-rtact=addversion]');

@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="css/explore.css" />
     <link rel="stylesheet" href="css/layers.css" />
     <link rel="stylesheet" href="css/more.css" />
+    <link rel="stylesheet" href="css/routes.css" />
     <!-- /ahm:css -->
   </head>
   <body>
@@ -297,40 +298,44 @@
         <!-- /ahm:region tab-borders -->
         <!-- ahm:region tab-routes -->
         <section id="tab-routes" hidden>
-          <p class="sn">
-            Historical routes: trade routes, marches, migrations, journeys and
-            roads. A route runs through places and free waypoints; routes that
-            share a place chain into journeys. One-way routes have arrows. They
-            can belong to layers and follow the period filter of Explore.
-          </p>
-          <datalist id="rtPlaceList"></datalist>
-          <details id="rtFinder" open>
-            <summary>Find a path between places</summary>
-            <div class="rt-find">
-              <input id="rtFrom" list="rtPlaceList" placeholder="From (a place)" aria-label="From" autocomplete="off" />
-              <button id="rtSwap" type="button" class="icon-btn" title="Swap" aria-label="Swap">⇄</button>
-              <input id="rtTo" list="rtPlaceList" placeholder="To (a place)" aria-label="To" autocomplete="off" />
-            </div>
-            <div class="row">
-              <button id="rtFind" type="button" class="primary">Find path</button>
-              <button id="rtFindClear" type="button">Clear</button>
-            </div>
-            <div class="sn">
-              Chains the routes that pass a common place, in the direction they
-              allow, for the period chosen in Explore.
-            </div>
-            <div class="err-line" id="rtFindErr"></div>
-            <div id="rtFound"></div>
-          </details>
-          <div class="label">Search routes</div>
-          <div data-searchfield="rtQ" data-placeholder="Search routes…"></div>
-          <div id="rtTypes" class="chips"></div>
-          <div class="bar">
-            <span id="rtCount"></span>
-            <button id="rtFit" title="Zoom the map to the routes in the list">Fit map</button>
-          </div>
-          <ul id="rtList"></ul>
-          <div id="rtAdd"></div>
+<svg class="mr-sprite" aria-hidden="true" focusable="false"><defs><symbol id="rt-path" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h5.5a3.5 3.5 0 000-7h-3a3.5 3.5 0 010-7H16"/></symbol><symbol id="rt-line" viewBox="0 0 24 24"><path d="M4 18c5-10 10 2 16-12"/></symbol><symbol id="rt-nodes" viewBox="0 0 24 24"><path d="M4 20c4-1 5-4 8-7M14 5l5 5-9 9H5v-5z"/></symbol><symbol id="rt-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 108.5-8.5A8.6 8.6 0 005.8 6M3 4v3.5h3.5M12 8v4l3 2"/></symbol><symbol id="rt-swap" viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol><symbol id="rt-next" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="rt-undo" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-3"/></symbol><symbol id="rt-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol><symbol id="rt-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol><symbol id="rt-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="rt-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.7 9.7 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.6 6.6C3.7 8.4 2 12 2 12s4 7 10 7c1.7 0 3.2-.4 4.5-1"/></symbol></defs></svg>
+<datalist id="rtPlaceList"></datalist>
+<div id="rtMain">
+<div class="rt-intro" id="rtIntro"><svg class="mr-i" aria-hidden="true"><use href="#rt-info"/></svg><p><span>Historical routes: trade routes, marches, migrations, journeys and roads. One-way routes have arrows.</span> <span id="rtIntroMore" hidden>A route runs through places and free waypoints; routes that share a place chain into journeys. They can belong to layers and follow the period filter of Explore.</span> <button type="button" id="rtMore" class="link link-primary rt-more" aria-expanded="false">More</button></p></div>
+<details class="collapse mr-card" id="rtFinder" open>
+<summary class="collapse-title mr-head"><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#rt-path"/></svg></span><span class="mr-ht"><span class="mr-title">Find a path between places</span><span class="mr-sub" id="rtFindSub">Chains routes that share a place</span></span><svg class="mr-i mr-chev" aria-hidden="true"><use href="#mr-chev"/></svg></summary>
+<div class="collapse-content mr-body">
+<div class="rt-pair"><label class="input rt-in"><span class="mr-dot mr-a"></span><input id="rtFrom" list="rtPlaceList" placeholder="From (a place)" aria-label="From" autocomplete="off"></label><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Swap" aria-label="Swap" id="rtSwap"><svg class="mr-i" aria-hidden="true"><use href="#rt-swap"/></svg></button><label class="input rt-in"><span class="mr-dot mr-b"></span><input id="rtTo" list="rtPlaceList" placeholder="To (a place)" aria-label="To" autocomplete="off"></label><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Clear the destination" aria-label="Clear the destination" id="rtToClear"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></div>
+<p class="rt-ferr" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtFindErr"></span></p>
+<div class="rt-two"><button type="button" id="rtFind" class="btn btn-primary">Find path</button><button type="button" id="rtFindClear" class="btn btn-neutral">Clear</button></div>
+<p class="mr-hint" id="rtFindHelp">Chains the routes that pass a common place, in the direction they allow, for the period chosen in Explore.</p>
+<p class="mr-hint rt-nopath" id="rtNoPath" hidden></p>
+<p class="mr-hint" id="rtWayCount" hidden></p>
+<ul id="rtFound" class="rt-ways"></ul>
+</div></details>
+<label class="input rt-search"><svg class="mr-i" aria-hidden="true"><use href="#rt-search"/></svg><input id="rtQ" type="search" placeholder="Search routes…" aria-label="Search routes" autocomplete="off"></label>
+<div id="rtTypes" class="rt-chips"></div>
+<div class="rt-countline"><output id="rtCount"><b data-bind="n"></b> <span data-bind="rest"></span></output><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Zoom the map to the routes in the list" aria-label="Zoom the map to the routes in the list" id="rtFit"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button></div>
+<div id="rtLoading" class="rt-loading" role="status" aria-label="Loading routes" hidden><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+<div id="rtLoadErr" hidden><div class="alert alert-error alert-soft rt-alert" role="alert" ><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtLoadErrText"></span></div><button type="button" id="rtRetry" class="btn btn-neutral rt-sm"><svg class="mr-i" aria-hidden="true"><use href="#rt-history"/></svg>Try again</button></div>
+<ul id="rtList" class="rt-list"></ul>
+<div id="rtNone" class="rt-none" hidden><span class="rt-bigico"><svg class="mr-i" aria-hidden="true"><use href="#mr-nav"/></svg></span><b>No routes yet</b><p>Draw a route through places or along rivers. You can also find a path between two places once routes exist.</p></div>
+<div id="rtNoMatch" class="rt-nomatch" hidden><span class="rt-midico"><svg class="mr-i" aria-hidden="true"><use href="#rt-search"/></svg></span><b>No routes match.</b><p>Try fewer filters.</p><button type="button" id="rtReset" class="btn btn-neutral rt-sm">Reset filters</button></div>
+</div>
+<div id="rtAdd">
+<div id="rtDrawView" class="rt-view" hidden>
+<div class="rt-banner"><h3 id="rtDrawTitle">Drawing the route</h3><p class="mr-hint" id="rtDrawSub" hidden>The path you started from is not changed. Move the points to the path for the other time, then press Next to give its dates.</p></div>
+<div class="rt-live"><output id="rtDrawInfo" aria-live="polite"></output></div>
+<label class="rt-check"><input type="checkbox" id="rtRoads" class="checkbox checkbox-primary checkbox-sm"><span>Follow modern roads between the points I click</span></label>
+<div class="rt-steps"><p><kbd>Click</kbd><span>a place to make it a stop (green), or anywhere else for a free point.</span></p><p><kbd>Drag</kbd><span>a point to move it; drop it on a place to make it a stop. Drag the small handle in a segment to insert a point.</span></p><p><kbd>Right-click</kbd><span>a point to remove it. Backspace undoes.</span></p><p><kbd>Enter</kbd><span>or a double click finishes. Esc cancels.</span></p></div>
+<div class="alert alert-error alert-soft rt-alert" role="alert" id="rtNeed" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtAddMsg">A route needs a start and at least one more point.</span></div>
+<div class="alert alert-error alert-soft rt-alert" role="alert" id="rtNoRoad" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtRoadMsg">No road between these two points: a straight line was used.</span></div>
+<div><button type="button" class="btn btn-neutral rt-sm" data-rtadd="undo"><svg class="mr-i" aria-hidden="true"><use href="#rt-undo"/></svg>Undo</button></div>
+</div>
+<div class="rt-pin" id="rtPinAdd" hidden><button type="button" class="btn btn-primary" data-rtadd="new"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add route</button></div>
+<div class="rt-pin" id="rtPinDraw" hidden><button type="button" class="btn btn-primary" id="rtFinish" data-rtadd="finish">Finish</button><button type="button" class="btn btn-neutral" data-rtadd="canceldraw">Cancel</button></div>
+</div>
+<div id="rtFormView" class="rt-view bd-form" hidden></div>
         </section>
         <!-- /ahm:region tab-routes -->
         <!-- ahm:region tab-layers -->
@@ -576,6 +581,51 @@
       <div class="bd-pin"><div class="mr-bar2"><button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish" disabled></button><button type="button" class="btn btn-neutral" data-shadd="canceldraw">Cancel</button></div></div></div></template>
     <!-- /ahm:region tpl-borders -->
     <!-- ahm:region tpl-routes -->
+    <template id="t-rt-opt"><option></option></template>
+    <template id="t-rt-type"><button type="button" class="btn btn-sm rounded-full rt-chip" data-t><i class="rt-sq"></i><span data-bind="label"></span><small data-bind="count"></small></button></template>
+    <template id="t-rt-row"><li class="rt-item"><div class="rt-row"><span class="mr-tile rt-mk"><svg class="mr-i" aria-hidden="true"><use href="#rt-line"/></svg></span><div class="rt-ht" role="button" tabindex="0" aria-expanded="false"><b class="rt-name" data-bind="name"></b><span class="rt-dt" data-bind="sub"></span></div><label class="rt-eye" title="Show on the map"><input type="checkbox" data-vis aria-label="Show on the map"><svg class="mr-i rt-on" aria-hidden="true"><use href="#rt-eye"/></svg><svg class="mr-i rt-off" aria-hidden="true"><use href="#rt-eyeoff"/></svg></label><svg class="mr-i rt-chev" aria-hidden="true"><use href="#mr-chev"/></svg></div><div class="rt-body" hidden></div></li></template>
+    <template id="t-rt-card"><div class="rt-card">
+      <div class="rt-tools" role="toolbar" aria-label="Actions"><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Edit names, type and dates" aria-label="Edit names, type and dates" data-rtact="edit"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Edit path" aria-label="Edit path" data-rtact="editpath"><svg class="mr-i" aria-hidden="true"><use href="#rt-nodes"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib" data-rtact="addversion" title="New version…: move the points to the path for another time"><svg class="mr-i" aria-hidden="true"><use href="#rt-history"/></svg><span class="ahm-sr">New version…</span></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Reverse: run the other way" aria-label="Reverse: run the other way" data-rtact="reverse"><svg class="mr-i" aria-hidden="true"><use href="#rt-swap"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Fit map" aria-label="Fit map" data-rtact="fit"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib text-error rt-del" title="Delete this route" aria-label="Delete this route" data-rtact="delete"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></div>
+      <div class="rt-names" data-names></div>
+      <div data-versions hidden><h4 class="mr-cap"><span data-bind="vtitle"></span></h4><div class="rt-chips" data-vlist></div></div>
+      <div><h4 class="mr-cap">Places on the way</h4><div class="rt-chips" data-chain></div><p class="mr-hint" data-nostops hidden>No places on the way yet. Edit the path and click places to make them stops.</p><p class="mr-hint" data-free hidden data-bind="free"></p></div>
+      <div data-joins hidden><h4 class="mr-cap">Joins</h4><div class="rt-chips" data-jlist></div><p class="mr-hint">Routes that pass one of its places: use “Find a path” to chain them.</p></div>
+      <div class="rt-looksec"><h4 class="mr-cap">Look</h4>
+        <div class="rt-look"><span>Colour</span><div class="rt-colours" data-swatches></div></div>
+        <label class="mr-ovop rt-look"><span>Opacity</span><input type="range" id="rtOp" class="range range-primary range-xs" min="0.1" max="1" step="0.05"><output id="rtOpVal" for="rtOp"></output></label>
+        <label class="mr-ovop rt-look"><span>Width</span><input type="range" id="rtWidth" class="range range-primary range-xs" min="0.5" max="12" step="0.5"><output id="rtWidthVal" for="rtWidth"></output></label>
+        <label class="rt-check"><input type="checkbox" id="rtLabel" class="checkbox checkbox-primary checkbox-sm"><span>Show the name on the map</span></label></div>
+      <div><h4 class="mr-cap">In layers</h4><div class="rt-chips"><span class="rt-chips" data-layers></span><span class="mr-hint" data-nolayer hidden>None yet.</span><span class="rt-addwrap" data-addwrap hidden><button type="button" class="btn btn-sm rounded-full btn-dash btn-primary rt-dash" id="rtLyBtn" commandfor="rtLyMenu" command="toggle-popover"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add to a layer</button><div id="rtLyMenu" class="rt-menu" popover data-lymenu></div></span></div></div>
+      <div><h4 class="mr-cap">Notes</h4><div class="rt-notes" data-notes></div><p class="mr-hint" data-nonotes hidden>No notes yet.</p><button type="button" class="btn btn-sm rounded-full btn-dash btn-primary rt-dash" data-rtact="addnote" data-can><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add note</button></div>
+      <p class="mr-hint" data-osm hidden>The path follows modern roads: © <a class="link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), via OSRM. Edit the path to match the historical one.</p>
+      <div class="alert alert-error alert-soft rt-alert" role="alert"  hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtErr"></span></div></div></template>
+    <template id="t-rt-name"><span class="rt-oname"><span data-bind="name"></span><em data-bind="lang"></em></span></template>
+    <template id="t-rt-chip"><button type="button" class="btn btn-sm rounded-full rt-chip" data-bind="label"></button></template>
+    <template id="t-rt-free"><span class="rt-chip rt-static">free point</span></template>
+    <template id="t-rt-next"><span class="rt-sep" aria-hidden="true"><svg class="mr-i" aria-hidden="true"><use href="#rt-next"/></svg></span></template>
+    <template id="t-rt-arrow"><span class="rt-sep" aria-hidden="true">→</span></template>
+    <template id="t-rt-km"><span class="rt-km" data-bind="km"></span></template>
+    <template id="t-rt-none"><span class="mr-hint">No place on the way: it runs between free points.</span></template>
+    <template id="t-rt-swatch"><label class="rt-sw"><input type="radio" name="rtSw"></label></template>
+    <template id="t-rt-custom"><label class="rt-sw rt-pick" title="Custom colour"><input type="color" id="rtColor" aria-label="Custom colour"></label></template>
+    <template id="t-rt-lychip"><button type="button" class="btn btn-sm rounded-full rt-chip" data-rtact="layer"><i class="rt-dot"></i><span data-bind="label"></span></button></template>
+    <template id="t-rt-lyopt"><button type="button" class="btn btn-ghost btn-sm" data-rtact="addlayer" data-bind="label"></button></template>
+    <template id="t-rt-noteact"><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Edit note" aria-label="Edit note" data-rtact="editnote"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button></template>
+    <template id="t-rt-way"><li class="rt-way"><button type="button" class="rt-wpick"><b data-bind="title"></b><span data-bind="sum"></span></button><ol data-legs></ol></li></template>
+    <template id="t-rt-leg"><li class="rt-leg"><button type="button" class="btn btn-sm rounded-full rt-chip" data-rtact="open"><svg class="mr-i" aria-hidden="true"><use href="#rt-line"/></svg><span data-bind="route"></span></button><span data-bind="ends"></span><span class="rt-km" data-bind="km"></span></li></template>
+    <template id="t-rt-typeico"><svg class="mr-i rt-tico" aria-hidden="true"><use href="#rt-line"/></svg></template>
+    <template id="t-rt-fields"><div class="rt-fields">
+      <div class="rt-banner"><h3 class="rt-title" data-bind="title"></h3><p class="mr-hint" data-bind="sub"></p><p class="mr-hint" data-vnote hidden data-bind="vnote"></p></div>
+      <div><h4 class="mr-cap">Places on the way</h4><div class="rt-chips" data-chain></div><p class="mr-hint" data-stophint hidden>To change the places or the course of the line, close this and use “Edit path”.</p></div>
+      <div><h4 class="mr-cap">Names</h4><div class="rt-namelist" id="rtNames"></div><button type="button" class="btn btn-sm rounded-full btn-dash btn-primary rt-dash" data-rtact="addname"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add another name</button></div>
+      <div><h4 class="mr-cap">Type</h4><div data-type></div><label class="mr-row mr-tog rt-two-way"><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#rt-swap"/></svg></span><span class="mr-grow">Usable both ways</span><input type="checkbox" id="rtTwo" class="toggle toggle-primary mr-tg"></label></div>
+      <div><h4 class="mr-cap">Began</h4><div data-from></div></div>
+      <div><h4 class="mr-cap">Ended</h4><div data-to></div><p class="mr-hint">Dates are optional. Routes with dates follow the period filter.</p></div>
+      <label class="rt-check" data-closeprev hidden><input type="checkbox" id="rtClosePrev" class="checkbox checkbox-primary checkbox-sm" checked><span>End the previous version the day before</span></label>
+      <div class="alert alert-error alert-soft rt-alert" role="alert"  hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtErr"></span></div></div></template>
+    <template id="t-rt-back"><button type="button" class="btn btn-neutral" data-rtact="back">Back to the map</button></template>
+    <template id="t-rt-place"><div class="rt-place"><div class="label">Routes</div><div class="chips" data-through><span class="sn" data-nothrough hidden>No route passes here.</span><button type="button" class="chip" data-rtfrom title="Open “Find a path” with this place as the start">Find a path from here…</button><button type="button" class="chip" data-rtstart title="Start drawing a route at this place" hidden>Start a route here</button></div></div></template>
+    <template id="t-rt-pchip"><button type="button" class="chip" data-rtopen><span data-bind="label"></span></button></template>
     <!-- /ahm:region tpl-routes -->
     <!-- ahm:region tpl-rivers -->
     <!-- /ahm:region tpl-rivers -->

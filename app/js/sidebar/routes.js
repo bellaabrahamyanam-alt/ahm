@@ -12,22 +12,33 @@ const rts = {
   form: null, // { id | null, ...fields } while the form is shown
   draw: null, // { mode: 'new' | 'edit', id, ctl, body } while the drawing tool is on
   found: null, // { a, b, paths, pick } the path search of the finder
-  note: '', // a message for the card that opens next
+  loadError: '', // the data could not be loaded (rtFail)
+  asking: false, // a "discard" question is open
   keys: null, // place name → id for the inputs, see rtKeys
   pending: null, // { coords, ids, road }: the line just drawn, while its form is open
   roads: false, // follow modern roads between the clicks
 };
 const rtCan = () => AHM_CONFIG.canEdit;
-const rtErr = (m) => ($('#rtErr') ? ($('#rtErr').textContent = m || '') : m && alert(m));
+const rtHasKit = () => typeof kit !== 'undefined'; // a node test page has no template kit: nothing to draw there
+/** The error line of the open card or form; without one the message goes to a toast. */
+function rtErr(m) {
+  const el = $('#rtErr');
+  if (!el || !el.parentElement) return m && dialogs.toast(m, 'error');
+  el.textContent = m || '';
+  el.parentElement.hidden = !m;
+}
 const rtVisible = () => shapesRun({ q: $('#rtQ') ? $('#rtQ').value : '', lang: $('#lang').value, types: rts.types, period: periodBounds(), group: 'route' });
+/** addEventListener on one of the fixed elements of the tab. */
+function rtOn(selector, event, fn) {
+  $(selector).addEventListener(event, fn);
+}
 const rtCur = () => rts.open && shapeById(rts.open);
 const placeById = (id) => places.find((p) => p.id === id);
 const rtName = (id) => (placeById(id) ? label(placeById(id), $('#lang').value) : '?');
-const rtKm = (km) => (km < 1 ? '' : '≈ ' + Math.round(km).toLocaleString('en') + ' km');
+const rtKm = (km) => (km < 1 ? '' : Math.round(km).toLocaleString('en') + ' km');
 const rtStops = (s) => (s.stops || []).filter((id) => placeById(id));
-const rtBody = (s, o = {}) => ({ ...shBody(s), stops: s.stops || [], twoway: s.twoway, ...o });
-const rtBtn = (act, icon, text) =>
-  `<button type="button" class="icon-btn" data-rtact="${act}" title="${text}" aria-label="${text}">${AHM.icons.svg(icon, 16)}</button>`;
+const rtBody = (s, o = {}) => ({ ...shBody(s), stops: s.stops || [], twoway: s.twoway, ...(s.width ? { width: s.width } : {}), ...o });
+const rtClone = (id, map) => kit.fill(kit.tpl(id), map || {});
 /** The ids of the places that the points of a line sit on (null for a free point), in the order of the points. */
 function rtVertexIds(coords) {
   const near = (v, p) => Math.abs(v[0] - p.lon) < 1e-5 && Math.abs(v[1] - p.lat) < 1e-5;
@@ -45,7 +56,14 @@ function rtKeys() {
   places.forEach((p) => (count[label(p, l)] = (count[label(p, l)] || 0) + 1));
   places.forEach((p) => map.set(count[label(p, l)] > 1 ? `${label(p, l)} (${typeLabel(p.type, l)}, ${p.lat.toFixed(2)}, ${p.lon.toFixed(2)})` : label(p, l), p.id));
   rts.keys = { sig, map };
-  $('#rtPlaceList').innerHTML = [...map.keys()].map((k) => `<option value="${esc(k)}"></option>`).join('');
+  if (rtHasKit())
+    $('#rtPlaceList').replaceChildren(
+      ...[...map.keys()].map((k) => {
+        const o = kit.tpl('t-rt-opt');
+        o.value = k;
+        return o;
+      })
+    );
   return map;
 }
 /** The id of the place typed into an input ('' when empty); throws a message when it is not a place of the map. */
@@ -54,70 +72,143 @@ function rtPlaceIn(input, word) {
   if (!v) return '';
   const keys = rtKeys(),
     hit = keys.get(v) || [...keys].find(([k]) => norm(k) === norm(v));
-  if (!hit) throw Error(`“${v}” is not a place of the map. Choose the ${word} from the list.`);
+  if (!hit) throw Object.assign(Error(`“${v}” is not a place of the map. Choose the ${word} from the list.`), { field: input });
   return Array.isArray(hit) ? hit[1] : hit;
 }
 
 async function rtReload() {
   shapes = await loadShapes();
+  sh.loaded = true;
+  rts.loadError = '';
   shRefresh();
   rtRenderView();
 }
+/** A load error (ui.js calls it): the list shows the message and "Try again". */
+function rtFail(e) {
+  rts.loadError = 'Could not load routes (' + ((e && e.message) || e) + ').';
+  rtRenderList();
+}
+$('#rtRetry').onclick = () => {
+  if (!sh.loaded) return location.reload(); // the first load failed: places and layers are missing too
+  rtReload().catch(rtFail);
+};
 
 // ---- the list ----
+/** Which of the three panels is on (list, drawing, form) and which parts of the list panel show. */
+function rtLayout(rows, all) {
+  const view = rts.form ? 'form' : rts.draw ? 'draw' : 'list',
+    open = !!(rtCur() && view === 'list'),
+    loading = !sh.loaded && !rts.loadError,
+    ready = sh.loaded && !rts.loadError,
+    none = ready && !all,
+    result = !!rts.found && $('#rtFinder').open && !open;
+  kit.show($('#rtMain'), view === 'list');
+  kit.show($('#rtAdd'), view !== 'form');
+  kit.show($('#rtDrawView'), view === 'draw');
+  kit.show($('#rtFormView'), view === 'form');
+  kit.show($('#rtIntro'), !open && !result);
+  kit.show($('#rtFinder'), ready && !!all && !open);
+  kit.show($('.rt-search'), !none && !result && (ready || loading));
+  kit.show($('#rtTypes'), ready && !!all && !open && !result);
+  kit.show($('.rt-countline'), ready && !!all && !open && !result);
+  kit.show($('#rtList'), ready && !result);
+  kit.show($('#rtNone'), none);
+  kit.show($('#rtNoMatch'), ready && !!all && !rows && !open && !result);
+  kit.show($('#rtLoading'), loading);
+  kit.show($('#rtLoadErr'), !!rts.loadError);
+  $('#rtLoadErrText').textContent = rts.loadError;
+  kit.show($('#rtPinAdd'), view === 'list' && rtCan() && !result);
+  kit.show($('#rtPinDraw'), view === 'draw');
+}
 function rtRenderList() {
-  if (!$('#rtList')) return;
+  if (!rtHasKit()) return;
   const l = $('#lang').value,
-    rows = rtVisible(),
+    visible = rtVisible(),
     all = shapes.filter(isRoute),
+    open = rtCur(),
+    rows = open ? [open] : visible,
     c = {};
   rtKeys();
   all.forEach((s) => (c[s.type] = (c[s.type] || 0) + 1));
-  $('#rtTypes').innerHTML = ROUTE_TYPE_LIST.filter((t) => c[t] || rts.types.has(t))
-    .map((t) => `<button class="chip${rts.types.has(t) ? ' on' : ''}" data-t="${t}">${shIcon(t)}${esc(SHAPE_TYPES[t].label)} <span>${c[t] || 0}</span></button>`)
-    .join('');
-  $('#rtCount').textContent = rows.length + ' of ' + all.length + ' routes';
-  $('#rtList').innerHTML = rows.length
-    ? rows
-        .map((s) => {
-          const t = shapeType(s.type),
-            st = rtStops(s),
-            ends = st.length > 1 ? `${esc(rtName(st[0]))} → ${esc(rtName(st[st.length - 1]))}${st.length > 2 ? ` (via ${st.length - 2})` : ''}` : '',
-            when = shapeWhen(s);
-          return (
-            `<li data-sid="${s.id}"${rts.open === s.id ? ' class="on"' : ''}><div class="t"><span class="tmark" title="${esc(t.label)}">${shIcon(s.type)}</span><b>${esc(shapeName(s, l))}</b>` +
-            `<label class="sh-eye" title="Show on the map"><input type="checkbox" data-vis="${s.id}"${rts.hidden.has(s.id) ? '' : ' checked'} aria-label="Show on the map"></label></div>` +
-            `<div class="sn">${esc(t.label)}${s.twoway ? '' : ' · one way'}${ends ? ' · ' + ends : ''}${when ? ' · ' + esc(when) : ''}</div></li>`
-          );
-        })
-        .join('')
-    : `<li class="empty">${all.length ? 'No routes match. Try fewer filters.' : 'No routes yet.'}</li>`;
-  if (rts.found) rtFindRun(); // the period or the routes changed: the path may be another one
+  kit.list($('#rtTypes'), ROUTE_TYPE_LIST.filter((t) => c[t] || rts.types.has(t)).map((t) => ({ id: t })), 't-rt-type', (b, { id }) => {
+    kit.fill(b, { label: SHAPE_TYPES[id].label, count: c[id] || 0 });
+    b.dataset.t = id;
+    b.classList.toggle('btn-primary', rts.types.has(id));
+    b.setAttribute('aria-pressed', String(rts.types.has(id)));
+    b.style.setProperty('--c', SHAPE_TYPES[id].color);
+  });
+  kit.fill($('#rtCount'), { n: visible.length, rest: 'of ' + all.length + ' routes' });
+  kit.list($('#rtList'), sh.loaded ? rows.map((s) => ({ id: s.id, s })) : [], 't-rt-row', (li, { s }) => rtFillRow(li, s, l, !!open));
+  if (rts.found && !open) rtFindRun(); // the period or the routes changed: the path may be another one
+  rtLayout(visible.length, all.length);
+  if (open) rtFillRanges();
 }
-$('#rtList').addEventListener('click', (e) => {
-  if (e.target.closest('.sh-eye')) return;
-  const li = e.target.closest('li[data-sid]');
-  if (!li || e.detail > 1) return;
-  rts.open === li.dataset.sid && !rts.form ? rtClose() : rtOpen(li.dataset.sid);
+function rtFillRow(li, s, l, open) {
+  const t = shapeType(s.type),
+    st = rtStops(s),
+    km = open ? rtKm(geomLengthKm(s.geometry)) : '',
+    ends = !open && st.length > 1 ? `${rtName(st[0])} → ${rtName(st[st.length - 1])}` : '',
+    body = li.querySelector('.rt-body');
+  li.dataset.sid = s.id;
+  li.classList.toggle('rt-open', open);
+  li.style.setProperty('--c', s.color);
+  kit.fill(li.querySelector('.rt-row'), { name: shapeName(s, l), sub: [t.label, !open && !s.twoway ? 'one way' : '', km, ends, shapeWhen(s)].filter(Boolean).join(' · ') });
+  li.querySelector('.rt-ht').setAttribute('aria-expanded', String(open));
+  const vis = li.querySelector('[data-vis]');
+  vis.dataset.vis = s.id;
+  vis.checked = !rts.hidden.has(s.id);
+  kit.show(body, open);
+  body.replaceChildren(...(open ? [rtCardNode(s, l)] : []));
+}
+// the rows (click opens, double click also moves the map), the eye, the type chips, search, fit, reset
+rtOn('#rtList', 'click', (e) => {
+  if (e.target.closest('.rt-eye') || e.target.closest('.rt-body')) return;
+  const row = e.target.closest('.rt-row');
+  if (!row || e.detail > 1) return;
+  const id = row.parentElement.dataset.sid;
+  rts.open === id ? rtClose() : rtOpen(id);
 });
-$('#rtList').addEventListener('dblclick', (e) => {
-  const li = e.target.closest('li[data-sid]');
-  if (li && !e.target.closest('.sh-eye')) rtOpen(li.dataset.sid, true);
+rtOn('#rtList', 'keydown', (e) => {
+  if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.classList.contains('rt-ht')) return;
+  e.preventDefault();
+  const id = e.target.closest('li').dataset.sid;
+  rts.open === id ? rtClose() : rtOpen(id);
 });
-$('#rtList').addEventListener('change', (e) => {
+rtOn('#rtList', 'dblclick', (e) => {
+  const row = e.target.closest('.rt-row');
+  if (row && !e.target.closest('.rt-eye')) rtOpen(row.parentElement.dataset.sid, true);
+});
+rtOn('#rtList', 'change', (e) => {
   const id = e.target.dataset.vis;
   if (!id) return;
   e.target.checked ? rts.hidden.delete(id) : rts.hidden.add(id);
   shPush();
 });
-$('#rtTypes').addEventListener('click', (e) => {
-  const b = e.target.closest('.chip[data-t]');
+rtOn('#rtTypes', 'click', (e) => {
+  const b = e.target.closest('[data-t]');
   if (!b) return;
   rts.types.has(b.dataset.t) ? rts.types.delete(b.dataset.t) : rts.types.add(b.dataset.t);
   shRefresh();
 });
-document.addEventListener('input', (e) => e.target.id === 'rtQ' && shRefresh());
+rtOn('#rtQ', 'input', () => {
+  if (rts.open) rtClose(); // searching goes back to the list
+  shRefresh();
+});
 $('#rtFit').onclick = () => AHM.map.fitTo(rtVisible().flatMap((s) => bboxCorners(shBox(s))));
+$('#rtReset').onclick = () => {
+  rts.types.clear();
+  $('#rtQ').value = '';
+  const period = $('#ftClear');
+  if (period && !period.disabled) period.click();
+  lyClearFilters();
+  shRefresh();
+};
+$('#rtMore').onclick = () => {
+  const more = $('#rtIntroMore');
+  more.hidden = !more.hidden;
+  $('#rtMore').textContent = more.hidden ? 'More' : 'Less';
+  $('#rtMore').setAttribute('aria-expanded', String(!more.hidden));
+};
 
 // ---- find a path: the routes that share a place chain into a journey (core/routes.js) ----
 function rtFindRun() {
@@ -129,58 +220,80 @@ function rtFindRun() {
   rtFindRender();
 }
 function rtFindRender() {
+  if (!rtHasKit()) return;
   const f = rts.found,
-    box = $('#rtFound');
-  if (!f) {
-    AHM.map.showFound(null);
-    return (box.innerHTML = '');
-  }
-  const l = $('#lang').value;
-  if (!f.paths.length) {
-    AHM.map.showFound(null);
-    return (box.innerHTML = `<div class="sn">No chain of routes leads from ${esc(rtName(f.a))} to ${esc(rtName(f.b))}${periodBounds()[0] === null ? '' : ' in this period'}. A route joins another one only at a place that both pass, and a one-way route only runs in its own direction.</div>`);
-  }
-  box.innerHTML =
-    `<div class="sn">${f.paths.length} way${f.paths.length > 1 ? 's' : ''}, shortest first.</div><ul class="rt-found">` +
-    f.paths
-      .map(
-        (p, i) =>
-          `<li data-pi="${i}"${i === f.pick ? ' class="on"' : ''}><b>${p.stops.map((id) => esc(rtName(id))).join(' → ')}</b>` +
-          `<div class="sn">${rtKm(p.km)} · ${p.legs.length} route${p.legs.length > 1 ? 's' : ''}</div><ol class="rt-legs">` +
-          p.legs
-            .map(
-              (g) =>
-                `<li><button type="button" class="chip" data-rtact="open" data-sid="${g.route.id}">${shIcon(g.route.type)}${esc(shapeName(g.route, l))}</button> ${esc(rtName(g.from))} → ${esc(rtName(g.to))} <span class="sn">${rtKm(g.km)}${g.stops.length > 2 ? ' · via ' + g.stops.slice(1, -1).map(rtName).map(esc).join(', ') : ''}</span></li>`
-            )
-            .join('') +
-          `</ol></li>`
-      )
-      .join('') +
-    `</ul>`;
-  const p = f.paths[f.pick];
-  AHM.map.showFound({ type: 'MultiLineString', coordinates: p.legs.map((g) => g.coords) });
+    l = $('#lang').value,
+    paths = f ? f.paths : [];
+  $('#rtFindSub').textContent = !f ? 'Chains routes that share a place' : paths.length ? `${rtName(f.a)} → ${rtName(f.b)}` : 'No path';
+  kit.show($('#rtFindHelp'), !f);
+  kit.show($('#rtNoPath'), !!f && !paths.length);
+  kit.show($('#rtWayCount'), !!paths.length);
+  $('#rtNoPath').textContent =
+    f && !paths.length
+      ? `No chain of routes leads from ${rtName(f.a)} to ${rtName(f.b)}${periodBounds()[0] === null ? '' : ' in this period'}. A route joins another one only at a place that both pass, and a one-way route only runs in its own direction.`
+      : '';
+  $('#rtWayCount').textContent = paths.length ? `${paths.length} way${paths.length > 1 ? 's' : ''}, shortest first.` : '';
+  kit.list($('#rtFound'), paths.map((p, i) => ({ id: i, p })), 't-rt-way', (li, { id, p }) => {
+    li.dataset.pi = id;
+    li.classList.toggle('rt-on', id === f.pick);
+    li.querySelector('.rt-wpick').setAttribute('aria-pressed', String(id === f.pick));
+    kit.fill(li.querySelector('.rt-wpick'), { title: p.stops.map(rtName).join(' → '), sum: `${rtKm(p.km) || '< 1 km'} · ${p.legs.length} route${p.legs.length > 1 ? 's' : ''}` });
+    li.querySelector('[data-legs]').replaceChildren(
+      ...p.legs.map((g) => {
+        const via = g.stops.length > 2 ? 'via ' + g.stops.slice(1, -1).map(rtName).join(', ') : '',
+          n = rtClone('t-rt-leg', { route: shapeName(g.route, l), ends: `${rtName(g.from)} → ${rtName(g.to)}`, km: [rtKm(g.km), via].filter(Boolean).join(' · ') });
+        n.querySelector('[data-rtact]').dataset.sid = g.route.id;
+        return n;
+      })
+    );
+  });
+  const p = paths[f ? f.pick : 0];
+  AHM.map.showFound(p ? { type: 'MultiLineString', coordinates: p.legs.map((g) => g.coords) } : null);
+}
+/** The red field and the line under the pair; an empty message clears both. */
+function rtFindError(message, input) {
+  $('#rtFindErr').textContent = message;
+  kit.show($('.rt-ferr'), !!message);
+  ['#rtFrom', '#rtTo'].forEach((id) => {
+    const bad = !!input && $(id) === input;
+    $(id).parentElement.classList.toggle('input-error', bad);
+    $(id).setAttribute('aria-invalid', String(bad));
+  });
 }
 function rtFind(fit = true) {
-  const err = $('#rtFindErr');
-  err.textContent = '';
+  rtFindError('');
   try {
     const a = rtPlaceIn($('#rtFrom'), 'start'),
       b = rtPlaceIn($('#rtTo'), 'end');
-    if (!a || !b) throw Error('Choose both places.');
+    if (!a || !b) throw Object.assign(Error('Choose both places.'), { field: $(a ? '#rtTo' : '#rtFrom') });
     if (a === b) throw Error('The start and the end are the same place.');
     rts.found = { a, b, paths: [], pick: 0 };
     rtFindRun();
+    rtRenderList();
     const p = rts.found.paths[0];
     if (fit && p) AHM.map.fitTo(p.legs.flatMap((g) => g.coords));
   } catch (e) {
-    err.textContent = e.message;
+    rtForget();
+    rtFindError(e.message, e.field);
   }
+}
+/** Drops the search result (the inputs stay). */
+function rtForget() {
+  rts.found = null;
+  rtFindRender();
+  rtRenderList();
 }
 $('#rtFind').onclick = () => rtFind();
 $('#rtFindClear').onclick = () => {
-  rts.found = null;
-  $('#rtFrom').value = $('#rtTo').value = $('#rtFindErr').textContent = '';
-  rtFindRender();
+  $('#rtFrom').value = $('#rtTo').value = '';
+  rtFindError('');
+  rtForget();
+};
+$('#rtToClear').onclick = () => {
+  $('#rtTo').value = '';
+  rtFindError('');
+  rtForget();
+  $('#rtTo').focus();
 };
 $('#rtSwap').onclick = () => {
   const a = $('#rtFrom').value;
@@ -188,11 +301,12 @@ $('#rtSwap').onclick = () => {
   $('#rtTo').value = a;
   if (rts.found) rtFind();
 };
-['rtFrom', 'rtTo'].forEach((id) => $('#' + id).addEventListener('keydown', (e) => e.key === 'Enter' && rtFind()));
-$('#rtFound').addEventListener('click', (e) => {
+['#rtFrom', '#rtTo'].forEach((id) => rtOn(id, 'keydown', (e) => e.key === 'Enter' && rtFind()));
+rtOn('#rtFinder', 'toggle', () => rtRenderList());
+rtOn('#rtFound', 'click', (e) => {
   const b = e.target.closest('[data-rtact="open"]');
   if (b) return rtOpen(b.dataset.sid, true);
-  const li = e.target.closest('.rt-found > li');
+  const li = e.target.closest('.rt-way');
   if (!li || !rts.found) return;
   rts.found.pick = +li.dataset.pi;
   rtFindRender();
@@ -205,95 +319,175 @@ function rtOpen(id, fit) {
   rtCancelForm();
   rts.open = id;
   tab('routes');
-  rtRenderList();
   rtRenderView();
+  const li = $('#rtList li.rt-open');
+  if (li) revealRow(li);
   history.replaceState(null, '', '#route-' + id);
   if (fit) AHM.map.fitTo(bboxCorners(shBox(shapeById(id))));
 }
 function rtClose() {
   rtCancelForm();
   rts.open = null;
-  rtRenderList();
   rtRenderView();
   history.replaceState(null, '', location.pathname + location.search);
 }
-function rtShow(on) {
-  $('#rtDetail').hidden = !on;
-  dockSync();
-}
-/** The chain of a route: place – distance → place … and how many free waypoints lie between. */
-function rtChainHTML(s) {
-  const segs = routeSegments(s, placeById),
-    st = rtStops(s);
-  if (!st.length) return '<span class="sn">No places on the way yet. Edit the path and click places to make them stops.</span>';
-  const chip = (id) => `<button class="chip" data-rtact="place" data-pid="${id}" title="Show on the map">${esc(rtName(id))}</button>`;
-  let h = chip(st[0]);
-  for (let i = 1; i < st.length; i++) {
-    const g = segs.find((x) => x.from === st[i - 1] && x.to === st[i]);
-    h += ` <span class="sn">${g ? rtKm(g.km) + ' ' : ''}→</span> ` + chip(st[i]);
-  }
-  return h;
-}
+/** Called by tab() and after every change: the highlight on the map and the whole tab. */
 function rtRenderView() {
-  const s = rtCur(),
-    d = $('#rtDetail');
-  if (curTab === 'routes') AHM.map.highlightShape(s ? s.id : null);
-  document.querySelectorAll('#rtList li.on').forEach((x) => x.classList.remove('on'));
-  if (rts.form) return rtShow(curTab === 'routes');
-  if (!s || curTab !== 'routes') return rtShow(false);
-  const li = $(`#rtList li[data-sid="${s.id}"]`),
-    l = $('#lang').value,
-    t = shapeType(s.type),
+  if (!rtHasKit()) return;
+  const s = rtCur();
+  if (curTab === 'routes') AHM.map.highlightShape(s && !rts.form ? s.id : null);
+  rtRenderList();
+}
+/** The chain of a route: place › place km … */
+function rtChain(box, s) {
+  const segs = routeSegments(s, placeById),
+    st = rtStops(s),
+    nodes = [];
+  st.forEach((id, i) => {
+    const b = rtClone('t-rt-chip', { label: rtName(id) });
+    b.dataset.rtact = 'place';
+    b.dataset.pid = id;
+    b.title = 'Show on the map';
+    if (i) nodes.push(kit.tpl('t-rt-next'));
+    nodes.push(b);
+    const g = i && segs.find((x) => x.from === st[i - 1] && x.to === id);
+    if (g && rtKm(g.km)) nodes.push(rtClone('t-rt-km', { km: rtKm(g.km) }));
+  });
+  box.replaceChildren(...nodes);
+  return st.length;
+}
+function rtRouteChip(r, label, current) {
+  const b = rtClone('t-rt-chip', { label });
+  b.dataset.rtact = 'open';
+  b.dataset.sid = r.id;
+  if (current) {
+    b.classList.add('btn-primary');
+    b.setAttribute('aria-current', 'true');
+  }
+  return b;
+}
+function rtCardNode(s, l) {
+  const n = kit.tpl('t-rt-card'),
+    q = (a) => n.querySelector(`[data-${a}]`),
     can = rtCan(),
-    dis = can ? '' : ' disabled',
-    when = shapeWhen(s),
-    others = s.names.filter((n) => n.name !== shapeName(s, l)),
+    others = s.names.filter((x) => x.name !== shapeName(s, l)),
+    versions = shapeVersions(s),
     inLy = layers.filter((ly) => lyMembers[ly.id] && lyMembers[ly.id].has(s.id)),
     free = layers.filter((ly) => !inLy.includes(ly)),
     st = rtStops(s),
-    pts = geomPoints(s.geometry).length,
-    free_pts = Math.max(0, pts - rtVertexIds(geomLines(s.geometry)[0] || []).filter(Boolean).length), // the points that are not on a place
+    freePts = Math.max(0, geomPoints(s.geometry).length - rtVertexIds(geomLines(s.geometry)[0] || []).filter(Boolean).length), // the points that are not on a place
     allRoutes = shapes.filter(isRoute),
-    joins = [...new Set(st.flatMap((id) => routesThrough(allRoutes, id).filter((r) => r.id !== s.id).map((r) => r.id)))].map(shapeById);
-  if (li) li.classList.add('on');
-  d.innerHTML =
-    `<div class="dock-head"><span class="tmark" title="${esc(t.label)}">${shIcon(s.type)}</span><h3 class="dock-title">${esc(shapeName(s, l))}</h3><span class="dock-btns">` +
-    (can ? rtBtn('edit', 'pencil', 'Edit names, type, direction and dates') : '') +
-    rtBtn('close', 'close', 'Close') +
-    `</span></div><div class="dock-body">` +
-    (others.length ? `<div class="sn">${others.map((n) => `${esc(n.name)} <span class="sn">(${esc(n.lang)})</span>`).join(' · ')}</div>` : '') +
-    `<div class="sn">${esc(t.label)}${geomLengthKm(s.geometry) >= 1 ? ' · ' + rtKm(geomLengthKm(s.geometry)) : ''}${when ? ' · ' + esc(when) : ''}</div>` +
-    (shapeVersions(s).length ? `<div class="label">Versions in time (${shapeVersions(s).length + 1})</div><div class="chips">${shVersionChips(s, 'data-rtact="open"')}</div>` : '') +
-    `<div class="label">Places on the way</div><div class="chips rt-ends">${rtChainHTML(s)}</div>` +
-    (free_pts ? `<div class="sn">and ${free_pts} free waypoint${free_pts > 1 ? 's' : ''} that only give the line its course.</div>` : '') +
-    `<label class="sh-check"><input type="checkbox" id="rtTwo"${s.twoway ? ' checked' : ''}${dis}> Usable both ways${s.twoway ? '' : ' (now: only from the first place to the last)'}</label>` +
-    (joins.length
-      ? `<div class="label">Joins</div><div class="chips">${joins.slice(0, 12).map((r) => `<button class="chip" data-rtact="open" data-sid="${r.id}">${shIcon(r.type)}${esc(shapeName(r, l))}</button>`).join('')}</div><div class="sn">Routes that pass one of its places: use “Find a path” to chain them.</div>`
-      : '') +
-    `<div class="label">Look</div><div class="sh-look">` +
-    `<label>Colour <input type="color" id="rtColor" value="${esc(s.color)}"${dis}></label>` +
-    `<label>Line opacity <input type="range" id="rtOp" min="0.1" max="1" step="0.05" value="${s.opacity}"${dis}> <span id="rtOpVal">${Math.round(s.opacity * 100)}%</span></label>` +
-    `<label class="sh-check"><input type="checkbox" id="rtLabel"${s.label ? ' checked' : ''}${dis}> Show the name on the map</label></div>` +
-    `<div class="label">In layers</div><div class="chips">` +
-    (inLy.length ? inLy.map((ly) => `<button class="chip ly-chip" data-rtact="layer" data-lid="${ly.id}"${ly.color ? ` style="--a:${esc(ly.color)}"` : ''}>${esc(lyName(ly, l))}</button>`).join('') : '<span class="sn">None yet.</span>') +
-    `</div>` +
-    (can && free.length ? `<select id="rtAddLayer" aria-label="Add to a layer"><option value="">Add to a layer…</option>${free.map((ly) => `<option value="${ly.id}">${esc(lyName(ly, l))}</option>`).join('')}</select>` : '') +
-    lyOwnerNotesHTML(s.id, l, 'rtact') +
-    (/^osrm:/.test(s.source || '') ? `<div class="sn">The path follows modern roads: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), via OSRM. Edit the path to match the historical one.</div>` : '') +
-    (rts.note ? `<div class="sn">${esc(rts.note)}</div>` : '') +
-    `<div class="err-line" id="rtErr"></div></div><div class="dock-foot">` +
-    `<button type="button" data-rtact="fit">Fit map</button>` +
-    (can ? `${geomToDraw(s.geometry) ? '<button type="button" data-rtact="editpath">Edit path</button><button type="button" data-rtact="addversion" title="Move the points to the path for another time. The path you see now stays as it is.">New version…</button>' : ''}<button type="button" data-rtact="reverse" title="Run the other way: the places and the line are reversed">Reverse</button><button type="button" class="danger" data-rtact="delete">Delete</button>` : '') +
-    `</div>`;
-  rts.note = '';
-  rtShow(true);
-  if (li) revealRow(li);
+    joins = [...new Set(st.flatMap((id) => routesThrough(allRoutes, id).filter((r) => r.id !== s.id).map((r) => r.id)))].map(shapeById),
+    notes = layerNotes.filter((x) => x.layer === s.id && (!l || x.lang === l)).sort((a, b) => dateKey(a.date) - dateKey(b.date) || a.title.localeCompare(b.title));
+  ['edit', 'editpath', 'addversion', 'reverse', 'delete'].forEach((a) => {
+    const b = n.querySelector(`.rt-tools [data-rtact="${a}"]`);
+    b.hidden = !can || ((a === 'editpath' || a === 'addversion') && !geomToDraw(s.geometry));
+  });
+  q('names').replaceChildren(...others.map((x) => rtClone('t-rt-name', { name: x.name, lang: x.lang.toUpperCase() })));
+  q('names').hidden = !others.length;
+  if (versions.length) {
+    const list = [...versions, s].sort((a, b) => dateKey(a.date_from) - dateKey(b.date_from));
+    q('versions').hidden = false;
+    kit.fill(n, { vtitle: 'Versions in time · ' + list.length });
+    q('vlist').replaceChildren(...list.map((v) => rtRouteChip(v, shapeWhen(v) || 'no dates', v.id === s.id)));
+  }
+  q('nostops').hidden = !!rtChain(q('chain'), s);
+  if (freePts) {
+    q('free').hidden = false;
+    kit.fill(n, { free: `and ${freePts} free waypoint${freePts > 1 ? 's' : ''} that only give the line its course.` });
+  }
+  q('joins').hidden = !joins.length;
+  q('jlist').replaceChildren(...joins.slice(0, 12).map((r) => rtRouteChip(r, shapeName(r, l))));
+  const colour = String(s.color).toLowerCase(),
+    swatches = UI_SWATCHES.map((x) => {
+      const w = kit.tpl('t-rt-swatch'),
+        i = w.querySelector('input');
+      w.style.setProperty('--c', x);
+      i.value = x;
+      i.checked = x === colour;
+      i.disabled = !can;
+      i.setAttribute('aria-label', 'Colour ' + x);
+      return w;
+    }),
+    custom = kit.tpl('t-rt-custom'),
+    ci = custom.querySelector('input');
+  ci.value = colour;
+  ci.disabled = !can;
+  custom.classList.toggle('rt-on', !UI_SWATCHES.includes(colour));
+  q('swatches').replaceChildren(...swatches, custom);
+  const op = n.querySelector('#rtOp'),
+    wd = n.querySelector('#rtWidth');
+  op.value = s.opacity;
+  wd.value = s.width || shapeType(s.type).width;
+  op.disabled = wd.disabled = !can;
+  n.querySelector('#rtOpVal').value = Math.round(s.opacity * 100) + '%';
+  n.querySelector('#rtWidthVal').value = Number(wd.value) + ' px';
+  const lb = n.querySelector('#rtLabel');
+  lb.checked = !!s.label;
+  lb.disabled = !can;
+  q('layers').replaceChildren(
+    ...inLy.map((ly) => {
+      const b = rtClone('t-rt-lychip', { label: lyName(ly, l) });
+      b.dataset.lid = ly.id;
+      if (ly.color) b.style.setProperty('--c', ly.color);
+      return b;
+    })
+  );
+  q('nolayer').hidden = !!inLy.length;
+  q('addwrap').hidden = !(can && free.length);
+  q('lymenu').replaceChildren(
+    ...free.map((ly) => {
+      const b = rtClone('t-rt-lyopt', { label: lyName(ly, l) });
+      b.dataset.lid = ly.id;
+      return b;
+    })
+  );
+  rtPopoverFallback(q('lymenu'));
+  q('notes').replaceChildren(
+    ...notes.map((x) => {
+      const a = fields.note({ title: x.title, lang: langName(x.lang), when: x.date ? dateText(x.date) : '', text: x.text });
+      if (can) {
+        const b = kit.tpl('t-rt-noteact');
+        b.dataset.id = x.id;
+        a.querySelector('[data-actions]').append(b);
+      }
+      return a;
+    })
+  );
+  q('nonotes').hidden = !!notes.length;
+  q('can').hidden = !can;
+  q('osm').hidden = !/^osrm:/.test(s.source || '');
+  return n;
 }
+const rtFillRanges = () => ['#rtOp', '#rtWidth'].forEach((id) => $(id) && typeof mrFill === 'function' && mrFill($(id)));
+
+// ---- platform features with a fallback: invoker commands and anchor positioning for the "Add to a layer" menu ----
+const rtNative = () => !!window.HTMLButtonElement && 'commandForElement' in window.HTMLButtonElement.prototype && !!window.CSS && window.CSS.supports('anchor-name: --a');
+/** Without them the menu is a plain block under its button (routes.css), opened by the click handler below. */
+function rtPopoverFallback(menu) {
+  if (rtNative()) return;
+  menu.removeAttribute('popover');
+  menu.hidden = true;
+}
+const rtMenuClose = () => {
+  const m = $('#rtLyMenu');
+  if (!m) return;
+  if (m.hasAttribute('popover')) m.matches(':popover-open') && m.hidePopover();
+  else m.hidden = true;
+};
+if (!rtNative())
+  rtOn('#rtList', 'click', (e) => {
+    const m = $('#rtLyMenu');
+    if (m && e.target.closest('#rtLyBtn')) m.hidden = !m.hidden;
+    else if (m && !e.target.closest('#rtLyMenu')) m.hidden = true;
+  });
+
 /** Saves a change at once (the map is already showing it). */
 async function rtStyle(s, patch) {
   const old = Object.fromEntries(Object.keys(patch).map((k) => [k, s[k]]));
   Object.assign(s, patch);
   shPush();
+  rtFillRanges();
   setTimeout(() => AHM.map.previewShape(s.id, null), 500);
   try {
     await postJSON(shUrl().shapeSave, rtBody(s));
@@ -306,55 +500,33 @@ async function rtStyle(s, patch) {
     rtErr(e.message);
   }
 }
-$('#rtDetail').addEventListener('input', (e) => {
+rtOn('#rtList', 'input', (e) => {
   const s = rtCur();
-  if (!s || rts.form) return;
+  if (!s) return;
   if (e.target.id === 'rtColor') AHM.map.previewShape(s.id, { color: e.target.value });
   if (e.target.id === 'rtOp') {
     AHM.map.previewShape(s.id, { opacity: +e.target.value });
-    $('#rtOpVal').textContent = Math.round(e.target.value * 100) + '%';
+    $('#rtOpVal').value = Math.round(e.target.value * 100) + '%';
+  }
+  if (e.target.id === 'rtWidth') {
+    AHM.map.previewShape(s.id, { width: +e.target.value });
+    $('#rtWidthVal').value = Number(e.target.value) + ' px';
   }
 });
-$('#rtDetail').addEventListener('change', async (e) => {
-  if (rts.form) {
-    if (e.target.id === 'rtTwo') e.target.dataset.touched = '1'; // the person chose: the type no longer sets it
-    return;
-  }
+rtOn('#rtList', 'change', async (e) => {
   const s = rtCur();
   if (!s) return;
-  if (e.target.id === 'rtColor') rtStyle(s, { color: e.target.value });
-  else if (e.target.id === 'rtOp') rtStyle(s, { opacity: +e.target.value });
-  else if (e.target.id === 'rtLabel') rtStyle(s, { label: e.target.checked });
-  else if (e.target.id === 'rtTwo') rtStyle(s, { twoway: e.target.checked });
-  else if (e.target.id === 'rtAddLayer' && e.target.value) {
-    try {
-      await postJSON(shUrl().layerSave, { layer_members: { id: e.target.value, add: [s.id] } });
-      await lyReload();
-      rtRenderView();
-    } catch (err) {
-      rtErr(err.message);
-    }
-  }
+  const t = e.target;
+  if (t.name === 'rtSw' || t.id === 'rtColor') {
+    await rtStyle(s, { color: t.value });
+    rtRenderList();
+  } else if (t.id === 'rtOp') rtStyle(s, { opacity: +t.value });
+  else if (t.id === 'rtWidth') rtStyle(s, { width: +t.value });
+  else if (t.id === 'rtLabel') rtStyle(s, { label: t.checked });
 });
-$('#rtDetail').addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-rtact]');
-  if (!b) return;
+async function rtCardClick(b) {
   const act = b.dataset.rtact,
     s = rtCur();
-  if (act === 'close') return rts.form ? rtDiscardForm() : rtClose();
-  if (act === 'typepick') {
-    b.parentElement.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === b));
-    const two = $('#rtTwo');
-    if (b.dataset.t && two && !two.dataset.touched) two.checked = SHAPE_TYPES[b.dataset.t].twoway; // each type has its usual direction
-    return;
-  }
-  if (act === 'save') return rtSaveForm();
-  if (act === 'cancel') return rtDiscardForm();
-  if (act === 'back') {
-    const prevId = rts.form && rts.form.prevId;
-    rts.form = null; // not through rtCancelForm: it would go back to the card
-    return rtStartDraw({ mode: prevId ? 'version' : 'new', id: prevId, pending: rts.pending });
-  }
   if (act === 'open') return rtOpen(b.dataset.sid, true);
   if (act === 'place') {
     const p = placeById(b.dataset.pid);
@@ -368,7 +540,16 @@ $('#rtDetail').addEventListener('click', async (e) => {
   else if (act === 'edit') rtOpenForm({ ...s });
   else if (act === 'editpath') rtStartDraw({ mode: 'edit', id: s.id });
   else if (act === 'addversion') rtStartDraw({ mode: 'version', id: s.id });
-  else if (act === 'reverse') {
+  else if (act === 'addlayer') {
+    rtMenuClose();
+    try {
+      await postJSON(shUrl().layerSave, { layer_members: { id: b.dataset.lid, add: [s.id] } });
+      await lyReload();
+      rtRenderView();
+    } catch (err) {
+      rtErr(err.message);
+    }
+  } else if (act === 'reverse') {
     try {
       await postJSON(shUrl().shapeSave, rtBody(s, { geometry: geomReverse(s.geometry), stops: (s.stops || []).slice().reverse() }));
       await rtReload();
@@ -376,7 +557,7 @@ $('#rtDetail').addEventListener('click', async (e) => {
       rtErr(err.message);
     }
   } else if (act === 'delete') {
-    if (!confirm(`Delete “${shapeName(s, $('#lang').value)}”? It also leaves its layers. A copy of the old file stays in the archive on the server.`)) return;
+    if (!(await dialogs.confirm('delete', { name: shapeName(s, $('#lang').value) }))) return;
     try {
       await postJSON(shUrl().shapeDelete, { id: s.id });
       rts.open = null;
@@ -387,64 +568,122 @@ $('#rtDetail').addEventListener('click', async (e) => {
       rtErr(err.message);
     }
   }
+}
+rtOn('#rtList', 'click', (e) => {
+  const b = e.target.closest('.rt-body [data-rtact]');
+  if (b) rtCardClick(b);
 });
 
 // ---- the form: after the line is drawn, its names, type, direction and dates ----
-const rtTypeChips = (cur) =>
-  ROUTE_TYPE_LIST.map((t) => `<button type="button" class="chip${t === cur ? ' on' : ''}" data-rtact="typepick" data-t="${t}" title="${esc(SHAPE_TYPES[t].label)}">${shIcon(t)}${esc(SHAPE_TYPES[t].label)}</button>`).join('');
+/** The places of a line being saved; a run of free points is one "free point" chip. */
+function rtFormChain(box, ids) {
+  if (!ids.some(Boolean)) return box.replaceChildren(kit.tpl('t-rt-none'));
+  const items = [];
+  ids.forEach((id) => {
+    if (id ? items[items.length - 1] !== id : items[items.length - 1] !== null) items.push(id || null);
+  });
+  box.replaceChildren(
+    ...items.flatMap((id, i) => {
+      const n = id ? rtClone('t-rt-chip', { label: rtName(id) }) : kit.tpl('t-rt-free');
+      if (id) {
+        n.dataset.rtact = 'place';
+        n.dataset.pid = id;
+      }
+      return i ? [kit.tpl('t-rt-arrow'), n] : [n];
+    })
+  );
+}
+const rtTypeItems = () => ROUTE_TYPE_LIST.map((t) => ({ code: t, name: SHAPE_TYPES[t].label }));
 /** f: a route being edited ({ id, ... }) or { id: null } for the line just drawn (rts.pending). */
 function rtOpenForm(f) {
   rts.form = f;
-  const pend = f.id ? null : rts.pending,
+  const l = $('#lang').value,
+    pend = f.id ? null : rts.pending,
     stops = pend ? rtStopsOf(pend.ids) : [],
-    names = f.names && f.names.length ? f.names : [{ lang: $('#lang').value || 'en', name: stops.length > 1 ? `${rtName(stops[0])} – ${rtName(stops[stops.length - 1])}` : '' }],
+    names = f.names && f.names.length ? f.names : [{ lang: l || 'en', name: stops.length > 1 ? `${rtName(stops[0])} – ${rtName(stops[stops.length - 1])}` : '' }],
     type = f.type || 'trade',
     prev = f.prevId && shapeById(f.prevId),
-    chain = pend
-      ? stops.length
-        ? stops.map((id) => `<span class="chip">${esc(rtName(id))}</span>`).join(' <span class="sn">→</span> ')
-        : '<span class="sn">No place on the way: it runs between free points.</span>'
-      : rtChainHTML(f);
-  rtKeys();
-  $('#rtDetail').innerHTML =
-    `<div class="dock-head"><span class="tmark">${shIcon(type)}</span><h3 class="dock-title">${f.id ? 'Edit route' : prev ? 'New version of “' + esc(shapeName(prev, $('#lang').value)) + '”' : 'New route'}</h3><span class="dock-btns">${rtBtn('cancel', 'close', 'Cancel')}</span></div>` +
-    `<div class="dock-body"><div class="pf" id="rtForm">` +
-    (pend ? `<div class="sn">${pend.coords.length} points drawn, ${rtKm(lineKm(pend.coords))}.</div>` : '') +
-    (prev ? `<div class="sn">The path you just drew is saved as a new version of the same route. “${esc(shapeWhen(prev) || 'no dates')}” stays as it is. Give the dates of the new one; names, type and direction are taken over, change them if they differ.</div>` : '') +
-    `<div class="label">Places on the way</div><div class="chips rt-ends">${chain}</div>` +
-    (f.id ? `<div class="sn">To change the places or the course of the line, close this and use “Edit path”.</div>` : `<div class="sn">A place is a stop when a point of the line sits on it. The other points only give the line its course.</div>`) +
-    `<div class="label">Names</div><div class="pf-names" data-dated="1">${names.map((n) => pfRowDated(n)).join('')}</div>` +
-    `<button type="button" class="pf-add">+ Add another name</button><div class="sn">${LANG_HINT}</div>` +
-    `<div class="label">Type</div><div class="chips sh-typepick">${rtTypeChips(type)}</div>` +
-    `<div class="sn">The type sets the line pattern, the first colour and the usual direction.</div>` +
-    `<label class="sh-check"><input type="checkbox" id="rtTwo"${f.id || prev ? (f.twoway ? ' checked' : '') : SHAPE_TYPES[type].twoway ? ' checked' : ''}> Usable both ways</label>` +
-    `<div class="sn">Switched off, the route is drawn with arrows and a path only follows it from A to B.</div>` +
-    `<div class="label">Dates (optional)</div><div class="sn">When the route was used. Routes with dates follow the period filter.</div>` +
-    `<div class="pf-sub">Began</div>${dfHTML('pf-from', f.date_from || null)}<div class="pf-sub">Ended</div>${dfHTML('pf-to', f.date_to || null)}${prev && !prev.date_to ? '<label class="sh-check"><input type="checkbox" id="rtClosePrev" checked> End the previous version the day before</label>' : ''}</div>` +
-    `<div class="err-line" id="rtErr"></div></div><div class="dock-foot"><button type="button" class="primary" data-rtact="save">${f.id ? 'Save' : prev ? 'Save version' : 'Save route'}</button>` +
-    (pend ? '<button type="button" data-rtact="back">Back to the map</button>' : '') +
-    `<button type="button" data-rtact="cancel">${pend ? 'Discard' : 'Cancel'}</button></div>`;
-  rtShow(true);
+    title = f.id ? 'Edit route' : prev ? `New version of “${shapeName(prev, l)}”` : 'Save the route',
+    km = pend ? rtKm(lineKm(pend.coords)) || '< 1 km' : rtKm(geomLengthKm(f.geometry)) || '< 1 km',
+    view = $('#rtFormView'),
+    form = fields.form(title, { save: f.id ? 'Save' : prev ? 'Save version' : 'Save route', cancel: pend ? 'Discard' : 'Cancel' }),
+    body = kit.tpl('t-rt-fields'),
+    q = (a) => body.querySelector(`[data-${a}]`),
+    bar = form.querySelector('.ahm-bar'),
+    save = bar.querySelector('[data-act="save"]'),
+    cancel = bar.querySelector('[data-act="cancel"]');
+  form.id = 'rtForm';
+  kit.show(form.querySelector('.ahm-title'), false);
+  cancel.classList.remove('btn-soft');
+  save.dataset.rtact = 'save';
+  cancel.dataset.rtact = 'cancel';
+  if (pend) cancel.before(kit.tpl('t-rt-back'));
+  bar.classList.toggle('rt-three', !!pend);
+  kit.fill(body, {
+    title,
+    sub: pend ? `${km} · ${pend.coords.length} points. Places are matched from the ends.` : km,
+    vnote: prev ? `The path you just drew is saved as a new version of the same route. “${shapeWhen(prev) || 'no dates'}” stays as it is. Give the dates of the new one; names, type and direction are taken over, change them if they differ.` : '',
+  });
+  q('vnote').hidden = !prev;
+  rtFormChain(q('chain'), pend ? pend.ids : rtVertexIds(geomLines(f.geometry)[0] || []));
+  q('stophint').hidden = !f.id;
+  form.querySelector('[data-body]').append(body);
+  view.replaceChildren(form);
+  fields.nameList(body.querySelector('#rtNames'), languages, names);
+  const pills = fields.typePills(rtTypeItems(), type),
+    two = body.querySelector('#rtTwo');
+  pills._pills.forEach((b) => {
+    const ico = kit.tpl('t-rt-typeico');
+    ico.style.setProperty('--c', shapeType(b.dataset.code).color);
+    b.prepend(ico);
+  });
+  q('type').append(pills);
+  two.checked = f.id || prev ? !!f.twoway : !!SHAPE_TYPES[type].twoway;
+  two.addEventListener('change', () => (two.dataset.touched = '1')); // the person chose: the type no longer sets it
+  pills.addEventListener('change', () => {
+    if (!two.dataset.touched) two.checked = !!SHAPE_TYPES[pills.dataset.value].twoway; // each type has its usual direction
+  });
+  q('from').append(fields.date(f.date_from || null));
+  q('to').append(fields.date(f.date_to || null));
+  q('closeprev').hidden = !(prev && !prev.date_to);
   tab('routes');
-  const n = $('#rtForm .nn');
-  if (n) n.focus();
+  rtRenderList();
 }
-placeFormWire($('#rtDetail'));
 function rtReadForm() {
   const root = $('#rtForm'),
-    names = pfReadNames(root);
+    names = fields.readNames(root.querySelector('#rtNames'));
   if (!names.length) throw Error('Give the route at least one name.');
   names.forEach((n) => {
     if (!languages.some((l) => l.code === n.lang)) throw Error(`The language “${n.lang || '?'}” is not in the list. Ask an administrator to add it.`);
   });
-  const from = dfRead(root.querySelector('.pf-from'), 'Began'),
-    to = dfRead(root.querySelector('.pf-to'), 'Ended');
+  const from = fields.dateRead(root.querySelector('[data-from] .ahm-date'), 'Began'),
+    to = fields.dateRead(root.querySelector('[data-to] .ahm-date'), 'Ended');
   dateOrderCheck(from, to);
-  return { names, type: root.querySelector('.sh-typepick .chip.on').dataset.t, date_from: from, date_to: to, twoway: $('#rtTwo').checked };
+  return { names, type: root.querySelector('[data-type] .ahm-pills').dataset.value, date_from: from, date_to: to, twoway: $('#rtTwo').checked };
 }
+rtOn('#rtFormView', 'click', (e) => {
+  const b = e.target.closest('[data-rtact]');
+  if (!b) return;
+  const act = b.dataset.rtact;
+  if (act === 'addname') {
+    const rows = $('#rtNames').querySelectorAll('.ahm-name');
+    fields.nameAdd($('#rtNames'), rows.length ? rows[rows.length - 1]._pills.dataset.value : 'en');
+  } else if (act === 'save') rtSaveForm();
+  else if (act === 'cancel') rtDiscardForm();
+  else if (act === 'back') {
+    const prevId = rts.form && rts.form.prevId;
+    rts.form = null; // not through rtCancelForm: it would go back to the card
+    rtStartDraw({ mode: prevId ? 'version' : 'new', id: prevId, pending: rts.pending });
+  } else if (act === 'place') {
+    const p = placeById(b.dataset.pid);
+    if (p) AHM.map.focusPoint(p, Math.max(AHM.map.getZoom(), 8));
+  }
+});
+rtOn('#rtFormView', 'submit', (e) => e.preventDefault());
 async function rtSaveForm() {
   const f = rts.form,
-    btn = $('#rtDetail [data-rtact="save"]');
+    btn = $('#rtFormView [data-rtact="save"]');
+  rtErr('');
   try {
     const fields = rtReadForm();
     btn.disabled = true;
@@ -480,7 +719,6 @@ async function rtCreate(body, close = null) {
   rts.form = null;
   rts.pending = null;
   await rtReload();
-  rtRenderAdd();
   rtOpen(id, true);
 }
 function rtCancelForm() {
@@ -488,40 +726,53 @@ function rtCancelForm() {
   const back = rts.form.prevId;
   rts.form = null;
   rts.pending = null;
+  if (rtHasKit()) $('#rtFormView').replaceChildren();
   rtRenderView();
-  rtRenderAdd();
   if (back && shapeById(back)) rtOpen(back);
 }
+/** Asks before a drawn line is thrown away (one question at a time). */
+async function rtAskDiscard(kind) {
+  if (rts.asking) return false;
+  rts.asking = true;
+  try {
+    return await dialogs.confirm(kind);
+  } finally {
+    rts.asking = false;
+  }
+}
+if (typeof dialogs !== 'undefined') dialogs.texts['rt-discard-version'] = { title: () => 'Discard this version?', body: () => 'The path you drew is lost.', ok: 'Discard', danger: true };
 /** The person closes the form: a line that was just drawn is only lost after a confirmation. */
-function rtDiscardForm() {
-  if (rts.pending && !confirm(rts.form && rts.form.prevId ? 'Discard this version? The path you drew is lost.' : 'Discard this route? The line you drew is lost.')) return;
-  rtCancelForm();
+async function rtDiscardForm() {
+  const form = rts.form;
+  if (rts.pending && !(await rtAskDiscard(form && form.prevId ? 'rt-discard-version' : 'discard-route'))) return;
+  if (rts.form === form) rtCancelForm();
 }
 
 // ---- drawing: click the map for the start (A), the points the route passes, and the destination (B) ----
 // A click on a place marker makes it a stop; any other click is a free point. Options: follow modern roads between the clicks.
 async function rtRoad(a, b) {
-  const msg = $('#rtAddMsg');
   if (!rts.roads) return null;
   try {
     const leg = simplifyGeometry((await route({ lon: a[0], lat: a[1] }, { lon: b[0], lat: b[1] })).geometry, 30).coordinates;
-    if (msg) msg.textContent = '';
+    rtDrawError('#rtNoRoad', false);
     return leg.slice(1, -1);
   } catch (e) {
-    if (msg) msg.textContent = 'No road between these two points: a straight line was used.';
+    rtDrawError('#rtNoRoad', true); // the routing service is down or finds no road
     return null;
   }
 }
+const rtDrawError = (id, on) => rtHasKit() && kit.show($(id), on);
 function rtDrawInfo() {
-  const d = rts.draw,
-    el = $('#rtDrawInfo');
-  if (!d || !el) return;
+  const d = rts.draw;
+  if (!d || !rtHasKit()) return;
   const n = d.ctl.count();
-  el.textContent = !n
+  $('#rtDrawInfo').textContent = !n
     ? 'Click the map to set the start (A).'
     : n === 1
       ? 'Start set. Click the map to add the next point.'
-      : `${n} points · ${rtKm(lineKm(d.ctl.points())) || '< 1 km'}. The last point is the destination (B): keep clicking to continue the route.`;
+      : `${n} points · ${rtKm(lineKm(d.ctl.points())) || '< 1 km'}. The last point is the destination (B): keep clicking to continue.`;
+  $('#rtFinish').disabled = n < 2;
+  if (n >= 2) rtDrawError('#rtNeed', false);
 }
 /** mode 'version': the line of route `id` as the start of a new version of it (T-041); mode 'new': a fresh line (pending: the points of a line that came back from the form; startPlace: a place to start from); mode 'edit': the line of route `id`. */
 function rtStartDraw({ mode, id, pending, startPlace }) {
@@ -533,23 +784,20 @@ function rtStartDraw({ mode, id, pending, startPlace }) {
     coords = pending ? pending.coords : s ? (geomLines(s.geometry)[0] || []).map((c) => c.slice()) : sp ? [[sp.lon, sp.lat]] : [],
     ids = pending ? pending.ids : s ? rtVertexIds(coords) : sp ? [sp.id] : [],
     ctl = AHM.map.drawShape({ kind: 'line', coords, ids, snap: true, locate: (pid) => (placeById(pid) ? [placeById(pid).lon, placeById(pid).lat] : null), labels: true, expand: rtRoad }, () => {
-      const f = $('#rtFinish');
-      if (f) f.disabled = ctl.count() < 2;
       rtDrawInfo();
     });
   rts.open = null;
   rts.draw = { mode, id, ctl };
   rts.pending = null;
-  rtRenderList();
+  rtRenderDraw();
   rtRenderView();
   shPush();
-  rtRenderAdd();
   if (coords.length) AHM.map.fitTo(coords.length > 1 ? coords : [coords[0], coords[0]]);
 }
 async function rtFinishDraw() {
   const d = rts.draw;
   await d.ctl.ready(); // a click that is still asking for its road
-  if (d.ctl.count() < 2) return ($('#rtAddMsg').textContent = 'A route needs a start and at least one more point.');
+  if (d.ctl.count() < 2) return rtDrawError('#rtNeed', true);
   const coords = d.ctl.points(),
     ids = d.ctl.ids(),
     road = d.ctl.flags().includes('road');
@@ -557,86 +805,91 @@ async function rtFinishDraw() {
   rts.draw = null;
   if (d.mode === 'new') {
     rts.pending = { coords, ids, road };
-    rtRenderAdd();
     return rtOpenForm({ id: null });
   }
   if (d.mode === 'version') {
     const prev = shapeById(d.id);
     rts.pending = { coords, ids, road };
-    rtRenderAdd();
     return rtOpenForm({ id: null, prevId: prev.id, series: prev.series || shNewUuid(), names: prev.names, type: prev.type, twoway: prev.twoway, look: { color: prev.color, opacity: prev.opacity, label: prev.label, ...(prev.width ? { width: prev.width } : {}) } });
   }
   const s = shapeById(d.id);
+  let failed = '';
   try {
     await postJSON(shUrl().shapeSave, rtBody(s, { geometry: { type: 'LineString', coordinates: coords }, stops: rtStopsOf(ids), source: road ? 'osrm:driving' : s.source || '' }));
   } catch (e) {
-    alert(e.message);
+    failed = e.message;
   }
   await rtReload();
-  rtRenderAdd();
   rtOpen(d.id);
+  if (failed) rtErr(failed);
 }
-function rtCancelDraw() {
+async function rtCancelDraw() {
   const d = rts.draw;
   if (!d) return;
-  if (d.mode === 'new' && d.ctl.count() >= 2 && !confirm('Discard this route? The points you clicked are lost.')) return;
+  if (d.mode === 'new' && d.ctl.count() >= 2 && !(await rtAskDiscard('discard-route'))) return;
+  if (rts.draw !== d) return;
   d.ctl.remove();
   rts.draw = null;
   shPush();
-  rtRenderAdd();
+  rtRenderView();
   if (d.id) rtOpen(d.id);
 }
 AHM.on('draw:finish', () => rts.draw && rtFinishDraw());
 AHM.on('draw:cancel', () => rts.draw && rtCancelDraw());
 
 // ---- adding ----
-function rtRenderAdd() {
-  const box = $('#rtAdd');
-  $('#tab-routes').classList.toggle('rt-drawing', !!rts.draw); // while drawing, only the drawing panel is shown
-  if (!rtCan()) return (box.innerHTML = '');
-  if (rts.draw) {
-    const d = rts.draw;
-    box.innerHTML =
-      `<div class="sh-banner"><b>${d.mode === 'version' ? 'New version: move the points' : d.mode === 'edit' ? 'Editing the path' : 'Drawing the route'}</b>` +
-      (d.mode === 'version' ? `<div class="sn">The path you started from is not changed. Move the points to the path for the other time, then press Next to give its dates.</div>` : '') +
-      `` +
-      `<div class="sn" id="rtDrawInfo"></div>` +
-      `<label class="sh-check"><input type="checkbox" id="rtRoads"${rts.roads ? ' checked' : ''}> Follow modern roads between the points I click</label>` +
-      `<div class="sn">Click a place to make it a stop (green), or anywhere else for a free point. Drag a point to move it (drop it on a place to make it a stop), drag the small handle in the middle of a segment to insert a point, right-click a point to remove it, Backspace undoes. Enter or a double click finishes, Esc cancels.</div>` +
-      `<div class="row"><button type="button" data-rtadd="undo">Undo</button><button type="button" class="primary" id="rtFinish" data-rtadd="finish"${d.ctl.count() < 2 ? ' disabled' : ''}>${d.mode === 'version' ? 'Next: dates' : d.mode === 'edit' ? 'Save path' : 'Finish'}</button>` +
-      `<button type="button" data-rtadd="canceldraw">Cancel</button></div><div class="err-line" id="rtAddMsg"></div></div>`;
-    rtDrawInfo();
-  } else box.innerHTML = rts.pending ? '' : `<button type="button" class="wide" data-rtadd="new">+ Add route</button>`;
+/** The words of the drawing panel for the mode that starts. */
+function rtRenderDraw() {
+  const d = rts.draw;
+  if (!d || !rtHasKit()) return;
+  $('#rtDrawTitle').textContent = d.mode === 'version' ? 'New version: move the points' : d.mode === 'edit' ? 'Editing the path' : 'Drawing the route';
+  kit.show($('#rtDrawSub'), d.mode === 'version');
+  $('#rtFinish').textContent = d.mode === 'version' ? 'Next: dates' : d.mode === 'edit' ? 'Save path' : 'Finish';
+  $('#rtRoads').checked = rts.roads;
+  rtDrawError('#rtNeed', false);
+  rtDrawError('#rtNoRoad', false);
+  rtDrawInfo();
 }
-$('#rtAdd').addEventListener('click', (e) => {
+rtOn('#rtAdd', 'click', (e) => {
   const b = e.target.closest('[data-rtadd]');
   if (!b) return;
   const a = b.dataset.rtadd;
-  if (a === 'new') (rts.open = null), rtRenderList(), rtStartDraw({ mode: 'new' });
+  if (a === 'new') rtStartDraw({ mode: 'new' });
   else if (a === 'undo') rts.draw.ctl.undo();
   else if (a === 'finish') rtFinishDraw();
   else if (a === 'canceldraw') rtCancelDraw();
 });
-$('#rtAdd').addEventListener('change', (e) => {
+rtOn('#rtAdd', 'change', (e) => {
   if (e.target.id === 'rtRoads') rts.roads = e.target.checked;
 });
-rtRenderAdd();
+if (rtHasKit()) rtLayout(0, 0); // until the data arrives: the loading block (the first list is drawn by update())
 
 // ---- the place card: the routes that pass the place, and a shortcut into "Find a path" ----
-function rtPlaceHTML(p) {
+function rtPlaceNode(p) {
   const all = shapes.filter(isRoute),
-    through = routesThrough(all, p.id),
     l = $('#lang').value;
-  if (!all.length) return '';
-  return (
-    `<div class="label">Routes</div><div class="chips">` +
-    (through.length
-      ? through.map((r) => `<button type="button" class="chip" data-rtopen="${r.id}">${shIcon(r.type)}${esc(shapeName(r, l))}</button>`).join('')
-      : '<span class="sn">No route passes here.</span>') +
-    `<button type="button" class="chip" data-rtfrom="${p.id}" title="Open “Find a path” with this place as the start">Find a path from here…</button>` +
-    (rtCan() ? `<button type="button" class="chip" data-rtstart="${p.id}" title="Start drawing a route at this place">Start a route here</button>` : '') +
-    `</div>`
+  if (!all.length || !rtHasKit()) return null;
+  const through = routesThrough(all, p.id),
+    n = kit.tpl('t-rt-place'),
+    from = n.querySelector('[data-rtfrom]'),
+    start = n.querySelector('[data-rtstart]');
+  from.before(
+    ...through.map((r) => {
+      const b = rtClone('t-rt-pchip', { label: shapeName(r, l) });
+      b.dataset.rtopen = r.id;
+      b.prepend(shIconNode(r.type));
+      return b;
+    })
   );
+  n.querySelector('[data-nothrough]').hidden = !!through.length;
+  from.dataset.rtfrom = start.dataset.rtstart = p.id;
+  start.hidden = !rtCan();
+  return n;
+}
+/** places.js (explore) still joins the place card as one string: this is the serialised template clone, until it appends rtPlaceNode(p) itself. */
+function rtPlaceHTML(p) {
+  const n = rtPlaceNode(p);
+  return n ? n.outerHTML : '';
 }
 $('#detail').addEventListener('click', (e) => {
   const o = e.target.closest('[data-rtopen]'),
@@ -647,6 +900,7 @@ $('#detail').addEventListener('click', (e) => {
     rtStartDraw({ mode: 'new', startPlace: st.dataset.rtstart });
   } else if (o) rtOpen(o.dataset.rtopen, true);
   else if (f) {
+    rts.open = null;
     tab('routes');
     $('#rtFinder').open = true;
     $('#rtFrom').value = ([...rtKeys()].find(([, id]) => id === f.dataset.rtfrom) || [''])[0];
