@@ -155,3 +155,7 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 #side .ahm-tabs { margin-top: 0.4rem; }
 .ahm-tab { padding: 0.55rem 0 0.42rem; }
 .ahm-tab { padding-bottom: 0.25rem; }
+
+/* the tabs share the width equally and survive a wide fallback font */
+.ahm-tab { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+.ahm-tab > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

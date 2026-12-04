@@ -22,7 +22,6 @@ const sh = {
   selecting: false, // the Select view of the Rivers tab is open
   rtab: 'rect', // its tab: 'rect' (rectangle) or 'area' (area name)
   rmore: false, // all selected rivers are listed, not only the first three
-  rconfirm: null, // the id of the river whose delete bar is open // rivers: the river lines found by name (only used for drawing and looking, never saved) and the clicks they were used for
 };
 const shCan = () => AHM_CONFIG.canEdit;
 const shBox = (s) => s._box || (s._box = geomBBox(s.geometry));
@@ -80,7 +79,6 @@ function shSetMode(m) {
   sh.open = null;
   sh.adding = false;
   sh.selecting = false;
-  sh.rconfirm = null;
   if (m === 'rivers' && !sh.river.seen) (sh.river.on = true), (sh.river.seen = true); // the first time, the Rivers tab follows a river by default; after that the choice is kept
   const t = SH_TEXT[m];
   $('#shQ').value = sh.modes[m].q;
@@ -378,7 +376,7 @@ const shDetailClick = async (e) => {
   else if (act === 'version') shOpen(b.dataset.sid, true);
   else if (act === 'addversion') shStartVersion(s);
   else if (act === 'delete') {
-    if (sh.mode === 'rivers' && typeof kit !== 'undefined') return rvAskDelete(s); // a bar at the bottom of the panel
+    if (sh.mode === 'rivers' && typeof kit !== 'undefined') return; // the Rivers tab: the trash button opens the popover bar by itself
     const name = shapeName(s, $('#lang').value);
     if (typeof dialogs !== 'undefined' ? !(await dialogs.confirm('delete', { name })) : !confirm(`Delete “${name}”? It also leaves its layers. A copy of the old file stays in the archive on the server.`)) return; // the Foundation confirm (frame s068)
     await shDoDelete(s);
@@ -840,17 +838,13 @@ function rvShowView() {
   kit.show($('#rvTab'), on && (v === 'list' || v === 'select'));
   kit.show($('#rvFind'), on && v === 'find');
   kit.show($('#rvDraw'), on && v === 'draw');
-  $('#rvIntro').hidden = v !== 'list' || card;
-  $('#rvCountRow').hidden = v === 'list' && (card || !rvOwn().length);
   $('#rvSelOpen').hidden = !can;
   $('#rvSelOpen').setAttribute('aria-expanded', String(v === 'select'));
   $('#rvSelOpen').classList.toggle('rv-pressed', v === 'select');
   $('#rvSelect').hidden = v !== 'select';
   $('#rvRows').hidden = v === 'select';
-  $('#rvRows').classList.toggle('rv-confirming', !!sh.rconfirm); // while the delete bar is open only the river in question is shown
-  $('#rvPinList').hidden = !(v === 'list' && can && !sh.rconfirm);
+  $('#rvPinList').hidden = !(v === 'list' && can);
   $('#rvPinSel').hidden = v !== 'select';
-  $('#rvConfirm').hidden = !(on && sh.rconfirm);
   $('#shList').hidden = on;
   $('#shAdd').hidden = on;
   if (on) $('#shDetail').hidden = true; // the card and the form are inline in the list
@@ -902,6 +896,7 @@ function rvRenderOpen() {
   ul.querySelectorAll(':scope > .rv-opencard').forEach((n) => n.remove());
   ul.querySelectorAll(':scope > li[hidden]').forEach((n) => (n.hidden = false));
   if (sh.mode !== 'rivers') return;
+  if (!sh.open) $('#rvConfirm').hidePopover?.(); // no river, no delete bar
   const f = sh.form,
     s = sh.open && shapeById(sh.open),
     shown = f || (s && shOnTab());
@@ -1385,22 +1380,10 @@ $('#rvRows').addEventListener('click', (e) => {
     s = shCur();
   if (c && s && shCan()) shStyle(s, { color: c.dataset.color });
 });
-// ---- delete: the bar at the bottom of the panel (frame "delete"), not a dialog ----
-function rvAskDelete(s) {
-  sh.rconfirm = s.id;
-  rvShowView();
-  $('#rvDelNo').focus();
-}
-const rvCloseDelete = () => {
-  sh.rconfirm = null;
-  rvShowView();
-};
-$('#rvDelNo').addEventListener('click', rvCloseDelete);
-$('#rvConfirm').addEventListener('keydown', (e) => e.key === 'Escape' && rvCloseDelete());
-$('#rvDelOk').addEventListener('click', async () => {
-  const s = sh.rconfirm && shapeById(sh.rconfirm);
-  rvCloseDelete();
-  if (s) await shDoDelete(s);
+// ---- delete: a popover bar at the bottom of the panel (frame "delete"); the trash button and Cancel open and close it with `command`, CSS hides the rest ----
+$('#rvDelOk').addEventListener('click', () => {
+  const s = shCur();
+  if (s) shDoDelete(s);
 });
 // ---- the form of a river (new, details, new version): names, type and dates are the Foundation fields; certainty and sources keep the classes placeform.js wires ----
 function rvFormNode(f) {

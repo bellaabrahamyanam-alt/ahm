@@ -169,7 +169,6 @@
 #side:has(#tab-shapes.rv-mode:not([hidden])) #foot { display: none; } /* the pinned bars of this tab take the place of the Period bar */
 #side .rv-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 #side .rv-view { display: flex; flex-direction: column; flex: 1; }
-#side .rv-view[hidden], #side .rv-view [hidden], #side .rv-opencard [hidden], #side .rv-confirm[hidden] { display: none; }
 /* the header of the list */
 #side .rv-intro { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 14px; font-size: 13px; line-height: 18px; color: var(--ahm-muted); }
 #side .rv-intro > span { line-height: 18px; }
@@ -318,10 +317,6 @@
 #side .rv-pin2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #side .rv-pin.rv-pinin { position: static; margin: 16px 0 0; padding: 0; border: 0; background: none; }
 #side .rv-pin[hidden] { display: none; }
-#side .rv-confirm { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 12px; margin: auto -14px -16px; padding: 14px 16px 16px; border-top: 1px solid #ecc9c9; background: #fbe6e5; }
-#side .rv-confirm p { flex: 1; margin: 0; font-size: 16px; line-height: 22px; color: var(--color-base-content); }
-#side .rv-confirm .btn-error { height: 44px; min-height: 0; border-radius: 12px; font-weight: 600; }
-#side .rv-confirm .btn-link { padding: 0; font-weight: 700; text-decoration: none; color: var(--color-primary); }
 /* the form of a river */
 #side .rv-names2 { display: flex; flex-direction: column; gap: 8px; }
 #side .rv-addname { margin-top: 6px; gap: 6px; color: var(--color-primary); }
@@ -370,8 +365,7 @@
 #side .rv-none h3 { font-size: 15px; }
 #side .rv-emptyblock p { font-size: 13px; line-height: 19px; }
 #side .rv-emptyblock h3 { font-size: 19px; line-height: 24px; }
-#side .rv-bigbtn, #side .rv-pin .btn, #side .rv-confirm .btn-error { font-size: 14px; height: 40px; }
-#side .rv-confirm p { font-size: 13px; line-height: 19px; }
+#side .rv-bigbtn, #side .rv-pin .btn { font-size: 14px; height: 40px; }
 #side #rvOr .mr-hint { font-size: 12px; line-height: 17px; }
 #side .rv-more2 { font-size: 13px; }
 #side :is(.rv-search, .rv-area, .rv-findrow .input) { font-size: 13px; height: 36px; }
@@ -381,7 +375,7 @@
 #side .rv-cardbody { padding: 6px 12px 12px; }
 #side .rv-selcard .rv-rows > li { padding: 8px 0 8px 12px; }
 #side .rv-more2 { justify-content: flex-start; margin: 2px 0 0 56px; }
-#side .rv-pin .btn, #side .rv-confirm .btn-error { height: 44px; font-size: 15px; }
+#side .rv-pin .btn { height: 44px; font-size: 15px; }
 #side .rv-pin .btn-primary:disabled { background: #c7cabd; border-color: #c7cabd; color: #fff; opacity: 1; }
 #side .rv-cap { margin-top: 8px; }
 #side .rv-bigbtn { font-size: 13px; }
@@ -508,12 +502,6 @@
 #side .rv-ro .rv-cardbody .mr-hint[data-osm] { margin-top: 25px; }
 #side .rv-ro .rv-lock { margin-top: 14px; }
 /* the delete bar of the prototype */
-#side .rv-confirming > li:not(.rv-opencard) { display: none; }
-#side .rv-confirm { gap: 14px; padding: 14px 16px 16px; }
-#side .rv-confirm p { font-size: 13px; line-height: 19px; }
-#side .rv-confirm .btn-error { height: 34px; padding: 0 20px; font-size: 13px; border-radius: 9px; }
-#side .rv-confirm .btn-link { font-size: 13px; }
-#side .rv-confirm .btn-link:focus-visible { outline: none; text-decoration: underline; }
 /* eighth pass: the card head, icons and sliders at the prototype's size */
 #side .rv-cardhead .rv-ctitle { font-size: 16px; font-weight: 700; line-height: 20px; }
 #side .rv-cardhead .rv-sub { font-size: 13px; line-height: 18px; }
@@ -523,8 +511,64 @@
 #side .rv-lrow2 input.range::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -7px; }
 /* the content of the Rivers tab starts 16 px from the edge, as in the prototype */
 #side .body:has(#tab-shapes.rv-mode:not([hidden])) { padding-left: 16px; }
-#side .rv-pin, #side .rv-confirm { margin-left: -16px; }
+#side .rv-pin { margin-left: -16px; }
 #side .rv-swatches { gap: 6px; }
 #side .rv-lrow { grid-template-columns: minmax(64px, 98px) minmax(0, 1fr); }
 #side .rv-lrow2 { grid-template-columns: minmax(64px, 98px) minmax(0, 1fr) 40px; }
 #side .rv-vchip { padding: 0 12px; }
+
+/* ===== modern CSS/HTML instead of script: popover + command, anchor positioning, :has(), margin-trim, text-overflow ===== */
+/* the panel is the anchor of the delete bar */
+#side { anchor-name: --rv-panel; }
+/* the delete bar: a popover (the trash button opens it with command="show-popover", Cancel and Delete close it, Escape and a click outside too) */
+#side #rvConfirm { position: fixed; position-anchor: --rv-panel; inset: auto; left: anchor(left); right: anchor(right); bottom: anchor(bottom); width: auto; max-width: none; margin: 0; padding: 14px 16px 16px; border: 0; border-top: 1px solid #ecc9c9; border-radius: 0; background: #fbe6e5; color: var(--color-base-content); overflow: visible; }
+#side #rvConfirm:popover-open { display: flex; align-items: center; gap: 14px; animation: rv-up 0.18s ease-out; }
+@starting-style { #side #rvConfirm:popover-open { translate: 0 100%; } }
+@keyframes rv-up { from { translate: 0 40%; opacity: 0; } }
+#side #rvConfirm p { flex: 1; margin: 0; font-size: 13px; line-height: 19px; color: var(--color-base-content); }
+#side #rvConfirm .btn-error { height: 34px; min-height: 0; padding: 0 20px; font-size: 13px; border-radius: 9px; font-weight: 600; }
+#side #rvConfirm .btn-link { padding: 0; font-size: 13px; font-weight: 700; text-decoration: none; color: var(--color-primary); }
+#side #rvConfirm .btn-link:focus-visible { outline: none; text-decoration: underline; }
+@supports not (anchor-name: --a) { #side #rvConfirm { left: 0; right: 0; bottom: 0; } }
+/* while the delete bar is open: only the open river, no Add river bar (no script state needed) */
+#side:has(#rvConfirm:popover-open) :is(#rvPinList, #rvRows > li:not(.rv-opencard)) { display: none; }
+/* the header of the list gives way to an open card, and to the empty state: :has() instead of toggling hidden */
+#side #rvTab:has(> #rvRows > .rv-opencard) :is(#rvIntro, #rvCountRow, #rvTypes) { display: none; }
+#side #rvTab:has(> #rvEmptyBlock:not([hidden])) #rvCountRow { display: none; }
+/* the first and the last child of a card touch its edges: no hand-made negative margins */
+#side :is(.rv-cardbody, .rv-banner, .rv-emptyblock) { margin-trim: block; }
+#side .rv-rows > li.rv-opencard:first-child { margin-top: 0; }
+/* long names stay on one line in the lists */
+#side .rv-rows:not(.rv-sellist) .rv-two > :is(.rv-name, .rv-sub) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#side .rv-two { overflow: hidden; }
+/* rows start 10 px inside the card edges, as in the prototype: the tile of a row lines up with the content of the open card */
+#side #rvRows > li.rv-item { padding-inline: 10px 8px; }
+
+/* ===== the form inside the card: language chips, date controls and the format menu stay inside the card ===== */
+/* "+3": an outlined chip next to the others, not a blue button pushed to the far edge */
+#side .rv-card .ahm-pills { flex-wrap: wrap; justify-content: flex-start; }
+#side .rv-card .ahm-pill-row { flex: 0 1 auto; flex-wrap: wrap; overflow: visible; }
+#side .rv-card .ahm-more > summary { height: 32px; min-height: 0; padding: 0 12px; border: 1px solid #d9d4b4; border-radius: 999px; background: none; box-shadow: none; color: var(--color-primary); font-weight: 600; }
+#side .rv-card .ahm-more[open] > summary { background: color-mix(in oklab, var(--color-primary) 10%, transparent); }
+/* How sure is the date: four equal buttons that fit the card whatever the font */
+#side .rv-card .ahm-modes { display: flex; width: 100%; max-width: 100%; }
+#side .rv-card .ahm-modes > * { flex: 1 1 0; min-width: 0; padding-inline: 2px; font-size: 12px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; }
+#side .rv-card .ahm-date-g .ahm-row { flex-wrap: wrap; gap: 6px; }
+#side .rv-card .ahm-date-g :is(input[type="number"], select) { width: 4.25rem; min-width: 0; }
+#side .rv-card .ahm-date-g input[data-f="y"] { width: 5rem; }
+/* the format menu: anchored under its button, never wider than the card, scrolls when long (anchor positioning) */
+#side .rv-card .ahm-fmt { anchor-scope: --rv-fmt; position: relative; }
+#side .rv-card .ahm-fmt > summary { anchor-name: --rv-fmt; max-width: 100%; }
+#side .rv-card .ahm-fmt > .dropdown-content { position: absolute; position-anchor: --rv-fmt; inset: auto; top: anchor(bottom); left: anchor(left); width: min(19rem, calc(100cqi - 1rem)); max-width: calc(100vw - 2rem); max-height: min(18rem, 50vh); overflow: auto; z-index: 30; margin-top: 4px; box-shadow: 0 6px 20px #0003; position-try-fallbacks: flip-block; }
+#side .rv-card .ahm-fmt .menu button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+#side .rv-card .ahm-fmt .menu button b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#side .rv-card .ahm-fmt .menu button small { flex: none; color: var(--ahm-muted); }
+#side .rv-card { container-type: inline-size; }
+/* name cards in the form: the daisyUI card-body padding is too much inside a card */
+#side .rv-card .ahm-name { border-radius: 12px; box-shadow: none; }
+#side .rv-card .ahm-name > .card-body { padding: 10px 12px; gap: 8px; }
+#side .rv-card .ahm-names, #side .rv-names2 { margin-inline: 0; padding-inline: 0; }
+#side #rvTab:has(> #rvSelect:not([hidden])) #rvIntro { display: none; }
+/* margin-trim removes the margin of the first child: the head spacing is padding now */
+#side .rv-cardbody { padding-top: 12px; }
+#side .rv-rows > li.rv-opencard:first-child { margin-top: -4px; }

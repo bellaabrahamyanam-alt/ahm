@@ -22,7 +22,7 @@ test('ui-rivers: the rivers part of shapes.js builds no markup from strings; the
   ok(!/<section/.test(region('tpl-rivers')) && !/<section/.test(region('tab-rivers')), 'no <section> (tab() hides every section of the panel)');
   const css = fs.readFileSync(path.join(ROOT, 'app/css/shapes.css'), 'utf8');
   const block = css.slice(css.indexOf('/* rivers (task rivers.md'));
-  ok(block.split('\n').filter((l) => /\{/.test(l)).every((l) => /^(#side[ :]|@keyframes rv-)/.test(l)), 'every rivers rule starts with #side');
+  ok(block.split('\n').filter((l) => /\{/.test(l)).every((l) => /^(#side[ :]|@keyframes rv-|@starting-style|@supports)/.test(l)), 'every rivers rule starts with #side');
 });
 
 function playwright() {
@@ -220,17 +220,21 @@ scenario('ui-rivers: a viewer who cannot edit: no look, no layers, no edit butto
   ok(!(await pg.locator('#rvPinList').isVisible()) && !(await pg.locator('#rvSelOpen').isVisible()), 'no Add river bar, no Select button');
 });
 
-scenario('ui-rivers: delete is a bar at the bottom of the panel, not a dialog (frame "delete")', async (pg) => {
+scenario('ui-rivers: delete is a popover bar at the bottom of the panel, opened by a command button, anchored to the panel; only the open river stays (frame "delete")', async (pg) => {
   await seed(pg);
   await pg.evaluate(CARD_SEED);
-  await pg.click('#rvRows [data-shact="delete"]');
+  await pg.click('#rvRows [commandfor="rvConfirm"][command="show-popover"]');
   ok(await pg.locator('#rvConfirm').isVisible() && /Delete this river\?/.test(await pg.locator('#rvConfirm').innerText()) && !(await pg.locator('#rvPinList').isVisible()) && !(await pg.locator('#ahm-confirm[open]').count()), 'the bar replaces the Add river bar; no modal');
+  ok(await E(pg, () => document.querySelector('#rvConfirm').matches(':popover-open')) && (await pg.locator('#rvRows > li[data-sid]:visible').count()) === 0, 'it is a native popover; the other rivers are hidden by CSS while it is open');
+  await pg.waitForTimeout(350); // the bar slides in
+  const box = await pg.locator('#rvConfirm').boundingBox(), side = await pg.locator('#side').boundingBox();
+  ok(Math.abs(box.x - side.x) < 2 && Math.abs(box.x + box.width - (side.x + side.width)) < 2 && Math.abs(box.y + box.height - (side.y + side.height)) < 2, 'the bar is anchored to the bottom of the panel: ' + JSON.stringify({ box, side }));
   await pg.click('#rvDelNo');
   ok(!(await pg.locator('#rvConfirm').isVisible()) && await pg.locator('#rvPinList').isVisible(), 'Cancel puts the Add river bar back');
-  await pg.click('#rvRows [data-shact="delete"]');
+  await pg.click('#rvRows [commandfor="rvConfirm"][command="show-popover"]');
   await pg.keyboard.press('Escape');
   ok(!(await pg.locator('#rvConfirm').isVisible()), 'Escape cancels');
-  await pg.click('#rvRows [data-shact="delete"]');
+  await pg.click('#rvRows [commandfor="rvConfirm"][command="show-popover"]');
   await pg.click('#rvDelOk');
   await pg.waitForTimeout(200);
   const p = await E(pg, () => __posts.filter((x) => /delete/i.test(x.u)).pop());

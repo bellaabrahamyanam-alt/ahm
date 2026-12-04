@@ -377,10 +377,10 @@
             <p id="rvDrawErr" class="mr-err" role="alert"></p>
             <div class="rv-pin rv-pin2"><button type="button" id="rvFinish" class="btn btn-primary" disabled>Finish</button><button type="button" id="rvCancel" class="btn btn-neutral">Cancel</button></div>
           </div>
-          <div id="rvConfirm" class="rv-confirm" role="alertdialog" aria-labelledby="rvConfirmT" hidden>
+          <div id="rvConfirm" class="rv-confirm" popover role="alertdialog" aria-labelledby="rvConfirmT">
             <p id="rvConfirmT"><b>Delete this river?</b> Its saved parts, versions and notes are removed. Layers stay.</p>
-            <button type="button" id="rvDelOk" class="btn btn-error">Delete</button>
-            <button type="button" id="rvDelNo" class="btn btn-link">Cancel</button>
+            <button type="button" id="rvDelOk" class="btn btn-error" commandfor="rvConfirm" command="hide-popover">Delete</button>
+            <button type="button" id="rvDelNo" class="btn btn-link" commandfor="rvConfirm" command="hide-popover" autofocus>Cancel</button>
           </div>
           <!-- /ahm:region tab-rivers -->
           <ul id="shList"></ul>
@@ -614,7 +614,7 @@
           <button type="button" class="btn btn-ghost btn-sm btn-square" data-shact="editshape" data-shape title="Edit the shape" aria-label="Edit the shape"><svg class="mr-i" aria-hidden="true"><use href="#rv-shape"/></svg></button>
           <button type="button" class="btn btn-ghost btn-sm btn-square" data-shact="addversion" data-can title="Add a version for another time" aria-label="Add a version for another time"><svg class="mr-i" aria-hidden="true"><use href="#rv-history"/></svg></button>
           <button type="button" class="btn btn-ghost btn-sm btn-square" data-shact="fit" title="Fit the map to this river" aria-label="Fit the map to this river"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button>
-          <button type="button" class="btn btn-ghost btn-sm btn-square rv-del" data-shact="delete" data-can title="Delete" aria-label="Delete"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button>
+          <button type="button" class="btn btn-ghost btn-sm btn-square rv-del" commandfor="rvConfirm" command="show-popover" data-can title="Delete" aria-label="Delete"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button>
         </div>
         <p class="rv-names" data-aliases></p>
         <div data-versions hidden><h4 class="mr-cap">Versions in time · <output data-bind="vn"></output></h4><div class="rv-chips" data-vers></div></div>
