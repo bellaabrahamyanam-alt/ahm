@@ -740,9 +740,10 @@ async function rtAskDiscard(kind) {
     rts.asking = false;
   }
 }
-if (typeof dialogs !== 'undefined') dialogs.texts['rt-discard-version'] = { title: () => 'Discard this version?', body: () => 'The path you drew is lost.', ok: 'Discard', danger: true };
 /** The person closes the form: a line that was just drawn is only lost after a confirmation. */
 async function rtDiscardForm() {
+  // registered on use: dialogs.js comes later, and in the one-script bundle even typeof throws at load
+  dialogs.texts['rt-discard-version'] ||= { title: () => 'Discard this version?', body: () => 'The path you drew is lost.', ok: 'Discard', danger: true };
   const form = rts.form;
   if (rts.pending && !(await rtAskDiscard(form && form.prevId ? 'rt-discard-version' : 'discard-route'))) return;
   if (rts.form === form) rtCancelForm();

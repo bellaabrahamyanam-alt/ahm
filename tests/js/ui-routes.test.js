@@ -394,3 +394,34 @@ scenario('ui-routes browser: nothing overflows at 400 px, nor in a 320 px panel;
     await pg.evaluate(() => rtClose());
   }
 });
+
+test('ui-routes browser: the production bundle starts without a script error and the tabs fill', async () => {
+  const pw = playwright();
+  if (!pw || process.argv.includes('--no-browser')) return;
+  const S = await start((root) => {
+    fs.cpSync(path.join(ROOT, 'app', 'dist'), path.join(root, 'app', 'dist'), { recursive: true });
+    const f = path.join(root, 'app', 'index.html');
+    fs.writeFileSync(
+      f,
+      fs
+        .readFileSync(f, 'utf8')
+        .replace(/<!-- ahm:css -->[\s\S]*?<!-- \/ahm:css -->/, '<link rel="stylesheet" href="dist/app.min.css">')
+        .replace(/<!-- ahm:js -->[\s\S]*?<!-- \/ahm:js -->/, '<script src="dist/app.min.js"></script>')
+    );
+  });
+  const b = await pw.chromium.launch();
+  try {
+    const pg = await b.newPage(),
+      errs = [];
+    pg.on('pageerror', (e) => errs.push(e.message));
+    await pg.route('**/maplibre-gl*.js', (r) => r.fulfill({ contentType: 'application/javascript', body: STUB }));
+    await pg.route(/cdn\.jsdelivr\.net.*\.css/, (r) => r.fulfill({ contentType: 'text/css', body: '' }));
+    await pg.goto(S.base + '/');
+    await pg.waitForTimeout(1500);
+    eq([], errs, 'no page error');
+    ok((await pg.locator('#list li').count()) > 0, 'the place list is filled');
+  } finally {
+    await b.close();
+    await S.stop();
+  }
+});
