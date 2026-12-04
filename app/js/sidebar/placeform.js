@@ -23,8 +23,6 @@ function uiLanguagePills(cur) {
     .map((c) => `<button type="button" class="lang-pill${c === cur ? ' on' : ''}" data-lang="${esc(c)}" aria-pressed="${c === cur}" title="${esc((list.find((l) => l.code === c) || { name: c }).name)}">${esc(c)}</button>`)
     .join('')}</div>`;
 }
-/** The language choice of one name or note: pills over the hidden select that holds the value. `select` = the <select> HTML. */
-const uiLanguageSelect = { html: (cur, select) => uiLanguagePills(cur) + select };
 if (typeof document !== 'undefined' && document.addEventListener)
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('.lang-pill');
@@ -62,15 +60,6 @@ if (typeof document !== 'undefined' && document.addEventListener)
       x.setAttribute('aria-pressed', String(x === b));
     });
   });
-/** The point types of the dictionary as pills (the place form). */
-function placeTypePills(cur, l) {
-  const list = types.filter((t) => t.geometry === 'point').map((t) => t.code);
-  if (cur && !list.includes(cur)) list.push(cur);
-  return uiTypePills(
-    list.sort((a, b) => typeLabel(a, l).localeCompare(typeLabel(b, l))).map((c) => ({ code: c, label: typeLabel(c, l), icon: typeof typeIcon === 'function' ? typeIcon(c) : '' })),
-    cur
-  );
-}
 /** <option>s of the point types of the dictionary (sorted by name in language l). A type that is not in the dictionary is kept visible. */
 const typeOptions = (cur, l) => {
   const list = types.filter((t) => t.geometry === 'point').map((t) => t.code);
@@ -122,7 +111,6 @@ function svgToPath(text) {
   }
   return { path: parts.join(' '), box: box >= 8 && box <= 2048 ? box : 24 };
 }
-const TYPE_HINT = 'Type missing? Ask an administrator to add it (More tab, Place types).';
 const LANG_HINT = 'Language missing? Ask an administrator to add it (Languages tab).';
 const pfRow = (n) =>
   `<div class="pf-name">${uiLanguagePills(n.lang)}<select class="nl sr" tabindex="-1" aria-label="Language" title="${LANG_HINT}">${langOptions(n.lang)}</select>` +
@@ -238,28 +226,6 @@ function pfReadNames(root) {
     .filter((n) => n.name);
 }
 
-/** p: { names, type, date_from, date_to, height_m, lat, lon } (dates are date objects or null) */
-function placeFormHTML(p) {
-  const TL = typeof document !== 'undefined' && document.getElementById ? (document.getElementById('lang') || {}).value : 'en';
-  const names = p.names && p.names.length ? p.names : [{ lang: 'en', name: '' }],
-    mountain = p.type === 'mountain';
-  return (
-    `<div class="pf"><div class="label">Names</div><div class="pf-names" data-dated="1">${names.map((n) => pfRowDated(n)).join('')}</div>` +
-    `<button type="button" class="pf-add">+ Add another name</button>` +
-    `<div class="sn">A place can have several names, even in one language (Ararat and Masis). The first name of each language is shown on the map. ${LANG_HINT}</div>` +
-    `<div class="label">Type</div>${placeTypePills(p.type, TL)}<select class="pf-type sr" tabindex="-1" aria-label="Type" title="${TYPE_HINT}">${typeOptions(p.type, TL)}</select>` +
-    `<div class="pf-when"${mountain ? ' hidden' : ''}><div class="label">Dates (optional)</div>` +
-    `<div class="sn">Leave “Unknown” when you do not know a date. Choose “Approximate” or “Range” when you only know roughly.</div>` +
-    `<div class="pf-sub">Began / founded</div>${dfHTML('pf-from', p.date_from)}` +
-    `<div class="pf-sub">Ended / abandoned</div>${dfHTML('pf-to', p.date_to)}</div>` +
-    `<div class="pf-height"${mountain ? '' : ' hidden'}><div class="label">Height (optional)</div>` +
-    `<input class="pf-h" type="number" min="0" max="${MAX_HEIGHT_M}" step="1" value="${p.height_m ?? ''}" placeholder="metres above sea level" aria-label="Height in metres"></div>` +
-    evidenceFormHTML(p, true) +
-    `<div class="label">Position (latitude, longitude)</div><div class="row">` +
-    `<input class="pf-lat" type="number" step="any" value="${p.lat}"><input class="pf-lon" type="number" step="any" value="${p.lon}"></div></div>`
-  );
-}
-
 /** Makes the add / move up / remove buttons, the type switch and the date fields inside root work. Call once per container. */
 function placeFormWire(root) {
   dfWire(root);
@@ -288,35 +254,295 @@ function placeFormWire(root) {
   });
 }
 
-/** Reads and checks the form inside root. Returns the fields the server expects, or throws a readable error. */
-function readPlaceForm(root) {
-  const q = (s) => root.querySelector(s);
-  const names = pfReadNames(root);
-  if (!names.length) throw Error('Give the place at least one name.');
-  names.forEach((n) => {
-    if (!languages.some((l) => l.code === n.lang))
-      throw Error(`The language “${n.lang || '?'}” is not in the list. Ask an administrator to add it.`);
+// ---- the place form of Explore (s064-s066, s007, s028, s056-s058) ----
+// Static markup: #exForm in index.html. The kit gives the name editor with language pills and periods, the date fields and the chips.
+// This part fills it, checks it and reads it; it builds no markup.
+let pfState = null; // { mode: 'new' | 'edit', id } while the form is open
+const pfCertItems = [{ code: '', name: 'Not stated' }, ...Object.entries(CERT_LABELS).map(([code, name]) => ({ code, name }))];
+/** One-of chips (type, certainty): `box.dataset.value` holds the chosen code. */
+function pfChips(box, items, cur, icons) {
+  box.dataset.value = cur;
+  kit.list(box, items.map((i) => ({ id: i.code || '*', i })), 't-ex-chip', (n, it) => {
+    exChip(n, it.i.name, '', it.i.code === box.dataset.value, icons ? it.i.code : '');
+    n.dataset.code = it.i.code;
+    n.querySelector('.ex-n').hidden = true;
   });
-  const type = q('.pf-type').value,
+}
+/** A mountain has a height instead of dates. */
+function pfWhenSync() {
+  const m = $('#pfTypes').dataset.value === 'mountain';
+  $('#pfWhen').hidden = m;
+  $('#pfHeightBox').hidden = !m;
+}
+/** The sources as checkboxes (`ticked` = ids that stay ticked). */
+function pfSources(ticked) {
+  $('#pfNoSrc').hidden = sources.length > 0;
+  kit.list($('#pfSrcs'), sources.map((s) => ({ id: s.id, s })), 't-ex-src', (n, it) => {
+    kit.fill(n, { title: it.s.title, sub: it.s.citation || it.s.url || '' });
+    const c = n.querySelector('input');
+    c.value = it.id;
+    c.checked = ticked.includes(it.id);
+    n.querySelector('small').hidden = !(it.s.citation || it.s.url);
+  });
+}
+const pfTicked = (box) => [...box.querySelectorAll('input:checked')].map((i) => i.value);
+function pfShowErr(id, msg) {
+  const e = $('#' + id);
+  e.hidden = !msg;
+  const t = e.querySelector('span');
+  if (t) t.textContent = msg || '';
+  else e.textContent = msg || '';
+}
+function pfClearErrors() {
+  ['pfNamesErr', 'pfWhenErr', 'pfSrcErr', 'pfErr'].forEach((id) => pfShowErr(id, ''));
+  $('#pf').classList.remove('ex-touched');
+  $('#pf').querySelectorAll('.input-error').forEach((i) => i.classList.remove('input-error'));
+}
+/** Opens the form: mode 'new' (p = { lat, lon, name? }) or 'edit' (p = the place). The red pin on the map follows lat / lon. */
+function pfOpen(mode, p) {
+  if (typeof kit === 'undefined') return;
+  if (curTab !== 'explore') tab('explore'); // the form is a screen of the Explore tab
+  stopEditPlace();
+  pfClearErrors();
+  pfState = { mode, id: p.id };
+  const l = $('#lang').value || 'en',
+    names = p.names && p.names.length ? p.names : [{ lang: l, name: p.name || '' }];
+  $('#pfTitle').textContent = mode === 'new' ? 'New place' : 'Edit place';
+  fields.nameList($('#pfNames'), languages, names);
+  const list = types.filter((t) => t.geometry === 'point').map((t) => t.code),
+    cur = p.type || 'settlement';
+  if (!list.includes(cur)) list.push(cur);
+  pfChips($('#pfTypes'), list.sort((a, b) => typeLabel(a, l).localeCompare(typeLabel(b, l))).map((c) => ({ code: c, name: typeLabel(c, l) })), cur, true);
+  $('#pfFrom').replaceChildren(fields.date(p.date_from || null));
+  $('#pfTo').replaceChildren(fields.date(p.date_to || null));
+  $('#pfHeight').value = p.height_m ?? '';
+  pfChips($('#pfCert'), pfCertItems, p.certainty || '', false);
+  $('#pfRadius').value = p.radius_m ?? '';
+  pfSources(p.sources || []);
+  $('#pfLat').value = Number(p.lat).toFixed(6);
+  $('#pfLon').value = Number(p.lon).toFixed(6);
+  const ctx = [...(lyState.open ? [lyState.open] : []), ...lyState.only];
+  $('#pfLayersBox').hidden = !(mode === 'new' && layers.length);
+  kit.list($('#pfLayers'), layers.slice().sort((a, b) => lyName(a, l).localeCompare(lyName(b, l))).map((x) => ({ id: x.id, x })), 't-ex-lcheck', (n, it) => {
+    kit.fill(n, { name: lyName(it.x, l) });
+    const c = n.querySelector('input');
+    c.value = it.id;
+    c.checked = ctx.includes(it.id);
+  });
+  pfWhenSync();
+  $('#exForm').hidden = false;
+  $('#tab-explore').classList.add('ex-forming');
+  AHM.map.setPick(null);
+  if (mode === 'edit') AHM.map.hidePlace(p.id); // hide the old symbol so the pin does not leave a ghost behind
+  editMk = AHM.map.editPin(p, (q) => {
+    $('#pfLat').value = q.lat.toFixed(6);
+    $('#pfLon').value = q.lon.toFixed(6);
+  });
+  $('#exForm').scrollTop = 0;
+}
+/** Hides the form and the pin (does not touch the card). */
+function pfHide() {
+  if (!pfState) return;
+  pfState = null;
+  $('#exForm').hidden = true;
+  $('#tab-explore').classList.remove('ex-forming');
+  stopEditPlace();
+  pickBusy = false;
+  pick = null;
+  AHM.map.setPick(null);
+}
+/** Checks the form field by field (the messages of s066); returns what the server expects, or null when something is wrong. */
+function pfCheck() {
+  const f = $('#pf');
+  pfClearErrors();
+  f.classList.add('ex-touched'); // the native hints of height, radius and position show now, also in fields never touched
+  let bad = false;
+  let names = [];
+  try {
+    names = fields.readNames($('#pfNames'));
+    const unknown = names.find((n) => !languages.some((l) => l.code === n.lang));
+    if (!names.length) {
+      pfShowErr('pfNamesErr', 'Give the place at least one name.');
+      $('#pfNames').querySelector('[data-value="name"]').classList.add('input-error');
+      bad = true;
+    } else if (unknown) {
+      pfShowErr('pfNamesErr', `The language “${unknown.lang || '?'}” is not in the list. Ask an administrator to add it.`);
+      bad = true;
+    }
+  } catch (e) {
+    pfShowErr('pfNamesErr', e.message);
+    bad = true;
+  }
+  const type = $('#pfTypes').dataset.value,
     mountain = type === 'mountain';
   let from = null,
-    to = null,
-    height = null;
-  if (mountain) {
-    const h = q('.pf-h').value.trim();
-    if (h !== '') {
-      height = Number(h);
-      if (!Number.isInteger(height) || height < 0 || height > MAX_HEIGHT_M)
-        throw Error(`Height must be a whole number of metres from 0 to ${MAX_HEIGHT_M}.`);
+    to = null;
+  if (!mountain) {
+    try {
+      from = fields.dateRead($('#pfFrom .ahm-date'), 'Began');
+      to = fields.dateRead($('#pfTo .ahm-date'), 'Ended');
+      dateOrderCheck(from, to);
+    } catch (e) {
+      pfShowErr('pfWhenErr', e.message);
+      bad = true;
     }
-  } else {
-    from = dfRead(q('.pf-from'), 'Began');
-    to = dfRead(q('.pf-to'), 'Ended');
-    dateOrderCheck(from, to);
   }
-  const lat = parseFloat(q('.pf-lat').value),
-    lon = parseFloat(q('.pf-lon').value);
-  if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180))
-    throw Error('Latitude must be between −90 and 90, longitude between −180 and 180.');
-  return { lat, lon, type, names, date_from: from, date_to: to, height_m: height, ...evidenceRead(root, true) };
+  const num = (id, optional) => {
+    const i = $('#' + id);
+    if (i.value.trim() === '' && optional) return null;
+    if (!i.checkValidity()) {
+      i.classList.add('input-error');
+      bad = true;
+      return null;
+    }
+    return Number(i.value);
+  };
+  const height = mountain ? num('pfHeight', true) : null,
+    radius = num('pfRadius', true),
+    lat = num('pfLat', false),
+    lon = num('pfLon', false);
+  if (bad) return null;
+  return { lat, lon, type, names, date_from: from, date_to: to, height_m: height, certainty: $('#pfCert').dataset.value || null, radius_m: radius, sources: pfTicked($('#pfSrcs')) };
+}
+async function pfSave() {
+  const v = pfCheck();
+  if (!v) return;
+  const s = pfState;
+  pfShowErr('pfErr', 'Saving…');
+  try {
+    if (s.mode === 'edit') await saveAndShow({ place_update: { id: s.id, ...v } });
+    else {
+      const body = { place: v },
+        tagged = pfTicked($('#pfLayers'));
+      if (tagged.length) body.layer_ids = tagged;
+      await saveAndShow(body);
+    }
+  } catch (e) {
+    pfShowErr('pfErr', e.message);
+  }
+}
+/** "Add source" of the form: saves it, lists it ticked, keeps the other ticks. */
+async function pfAddSource() {
+  const title = $('#pfSrcT').value.trim();
+  pfShowErr('pfSrcErr', '');
+  try {
+    if (!title) throw Error('Give the source a title.');
+    const r = await postJSON(AHM_CONFIG.url.sourceSave, { title, citation: $('#pfSrcC').value.trim(), url: $('#pfSrcU').value.trim() });
+    sources = (await loadSources()).slice();
+    pfSources([...pfTicked($('#pfSrcs')), r.id]);
+    ['pfSrcT', 'pfSrcC', 'pfSrcU'].forEach((id) => ($('#' + id).value = ''));
+    $('#pfNewSrc').open = false;
+  } catch (e) {
+    pfShowErr('pfSrcErr', e.message);
+  }
+}
+if (typeof kit !== 'undefined') {
+  $('#pf').addEventListener('submit', (e) => {
+    e.preventDefault();
+    pfSave();
+  });
+  $('#pfCancel').addEventListener('click', () => {
+    const id = pfState && pfState.id;
+    pfHide();
+    if (id) show(id); // back to the card of the place
+  });
+  $('#pfAddName').addEventListener('click', () => {
+    const last = $('#pfNames').lastElementChild,
+      r = fields.nameAdd($('#pfNames'), last && last._pills ? last._pills.dataset.value : $('#lang').value || 'en');
+    r.querySelector('[data-value="name"]').focus();
+  });
+  $('#pfSrcAdd').addEventListener('click', pfAddSource);
+  kit.on($('#pfTypes'), 'click', '[data-code]', (e, b) => {
+    pfChips($('#pfTypes'), [...$('#pfTypes').children].map((c) => ({ code: c.dataset.code, name: c.querySelector('[data-bind="text"]').textContent })), b.dataset.code, true);
+    pfWhenSync();
+  });
+  kit.on($('#pfCert'), 'click', '[data-code]', (e, b) => pfChips($('#pfCert'), pfCertItems, b.dataset.code, false));
+  ['pfLat', 'pfLon'].forEach((id) =>
+    $('#' + id).addEventListener('input', () => {
+      const lat = parseFloat($('#pfLat').value),
+        lon = parseFloat($('#pfLon').value);
+      if (editMk && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) editMk.setPosition({ lon, lat }); // typing coordinates moves the pin
+    }),
+  );
+}
+
+// ---- the note form of Explore (s046, s067): a note of a place; the notes of layers keep the dialog of the Layers tab ----
+let nfState = null; // { place, note } while the form is open
+/** Opens the form for a new note (note = null) or an edit of `note`, both of the place p. */
+function nfOpen(p, note) {
+  if (typeof kit === 'undefined') return;
+  if (curTab !== 'explore') tab('explore');
+  pfHide();
+  nfState = { place: p, note };
+  const l = $('#lang').value || 'en',
+    ctx = note ? note.layers || [] : [...(lyState.open ? [lyState.open] : []), ...lyState.only];
+  $('#nf').classList.remove('ex-touched');
+  ['nfDateErr', 'nfTitleErr', 'nfTextErr', 'nfErr'].forEach((id) => pfShowErr(id, ''));
+  $('#nf').querySelectorAll('.input-error').forEach((i) => i.classList.remove('input-error'));
+  $('#nfHead').textContent = (note ? 'Edit note' : 'New note') + ' · ' + label(p, l);
+  $('#nfLang').replaceChildren(fields.pills(languages, note ? note.lang : l));
+  $('#nfDate').replaceChildren(fields.date((note && note.date) || null));
+  $('#nfTitle').value = note ? note.title : '';
+  $('#nfText').value = note ? (noteText[note.id] || note.text || '').trim() : '';
+  $('#nfLayersBox').hidden = !layers.length;
+  kit.list($('#nfLayers'), layers.slice().sort((a, b) => lyName(a, l).localeCompare(lyName(b, l))).map((x) => ({ id: x.id, x })), 't-ex-lcheck', (n, it) => {
+    kit.fill(n, { name: lyName(it.x, l) });
+    const c = n.querySelector('input');
+    c.value = it.id;
+    c.checked = ctx.includes(it.id);
+  });
+  $('#exNForm').hidden = false;
+  $('#tab-explore').classList.add('ex-forming');
+  $('#nfTitle').focus();
+}
+function nfHide() {
+  if (!nfState) return;
+  nfState = null;
+  $('#exNForm').hidden = true;
+  $('#tab-explore').classList.remove('ex-forming');
+}
+/** Checks the note form; returns the `note` body for the server or null (the messages show under the fields). */
+function nfCheck() {
+  $('#nf').classList.add('ex-touched');
+  ['nfDateErr', 'nfTitleErr', 'nfTextErr', 'nfErr'].forEach((id) => pfShowErr(id, ''));
+  $('#nf').querySelectorAll('.input-error').forEach((i) => i.classList.remove('input-error'));
+  let bad = false,
+    date = null;
+  const lang = $('#nfLang [data-value], #nfLang').dataset.value || $('#nfLang').firstElementChild.dataset.value,
+    title = $('#nfTitle').value.trim(),
+    text = $('#nfText').value.trim();
+  const fail = (id, msg, field) => {
+    pfShowErr(id, msg);
+    if (field) $('#' + field).classList.add('input-error');
+    bad = true;
+  };
+  if (!title) fail('nfTitleErr', 'A note needs a title.', 'nfTitle');
+  if (!text) fail('nfTextErr', 'Write the note text.', 'nfText');
+  try {
+    date = fields.dateRead($('#nfDate .ahm-date'), 'Note date');
+  } catch (e) {
+    fail('nfDateErr', e.message);
+  }
+  return bad ? null : { id: nfState.note && nfState.note.id, lang, title, date, text, layers: [...$('#nfLayers').querySelectorAll('input:checked')].map((i) => i.value) };
+}
+async function nfSave() {
+  const note = nfCheck();
+  if (!note) return;
+  pfShowErr('nfErr', 'Saving…');
+  try {
+    await saveAndShow({ place_id: nfState.place.id, note }, nfState.place.id);
+  } catch (e) {
+    pfShowErr('nfErr', e.message);
+  }
+}
+if (typeof kit !== 'undefined') {
+  $('#nf').addEventListener('submit', (e) => {
+    e.preventDefault();
+    nfSave();
+  });
+  $('#nfCancel').addEventListener('click', () => {
+    const id = nfState && nfState.place.id;
+    nfHide();
+    if (id) show(id);
+  });
 }

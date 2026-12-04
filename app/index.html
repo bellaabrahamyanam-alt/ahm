@@ -83,6 +83,69 @@
 <div class="ex-bar"><p id="count" class="ex-count" role="status"><b id="countN" data-bind="countN"></b><span id="countT" data-bind="countT"></span></p>
 <div class="ex-tools"><label class="btn btn-ghost btn-square btn-sm text-primary ex-sort" title="Sort"><svg class="mr-i" aria-hidden="true"><use href="#ex-sort"/></svg><select id="sort" aria-label="Sort places"><option value="name">A–Z</option><option value="date">By date</option></select></label>
 <button type="button" id="fit" class="btn btn-ghost btn-square btn-sm text-primary" title="Zoom the map to the results" aria-label="Fit map"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button></div></div>
+<div id="exForm" hidden>
+<form id="pf" class="ex-form" novalidate>
+<h3 class="ex-ftitle" id="pfTitle">New place</h3>
+<div class="alert ex-pinhint" role="note"><svg class="mr-i" aria-hidden="true"><use href="#mr-locate"/></svg><span>Drag the red pin on the map to place it, or type the coordinates below.</span></div>
+<h4 class="mr-cap">Names</h4>
+<div id="pfNames" class="ex-pnames"></div>
+<p class="ex-ferr" id="pfNamesErr" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#ex-warn"/></svg><span></span></p>
+<button type="button" class="btn btn-sm rounded-full ex-chip ex-dashed" id="pfAddName"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add another name</button>
+<p class="mr-hint">A place can have several names, even in one language. The first name of each language is shown on the map. Language missing? Ask an administrator (More › Languages).</p>
+<h4 class="mr-cap">Type</h4>
+<div id="pfTypes" class="ex-chips"></div>
+<p class="mr-hint">Type missing? Ask an administrator to add it (More › Types).</p>
+<div id="pfWhen">
+<h4 class="mr-cap">Began / founded</h4><div id="pfFrom"></div>
+<h4 class="mr-cap">Ended / abandoned</h4><div id="pfTo"></div>
+<p class="ex-ferr" id="pfWhenErr" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#ex-warn"/></svg><span></span></p>
+</div>
+<div id="pfHeightBox" hidden>
+<h4 class="mr-cap"><label for="pfHeight">Height (optional)</label></h4>
+<label class="input validator ex-num"><input id="pfHeight" type="number" min="0" max="9000" step="1" inputmode="numeric" placeholder="metres above sea level"></label>
+<p class="validator-hint ex-ferr"><svg class="mr-i" aria-hidden="true"><use href="#ex-warn"/></svg>Height must be a whole number of metres from 0 to 9000.</p>
+</div>
+<h4 class="mr-cap">Certainty</h4>
+<div id="pfCert" class="ex-chips"></div>
+<h4 class="mr-cap"><label for="pfRadius">Radius (optional)</label></h4>
+<label class="input validator ex-num"><input id="pfRadius" type="number" min="1" max="1000000" step="1" inputmode="numeric" placeholder="metres"></label>
+<p class="validator-hint ex-ferr"><svg class="mr-i" aria-hidden="true"><use href="#ex-warn"/></svg>Radius must be a whole number of metres from 1 to 1000000.</p>
+<p class="mr-hint">A circle is drawn on the map when the place is approximate or disputed.</p>
+<h4 class="mr-cap">Sources</h4>
+<ul id="pfSrcs" class="ex-checks"></ul>
+<p class="mr-hint" id="pfNoSrc" hidden>No sources yet. Add the first one below.</p>
+<details class="ex-newsrc" id="pfNewSrc"><summary>New source</summary>
+<input class="input" id="pfSrcT" placeholder="Title" aria-label="Source title"><input class="input" id="pfSrcC" placeholder="Citation (optional)" aria-label="Source citation"><input class="input" id="pfSrcU" placeholder="Link, https://… (optional)" aria-label="Source link">
+<button type="button" class="btn btn-neutral btn-sm text-primary" id="pfSrcAdd"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add source</button>
+<p class="ex-ferr" id="pfSrcErr" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#ex-warn"/></svg><span></span></p></details>
+<h4 class="mr-cap">Position</h4>
+<div class="ex-ll"><label class="input validator"><span class="label">lat</span><input id="pfLat" type="number" min="-90" max="90" step="any" required></label><label class="input validator"><span class="label">lon</span><input id="pfLon" type="number" min="-180" max="180" step="any" required></label></div>
+<p class="validator-hint ex-ferr ex-llhint"><svg class="mr-i" aria-hidden="true"><use href="#ex-warn"/></svg>Latitude must be between −90 and 90, longitude between −180 and 180.</p>
+<div id="pfLayersBox" hidden><h4 class="mr-cap">Add the new place to layers</h4><p class="mr-hint">It stays on the main map as well.</p><ul id="pfLayers" class="ex-checks"></ul></div>
+<p class="ex-ferr ex-saveerr" id="pfErr" role="alert" hidden></p>
+<div class="ex-fbar"><button type="submit" class="btn btn-primary" id="pfSave">Save</button><button type="button" class="btn btn-neutral" id="pfCancel">Cancel</button></div>
+</form>
+</div>
+<div id="exNForm" hidden>
+<form id="nf" class="ex-form" novalidate>
+<h3 class="ex-ftitle" id="nfHead">New note</h3>
+<h4 class="mr-cap">Language</h4>
+<div id="nfLang"></div>
+<p class="mr-hint">Language missing? Ask an administrator (More › Languages).</p>
+<div id="nfLayersBox" hidden><h4 class="mr-cap">This note belongs to layers</h4><p class="mr-hint">It is always visible in the general layer too.</p><ul id="nfLayers" class="ex-checks"></ul></div>
+<h4 class="mr-cap">Date (optional)</h4>
+<div id="nfDate"></div>
+<p class="ex-ferr" id="nfDateErr" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#ex-warn"/></svg><span></span></p>
+<h4 class="mr-cap"><label for="nfTitle">Title</label></h4>
+<input class="input ex-field" id="nfTitle" placeholder="title" autocomplete="off">
+<p class="ex-ferr" id="nfTitleErr" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#ex-warn"/></svg><span></span></p>
+<h4 class="mr-cap"><label for="nfText">Text</label></h4>
+<textarea class="textarea ex-field ex-text" id="nfText" placeholder="text" rows="6"></textarea>
+<p class="ex-ferr" id="nfTextErr" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#ex-warn"/></svg><span></span></p>
+<p class="ex-ferr ex-saveerr" id="nfErr" role="alert" hidden></p>
+<div class="ex-fbar"><button type="submit" class="btn btn-primary" id="nfSave">Save</button><button type="button" class="btn btn-neutral" id="nfCancel">Cancel</button></div>
+</form>
+</div>
 <div id="exState"></div>
           <ul id="list" class="list ex-list"></ul>
           <div id="dock" hidden><div id="detail" hidden>
@@ -115,7 +178,6 @@
 </div>
 
 </div>
-<div id="exEdit" hidden></div>
 </div><div id="lyDetail" hidden></div><div id="shDetail" hidden></div><div id="rtDetail" hidden></div></div>
           <div id="geo"></div>
         </section>
@@ -539,6 +601,8 @@
 <template id="t-ex-note"><li class="note ex-note"><span class="ex-dot"></span><div class="note-head"><b class="ex-ntitle" data-bind="title"></b><span class="ex-nbtns"><button type="button" class="btn btn-ghost btn-square btn-sm text-primary" data-act="editnote" title="Edit note" aria-label="Edit note"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button><button type="button" class="btn btn-ghost btn-square btn-sm text-error" data-act="delnote" title="Delete note" aria-label="Delete note"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></span></div><div class="ex-nmeta"><span class="badge badge-sm" data-bind="lang"></span><span class="ex-ndate" data-date hidden><svg class="mr-i" aria-hidden="true"><use href="#ex-clock"/></svg><span data-bind="date"></span></span><span class="ex-ndate" data-nodate hidden>No date</span></div><div class="note-body"></div><button type="button" class="note-more" hidden aria-expanded="false" data-note-toggle></button></li></template>
 <template id="t-ex-para"><p class="ex-para"></p></template>
 <template id="t-ex-page"><button type="button" class="btn btn-sm btn-square ex-page" data-bind="n"></button></template>
+<template id="t-ex-src"><li><label class="ex-src"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary"><span><b data-bind="title"></b><small data-bind="sub"></small></span></label></li></template>
+<template id="t-ex-lcheck"><li><label class="ex-src"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary"><span><b data-bind="name"></b></span></label></li></template>
     <!-- /ahm:region tpl-explore -->
     <!-- ahm:region tpl-borders -->
     <template id="t-bd-card"><div class="bd-in">

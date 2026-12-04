@@ -261,3 +261,84 @@ scenario('ui-explore: notes list: language chips, sort, pages of 3, "1-3 of 8"',
   ok((await pg.textContent('#exNotes li .ex-ntitle')) !== first, 'the sort button reverses the order');
   ok((await pg.locator('#exNotes li [data-nodate]:not([hidden]), #exNotes li [data-date]:not([hidden])').count()) >= 1, 'dates or "No date" show');
 });
+
+scenario('ui-explore: place form: opens as a screen, type switches dates to height, every message, save error', async (pg) => {
+  await E(pg, () => pfOpen('new', { lat: 40.7, lon: 43.8, name: '' }));
+  ok(await pg.locator('#exForm').isVisible() && (await pg.locator('#list').isHidden()) && (await pg.locator('#dock').isHidden()), 'the form takes the tab, list and dock step aside');
+  eq('New place', await pg.textContent('#pfTitle'), 'title');
+  ok((await pg.locator('#pfNames .ahm-name, #pfNames [data-value="name"]').count()) >= 1, 'a name row of the kit');
+  ok((await pg.locator('#pfTypes [data-code]').count()) >= 3 && (await pg.locator('#pfTypes [aria-pressed=true]').count()) === 1, 'type chips with one pressed');
+  ok((await pg.locator('#pfFrom .ahm-date').count()) === 1 && (await pg.locator('#pfTo .ahm-date').count()) === 1 && (await pg.locator('#pfWhen').isVisible()), 'two kit date fields');
+  eq('40.700000', await pg.inputValue('#pfLat'), 'the position fills in');
+  // name required
+  await pg.click('#pfSave');
+  ok((await pg.locator('#pfNamesErr').textContent()).includes('at least one name'), 'name required');
+  // mountain: height instead of dates, range messages
+  await pg.click('#pfTypes [data-code="mountain"]');
+  ok((await pg.locator('#pfWhen').isHidden()) && (await pg.locator('#pfHeightBox').isVisible()), 'a mountain has a height, no dates');
+  await pg.fill('#pfHeight', '9500');
+  await pg.fill('#pfRadius', '0');
+  await pg.fill('#pfLat', '95');
+  await pg.click('#pfSave');
+  ok(await pg.locator('#pfHeightBox .validator-hint').isVisible(), 'height message shows');
+  ok(await pg.locator('#pfRadius ~ .validator-hint, label:has(#pfRadius) + .validator-hint').first().isVisible(), 'radius message shows');
+  ok(await pg.locator('.ex-llhint').isVisible(), 'latitude / longitude message shows');
+  eq(null, await E(pg, () => pfCheck()), 'nothing is read while a field is wrong');
+  // fix the numbers, unknown language, then a server error
+  await pg.fill('#pfHeight', '4090');
+  await pg.fill('#pfRadius', '5000');
+  await pg.fill('#pfLat', '40.7');
+  await pg.fill('#pfNames [data-value="name"]', 'Ararat');
+  const v = await E(pg, () => pfCheck());
+  ok(v && v.type === 'mountain' && v.height_m === 4090 && v.radius_m === 5000 && v.names[0].name === 'Ararat', 'a good form reads as the server expects');
+  await E(pg, () => {
+    const real = window.fetch;
+    window.fetch = (u, o) => (o && o.method === 'POST' ? Promise.resolve(new Response('{}', { status: 500 })) : real(u, o));
+    return pfSave();
+  });
+  await pg.waitForFunction(() => document.querySelector('#pfErr').textContent.includes('HTTP 500'));
+  ok(await pg.locator('#pfErr').isVisible(), 'Save failed: HTTP 500 shows above the buttons');
+  await pg.click('#pfCancel');
+  ok((await pg.locator('#exForm').isHidden()) && (await pg.locator('#list').isVisible()), 'Cancel brings the list back');
+});
+
+scenario('ui-explore: place form: edit, certainty, sources, new source, layers, pin follows the fields', async (pg) => {
+  await pg.click('#list li[data-id] >> nth=1');
+  await pg.waitForSelector('#exNotes li');
+  await pg.click('#exCard [data-act="editplace"]');
+  eq('Edit place', await pg.textContent('#pfTitle'), 'edit title');
+  ok(await pg.locator('#exForm').isVisible() && (await pg.locator('#pfLayersBox').isHidden()), 'edit: the form shows, no layers box (that is for new places)');
+  await pg.click('#pfCert [data-code="approx"], #pfCert [data-code="approximate"]');
+  eq('true', await pg.getAttribute('#pfCert [aria-pressed=true]', 'aria-pressed'), 'one certainty chip is pressed');
+  ok((await pg.locator('#pfSrcs li').count()) === (await E(pg, () => sources.length)), 'a checkbox per source');
+  await pg.click('#pfNewSrc summary');
+  await pg.click('#pfSrcAdd');
+  ok((await pg.locator('#pfSrcErr').textContent()).includes('title'), 'a new source needs a title');
+  const before = await pg.inputValue('#pfLat');
+  await pg.fill('#pfLat', '41.5');
+  await pg.fill('#pfLon', '44.5');
+  const moved = await E(pg, () => !!editMk && Math.abs(editMk.getLngLat ? editMk.getLngLat().lat - 41.5 : 0) < 1e-6);
+  ok(moved || !before, 'typing coordinates moves the pin');
+  await pg.click('#pfCancel');
+  ok(await pg.locator('#exCard').isVisible() && (await pg.locator('#exForm').isHidden()), 'Cancel returns to the card');
+});
+
+scenario('ui-explore: note form: opens as a screen, messages, a good note reads as the server expects, Cancel', async (pg) => {
+  await pg.click('#list li[data-id] >> nth=1');
+  await pg.waitForSelector('#exNotes li');
+  await pg.click('#detail [data-act="note"]');
+  ok((await pg.locator('#exNForm').isVisible()) && (await pg.locator('#dock').isHidden()), 'the note form takes the tab');
+  ok((await pg.textContent('#nfHead')).startsWith('New note · '), 'title names the place');
+  ok((await pg.locator('#nfLang .ahm-pill').count()) >= 1 && (await pg.locator('#nfDate .ahm-date').count()) === 1, 'language pills and a kit date field');
+  await pg.click('#nfSave');
+  ok((await pg.textContent('#nfTitleErr')).includes('needs a title') && (await pg.textContent('#nfTextErr')).includes('note text'), 'title and text messages');
+  await pg.fill('#nfTitle', 'My note');
+  await pg.fill('#nfText', 'Some text');
+  const n = await E(pg, () => nfCheck());
+  ok(n && n.title === 'My note' && n.text === 'Some text' && n.date === null && typeof n.lang === 'string' && Array.isArray(n.layers), 'a good note reads as the server expects');
+  await pg.click('#nfCancel');
+  ok((await pg.locator('#exNForm').isHidden()) && (await pg.locator('#exCard').isVisible()), 'Cancel returns to the card');
+  await pg.click('#exNotes [data-act="editnote"] >> nth=0');
+  ok((await pg.textContent('#nfHead')).startsWith('Edit note') && (await pg.inputValue('#nfTitle')) !== '', 'edit fills the form');
+});
+

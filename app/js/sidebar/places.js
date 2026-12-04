@@ -410,7 +410,6 @@ function exSources(list) {
 }
 /** The head of the card and what does not wait for the note texts: names, certainty, sources, layers, routes. */
 function exCardHead(p, l) {
-  $('#exEdit').hidden = true;
   $('#exCard').hidden = false;
   $('#exName').textContent = label(p, l);
   $('#exWhen').textContent = placeWhen(p);
@@ -532,6 +531,8 @@ async function show(id) {
   if (!p) return;
   if (lyState.editing) return lyToggleMember(id); // choosing places for a layer
   if (curTab !== 'explore') tab('explore'); // the list lives in the Explore tab
+  pfHide(); // the place and note forms, if open, give way to the card
+  nfHide();
   stopEditPlace();
   AHM.map.hideMenu(); // a chosen place replaces the point menu and its pin
   cur = p;

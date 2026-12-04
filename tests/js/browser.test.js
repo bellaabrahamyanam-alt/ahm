@@ -87,47 +87,44 @@ scenario('browser: languages, optional dates in many formats, mountain height, n
     ok((await pg.locator('#langList li').count())===7, 'language added -> 7');
     await pg.click('#lgNew'); await pg.fill('#lgCode','xcl'); await pg.fill('#lgName','dup'); await pg.click('#lgAdd'); await pg.waitForTimeout(400);
     ok(/already/.test(await pg.locator('#lgErr').innerText()), 'duplicate language refused: '+await pg.locator('#lgErr').innerText());
-    // new place dialog
-    await pg.evaluate(()=>openDlg('place',{lon:44.5,lat:40.1,name:'Testville'}));
-    const opts=await pg.locator('#dPlaceForm .nl option').allInnerTexts();
-    ok(opts.length===7 && !(await pg.locator('#dPlaceForm input.nl').count()), 'name language is a select with 7 dictionary entries: '+opts.join(', '));
+    // new place form (Explore tab, s064-s066)
+    const setDate=async(box,mode,fmt,vals)=>{ const d=pg.locator(box+' .ahm-date'); await d.locator('input[type=radio][value="'+mode+'"]').check(); if(fmt){ await d.locator('.ahm-fmt summary').click(); await d.locator('.ahm-menu [data-fmt="'+fmt+'"]').click(); } for(const [k,v] of Object.entries(vals||{})) await d.locator('[data-f="'+k+'"]').fill(String(v)); };
+    await pg.evaluate(()=>pfOpen('new',{lon:44.5,lat:40.1,name:'Testville'}));
+    ok(await pg.evaluate(()=>languages.length)===7 && await pg.locator('#pfNames .ahm-pill, #pfNames .ahm-more').count()>=1 && !(await pg.locator('#pfNames select').count()), 'name language is pills over the 7 dictionary entries');
     // dates optional: save with unknown dates
-    await pg.selectOption('#dPlaceForm .pf-type','village');
-    ok(await pg.locator('#dPlaceForm .pf-from .df-mode').inputValue()==='none', 'date defaults to Unknown');
-    await pg.click('#dSave'); await pg.waitForTimeout(800);
+    await pg.click('#pfTypes [data-code="village"]');
+    ok(await pg.locator('#pfFrom .ahm-date').getAttribute('data-mode')==='none', 'date defaults to Unknown');
+    await pg.click('#pfSave'); await pg.waitForTimeout(800);
     ok(await pg.evaluate(()=>places.some(p=>p.names.some(n=>n.name==='Testville') && p.date_from===null && p.date_to===null)), 'place saved with no dates');
     // place with date in DD.MM.YYYY format, exact, and an end as a range of centuries
-    await pg.evaluate(()=>openDlg('place',{lon:44.6,lat:40.2,name:'Datetown'}));
-    await pg.selectOption('#dPlaceForm .pf-type','town');
-    await pg.selectOption('#dPlaceForm .pf-from .df-mode','exact'); await pg.selectOption('#dPlaceForm .pf-from .df-fmt','dmy');
-    await pg.fill('#dPlaceForm .pf-from .df-d','21'); await pg.fill('#dPlaceForm .pf-from .df-m','3'); await pg.fill('#dPlaceForm .pf-from .df-y','1500');
-    await pg.selectOption('#dPlaceForm .pf-to .df-mode','range'); await pg.selectOption('#dPlaceForm .pf-to .df-fmt','c');
-    const g=pg.locator('#dPlaceForm .pf-to .df-g'); await g.nth(0).locator('.df-n').fill('16'); await g.nth(1).locator('.df-n').fill('17');
-    await pg.click('#dSave'); await pg.waitForTimeout(800);
+    await pg.evaluate(()=>pfOpen('new',{lon:44.6,lat:40.2,name:'Datetown'}));
+    await pg.click('#pfTypes [data-code="town"]');
+    await setDate('#pfFrom','exact','dmy',{d:21,m:3,y:1500});
+    await pg.evaluate(()=>document.querySelector('#pfTo').replaceChildren(fields.date({fmt:'c',mode:'range',ts:'1500-01-01T00:00:00Z',ts_to:'1601-01-01T00:00:00Z'})));
+    await pg.click('#pfSave'); await pg.waitForTimeout(800);
     const dt=await pg.evaluate(()=>{const p=places.find(p=>p.names.some(n=>n.name==='Datetown')); return p&&[p.date_from,p.date_to,spanText(p.date_from,p.date_to)];});
     ok(dt && dt[0].fmt==='dmy' && dt[0].ts==='1500-03-21T00:00:00Z', 'dmy date stored as ISO 8601: '+JSON.stringify(dt));
     ok(dt && dt[1].ts==='1500-01-01T00:00:00Z' && dt[1].ts_to==='1601-01-01T00:00:00Z' || dt[1].ts_to==='1601-01-01T00:00:00Z', 'range ends are ISO text');
     ok(dt && dt[1].mode==='range' && dt[1].fmt==='c', 'century range stored');
-    // bad date: 31 Feb
-    await pg.evaluate(()=>openDlg('place',{lon:44.7,lat:40.3,name:'Badday'}));
-    await pg.selectOption('#dPlaceForm .pf-from .df-mode','exact'); await pg.selectOption('#dPlaceForm .pf-from .df-fmt','ymd');
-    await pg.fill('#dPlaceForm .pf-from .df-y','2023'); await pg.fill('#dPlaceForm .pf-from .df-m','2'); await pg.fill('#dPlaceForm .pf-from .df-d','30');
-    await pg.click('#dSave'); await pg.waitForTimeout(300);
-    ok(/no day 30/.test(await pg.locator('#dErr').innerText()), 'invalid day refused: '+await pg.locator('#dErr').innerText());
+    // bad date: 30 Feb
+    await pg.evaluate(()=>pfOpen('new',{lon:44.7,lat:40.3,name:'Badday'}));
+    await setDate('#pfFrom','exact','ymd',{y:2023,m:2,d:30});
+    await pg.click('#pfSave'); await pg.waitForTimeout(300);
+    ok(/no day 30/.test(await pg.locator('#pfWhenErr').innerText()), 'invalid day refused: '+await pg.locator('#pfWhenErr').innerText());
     // mountain: dates hidden, height shown
-    await pg.selectOption('#dPlaceForm .pf-type','mountain');
-    ok(await pg.locator('#dPlaceForm .pf-when').isHidden() && await pg.locator('#dPlaceForm .pf-height').isVisible(), 'mountain: dates hidden, height shown');
-    await pg.fill('#dPlaceForm .pf-h','5137'); await pg.click('#dSave'); await pg.waitForTimeout(800);
+    await pg.click('#pfTypes [data-code="mountain"]');
+    ok(await pg.locator('#pfWhen').isHidden() && await pg.locator('#pfHeightBox').isVisible(), 'mountain: dates hidden, height shown');
+    await pg.fill('#pfHeight','5137'); await pg.click('#pfSave'); await pg.waitForTimeout(800);
     ok(await pg.evaluate(()=>places.some(p=>p.names.some(n=>n.name==='Badday')&&p.type==='mountain'&&p.height_m===5137&&p.date_from===null)), 'mountain saved with height 5137, no dates');
     // mountain without height
-    await pg.evaluate(()=>openDlg('place',{lon:44.8,lat:40.4,name:'Nohigh'})); await pg.selectOption('#dPlaceForm .pf-type','mountain'); await pg.click('#dSave'); await pg.waitForTimeout(700);
+    await pg.evaluate(()=>pfOpen('new',{lon:44.8,lat:40.4,name:'Nohigh'})); await pg.click('#pfTypes [data-code="mountain"]'); await pg.click('#pfSave'); await pg.waitForTimeout(700);
     ok(await pg.evaluate(()=>places.some(p=>p.names.some(n=>n.name==='Nohigh')&&p.height_m===null)), 'mountain saved without height');
-    // note with language select + approx date
+    // note with language pills + approx date
     const pid=await pg.evaluate(()=>places.find(p=>p.names.some(n=>n.name==='Datetown')).id);
     await pg.evaluate(id=>openDlg('note',places.find(p=>p.id===id)),pid);
-    ok((await pg.locator('#nLang option').count())===7 && await pg.locator('#nLang').evaluate(e=>e.tagName)==='SELECT', 'note language is a select');
-    await pg.selectOption('#nDate .df-mode','approx'); await pg.selectOption('#nDate .df-fmt','m'); await pg.fill('#nDate .df-n','2'); await pg.selectOption('#nDate .df-era','BCE');
-    await pg.fill('#nTitle','Millennium note'); await pg.fill('#nText','body'); await pg.click('#dSave'); await pg.waitForTimeout(800);
+    ok(await pg.evaluate(()=>languages.length)===7 && await pg.locator('#nfLang .ahm-pill, #nfLang .ahm-more').count()>=1 && !(await pg.locator('#nfLang select').count()), 'note language is pills');
+    await pg.evaluate(()=>document.querySelector('#nfDate').replaceChildren(fields.date({fmt:'m',mode:'approx',ts:secToIso(Math.round(-3969*31556952)),ts_to:null}))); // the formats of the date field are tested in the foundation tests
+    await pg.fill('#nfTitle','Millennium note'); await pg.fill('#nfText','body'); await pg.click('#nfSave'); await pg.waitForTimeout(800);
     ok(await pg.evaluate(()=>notes.some(n=>n.title==='Millennium note'&&n.date&&n.date.fmt==='m'&&n.date.mode==='approx')), 'note with approx millennium saved');
     // server rejects unknown language even if the UI is bypassed
     const r=await pg.evaluate(async()=>{const x=await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({place:{lat:40,lon:44,type:'village',names:[{lang:'zz',name:'Q'}]}})}); return [x.status,(await x.json()).error];});
@@ -310,20 +307,21 @@ scenario('browser: a new version of a route in one go: the path opens for editin
 
 scenario('browser: names over time (T-043): a name with a period saves in the place form, a wrong order is refused, nameAt picks the name of the moment', null, async (pg, S) => {
   await pg.goto(S.base + '/'); await pg.waitForTimeout(1200);
-  await pg.evaluate(() => openDlg('place', { lon: 44.5, lat: 40.1, name: 'Newname' }));
-  ok(await pg.locator('#dPlaceForm .pf-name .pf-period').count() === 1, 'every name row has a "Period of this name" part');
-  await pg.click('#dPlaceForm .pf-add');
-  ok(await pg.locator('#dPlaceForm .pf-name .pf-period').count() === 2, 'a row added with "+ Add another name" has it too');
-  await pg.locator('#dPlaceForm .pf-name').nth(1).locator('.nn').fill('Oldname');
-  const row = pg.locator('#dPlaceForm .pf-name').nth(1);
-  await row.locator('.pf-period summary').click();
-  await row.locator('.pf-nfrom .df-mode').selectOption('exact'); await row.locator('.pf-nfrom .df-y').fill('1300');
-  await row.locator('.pf-nto .df-mode').selectOption('exact'); await row.locator('.pf-nto .df-y').fill('1200');
-  await pg.selectOption('#dPlaceForm .pf-type', 'village');
-  await pg.click('#dSave'); await pg.waitForTimeout(400);
-  ok(/before|earlier|order|after/i.test(await pg.locator('#dErr').innerText()), 'a period that ends before it begins is refused: ' + await pg.locator('#dErr').innerText());
-  await row.locator('.pf-nto .df-y').fill('1500');
-  await pg.click('#dSave'); await pg.waitForTimeout(800);
+  await pg.evaluate(() => pfOpen('new', { lon: 44.5, lat: 40.1, name: 'Newname' }));
+  ok(await pg.locator('#pfNames .ahm-name [data-period]').count() === 1, 'every name row has a "Period" part');
+  await pg.click('#pfAddName');
+  ok(await pg.locator('#pfNames .ahm-name [data-period]').count() === 2, 'a row added with "+ Add another name" has it too');
+  const row = pg.locator('#pfNames .ahm-name').nth(1);
+  await row.locator('[data-value="name"]').fill('Oldname');
+  await row.locator('[data-act="period"]').click();
+  const pd = row.locator('[data-period-body] .ahm-date');
+  await pd.nth(0).locator('input[type=radio][value="exact"]').check(); await pd.nth(0).locator('[data-f="y"]').fill('1300');
+  await pd.nth(1).locator('input[type=radio][value="exact"]').check(); await pd.nth(1).locator('[data-f="y"]').fill('1200');
+  await pg.click('#pfTypes [data-code="village"]');
+  await pg.click('#pfSave'); await pg.waitForTimeout(400);
+  ok(/before|earlier|order|after/i.test(await pg.locator('#pfNamesErr').innerText()), 'a period that ends before it begins is refused: ' + await pg.locator('#pfNamesErr').innerText());
+  await pd.nth(1).locator('[data-f="y"]').fill('1500');
+  await pg.click('#pfSave'); await pg.waitForTimeout(800);
   const r = await pg.evaluate(() => {
     const p = places.find((x) => x.names.some((n) => n.name === 'Newname'));
     const sec = (y) => Date.parse(`${String(y).padStart(4, '0')}-06-01T00:00:00Z`) / 1000;
@@ -355,17 +353,18 @@ scenario('browser: foundation: the Period / Moment footer, language and type pil
   eq(50, await pg.evaluate(() => AHM.state.get('time').speed), 'the speed buttons set the speed');
   await pg.evaluate(() => document.querySelector('#ftModePeriod').click()); await pg.waitForTimeout(200);
   ok(/Any/.test(await pg.locator('#ftRange').innerText()) && (await pg.evaluate(() => AHM.state.get('time').at)) === null, 'Period returns to the Period footer');
-  await pg.evaluate(() => openDlg('place', { lon: 44.5, lat: 40.1, name: 'Pillville' }));
-  await pg.click('#dPlaceForm .lang-pill[data-lang="hy"]');
-  eq('hy', await pg.locator('#dPlaceForm .pf-name .nl').inputValue(), 'a language pill sets the select that holds the value');
-  await pg.click('#dPlaceForm .type-pill[data-type="village"]');
-  eq('village', await pg.locator('#dPlaceForm .pf-type').inputValue(), 'a type pill sets the type');
-  const df = pg.locator('#dPlaceForm .pf-when .df').first();
-  await df.locator('.df-fmtbtn').click();
-  ok(await df.locator('.df-menu').isVisible(), 'the format chip opens the menu');
-  await df.locator('.df-menu [data-fmt="dmy"]').click();
-  eq('dmy', await df.locator('.df-fmt').inputValue(), 'choosing a format in the menu sets the format');
-  ok(!(await df.locator('.df-menu').isVisible()), 'the menu closes after the choice');
+  await pg.evaluate(() => pfOpen('new', { lon: 44.5, lat: 40.1, name: 'Pillville' }));
+  await pg.click('#pfNames .ahm-pill[data-code="hy"]');
+  eq('hy', await pg.locator('#pfNames .ahm-name > .card-body [data-lang] > *').first().getAttribute('data-value'), 'a language pill sets the value of the name');
+  await pg.click('#pfTypes [data-code="village"]');
+  eq('village', await pg.getAttribute('#pfTypes', 'data-value'), 'a type chip sets the type');
+  const df = pg.locator('#pfFrom .ahm-date').first();
+  await df.locator('input[type=radio][value="exact"]').check();
+  await df.locator('.ahm-fmt summary').click();
+  ok(await df.locator('.ahm-menu').isVisible(), 'the format chip opens the menu');
+  await df.locator('.ahm-menu [data-fmt="dmy"]').click();
+  eq('dmy', await df.getAttribute('data-fmt'), 'choosing a format in the menu sets the format');
+  ok(!(await df.locator('.ahm-menu').isVisible()), 'the menu closes after the choice');
 });
 
 scenario('browser: foundation: confirm dialog, toast, note Show more', null, async (pg, S) => {

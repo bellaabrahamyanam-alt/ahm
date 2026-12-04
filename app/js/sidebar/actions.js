@@ -79,9 +79,7 @@ $("#detail").addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]"), // an icon button: the click lands on its svg
     a = b && b.dataset.act;
   if (!a) return;
-  if (a === "canceledit") show(cur.id);
-  else if (a === "saveedit") saveEditPlace();
-  else if (a === "closedetail") closeDetail();
+  if (a === "closedetail") closeDetail();
   else if (a === "dockmax") setDockFull(!dockFull);
   else if (a === "locate") AHM.map.focusPlace(cur.id);
   else if (a === "delnote") deleteNote(b.dataset.id);
@@ -154,28 +152,15 @@ $("#geo").addEventListener("click", (e) => {
   pickPoint({ lon: r.lon, lat: r.lat, name: r.name.split(",")[0] });
 });
 // ---- add place / add note / edit place ----
-placeFormWire($("#dPlaceForm"));
-placeFormWire($("#detail"));
 dfWire($("#nDate"));
 
 function openDlg(mode, p, note) {
+  if (mode === "place") return pfOpen("new", p); // the place and note forms are screens of the Explore tab, not the dialog
+  if (mode === "note") return nfOpen(p, note);
   dlg = { mode, p, note };
   $("#dErr").textContent = "";
-  $("#dPlace").style.display = mode === "place" ? "" : "none";
-  $("#dTitle").textContent =
-    mode === "place"
-      ? "New place"
-      : (note ? "Edit note" : "New note") + " · " + label(p, $("#lang").value);
-  if (mode === "place")
-    $("#dPlaceForm").innerHTML = placeFormHTML({
-      lat: p.lat.toFixed(6),
-      lon: p.lon.toFixed(6),
-      type: "settlement",
-      date_from: null,
-      date_to: null,
-      height_m: null,
-      names: [{ lang: $("#lang").value || "en", name: p.name || "" }],
-    });
+  $("#dPlace").style.display = "none";
+  $("#dTitle").textContent = (note ? "Edit note" : "New note") + " · " + label(p, $("#lang").value);
   lyDlgLayers(mode, p, note);
   $("#nLang").innerHTML = langOptions(note ? note.lang : $("#lang").value || "en");
   $("#nDate").innerHTML = dfHTML("n-date", note ? note.date : null);
@@ -193,7 +178,7 @@ async function saveAndShow(body, keepId) {
     body: JSON.stringify(body),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Error("Save failed: " + (j.error || r.status));
+  if (!r.ok) throw Error("Save failed: " + (j.error || "HTTP " + r.status));
   const [p, n] = await Promise.all([loadPlaces(), loadNotesIndex()]);
   setData(p, n);
   await lyReload(); // layers changed too (a new place may have joined some)
@@ -216,10 +201,7 @@ $("#dSave").onclick = async () => {
     text = $("#nText").value.trim(),
     tagged = lyDlgChecked();
   try {
-    if (dlg.mode === "place") {
-      body.place = readPlaceForm($("#dPlaceForm"));
-      if (tagged.length) body.layer_ids = tagged;
-    } else body.place_id = dlg.p.id;
+    body.place_id = dlg.p.id;
     if (text) {
       if (!$("#nTitle").value.trim()) throw Error("A note needs a title.");
       body.note = {
@@ -240,24 +222,12 @@ $("#dSave").onclick = async () => {
   }
 };
 
-// ---- edit a place in the sidebar: drag the pin (or type the coordinates), change names, type, dates ----
+// ---- edit a place in the sidebar: the place form (placeform.js), the red pin follows the coordinates ----
 function editPlace(p) {
-  stopEditPlace();
   cur = p;
-  AHM.state.set('selected', p.id);
+  AHM.state.set("selected", p.id);
   placeDetail();
-  $("#exCard").hidden = true;
-  $("#exEdit").hidden = false;
-  $("#exEdit").innerHTML =
-    '<div class="dock-head"><h3 class="dock-title">Edit place</h3></div>' +
-    '<div class="dock-body"><div class="sn">Drag the red pin on the map to move the place, or type the coordinates.</div>' +
-    placeFormHTML(p) +
-    '</div><div class="dock-foot"><div id="pfErr" class="sn err-line"></div><button class="primary" data-act="saveedit">Save</button><button data-act="canceledit">Cancel</button></div>';
-  AHM.map.hidePlace(p.id); // hide the old symbol so the pin does not leave a ghost behind
-  editMk = AHM.map.editPin(p, (l) => {
-    $("#detail .pf-lat").value = l.lat.toFixed(6);
-    $("#detail .pf-lon").value = l.lon.toFixed(6);
-  });
+  pfOpen("edit", p);
 }
 function stopEditPlace() {
   if (!editMk) return;
@@ -265,21 +235,3 @@ function stopEditPlace() {
   editMk = null;
   AHM.map.hidePlace(null);
 }
-async function saveEditPlace() {
-  const err = $("#pfErr");
-  try {
-    const v = readPlaceForm($("#detail"));
-    err.textContent = "Saving…";
-    await saveAndShow({ place_update: { id: cur.id, ...v } });
-  } catch (e) {
-    err.textContent = e.message;
-  }
-}
-$("#detail").addEventListener("input", (e) => {
-  // typing coordinates moves the pin
-  if (!editMk || !e.target.matches(".pf-lat, .pf-lon")) return;
-  const lat = parseFloat($("#detail .pf-lat").value),
-    lon = parseFloat($("#detail .pf-lon").value);
-  if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)
-    editMk.setPosition({ lon, lat });
-});
