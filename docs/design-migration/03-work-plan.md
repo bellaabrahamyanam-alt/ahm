@@ -1,6 +1,6 @@
 # 03 Work plan (v2, 2026-11-24)
 
-What changed: (1) the owner supplied the complete design (68 frames, includes the Layers tab, rail, phone, all states): `04-design-v2-frame-map.md`; (2) the owner's rule: static HTML + daisyUI, JS does not generate markup, no framework: `01-design-system.md`. The v1 foundation (JS-string components) is therefore NOT the base for the screens; it is replaced by Foundation v2. Nothing of v1 is thrown away that is logic: dates, Period/Moment logic, histogram function, tests, CI fixes stay.
+What changed: (1) the owner supplied the complete design (68 frames, includes the Layers tab, rail, phone, all states): `04-design-frame-map.md`; (2) the owner's rule: static HTML + daisyUI, JS does not generate markup, no framework: `01-design-system.md`. The v1 foundation (JS-string components) is therefore NOT the base for the screens; it is replaced by Foundation v2. Nothing of v1 is thrown away that is logic: dates, Period/Moment logic, histogram function, tests, CI fixes stay.
 
 ## Order
 ```

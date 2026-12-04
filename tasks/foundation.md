@@ -1,7 +1,7 @@
 # Task: foundation v2 (one agent, FIRST, sequential; nobody else starts before it is merged)
 
 **Depends on:** nothing. **Blocks:** every screen task.
-**Read first:** `docs/design-migration/00-project-map.md`, `01-design-system.md`, `02-shared-components.md`, `04-design-v2-frame-map.md`, `05-browser-testing.md`, **`07-ui-kit.md` (parts that already exist: cards, sliders, toggles, lists, sheet, states; use them, never rebuild them)**, the design-to-production SKILL.md, then the files listed under "Files this task owns".
+**Read first:** `docs/design-migration/00-project-map.md`, `01-design-system.md`, `02-shared-components.md`, `04-design-frame-map.md`, `05-browser-testing.md`, **`07-ui-kit.md` (parts that already exist: cards, sliders, toggles, lists, sheet, states; use them, never rebuild them)**, the design-to-production SKILL.md, then the files listed under "Files this task owns".
 
 ## Why
 The v1 foundation (2026-11-23) built shared pieces as JS strings with its own CSS and used daisyUI almost only for colours. The owner wants static HTML + daisyUI, no markup generated in JS, no framework. This task rebuilds the shared layer that way and prepares `index.html` so four workers can edit it in parallel.
@@ -44,3 +44,11 @@ Branch `feat/foundation-v2` from `feat/shared-foundation-tasks`; do not push els
 
 ## Fidelity loop (mandatory; owner request 2026-11-27)
 Read `docs/design-migration/06-visual-fidelity.md` BEFORE you write markup and follow its loop for every frame: transcribe the frame, build, `node tools/ui.js shot` + `compare`, LOOK, list the differences, fix, repeat. First run `node tools/ui.js setup` (once). Your report must contain, per frame, the screenshot path, the comparison path, the differences found and fixed, and what remains. A report without comparison images is rejected.
+
+## Build and commit rule (2026-12-03; overrides every older "do not commit app/dist / graph / context")
+The owner does not run builds. Before EACH commit that changes `app/`: run `bun tools/build.js`, `node tools/make-graph.js`, `node tools/make-context.js`, then commit the changed `app/dist/`, `graph/`, `context/` together with your code. If `bun` is missing: `npm install -g bun` and `export PATH=$PATH:$(npm prefix -g)/bin`. A commit with a stale dist, graph or context fails the suite (`dist`, `graph`, `context` tests): run the whole suite before you push. If you truly cannot build, say so in the report and do not push a stale dist.
+
+## daisyUI (how it is installed) and modern HTML/CSS
+- In the app, daisyUI is loaded from the CDN by one `<link>` in the `head` region of `app/index.html` (`https://cdn.jsdelivr.net/npm/daisyui@5.8.2/daisyui.css`, v5.8.2). That is the whole installation: do not install daisyUI or Tailwind into the app, do not add a build step for it, do not vendor or edit it, never replace it with your own CSS.
+- In a sandbox the CDN is blocked: `node tools/ui.js setup` puts a local copy where `node tools/ui.js shot` and the browser tests find it; the repo also holds the exact file at `tools/assets/daisyui-5.8.2.css` as a fallback. `shot` stops with an error if daisyUI is not applied.
+- Use native HTML and modern CSS instead of JS wherever they do the job, with fallbacks: read `docs/design-migration/08-modern-css.md` (margin-trim, sibling-index(), gap decorations, contrast-color(), anchor positioning + popover, invoker commands `commandfor`/`command`, progress(), line-clamp, and the rest).

@@ -8,7 +8,7 @@ node tools/ui.js setup                       # once: Chromium + daisyUI + MapLib
 node tools/ui.js shot /tmp/x.png --panel --tab more      # the panel only, 400px wide, like the frames (desktop layout, clipped)
 node tools/ui.js shot /tmp/x.png --w 390 --h 780         # the phone bottom sheet
 node tools/ui.js shot /tmp/x.png --panel --tab layers --js "document.querySelector('#some').click()"   # reach a state first
-node tools/ui.js compare docs/prototype/png-v2/<frame>.png /tmp/x.png /tmp/cmp.png   # frame | shot | difference
+node tools/ui.js compare docs/prototype/png-v11/<frame>.png /tmp/x.png /tmp/cmp.png   # frame | shot | difference
 node tools/ui.js crop /tmp/cmp.png /tmp/z.png 0,120,400,200 --zoom 3     # enlarge a region to see details
 node tools/ui.js probe <frame.png> 40,300 200,520        # exact colours of pixels
 node tools/ui.js runs <frame.png> --col 100              # sizes (px) of bars, rows and gaps down a column; --row Y across
@@ -18,7 +18,15 @@ node tools/ui.js runs <frame.png> --col 100              # sizes (px) of bars, r
 - To reach a state for a frame, use `--js` (call the app's own functions, click the real buttons); do not add test-only code to the app.
 - Use the real viewer tool to open the PNGs (`view`). Open the frame first, read it, then the comparison.
 
-## Measured from the frames (2026-11-27, with `probe`/`runs`; re-measure anything you rely on)
+## The prototype is the ground truth (v11)
+The frames are pictures of `docs/prototype/prototype-standalone.html`, which is plain HTML/CSS. Do not estimate sizes from a picture: ask the prototype.
+```
+node tools/ui.js proto s81 /tmp/ref.png [--scale 2]        # render screen s81 exactly (the number is in the frame file name)
+node tools/ui.js protocss s81 ".row, h1, .chip"            # position, size, font, colour, padding, gap, border, radius of each element
+```
+Step 1 of the loop (transcribe) must include the real values you will need (font size and family, heights, paddings, gaps, radii) read with `protocss`. When your shot differs from the frame, run `protocss` on the same element in the prototype and on yours (devtools values in a test) and make them equal.
+
+## Measured from the frames (v2 numbers, still valid except fonts) (2026-11-27, with `probe`/`runs`; re-measure anything you rely on)
 Page `#f4f0d9`; open card / card surface `#f8f5e4`; input and segmented-track fill `#edeada`; hairlines (card border, tab-bar line) `#ebe7ce`; secondary button `#e9e9e9` with blue text; disabled primary `#cacdc5` with pale text; primary `#115098`; text `#333c43`; inputs 33px high; panel width 400px; the frames are at 1x.
 
 ## The loop, per frame (do not skip a step; do not batch frames)

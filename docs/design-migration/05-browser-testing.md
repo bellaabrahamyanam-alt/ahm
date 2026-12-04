@@ -14,5 +14,5 @@ JS
 cd <repo> && NODE_PATH=/tmp/shim node tests/js/run.js            # all tests, browser ones included
 NODE_PATH=/tmp/shim node tests/js/run.js "foundation: the Period"   # one test by name
 ```
-The CDN is blocked in sandboxes: route `cdn.jsdelivr.net/npm/daisyui@.../*` and `maplibre-gl@.../*` to `/tmp/br/node_modules/...` with `page.route` (the existing browser tests already stub the map). Screenshots: `page.screenshot({path})`, viewport 400x860 for the panel frames; compare with `docs/prototype/png-v2/` by eye and say so in the report; do not claim a pixel match.
+The CDN is blocked in sandboxes: route `cdn.jsdelivr.net/npm/daisyui@.../*` and `maplibre-gl@.../*` to `/tmp/br/node_modules/...` with `page.route` (the existing browser tests already stub the map). Screenshots: `page.screenshot({path})`, viewport 400x860 for the panel frames; compare with `docs/prototype/png-v11/` by eye and say so in the report; do not claim a pixel match.
 Known: tests without a browser: `node tests/js/run.js --no-browser`. A worker who cannot get a browser must say so and list what was not verified.

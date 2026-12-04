@@ -1,7 +1,7 @@
 # Task: explore
 
 **Depends on:** Foundation v2 merged. Parallel with borders, routes, layers.
-**Read first (nothing else for exploration):** `docs/design-migration/00-project-map.md`, `01-design-system.md`, `02-shared-components.md`, `04-design-v2-frame-map.md`, `05-browser-testing.md`, **`07-ui-kit.md` (parts that already exist: cards, sliders, toggles, lists, sheet, states; use them, never rebuild them)**; then only the source files listed under "Files this task owns".
+**Read first (nothing else for exploration):** `docs/design-migration/00-project-map.md`, `01-design-system.md`, `02-shared-components.md`, `04-design-frame-map.md`, `05-browser-testing.md`, **`07-ui-kit.md` (parts that already exist: cards, sliders, toggles, lists, sheet, states; use them, never rebuild them)**; then only the source files listed under "Files this task owns".
 
 ## Rules (owner decision 2026-11-24; override anything older)
 - Markup = static HTML in your own `app/index.html` regions + daisyUI v5 component classes (mapping table: `docs/design-migration/01-design-system.md`). Repeated items = `<template>` in your `tpl-explore` region. JS only clones/fills templates (`textContent`, `value`, `dataset`, attributes), toggles `hidden`/classes, handles events. **No HTML built from strings in JS** (`innerHTML = '<...' + x`), no `esc()`, no `insertAdjacentHTML` of strings.
@@ -27,7 +27,7 @@
 ## Existing vs new (judged by keyword search only; confirm in code)
 Browser tests: list+search, each filter and chip removal, language picker, place card expand/collapse, note add/edit/delete via the confirm modal, form validation messages (height, radius, lat/lon, name, unknown language), visitor (no edit buttons), Nominatim states with a stubbed fetch, `#place-<id>`, point menu. Logic tests in node for sort/filter/pagination.
 
-## Prototype frames (`docs/prototype/png-v2/`)
+## Prototype frames (`docs/prototype/png-v11/`)
 Exists (verify): search, filters, notes, place form, Nominatim, Time travel, point menu. Likely new: language chips with "+N" picker, Certainty counts, scoped layer notes + "Show all notes", pagination of notes, "Find a path from here" chips, inline validation texts, read-only lock block, skeleton/empty/error states, other-places states.
 
 ## Missing screens and states (no frame; extend in the same style)
@@ -69,3 +69,11 @@ Read `docs/design-migration/06-visual-fidelity.md` BEFORE you write markup and f
 - Order of work (commit after each, with its comparison images): 1) list + filters + search + states (s001, s002, s055, s060, s022); 2) place card + notes list (s003, s071, s070, s098, s045); 3) forms: place form in three screens, note form, name/language rows (s007, s028, s046, s056-s058, s064-s067); 4) other places search + map point menu (s061, s062, s063).
 - Frame data: Artashat, Garni, Erebuni, Ani, Dvin are in the dev data; sources, layers and some notes may differ: feed missing records through a test scenario or `--js`, never by editing data files.
 - Quality gates the earlier workers were sent back for (do not repeat): (1) tests must be lint-clean (`node tests/js/run.js` runs lint on tests too); (2) no "no markup from strings" test that cheats (slicing the file, deleting branches by regex, whitelisting lines): the check must scan the real code of your files, with a self-test that fails on a planted violation; (3) never parse HTML back with a regex to get a value: expose a function that returns the value; (4) edit only your files and region; a shared change = a request in the report (a small fix to a shared file is accepted only if you list it as "shared edit" with the reason); (5) no server change (`service/`, `dev/`) without asking: if a frame needs one, put the request in the report; (6) your own `changes/` entry and `tasks/` edits are not needed, the main agent does them.
+
+## Build and commit rule (2026-12-03; overrides every older "do not commit app/dist / graph / context")
+The owner does not run builds. Before EACH commit that changes `app/`: run `bun tools/build.js`, `node tools/make-graph.js`, `node tools/make-context.js`, then commit the changed `app/dist/`, `graph/`, `context/` together with your code. If `bun` is missing: `npm install -g bun` and `export PATH=$PATH:$(npm prefix -g)/bin`. A commit with a stale dist, graph or context fails the suite (`dist`, `graph`, `context` tests): run the whole suite before you push. If you truly cannot build, say so in the report and do not push a stale dist.
+
+## daisyUI (how it is installed) and modern HTML/CSS
+- In the app, daisyUI is loaded from the CDN by one `<link>` in the `head` region of `app/index.html` (`https://cdn.jsdelivr.net/npm/daisyui@5.8.2/daisyui.css`, v5.8.2). That is the whole installation: do not install daisyUI or Tailwind into the app, do not add a build step for it, do not vendor or edit it, never replace it with your own CSS.
+- In a sandbox the CDN is blocked: `node tools/ui.js setup` puts a local copy where `node tools/ui.js shot` and the browser tests find it; the repo also holds the exact file at `tools/assets/daisyui-5.8.2.css` as a fallback. `shot` stops with an error if daisyUI is not applied.
+- Use native HTML and modern CSS instead of JS wherever they do the job, with fallbacks: read `docs/design-migration/08-modern-css.md` (margin-trim, sibling-index(), gap decorations, contrast-color(), anchor positioning + popover, invoker commands `commandfor`/`command`, progress(), line-clamp, and the rest).

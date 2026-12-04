@@ -1,7 +1,7 @@
 # Task: layers
 
 **Depends on:** Foundation v2 merged. Parallel with explore, borders, routes. Nothing blocked: the `more` worker already moved category admin out of `layers.js` (`renderCats()` in `admin.js`); do not recreate it and do not touch it.
-**Read first (nothing else for exploration):** `docs/design-migration/00-project-map.md`, `01-design-system.md`, `02-shared-components.md`, `04-design-v2-frame-map.md`, `05-browser-testing.md`, **`07-ui-kit.md` (parts that already exist: cards, sliders, toggles, lists, sheet, states; use them, never rebuild them)**; then only the source files listed under "Files this task owns".
+**Read first (nothing else for exploration):** `docs/design-migration/00-project-map.md`, `01-design-system.md`, `02-shared-components.md`, `04-design-frame-map.md`, `05-browser-testing.md`, **`07-ui-kit.md` (parts that already exist: cards, sliders, toggles, lists, sheet, states; use them, never rebuild them)**; then only the source files listed under "Files this task owns".
 
 ## Rules (owner decision 2026-11-24; override anything older)
 - Markup = static HTML in your own `app/index.html` regions + daisyUI v5 component classes (mapping table: `docs/design-migration/01-design-system.md`). Repeated items = `<template>` in your `tpl-layers` region. JS only clones/fills templates (`textContent`, `value`, `dataset`, attributes), toggles `hidden`/classes, handles events. **No HTML built from strings in JS** (`innerHTML = '<...' + x`), no `esc()`, no `insertAdjacentHTML` of strings.
@@ -22,7 +22,7 @@
 ## Existing vs new (judged by keyword search only; confirm in code)
 Browser tests for show/only/hide, category filter, choose places (+/- counts, save), form validation, delete modal. Existing layer-rules node tests stay green.
 
-## Prototype frames (`docs/prototype/png-v2/`)
+## Prototype frames (`docs/prototype/png-v11/`)
 Exists (verify): layers list, three states (Only/Hide today), choose places, layer notes, categories (admin moves to More). Likely new: the three-state join look, +N/-N change chips, description per language, optional colour/dates form layout, "+ N more" lists.
 
 ## Missing screens and states (no frame; extend in the same style)
@@ -61,3 +61,11 @@ Read `docs/design-migration/06-visual-fidelity.md` BEFORE you write markup and f
 - Earlier layers attempts (`feat/ui-layers`, `-v2`, `-v3`) are discarded; do not read or reuse them. Start from the current `feat/shared-foundation-tasks`.
 - `docs/design-migration/07-ui-kit.md` is the panel kit built by the `more` worker (accordion card, list rows, toggle rows, sliders, pills, select, Save/Cancel bar, sheet, states, icons, helpers, test pattern). USE IT; if a part almost fits, ask for a one-class addition in your report (do not copy it, do not edit `more.css`/`admin.js`). Your own classes: prefix `ly-`, in `app/css/layers.css`, every rule starting with `#side`.
 - Look at the finished More tab in `app/index.html` (regions `tab-more`, `tpl-more`) and `admin.js` / `overlays.js` as the working example of the quality expected; copy its patterns.
+
+## Build and commit rule (2026-12-03; overrides every older "do not commit app/dist / graph / context")
+The owner does not run builds. Before EACH commit that changes `app/`: run `bun tools/build.js`, `node tools/make-graph.js`, `node tools/make-context.js`, then commit the changed `app/dist/`, `graph/`, `context/` together with your code. If `bun` is missing: `npm install -g bun` and `export PATH=$PATH:$(npm prefix -g)/bin`. A commit with a stale dist, graph or context fails the suite (`dist`, `graph`, `context` tests): run the whole suite before you push. If you truly cannot build, say so in the report and do not push a stale dist.
+
+## daisyUI (how it is installed) and modern HTML/CSS
+- In the app, daisyUI is loaded from the CDN by one `<link>` in the `head` region of `app/index.html` (`https://cdn.jsdelivr.net/npm/daisyui@5.8.2/daisyui.css`, v5.8.2). That is the whole installation: do not install daisyUI or Tailwind into the app, do not add a build step for it, do not vendor or edit it, never replace it with your own CSS.
+- In a sandbox the CDN is blocked: `node tools/ui.js setup` puts a local copy where `node tools/ui.js shot` and the browser tests find it; the repo also holds the exact file at `tools/assets/daisyui-5.8.2.css` as a fallback. `shot` stops with an error if daisyUI is not applied.
+- Use native HTML and modern CSS instead of JS wherever they do the job, with fallbacks: read `docs/design-migration/08-modern-css.md` (margin-trim, sibling-index(), gap decorations, contrast-color(), anchor positioning + popover, invoker commands `commandfor`/`command`, progress(), line-clamp, and the rest).

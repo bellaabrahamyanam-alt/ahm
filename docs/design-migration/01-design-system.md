@@ -2,7 +2,7 @@
 
 > **Parts built on top of this foundation already exist** (accordion card, slider and toggle rows, thumbnails, tables, editor sheet, upload bar, states, icons): `07-ui-kit.md`. Use them before writing new markup.
 
-Source of truth: the 68 frames in `docs/prototype/png-v2/` (all viewed), list in `04-design-v2-frame-map.md`. The look is: warm paper background, blue primary, red for danger, sans-serif everywhere (titles too), rounded cards, one blue left edge on an open card.
+Source of truth: the design prototype `docs/prototype/prototype-standalone.html` (v11, 78 screens, exact CSS) and its frames in `docs/prototype/png-v11/` (list in `04-design-frame-map.md`). The look is: warm paper background, blue primary, red for danger, **serif (Georgia) for the panel title (17px) and item titles (15px), system sans for everything else (11/12/13/14px)**, rounded cards, one blue left edge on an open card. Sizes: icon button 32, item tile 32, field 36, in-card button 36, form action button 44, chip/pill 28, radii 4/8/12 (chips half their height). Read any exact value with `node tools/ui.js protocss sNN ".selector"`. Tokens of the prototype: `--bg #f4f0d9; --surface #f8f5e4; --sunk #edeada; --line #e3dec4; --ink #333c43; --ink2 #5c6a72; --muted #7b858b; --blue #115098; --blue-h #3a94c5; --danger #bc2a4d; --inp #edeada; --inp-bd #d6d2ba; --selbg #e9e9e9; --selbd #dadada; --r-card 12px; --r-ctl 8px`; fonts `--ui: system-ui, "Segoe UI", "DM Sans", Roboto, Arial, sans-serif; --serif: Georgia, Gelasio, "Times New Roman", serif`.
 
 ## The rule (owner decision, 2026-11-24)
 1. **Markup is static HTML** in `app/index.html`, written with **daisyUI components and utility-free class names** (daisyUI v5 classes only; no Tailwind build, no new utility layer).
@@ -24,7 +24,7 @@ daisyUI theme `paper-and-pencil` (`base.css`, built in F1), to be completed so d
 | `--color-error` | `#bc2a4d` |
 | `--color-base-content` | `#333c43`; muted text `#7b858b` |
 | radii | `--radius-box` 12px (cards), `--radius-field` 8px (inputs, buttons), `--radius-selector` full (pills, toggles) |
-| font | system-ui stack until the owner names a face (frames look like Inter) |
+| font | sans: system-ui stack; serif titles: Georgia stack (both named by the v11 prototype) |
 Colour pickers: six swatches (red, blue, green, gold, purple, slate) + a custom colour (rainbow); the hex values are the existing `UI_SWATCHES` in `components.js`, not measured from the frames.
 The colour values in this table come from the v1 prototype CSS (measured); the v2 frames look the same but were not measured pixel by pixel.
 
