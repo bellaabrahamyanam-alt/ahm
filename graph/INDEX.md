@@ -6,8 +6,8 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 | domain | files | lines | largest file |
 |---|---|---|---|
-| sidebar | 19 | 5571 | `app/js/sidebar/shapes.js` (1130) |
-| map | 4 | 2727 | `app/js/map/map.js` (1514) |
+| sidebar | 19 | 5990 | `app/js/sidebar/shapes.js` (1130) |
+| map | 4 | 2740 | `app/js/map/map.js` (1527) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
 | campaigns | 1 | 14 | `app/features/campaigns/main.js` (14) |
@@ -16,8 +16,9 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 ## Flags
 
-- `app/js/map/map.js` has 1514 lines (limit 600); owner: map
+- `app/js/map/map.js` has 1527 lines (limit 600); owner: map
 - `app/js/sidebar/layers.js` has 752 lines (limit 600); owner: sidebar
+- `app/js/sidebar/places.js` has 683 lines (limit 600); owner: sidebar
 - `app/js/sidebar/routes.js` has 655 lines (limit 600); owner: sidebar
 - `app/js/sidebar/shapes.js` has 1130 lines (limit 600); owner: sidebar
 - `dev/save-handler.js` has 1250 lines (limit 600); owner: data
@@ -27,16 +28,16 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 - core -> data: 2 names (path, save)
 - core -> map: 1 name (poly)
-- core -> sidebar: 3 names (edit, fields, show)
+- core -> sidebar: 2 names (fields, show)
 - data -> core: 9 names (dateBounds, dateClean, dateOrderCheck +6)
 - data -> map: 1 name (poly)
-- data -> sidebar: 3 names (MAX_RADIUS_M, edit, fields)
+- data -> sidebar: 2 names (MAX_RADIUS_M, fields)
 - map -> core: 5 names (label, places, route +2)
 - map -> data: 5 names (ovDelete, ovSave, path +2)
-- map -> sidebar: 10 names (btns, dialogs, edit +7)
+- map -> sidebar: 8 names (dialogs, fields, focusPlace +5)
 - sidebar -> core: 95 names (BORDER_TYPES, DATE_FORMATS, DAY_SECONDS +92)
 - sidebar -> data: 3 names (layerSave, path, save)
-- sidebar -> map: 8 names (drawShape, hideMenu, iconCanvas +5)
+- sidebar -> map: 7 names (drawShape, hideMenu, iconCanvas +4)
 - state -> core: 1 name (state)
 - state -> sidebar: 1 name (fields)
 
