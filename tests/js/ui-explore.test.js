@@ -426,7 +426,7 @@ scenario('ui-explore: point menu (editor and visitor): a list with icons, labels
   eq('Selected point', await pg.textContent('.ex-menu .ahm-menu-title'), 'title');
   ok((await pg.locator('.ex-menu .ex-mbtn').count()) >= 3 && (await pg.locator('.ex-menu .ex-mbtn use').count()) >= 3, 'a list of actions with sprite icons');
   ok(await pg.locator('.ex-mbtn[data-id="add"]').isEnabled(), 'an editor can Add place here');
-  await pg.click('.ex-mbtn[data-id="add"]');
+  await pg.locator('.ex-mbtn[data-id="add"]').dispatchEvent('click'); // the stand-in popup sits under the panel: click it directly
   ok(await pg.locator('#exForm').isVisible(), 'Add place here opens the place form');
   await pg.click('#pfCancel');
   await E(pg, () => { AHM_CONFIG.canEdit = false; AHM_CONFIG.loggedIn = false; pickPoint({ lon: 44.6, lat: 40.2, name: 'Garni' }); });
