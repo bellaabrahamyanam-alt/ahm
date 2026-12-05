@@ -425,3 +425,21 @@ test('ui-routes browser: the production bundle starts without a script error and
     await S.stop();
   }
 });
+
+scenario('ui-routes browser: the date format menus of the save form open inside the panel', async (pg) => {
+  await pg.click('[data-rtadd="new"]');
+  await draw(pg, 4);
+  await pg.click('#rtFinish');
+  await pg.waitForSelector('#rtForm');
+    const out = await pg.evaluate(async () => {
+      const side = document.querySelector('#side').getBoundingClientRect();
+      return [...document.querySelectorAll('#rtFormView .ahm-fmt')].map((d) => {
+        d.closest('[data-from], [data-to]').querySelector('input[value=approx]').click();
+        d.open = true;
+        const r = d.querySelector('.ahm-menu').getBoundingClientRect();
+        d.open = false;
+        return r.width > 0 && r.left >= side.left && r.right <= side.right;
+      });
+    });
+  eq([true, true], out);
+});
