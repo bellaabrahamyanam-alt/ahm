@@ -1,1 +1,103 @@
-/* Explore tab: styles of this screen only (tasks/explore.md). Shared look lives in sidebar.css and base.css (foundation, read only). New class names must not collide with daisyUI (see docs/design-migration/02-shared-components.md). */
+/* Explore tab: styles of this screen only (tasks/explore.md). Prefix ex-; every rule starts with #side; no class name that daisyUI owns.
+   Values come from the v11 prototype (node tools/ui.js protocss s1 / s2 / s60). */
+#side { --ex-line: #e3dec4; --ex-sel: #e4ecf6; --ex-selbd: #c9d8ea; --ex-field: #edeada; --ex-fieldbd: #e3dec4; --ex-danger: #b3261e; }
+#side .ex-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+#tab-explore { margin-trim: block; }
+
+/* search row: field 36, filter button 36 */
+#side .ex-srow { display: flex; align-items: center; gap: 10px; }
+#side .ex-search { flex: 1; min-width: 0; height: 36px; padding: 0 8px 0 11px; gap: 8px; border: 1px solid var(--ex-fieldbd); border-radius: 8px; background: var(--ex-field); box-shadow: none; font-size: 13px; color: var(--color-base-content); }
+#side .ex-search > .mr-i { color: var(--ahm-muted); }
+#side .ex-search input { height: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; box-shadow: none; }
+#side .ex-search:focus-within { outline: 2px solid var(--color-primary); outline-offset: -1px; }
+#side .ex-clear { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 12px; background: none; color: var(--ahm-muted); cursor: pointer; }
+#side .ex-clear[hidden] { display: none; }
+#side .ex-fwrap { flex: none; }
+#side .ex-fbtn { width: 36px; height: 36px; min-height: 0; padding: 0; border: 1px solid #dadada; border-radius: 8px; background: #e9e9e9; color: var(--color-primary); box-shadow: none; }
+#side .ex-fbtn[aria-expanded="true"], #side .ex-fwrap:has(.ex-fcount:not([hidden])) .ex-fbtn { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+#side .ex-fcount { min-width: 16px; height: 16px; padding: 0 4px; border: 0; background: var(--ex-danger); color: #fff; font: 600 11px/16px var(--font-ui); }
+#side .ex-fcount[hidden] { display: none; }
+
+/* chips (filters and active filters) */
+#side .ex-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#side .ex-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--ex-line); border-radius: 14px; background: var(--color-base-200); color: var(--color-base-content); font: 12px var(--font-ui); cursor: pointer; }
+#side .ex-chip small { opacity: 0.7; font-size: inherit; }
+#side .ex-chip.on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+#side .ex-chip:hover { background: var(--ex-field); }
+#side .ex-chip.on:hover { background: var(--color-primary); }
+#side .ex-chip canvas { display: block; }
+#side .ex-active { margin-top: 10px; gap: 6px 6px; }
+#side .ex-active[hidden] { display: none; }
+#side .ex-active > .ex-chips { display: contents; }
+#side .ex-act, #side #lyActive .ly-fchip { padding: 0 4px 0 10px; background: var(--ex-sel); border-color: var(--ex-selbd); color: var(--color-primary); }
+#side #lyActive .ly-fchip { height: 28px; border-radius: 14px; font-size: 12px; }
+#side .ex-x { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; cursor: pointer; }
+#side .ex-x .mr-i { width: 12px; height: 12px; }
+#side .ex-clearall { border: 0; background: none; color: var(--color-primary); }
+#side .ex-clearall:hover { background: none; text-decoration: underline; }
+
+/* the filters block */
+#side .ex-filters { padding-top: 10px; }
+#side .ex-filters[hidden] { display: none; }
+#side .ex-filters > .mr-cap { margin: 16px 0 8px; }
+#side .ex-filters > .mr-cap[hidden] { display: none; }
+#side .ex-pl { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; }
+#side .ex-pn { font: 600 12px var(--font-ui); color: var(--color-primary); }
+
+/* count bar */
+#side .ex-bar { display: flex; align-items: center; gap: 0; margin: 16px 0 8px; font-size: 12px; color: var(--ahm-muted); }
+#side .ex-count { flex: 1; }
+#side .ex-bar:has(#countN:empty) #exSortBtn, #side .ex-bar:has(.ex-count[data-n="0"]) #exSortBtn { display: none; }
+#side .ex-count b { color: var(--color-base-content); font-weight: 600; }
+#side .ex-ib { width: 32px; height: 32px; min-height: 0; padding: 0; color: var(--color-primary); }
+#side .ex-menu { margin: 0; padding: 6px; border: 1px solid var(--ex-line); border-radius: 12px; background: var(--color-base-200); box-shadow: 0 6px 20px rgb(0 0 0 / 0.12); min-width: 140px; }
+#side .ex-menu:popover-open { display: flex; flex-direction: column; position: absolute; inset: auto; }
+@supports (position-anchor: --a) {
+  #side #exSortBtn { anchor-name: --ex-sort; }
+  #side .ex-menu { position-anchor: --ex-sort; position-area: bottom span-left; position: fixed; margin: 4px 0 0; }
+}
+#side .ex-mi { height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: none; text-align: left; font: 13px var(--font-ui); color: var(--color-base-content); cursor: pointer; }
+#side .ex-mi:hover { background: var(--ex-field); }
+#side .ex-mi[aria-current="true"] { color: var(--color-primary); font-weight: 600; }
+
+/* list rows */
+#side .ex-list { margin: 0; padding: 0; list-style: none; }
+#side .ex-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border: 0; border-radius: 8px; cursor: pointer; }
+#side .ex-row:first-child { border-top: 0; }
+#side .ex-row:hover { background: var(--ex-field); }
+#side .ex-row.on { background: var(--color-base-200); }
+#side .ex-mk { width: 34px; height: 34px; }
+#side .ex-mk canvas { width: 16px; height: 16px; }
+#side .ex-chip canvas { width: 12px; height: 12px; }
+#side .ex-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#side .ex-nm { font: 600 15px/1.3 Georgia, "Times New Roman", serif; color: var(--color-base-content); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#side .ex-row:hover .ex-nm { color: var(--color-base-content); }
+#side .ex-sub { font-size: 12px; line-height: 1.5; color: var(--ahm-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#side .ex-sub[hidden] { display: none; }
+#side .ex-hit mark { background: #fbe9a6; color: inherit; }
+#side .ex-nn { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ahm-muted); }
+#side .ex-nn[hidden] { display: none; }
+#side .ex-nn .mr-i { width: 14px; height: 14px; }
+
+/* states (s060) */
+#side #exState[hidden] { display: none; }
+#side .ex-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 44px 24px 24px; text-align: center; color: var(--ahm-muted); }
+#side .ex-ico { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 6px; border: 1px solid var(--ex-line); border-radius: 16px; background: var(--color-base-200); color: var(--color-primary); }
+#side .ex-ico .mr-i { width: 22px; height: 22px; }
+#side .ex-empty b { font: 600 17px Georgia, "Times New Roman", serif; color: var(--color-base-content); }
+#side .ex-empty p { margin: 0 0 8px; font-size: 13px; line-height: 1.5; }
+
+/* language filter (foundation fields.langFilter) dressed as the chips of s055 */
+#side #langHost .ahm-pills { display: flex; align-items: flex-start; gap: 6px; }
+#side #langHost .ahm-pill-row { flex: 1; gap: 6px; }
+#side #langHost .ahm-pill { height: 28px; min-height: 0; padding: 0 10px; border: 1px solid var(--ex-line); border-radius: 14px; background: var(--color-base-200); color: var(--color-base-content); font: 400 12px var(--font-ui); box-shadow: none; }
+#side #langHost .ahm-pill.btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+#side #langHost .ahm-more > summary { height: 28px; min-height: 0; padding: 0 10px; border: 1px dashed #b4bac0; border-radius: 14px; background: transparent; color: var(--color-primary); font: 600 12px var(--font-ui); box-shadow: none; }
+#side #langHost .ahm-more[open] > summary { background: #e9e9e9; border-style: solid; }
+
+/* loading and load error (s060) */
+#side .ex-skels { padding-top: 6px; }
+#side .ex-skels .skeleton { height: 12px; margin: 8px 0; border-radius: 6px; }
+#side .ex-fail { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+#side .ex-fail .alert { align-self: stretch; padding: 10px 12px; border-radius: 12px; font-size: 13px; }
+#side .ex-fail .btn { height: 36px; min-height: 0; color: var(--color-primary); }

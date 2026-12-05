@@ -18,7 +18,7 @@ if (typeof window !== "undefined" && window.addEventListener && typeof uiToast =
 }
 const stateHtml = (kind, msg, retry) => (typeof uiState === "undefined" ? esc(msg) : uiState.html(kind, msg, retry)); // components.js is not loaded in every test page
 renderRoute();
-$("#list").innerHTML = stateHtml("loading", "Loading places…");
+exState("loading");
 Promise.all([loadPlaces(), loadNotesIndex(), loadLanguages(), loadLayers(), loadLayerNotes(), loadCategories(), loadShapes(), loadTypes(), loadSources()])
   .then(([p, n, l, ly, ln, cs, sp, ty, so]) => {
     languages = l;
@@ -41,5 +41,5 @@ Promise.all([loadPlaces(), loadNotesIndex(), loadLanguages(), loadLayers(), load
   .catch(
     (e) =>
       (rtFail(e),
-      ($("#count").textContent = "Could not load data (" + e.message + ")."), ($("#list").innerHTML = stateHtml("error", "Could not load the data (" + e.message + ").", true))),
+      exState("error", "Could not load data (" + e.message + ").", () => location.reload())),
   );
