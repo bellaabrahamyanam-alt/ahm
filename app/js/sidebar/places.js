@@ -324,12 +324,16 @@ $('#list').addEventListener('dblclick', (e) => {
 });
 // ---- selected point on the map ----
 // A click on an empty point of the map opens a small menu at that point (map.js): add place, route from, route to.
-const pointActions = (p) => [
-  ...(p && p.shapes && p.shapes.length ? [{ id: "border", icon: "area", label: "Open border: " + shapeName(shapeById(p.shapes[0].id), $("#lang").value) }] : []),
-  { id: "add", icon: AHM_CONFIG.canEdit ? "plus" : "lock", label: "Add place here", locked: !AHM_CONFIG.canEdit },
-  { id: "from", icon: "route-from", label: "Route from here" },
-  { id: "to", icon: "route-to", label: "Route to here" },
-];
+const pointActions = (p) => {
+  const add = { id: "add", icon: AHM_CONFIG.canEdit ? "plus" : "lock", label: "Add place here", locked: !AHM_CONFIG.canEdit };
+  return [
+    ...(p && p.shapes && p.shapes.length ? [{ id: "border", icon: "area", label: "Open border: " + shapeName(shapeById(p.shapes[0].id), $("#lang").value) }] : []),
+    ...(AHM_CONFIG.canEdit ? [add] : []),
+    { id: "from", icon: "route-from", label: "Route from here" },
+    { id: "to", icon: "route-to", label: "Route to here" },
+    ...(AHM_CONFIG.canEdit ? [] : [add]), // a visitor sees it last, locked
+  ];
+};
 let pickBusy = false; // "add" opened the dialog: the grey pin stays until the dialog closes
 function pickPoint(p) {
   const hint = AHM_CONFIG.canEdit ? "" : AHM_CONFIG.loggedIn ? "Adding places is limited to administrators." : "Log in to add places.";
