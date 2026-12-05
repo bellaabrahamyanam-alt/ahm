@@ -68,6 +68,39 @@ function scenario(name, fn, raw) {
   });
 }
 
+// ---- the rule: markup is static in index.html; the code of Explore only clones, fills and toggles ----
+/** The violations of "no markup from strings" in one source (the part outside a marked legacy block). */
+function stringMarkup(src) {
+  const a = src.indexOf('// ahm:legacy-start'),
+    b = src.indexOf('// ahm:legacy-end'),
+    mine = a >= 0 && b > a ? src.slice(0, a) + src.slice(b) : src,
+    bad = [];
+  const noComments = mine.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+  if (/innerHTML|outerHTML|insertAdjacentHTML|document\.write|createContextualFragment|\.setHTML\(/.test(noComments)) bad.push('markup assigned from a string');
+  if (/\besc\(/.test(noComments)) bad.push('esc()');
+  if (/<[a-z][^>]*>/i.test(noComments.replace(/`[^`]*`/g, (m) => (/<[a-z]/i.test(m) ? '<!>' : m)).replace(/'[^'\n]*'/g, '').replace(/"[^"\n]*"/g, ''))) bad.push('a tag in code');
+  if (/`[^`]*<[a-z][^`]*`|'[^'\n]*<[a-z][^'\n]*>[^'\n]*'|"[^"\n]*<[a-z][^"\n]*>[^"\n]*"/i.test(noComments)) bad.push('a tag in a string');
+  return bad;
+}
+test('ui-explore: the code of Explore builds no markup from strings (self-test: it catches a planted violation)', () => {
+  const planted = ["el.innerHTML = '<b>x</b>';", 'el.insertAdjacentHTML("beforeend", `<i>${x}</i>`);', "const s = esc(x);", "const h = '<div class=\"a\">' + y;"];
+  for (const code of planted) ok(stringMarkup(code).length > 0, 'planted violation found: ' + code);
+  ok(stringMarkup("// a comment with innerHTML and <b>\nel.textContent = 'x';").length === 0, 'comments and plain strings pass');
+  const legacy = '// ahm:legacy-start\nel.innerHTML = "<p>";\n// ahm:legacy-end\nel.textContent = 1;';
+  ok(stringMarkup(legacy).length === 0, 'a marked legacy block is skipped');
+  ok(stringMarkup('el.innerHTML = 1; // ahm:legacy-start\n// ahm:legacy-end').length > 0, 'a violation before the marker still counts');
+  for (const f of ['app/js/sidebar/places.js', 'app/js/sidebar/placeform.js', 'app/js/sidebar/searchfield.js', 'app/js/sidebar/actions.js', 'app/js/map/map.js']) eq([], stringMarkup(read(f)), f);
+  const html = read('app/index.html'),
+    region = (n) => html.slice(html.indexOf(`<!-- ahm:region ${n} -->`), html.indexOf(`<!-- /ahm:region ${n} -->`)),
+    own = region('tab-explore') + region('tpl-explore');
+  ok(own.length > 5000, 'both regions exist');
+  ok(!/\sstyle="/.test(own) && !/\son[a-z]+="/.test(own), 'no inline style, no inline handler in the regions');
+  ok(!/<section/.test(region('tpl-explore')), 'a template never holds a <section>');
+  const css = read('app/css/explore.css').replace(/\/\*[\s\S]*?\*\//g, ''),
+    loose = css.split('\n').filter((l) => /^[^\s}@]/.test(l) && !/^#side\b/.test(l) && !/^\.(ahm-menu-popup|ahm-tip)\b/.test(l));
+  ok(loose.length === 0, 'every rule of explore.css starts with #side (or is a map popup rule): ' + loose.slice(0, 2).join(' | '));
+});
+
 const rows = (pg) => pg.locator('#list li[data-id]').count();
 const names = (pg) => E(pg, () => [...document.querySelectorAll('#list li[data-id] .ex-name')].map((n) => n.textContent));
 const typeOf = (pg, i) => E(pg, (k) => document.querySelectorAll('#typeChips [data-id]')[k].dataset.id, i);
@@ -342,3 +375,80 @@ scenario('ui-explore: note form: opens as a screen, messages, a good note reads 
   ok((await pg.textContent('#nfHead')).startsWith('Edit note') && (await pg.inputValue('#nfTitle')) !== '', 'edit fills the form');
 });
 
+
+const geoStub = (pg, body, status = 200) =>
+  pg.evaluate(([b, s]) => {
+    window.__geo = { b, s };
+    const real = window.fetch;
+    window.fetch = (u, o) => (String(u).includes('nominatim') ? (window.__geo.s === 0 ? Promise.reject(new Error('down')) : Promise.resolve(new Response(JSON.stringify(window.__geo.b), { status: window.__geo.s }))) : real(u, o));
+  }, [body, status]);
+
+scenario('ui-explore: other places (Nominatim stubbed): hint, Enter, results, empty, service down, 3 letters', async (pg) => {
+  await pg.fill('#q', 'Gy');
+  ok(await pg.locator('#geoHint').isVisible(), 'the hint shows while there is text and no search yet');
+  await pg.press('#q', 'Enter');
+  ok(await pg.locator('#geo').isHidden(), 'under 3 letters Enter searches nothing');
+  await geoStub(pg, [{ lat: '40.78', lon: '43.84', display_name: 'Gyumri, Shirak Province, Armenia' }, { lat: '40.75', lon: '43.85', display_name: 'Gyumri Airport, Shirak, Armenia' }]);
+  await pg.fill('#q', 'Gyumri');
+  await pg.press('#q', 'Enter');
+  await pg.waitForSelector('#geoList li');
+  ok((await pg.locator('#geoList li').count()) === 2 && (await pg.locator('#geoCap').isVisible()) && (await pg.locator('#geoCredit').isVisible()), 'two results, the caption and the credit line');
+  ok((await pg.textContent('#geoList li .ex-sub')).includes('Shirak'), 'the rest of the name is the second line');
+  ok(await pg.locator('#geoHint').isVisible(), 'the hint stays under the results');
+  await pg.click('#geoList li >> nth=0');
+  ok((await E(pg, () => !!pick && Math.abs(pick.lat - 40.78) < 1e-6)), 'a click on a result picks the point');
+  await pg.click('.clear[data-clearfor=q]');
+  ok(await pg.locator('#geo').isHidden(), 'clearing the search drops the other places');
+  await geoStub(pg, []);
+  await pg.fill('#q', 'Nowhere');
+  await pg.press('#q', 'Enter');
+  await pg.waitForFunction(() => document.querySelector('#geoState').textContent.includes('No other places found'));
+  await geoStub(pg, null, 0);
+  await pg.fill('#q', 'Elsewhere');
+  await pg.press('#q', 'Enter');
+  await pg.waitForFunction(() => document.querySelector('#geoState').textContent.includes('not available'));
+  ok(await pg.locator('#geoState [role=alert], #geoState .alert').count() >= 1, 'service down shows an alert');
+});
+
+// MapLibre is a stand-in in these tests: a recording popup puts the DOM content of the menu into the page, as the library does.
+const popupStub = (pg) =>
+  pg.evaluate(() => {
+    maplibregl.Popup = function () {
+      const o = { _c: {}, setLngLat: () => o, setHTML: () => o, setDOMContent: (el) => ((o.el = el), o), addTo: () => ((o.el.classList.add('ahm-menu-popup-stub'), document.body.append(o.el)), o), on: (n, f) => ((o._c[n] = f), o), remove: () => (o.el.remove(), o._c.close && o._c.close()), isOpen: () => true };
+      return o;
+    };
+  });
+
+scenario('ui-explore: point menu (editor and visitor): a list with icons, labels, locked Add place here', async (pg) => {
+  await popupStub(pg);
+  await E(pg, () => pickPoint({ lon: 44.5, lat: 40.1, name: '' }));
+  await pg.waitForSelector('.ex-menu');
+  eq('Selected point', await pg.textContent('.ex-menu .ahm-menu-title'), 'title');
+  ok((await pg.locator('.ex-menu .ex-mbtn').count()) >= 3 && (await pg.locator('.ex-menu .ex-mbtn use').count()) >= 3, 'a list of actions with sprite icons');
+  ok(await pg.locator('.ex-mbtn[data-id="add"]').isEnabled(), 'an editor can Add place here');
+  await pg.click('.ex-mbtn[data-id="add"]');
+  ok(await pg.locator('#exForm').isVisible(), 'Add place here opens the place form');
+  await pg.click('#pfCancel');
+  await E(pg, () => { AHM_CONFIG.canEdit = false; AHM_CONFIG.loggedIn = false; pickPoint({ lon: 44.6, lat: 40.2, name: 'Garni' }); });
+  await pg.waitForSelector('.ex-menu');
+  ok(await pg.locator('.ex-mbtn[data-id="add"]').isDisabled(), 'a visitor sees Add place here locked');
+  ok((await pg.textContent('.ex-menu .ahm-menu-hint')).includes('Log in'), 'with the hint');
+  ok((await pg.locator('.ex-mbtn[data-id="from"]').isEnabled()), 'route from here stays open to a visitor');
+});
+
+scenario('ui-explore: delete place goes through the confirm dialog', async (pg) => {
+  await pg.click('#list li[data-id] >> nth=1');
+  await pg.waitForSelector('#exNotes li');
+  await pg.click('#exCard [data-act="editplace"]');
+  ok(await pg.locator('#pfDelete').isVisible(), 'edit shows Delete place');
+  await E(pg, () => { window.__posts = []; const real = window.fetch; window.fetch = (u, o) => (o && o.method === 'POST' ? (window.__posts.push(JSON.parse(o.body)), Promise.resolve(new Response('{}', { status: 200 }))) : real(u, o)); });
+  await pg.click('#pfDelete');
+  ok(await pg.locator('#ahm-confirm[open]').isVisible(), 'the confirm dialog opens');
+  ok((await pg.textContent('#ahm-confirm[open]')).includes('Delete “'), 'it names the place');
+  await pg.keyboard.press('Escape');
+  eq(0, await E(pg, () => window.__posts.length), 'Escape deletes nothing');
+  await pg.click('#pfDelete');
+  await pg.click('#ahm-confirm [data-ok]');
+  await pg.waitForFunction(() => window.__posts.length === 1);
+  ok(await E(pg, () => !!window.__posts[0].place_delete && !!window.__posts[0].place_delete.id), 'the delete request names the place id');
+});

@@ -1,5 +1,7 @@
-// The place form: names, type, dates (or height for a mountain) and position.
-// Used twice: in the "new place" dialog and in the sidebar when an existing place is edited.
+// The place form of Explore (static markup #exForm, kit parts) and the note form (#exNForm); the v1 helpers at the top are marked legacy.
+// ahm:legacy-start
+// v1 helpers that routes.js, shapes.js and node tests still call (pfRow, pfRowDated, pfReadNames, placeFormWire, uiLanguagePills, uiTypePills,
+// langOptions, typeOptions, evidence*): they build markup from strings and go when their last user is converted. The Explore forms below use none of them.
 const MAX_HEIGHT_M = 9000;
 
 /** <option>s of the language dictionary (sorted by name). A code that is not in the dictionary is kept visible, not lost. */
@@ -254,6 +256,7 @@ function placeFormWire(root) {
   });
 }
 
+// ahm:legacy-end
 // ---- the place form of Explore (s064-s066, s007, s028, s056-s058) ----
 // Static markup: #exForm in index.html. The kit gives the name editor with language pills and periods, the date fields and the chips.
 // This part fills it, checks it and reads it; it builds no markup.
@@ -330,6 +333,7 @@ function pfOpen(mode, p) {
     c.checked = ctx.includes(it.id);
   });
   pfWhenSync();
+  $('#pfDelete').hidden = mode !== 'edit' || !AHM_CONFIG.canEdit;
   $('#exForm').hidden = false;
   $('#tab-explore').classList.add('ex-forming');
   AHM.map.setPick(null);
@@ -436,7 +440,26 @@ async function pfAddSource() {
     pfShowErr('pfSrcErr', e.message);
   }
 }
+/** Delete the place of the form after the confirm dialog (the server action `place_delete` is a request to the server team). */
+async function pfDelete() {
+  const p = pfState && places.find((x) => x.id === pfState.id);
+  if (!p || !(await dialogs.confirm('delete', { name: label(p, $('#lang').value) }))) return;
+  try {
+    const r = await fetch(AHM_CONFIG.url.save, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ place_delete: { id: p.id } }) }),
+      j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error('Delete failed: ' + (j.error || 'HTTP ' + r.status));
+    pfHide();
+    const [pl, n] = await Promise.all([loadPlaces(), loadNotesIndex()]);
+    setData(pl, n);
+    await lyReload();
+    closeDetail();
+    dialogs.toast('Place deleted', 'ok');
+  } catch (e) {
+    pfShowErr('pfErr', e.message);
+  }
+}
 if (typeof kit !== 'undefined') {
+  $('#pfDelete').addEventListener('click', pfDelete);
   $('#pf').addEventListener('submit', (e) => {
     e.preventDefault();
     pfSave();

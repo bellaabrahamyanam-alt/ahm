@@ -99,7 +99,7 @@ $("#detail").addEventListener("click", (e) => {
 });
 // ---- search: Enter looks for other places in the geocoder, Esc clears ----
 $("#q").addEventListener("input", () => {
-  if ($("#q").value === "") $("#geo").innerHTML = ""; // the ✕ (or Esc) also drops the other-places results
+  if ($("#q").value === "") exGeoClear(); // the ✕ (or Esc) also drops the other-places results
   // searching is navigation too: go back to the results (and to the Explore tab)
   if (cur && !editMk) closeDetail();
   if (curTab !== "explore" && $("#q").value) tab("explore");
@@ -109,7 +109,7 @@ $("#q").addEventListener("keydown", (e) => {
   if (e.key === "Enter") doGeo();
   if (e.key === "Escape") {
     $("#q").value = "";
-    $("#geo").innerHTML = "";
+    exGeoClear();
     searchFieldSync();
     update();
   }
@@ -123,50 +123,60 @@ document.addEventListener("keydown", (e) => {
   )
     closeDetail();
 });
-const OSM_CREDIT =
-  '<div class="sn">Search: Nominatim · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>';
+/** Hides the other-places block (results, state, credit). */
+function exGeoClear() {
+  $("#geo").hidden = true;
+  $("#geoList").replaceChildren();
+  geoRes = [];
+  exGeoHint();
+}
+/** "Press Enter..." shows while there is search text (s061). */
+function exGeoHint() {
+  $("#geoHint").hidden = !$("#q").value.trim();
+}
 function doGeo() {
   const q = $("#q").value.trim();
   if (q.length < 3) return;
-  $("#geo").innerHTML = '<div class="sn">Searching…</div>';
+  const box = $("#geo");
+  box.hidden = false;
+  $("#geoCap").hidden = true;
+  $("#geoList").hidden = true;
+  $("#geoCredit").hidden = true;
+  kit.state($("#geoState"), "loading", "Searching…");
+  exGeoHint();
   geocode(q, $("#lang").value || "en")
     .then((rs) => {
       geoRes = rs;
-      $("#geo").innerHTML =
-        (rs.length
-          ? '<div class="label">Other places (OpenStreetMap)</div><ul>' +
-            rs.map((r, i) => `<li data-i="${i}">${esc(r.name)}</li>`).join("") +
-            "</ul>"
-          : '<div class="sn">No other places found.</div>') + OSM_CREDIT;
+      $("#geoCredit").hidden = false;
+      $("#geoCap").hidden = !rs.length;
+      $("#geoList").hidden = !rs.length;
+      rs.length ? $("#geoState").replaceChildren() : kit.state($("#geoState"), "empty", "No other places found.");
+      kit.list($("#geoList"), rs.map((r, i) => ({ id: String(i), r })), "t-ex-geo", (n, it) => {
+        const [first, ...rest] = it.r.name.split(",");
+        kit.fill(n, { name: first.trim(), sub: rest.join(",").trim() });
+        n.dataset.i = it.id;
+      });
     })
-    .catch(() => {
-      $("#geo").innerHTML =
-        '<div class="sn">The search service is not available right now.</div>';
-    });
+    .catch(() => kit.state($("#geoState"), "down", "The search service is not available right now."));
 }
-$("#geo").addEventListener("click", (e) => {
+$("#geoList").addEventListener("click", (e) => {
   const li = e.target.closest("li");
   if (!li) return;
   const r = geoRes[li.dataset.i];
   AHM.map.focusPoint(r, 11);
   pickPoint({ lon: r.lon, lat: r.lat, name: r.name.split(",")[0] });
 });
+$("#geoList").addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches("li")) {
+    e.preventDefault();
+    e.target.click();
+  }
+});
 // ---- add place / add note / edit place ----
-dfWire($("#nDate"));
-
+// The place form and the note form are screens of the Explore tab (placeform.js). The dialog #dlg now only serves the notes of layers.
 function openDlg(mode, p, note) {
-  if (mode === "place") return pfOpen("new", p); // the place and note forms are screens of the Explore tab, not the dialog
-  if (mode === "note") return nfOpen(p, note);
-  dlg = { mode, p, note };
-  $("#dErr").textContent = "";
-  $("#dPlace").style.display = "none";
-  $("#dTitle").textContent = (note ? "Edit note" : "New note") + " · " + label(p, $("#lang").value);
-  lyDlgLayers(mode, p, note);
-  $("#nLang").innerHTML = langOptions(note ? note.lang : $("#lang").value || "en");
-  $("#nDate").innerHTML = dfHTML("n-date", note ? note.date : null);
-  $("#nTitle").value = note ? note.title : "";
-  $("#nText").value = note ? (noteText[note.id] || note.text).trim() : "";
-  $("#dlg").showModal();
+  if (mode === "place") return pfOpen("new", p);
+  return nfOpen(p, note);
 }
 $("#dCancel").onclick = () => $("#dlg").close();
 
@@ -195,32 +205,7 @@ async function deleteNote(id) {
     dialogs.toast(e.message, "error");
   }
 }
-$("#dSave").onclick = async () => {
-  if (dlg.mode === "lnote") return lyDlgSave(); // a note of a layer
-  const body = {},
-    text = $("#nText").value.trim(),
-    tagged = lyDlgChecked();
-  try {
-    body.place_id = dlg.p.id;
-    if (text) {
-      if (!$("#nTitle").value.trim()) throw Error("A note needs a title.");
-      body.note = {
-        id: dlg.note && dlg.note.id,
-        lang: $("#nLang").value,
-        title: $("#nTitle").value.trim(),
-        date: dfRead($("#nDate .df"), "Note date"), // optional: null when the date is unknown
-        text,
-      };
-      if (tagged.length || dlg.mode === "note") body.note.layers = tagged;
-    } else if (dlg.mode === "note") throw Error("Write the note text.");
-    await saveAndShow(body);
-    $("#dlg").close();
-    AHM.map.setPick(null);
-    $("#pick").innerHTML = "";
-  } catch (e) {
-    $("#dErr").textContent = e.message;
-  }
-};
+$("#dSave").onclick = () => lyDlgSave(); // the dialog is opened by layers.js for a layer note
 
 // ---- edit a place in the sidebar: the place form (placeform.js), the red pin follows the coordinates ----
 function editPlace(p) {

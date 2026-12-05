@@ -158,6 +158,9 @@ function makeMapLibre() {
         setHTML() {
           return this;
         },
+        setDOMContent() {
+          return this;
+        },
         addTo() {
           return this;
         },
@@ -168,6 +171,17 @@ function makeMapLibre() {
   return { rec, fire, maplibregl };
 }
 
+
+// The popup templates of index.html (t-ex-tip, t-ex-menu, t-ex-mitem) as map.js clones them: fake elements that remember what is filled in.
+function fakeTemplates(p) {
+  const el = () => {
+    const kids = {};
+    const e = { dataset: {}, hidden: false, title: '', ariaLabel: '', disabled: false, children: [], classList: { add() {}, toggle() {} }, append(...n) { e.children.push(...n); }, setAttribute() {}, addEventListener() {}, remove() {}, closest: () => null, querySelector: (q) => (kids[q] ||= el()), get textContent() { return Object.values(kids).map((k) => k.textContent || '').join(' ') + e.children.map((c) => c.textContent || '').join(' '); }, set textContent(v) { e._t = v; } };
+    Object.defineProperty(e, 'textContent', { get: () => (e._t !== undefined ? e._t : Object.values(kids).map((k) => k.textContent || '').join(' ') + e.children.map((c) => c.textContent || '').join(' ')), set: (v) => (e._t = v) });
+    return e;
+  };
+  p.ctx.document.getElementById = () => ({ content: { firstElementChild: { cloneNode: () => el() } } });
+}
 /** map.js in a page of its own. `ready: false` leaves the map before its load event; `before(p)` runs before initMap().
  *  Handler errors of AHM.emit are only logged, so they are collected in `errors`. */
 function boot({ ready = true, before } = {}) {
@@ -189,6 +203,7 @@ function boot({ ready = true, before } = {}) {
     boxTool: null,
     console: { log() {}, warn() {}, error: (...a) => errors.push(a.map(String).join(' ')) },
   });
+  fakeTemplates(p);
   let onBasemap = null;
   p.el('#basemap').addEventListener = (name, fn) => {
     if (name === 'change') onBasemap = fn;
@@ -487,6 +502,7 @@ function makeUx(glyphs) {
       lngLat: null,
       setLngLat(ll) { this.lngLat = ll; return this; },
       setHTML(h) { this.html = h; return this; },
+      setDOMContent(el) { this.html = el.textContent; return this; },
       setText(t) { this.html = t; return this; },
       setOffset(o) { this.options.offset = o; return this; },
       setMaxWidth() { return this; },
@@ -512,6 +528,7 @@ function bootUx({ ready = true, glyphs = true } = {}) {
   const clock = makeClock();
   const errors = [];
   const events = [];
+  fakeTemplates(p);
   Object.assign(p.ctx, {
     maplibregl: ml.maplibregl,
     AHM_CONFIG: CONFIG,
