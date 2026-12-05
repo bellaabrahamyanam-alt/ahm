@@ -14,8 +14,8 @@ test('ui-explore: the scanner finds a planted violation', () => {
   ok(BAD.test('`<i>${esc(t)}</i>`'), 'esc()');
   ok(!BAD.test('el.textContent = x'), 'a clean line passes');
 });
-test('ui-explore: searchfield.js builds no markup; the regions have no inline style or handler and no <section> in a template', () => {
-  ok(!BAD.test(fs.readFileSync(path.join(ROOT, 'app/js/sidebar/searchfield.js'), 'utf8')), 'searchfield.js');
+test('ui-explore: searchfield.js and places.js build no markup; the regions have no inline style or handler and no <section> in a template', () => {
+  for (const f of ['searchfield.js', 'places.js']) ok(!BAD.test(fs.readFileSync(path.join(ROOT, 'app/js/sidebar', f), 'utf8')), f + ' builds no markup');
   const html = fs.readFileSync(path.join(ROOT, 'app/index.html'), 'utf8');
   const region = (n) => html.slice(html.indexOf(`<!-- ahm:region ${n} -->`), html.indexOf(`<!-- /ahm:region ${n} -->`));
   const mine = region('tab-explore') + region('tpl-explore');
@@ -189,4 +189,32 @@ scenario('ui-explore: modern CSS support in this browser, and the behaviour does
   await pg.click('#exSortBtn');
   await pg.click('#exSortMenu [data-sort="date"]');
   eq('date', await E(pg, () => document.querySelector('#sort').value), 'sort works');
+});
+
+scenario('ui-explore: the place card (names, layers, notes from the kit) opens, shows the editor buttons, locates, enlarges and folds', async (pg) => {
+  await pg.evaluate(() => (AHM_CONFIG.canEdit = true));
+  const id = await E(pg, () => places.find((p) => (by[p.id] || []).length)?.id);
+  await E(pg, (i) => show(i), id);
+  await pg.waitForSelector('#detail .ex-card [data-notes] .ahm-note');
+  ok(await pg.isVisible('#detail .ex-cn'), 'name');
+  ok((await pg.locator('#detail [data-names] .ex-nmx').count()) >= 1, 'names with language tags');
+  ok((await pg.locator('#detail .ahm-note').count()) >= 1, 'notes use the kit note');
+  ok(await pg.isVisible('#detail [data-act=editplace]'), 'editor: edit place');
+  ok(await pg.isVisible('#detail [data-act=note]'), 'editor: Add note');
+  eq(true, await E(pg, () => { let n = 0; AHM.map.focusPlace = () => n++; document.querySelector('#detail [data-act=locate]').click(); return n === 1; }), 'locate');
+  await pg.click('#detail [data-act=dockmax]');
+  ok(await E(pg, () => document.querySelector('#dock').classList.contains('max')), 'enlarged');
+  await pg.click('#detail [data-act=dockmax]');
+  await pg.click('#detail [data-act=closedetail]');
+  ok(await pg.isHidden('#detail'), 'folded');
+});
+
+scenario('ui-explore: visitor: no edit buttons, a log-in line instead', async (pg) => {
+  await pg.evaluate(() => { AHM_CONFIG.canEdit = false; AHM_CONFIG.loggedIn = false; });
+  await E(pg, () => show(places[0].id));
+  await pg.waitForSelector('#detail .ex-card [data-hint]:not([hidden])');
+  ok(!(await pg.isVisible('#detail [data-act=editplace]')), 'no edit place');
+  ok(!(await pg.isVisible('#detail [data-act=note]')), 'no Add note');
+  ok(!(await pg.isVisible('#detail [data-act=editnote]')), 'no edit note');
+  ok((await pg.textContent('#detail [data-hint]')).includes('Log in'), 'log in line');
 });

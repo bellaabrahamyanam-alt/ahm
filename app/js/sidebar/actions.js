@@ -83,6 +83,7 @@ $("#detail").addEventListener("click", (e) => {
   else if (a === "saveedit") saveEditPlace();
   else if (a === "closedetail") closeDetail();
   else if (a === "dockmax") setDockFull(!dockFull);
+  else if (a === "locate") AHM.map.focusPlace(cur.id);
   else if (a === "editnote")
     openDlg(
       "note",
