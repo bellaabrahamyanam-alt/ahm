@@ -372,12 +372,13 @@ try {
 } catch (e) {}
 $('#dock').classList.toggle('max', dockFull);
 function exDockBtn() {
-  const b = $('#detail [data-act="dockmax"]');
-  if (!b) return;
-  b.title = dockFull ? 'Smaller panel' : 'Larger panel';
-  b.setAttribute('aria-label', b.title);
-  const u = b.querySelector('use');
-  if (u) u.setAttribute('href', dockFull ? '#ex-min' : '#ex-max');
+  document.querySelectorAll('#detail [data-act="dockmax"]').forEach((b) => {
+    if (b.classList.contains('ex-hmax')) return; // the one in the head is always the "smaller" button
+    b.title = dockFull ? 'Smaller panel' : 'Larger panel';
+    b.setAttribute('aria-label', b.title);
+    const u = b.querySelector('use');
+    if (u) u.setAttribute('href', dockFull ? '#ex-min' : '#ex-max');
+  });
 }
 function setDockFull(v) {
   dockFull = v;

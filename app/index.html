@@ -103,13 +103,13 @@
 </div>
 <div id="pfHeightBox" hidden>
 <h4 class="mr-cap"><label for="pfHeight">Height (optional)</label></h4>
-<label class="input validator ex-num"><input id="pfHeight" type="number" min="0" max="9000" step="1" inputmode="numeric" placeholder="metres above sea level"></label>
+<label class="input validator ex-num"><input id="pfHeight" type="number" min="0" max="9000" step="1" inputmode="numeric" placeholder="0"><span class="ex-unit">metres above sea level</span></label>
 <p class="validator-hint ex-ferr"><svg class="mr-i" aria-hidden="true"><use href="#ex-warn"/></svg>Height must be a whole number of metres from 0 to 9000.</p>
 </div>
 <h4 class="mr-cap">Certainty</h4>
 <div id="pfCert" class="ex-chips"></div>
 <h4 class="mr-cap"><label for="pfRadius">Radius (optional)</label></h4>
-<label class="input validator ex-num"><input id="pfRadius" type="number" min="1" max="1000000" step="1" inputmode="numeric" placeholder="metres"></label>
+<label class="input validator ex-num"><input id="pfRadius" type="number" min="1" max="1000000" step="1" inputmode="numeric" placeholder="0"><span class="ex-unit">metres</span></label>
 <p class="validator-hint ex-ferr"><svg class="mr-i" aria-hidden="true"><use href="#ex-warn"/></svg>Radius must be a whole number of metres from 1 to 1000000.</p>
 <p class="mr-hint">A circle is drawn on the map when the place is approximate or disputed.</p>
 <h4 class="mr-cap">Sources</h4>
@@ -154,14 +154,16 @@
 <div id="exCard" class="ex-card">
 <div class="dock-head ex-chead"><span class="mr-sym ex-ctile" data-icon></span><div class="ex-ctitle"><h3 class="dock-title" id="exName"></h3><span class="ex-sub" id="exWhen"></span></div>
 <span class="dock-btns"><span class="ex-notes" id="exNoteN" hidden><svg class="mr-i" aria-hidden="true"><use href="#ex-doc"/></svg><span id="exNoteNum"></span></span>
-<button type="button" class="btn btn-ghost btn-square btn-sm text-primary" data-act="closedetail" title="Close" aria-label="Close"><svg class="mr-i ex-up" aria-hidden="true"><use href="#mr-chev"/></svg></button></span></div>
+<button type="button" class="btn btn-ghost btn-square btn-sm text-primary ex-hmax" data-act="dockmax" title="Smaller panel" aria-label="Smaller panel"><svg class="mr-i" aria-hidden="true"><use href="#ex-min"/></svg></button>
+<button type="button" class="btn btn-ghost btn-square btn-sm text-primary ex-hchev" data-act="closedetail" title="Fold" aria-label="Fold"><svg class="mr-i ex-up" aria-hidden="true"><use href="#mr-chev"/></svg></button>
+<button type="button" class="btn btn-ghost btn-square btn-sm text-primary ex-hx" data-act="closedetail" title="Close" aria-label="Close"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></span></div>
 <div class="dock-body">
 <div class="ex-ctools">
 <button type="button" class="btn btn-ghost btn-square btn-sm text-primary" data-act="editplace" title="Edit place" aria-label="Edit place"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button>
 <button type="button" class="btn btn-ghost btn-square btn-sm text-primary" data-act="from" title="Route from here" aria-label="Route from here"><svg class="mr-i" aria-hidden="true"><use href="#mr-nav"/></svg></button>
 <button type="button" class="btn btn-ghost btn-square btn-sm text-primary" data-act="to" title="Route to here" aria-label="Route to here"><svg class="mr-i ex-flip" aria-hidden="true"><use href="#mr-nav"/></svg></button>
 <button type="button" class="btn btn-ghost btn-square btn-sm text-primary" data-act="locate" title="Show on the map" aria-label="Show on the map"><svg class="mr-i" aria-hidden="true"><use href="#mr-locate"/></svg></button>
-<button type="button" class="btn btn-ghost btn-square btn-sm text-primary ex-max" data-act="dockmax" title="Larger panel" aria-label="Larger panel"><svg class="mr-i" aria-hidden="true"><use href="#ex-max"/></svg></button></div>
+<button type="button" class="btn btn-ghost btn-square btn-sm text-primary ex-max ex-tmax" data-act="dockmax" title="Larger panel" aria-label="Larger panel"><svg class="mr-i" aria-hidden="true"><use href="#ex-max"/></svg></button></div>
 <ul class="ex-names" id="exNames"></ul>
 <p class="ex-evid" id="exCert" hidden></p>
 <p class="ex-evid" id="exSrcs" hidden>Sources: <span id="exSrcList"></span></p>

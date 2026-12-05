@@ -247,10 +247,12 @@ scenario('ui-explore: place card (editor): head, names, layers, routes, notes, b
   ok(await pg.locator('#exNotes [data-act="delnote"]').first().isVisible(), 'a delete button on a note');
   ok((await pg.locator('#exNoLayers').isVisible()) || (await pg.locator('#exLayers .ex-lchip').count()) > 0, 'layers: chips or "Not in any layer."');
   eq('#place-' + id, await E(pg, () => location.hash), 'the deep link');
-  await pg.click('#detail [data-act="dockmax"]');
+  await pg.click('#detail .ex-tmax');
   ok(await pg.locator('#dock.max').count() === 1 && (await pg.locator('#list').isHidden()), 'larger panel: the card takes the tab, the list steps aside');
-  await pg.click('#detail [data-act="dockmax"]');
-  await pg.click('#detail [data-act="closedetail"]');
+  ok(await pg.locator('#detail .ex-hmax').isVisible() && (await pg.locator('#detail .ex-hx').isVisible()), 'larger panel: the head shows the smaller-panel and close buttons');
+  await pg.click('#detail .ex-hmax');
+  ok(await pg.locator('#dock.max').count() === 0, 'the smaller-panel button goes back');
+  await pg.click('#detail .ex-hchev');
   ok(await pg.locator('#detail').isHidden() && (await pg.locator('#list li.on').count()) === 0, 'the chevron folds the card');
 });
 

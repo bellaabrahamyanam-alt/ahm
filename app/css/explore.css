@@ -261,3 +261,22 @@
 .ahm-menu-popup .ex-menu .ex-mbtn { justify-content: flex-start; background: none; border: 0; }
 .ahm-menu-popup .ex-menu .ex-mbtn:hover:not(:disabled) { background: color-mix(in srgb, currentColor 8%, transparent); }
 .ahm-menu-popup .ex-menu .ex-mbtn { justify-content: flex-start; font-weight: 400; font-size: 14px; padding: 8px 10px; white-space: normal; height: auto; border-radius: 8px; }
+#side #dock:not(.max) .ex-hmax, #side #dock:not(.max) .ex-hx { display: none; }
+#side #dock.max .ex-hchev, #side #dock.max .ex-tmax { display: none; }
+#side #dock.max .ex-hmax .mr-i { transform: none; }
+#side .ex-hmax .mr-i { transform: rotate(0); }
+#side #langFilter .ahm-menu { max-height: min(24rem, 55vh); }
+#side #dock.max:has(#detail:not([hidden])) { padding-bottom: 14px; }
+#side .ex-unit { flex: none; font-size: 14px; color: var(--ahm-muted); }
+#side .ex-form .ex-num { display: flex; align-items: center; gap: 8px; }
+#side .ex-form .ex-num > input { flex: 0 1 auto; width: 6ch; min-width: 4ch; field-sizing: content; }
+#side .ex-checks li { padding: 0; border: 0; background: none; min-height: 0; }
+#side .ex-ll .label { border: 0; background: none; padding: 0 6px 0 0; font: 400 14px/1 var(--font-ui); color: var(--ahm-muted); }
+#side .ex-newsrc > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; color: var(--color-base-content); border-bottom: 1px solid #e3dfc6; margin-bottom: 4px; }
+#side .ex-newsrc > summary::-webkit-details-marker { display: none; }
+#side .ex-newsrc > summary::after { content: ""; width: 8px; height: 8px; border: solid var(--color-primary); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(-135deg); transition: transform 0.2s; }
+#side .ex-newsrc:not([open]) > summary { border-bottom: 0; margin-bottom: 0; padding-bottom: 4px; }
+#side .ex-newsrc:not([open]) > summary::after { transform: translateY(-3px) rotate(45deg); }
+#side .ex-newsrc > .input { border-radius: 12px; }
+#side .ex-form .ex-num { justify-content: flex-start; }
+#side .ex-ll .label { text-transform: none; letter-spacing: 0; font-weight: 400; }
