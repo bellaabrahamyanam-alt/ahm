@@ -159,10 +159,11 @@ scenario('browser: the Rivers tab lists only rivers, has its own add panel and f
   await pg.evaluate(() => tab('rivers'));
   ok(await pg.locator('#tab-shapes').isVisible() && (await pg.locator('.tabs .tab-active').innerText()) === 'Rivers', 'the Rivers tab shows the shapes panel and is the selected tab');
   ok(/1 of 1 rivers/.test(await pg.locator('#shCount').innerText()) && (await pg.locator('#shList li[data-sid]').count()) === 1, 'the Rivers list has the river');
-  ok(/Find rivers/.test(await pg.locator('#shAdd').innerText()) && !/Add a border/.test(await pg.locator('#shAdd').innerText()), 'the Rivers tab has the river search, not the border add panel');
-  await pg.fill('#shRvQ', 'Araks'); await pg.click('[data-shadd="rvfind"]'); await pg.waitForTimeout(500);
+  ok(/Add river/.test(await pg.locator('#shAdd').innerText()) && !/Add border/.test(await pg.locator('#shAdd').innerText()), 'the Rivers tab has the river add button, not the border one');
+  await pg.click('#shAdd [data-shadd="open"]');
+  await pg.fill('#shRvQ', 'Araks'); await pg.press('#shRvQ', 'Enter'); await pg.waitForTimeout(500);
   ok((await pg.locator('#shRvRes li[data-i]').count()) === 2, 'a search finds several rivers');
-  ok((await pg.locator('#shRvRes button').count()) === 0, 'found rivers have no Add button');
+  ok((await pg.locator('#shRvRes [data-rvact="show"]').count()) === 2, 'found rivers have an eye (show on the map), no save');
   ok((await pg.locator('#shList li[data-sid]').count()) === 1, 'finding rivers saves nothing');
   const leg = await pg.evaluate(async () => {
     sh.draw = { kind: 'line', mode: 'new' }; // the drawing tool asks shRiverLeg for the points between two clicks
@@ -174,10 +175,11 @@ scenario('browser: the Rivers tab lists only rivers, has its own add panel and f
   });
   ok(leg.far === null && leg.farClicks === 0, 'a click that gets no river section is kept in the line (not recorded to be dropped)');
   ok(leg.near > 25 && leg.nearClicks === 2 && leg.first[0] === 44.1, 'two clicks on the river give its points between them, and only then the clicks are recorded');
+  await pg.click('[data-rvact="close"]');
   await pg.evaluate(() => tab('shapes'));
   ok(!/Test river/.test(await pg.locator('#shList').innerText()) && /Add border/.test(await pg.locator('#shAdd').innerText()), 'the Borders tab does not list the river and has its own add button');
   await pg.evaluate(() => tab('rivers'));
-  await pg.click('#shList li[data-sid] b');
+  await pg.click('#shList li[data-sid] .bd-ht');
   ok(/Test river/.test(await pg.locator('#shList').innerText()) && (await pg.locator('#shWidth').count()) === 1, 'the river card opens with a Width slider');
 });
 

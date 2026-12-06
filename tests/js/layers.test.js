@@ -403,7 +403,8 @@ test('select rivers: a rectangle adds the rivers that touch it, a second one kee
   const { p, last, box } = rvPage();
   box([44, 40.5, 45, 41.5]);
   eq(['hl', ['r1']], last('hl'));
-  ok(p.el('#rvSelList').innerHTML.includes('Debed') && !p.el('#rvSelList').innerHTML.includes('Arax'), p.el('#rvSelList').innerHTML);
+  const names = p.X('rvSelection().map((r) => r.name)');
+  ok(names.includes('Debed') && !names.includes('Arax'), names.join());
   box([45.9, 38.9, 46.6, 39.6]);
   eq(['hl', ['r1', 'r3']], last('hl'), 'the earlier result is kept');
   eq('2 selected', p.el('#rvCount').textContent);
@@ -424,14 +425,14 @@ test('select rivers: an area name finds the area; choosing it adds every river t
   const { p, fire, last } = rvPage();
   p.el('#rvArea').value = 'syun';
   fire('#rvArea', 'input', { target: p.el('#rvArea') });
-  ok(p.el('#rvAreaRes').innerHTML.includes('data-area="a2"') && !p.el('#rvAreaRes').innerHTML.includes('data-area="a1"'), p.el('#rvAreaRes').innerHTML);
+  eq(['a2'], p.X('rvAreaMatches("syun").map((a) => a.id)'));
   fire('#rvAreaRes', 'click', { target: { closest: (s) => (s === '[data-area]' ? { dataset: { area: 'a2' } } : null) } });
   eq(['hl', ['r3']], last('hl'));
-  eq('', p.el('#rvArea').value, 'the field is cleared');
+  eq('syun', p.el('#rvArea').value, 'the field keeps the text, the chosen area is marked (frame s101)');
   ok(/1/.test(p.el('#rvMsg').textContent), p.el('#rvMsg').textContent);
   p.el('#rvArea').value = 'Лори';
   fire('#rvArea', 'input', { target: p.el('#rvArea') });
-  ok(p.el('#rvAreaRes').innerHTML.includes('data-area="a1"'), 'a name in another language');
+  eq(['a1'], p.X('rvAreaMatches("Лори").map((a) => a.id)'), 'a name in another language');
 });
 
 test('select rivers: a cross removes one river, Clear removes all; the map follows', () => {
@@ -482,8 +483,8 @@ test('select rivers: the rivers of the base map that touch the rectangle are sel
   box([44, 40.5, 45, 41.5]);
   eq(['hl', ['r1', 'b:Zangu']], last('hl'), 'your rivers first, then the base-map ones');
   eq('2 selected', p.el('#rvCount').textContent);
-  const html = p.el('#rvSelList').innerHTML;
-  ok(html.includes('Zangu') && html.includes('map') && !html.includes('Far'), html);
+  const rows = p.X('rvSelection()');
+  ok(rows.some((r) => r.name === 'Zangu' && r.base) && !rows.some((r) => r.name === 'Far'), JSON.stringify(rows));
 });
 
 test('select rivers: an area adds the base-map rivers that cross it; "only fully inside" applies to them too; the message says they are only those in the view', () => {

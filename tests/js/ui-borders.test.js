@@ -366,8 +366,8 @@ scenario('borders (browser): add a border: OSM search (results, none, service do
 scenario('borders (browser): Rivers mode still opens, lists and offers its own add panel; Borders comes back intact', async (pg, S) => {
   await open(pg, S);
   await pg.evaluate(() => tab('rivers'));
-  ok(await pg.locator('#rvSel').isVisible() && /Find rivers/.test(await pg.locator('#shAdd').innerText()), 'rivers: selection block and Find rivers');
-  ok(/rivers/.test(await pg.locator('#shCount').innerText()) && (await pg.locator('#shList').innerText()).length > 0, 'rivers: the list renders');
+  ok(await pg.locator('#rvSel').isVisible() && /Add river/.test(await pg.locator('#shAdd').innerText()), 'rivers: selection block and Add river (v11)');
+  ok((/rivers/.test(await pg.locator('#shCount').innerText()) && (await pg.locator('#shList').innerText()).length > 0) || (await pg.locator('#rvEmpty').isVisible()), 'rivers: the list renders (or the empty state of v11 when there are no rivers)');
   await pg.evaluate(() => tab('shapes'));
   ok(await pg.locator('#rvSel').isHidden() && /Add border/.test(await pg.locator('#shAdd').innerText()), 'borders: Add border is back');
 });
