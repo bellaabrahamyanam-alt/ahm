@@ -70,6 +70,11 @@
             <symbol id="ex-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
             <symbol id="ex-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
             <symbol id="ex-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></symbol>
+            <symbol id="ex-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+            <symbol id="ex-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+            <symbol id="ex-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+            <symbol id="ex-area" viewBox="0 0 24 24"><path d="m12 3 8 5v8l-8 5-8-5V8z"/></symbol>
+            <symbol id="ex-warn" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19zM12 10v4M12 17.5v.01"/></symbol>
             <symbol id="ex-x" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
           </defs></svg>
           <div id="exMain">
@@ -119,6 +124,7 @@
           <div id="exForm" hidden></div>
           <div id="dock" hidden><div id="detail" hidden></div><div id="lyDetail" hidden></div><div id="shDetail" hidden></div><div id="rtDetail" hidden></div></div>
           <div id="geo"></div>
+            <p class="mr-hint ex-geohint" id="exGeoHint" hidden>Press Enter to search other places. Needs 3 or more letters.</p>
         </section>
         <!-- /ahm:region tab-explore -->
         <!-- ahm:region tab-more -->
@@ -580,6 +586,14 @@
       <p class="ex-err ex-ferr" data-err="form" role="alert" hidden></p></div></template>
     <template id="t-ex-srcrow"><label class="ex-src"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span><b data-bind="title"></b><small data-bind="cite"></small></span></label></template>
     <template id="t-ex-lyrow"><label class="ex-src"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span data-bind="name"></span></label></template>
+    <template id="t-ex-geo"><div class="ex-geo"><h4 class="mr-cap">Other places (OpenStreetMap)</h4><div data-body></div><p class="mr-hint" data-credit hidden>Search: Nominatim · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p></div></template>
+    <template id="t-ex-georow"><li class="ex-row ex-grow"><span class="mr-tile ex-mk"><svg class="mr-i" aria-hidden="true"><use href="#ex-pin"/></svg></span><div class="ex-tx"><b class="ex-nm" data-bind="name"></b><span class="ex-sub" data-bind="sub"></span></div><svg class="mr-i ex-chev" aria-hidden="true"><use href="#ex-chev"/></svg></li></template>
+    <template id="t-ex-geoskel"><div class="ex-skels" role="status" aria-busy="true"><div class="skeleton"></div><div class="skeleton"></div><p class="mr-hint">Searching…</p></div></template>
+    <template id="t-ex-geonone"><div class="ex-empty" role="status"><span class="ex-ico"><svg class="mr-i" aria-hidden="true"><use href="#ex-globe"/></svg></span><b>No other places found.</b><p>Check the spelling or try another name.</p></div></template>
+    <template id="t-ex-geodown"><div class="alert alert-error alert-soft" role="alert"><svg class="mr-i" aria-hidden="true"><use href="#ex-warn"/></svg><span>The search service is not available right now.</span></div></template>
+    <template id="t-ex-tip"><div><div class="tip-title" data-bind="name"></div><div class="tip-sub"><img class="ti" alt="" data-ti /><span data-bind="sub"></span></div></div></template>
+    <template id="t-ex-menu"><div class="ahm-menu ex-pm"><div class="ahm-menu-title" data-bind="title"></div><div class="ahm-menu-sub" data-bind="sub"></div><div class="ex-pm-list" data-btns></div><div class="ahm-menu-hint" data-hint hidden></div></div></template>
+    <template id="t-ex-menubtn"><button type="button" class="ex-pm-btn" data-id><svg class="mr-i" aria-hidden="true"><use href="#ex-plus"/></svg><span data-bind="label"></span></button></template>
     <template id="t-ex-empty"><div class="ex-empty" role="status"><span class="ex-ico"><svg class="mr-i" aria-hidden="true"><use href="#ex-search"/></svg></span><b>No places match.</b><p>Try fewer filters.</p><button type="button" class="btn btn-neutral" data-reset>Reset filters</button></div></template>
     <!-- /ahm:region tpl-explore -->
     <!-- ahm:region tpl-borders -->

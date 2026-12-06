@@ -14,6 +14,16 @@ test('ui-explore: the scanner finds a planted violation', () => {
   ok(BAD.test('`<i>${esc(t)}</i>`'), 'esc()');
   ok(!BAD.test('el.textContent = x'), 'a clean line passes');
 });
+const stripLegacy = (s) => s.replace(/\/\/ ahm:legacy-start[\s\S]*?\/\/ ahm:legacy-end/, '');
+test('ui-explore: actions.js and placeform.js build no markup, except the one marked legacy block (langOptions, still used by layers.js)', () => {
+  for (const f of ['actions.js', 'placeform.js']) {
+    const src = fs.readFileSync(path.join(ROOT, 'app/js/sidebar', f), 'utf8');
+    ok(!BAD.test(stripLegacy(src)), f + ' builds no markup');
+    const block = (src.match(/\/\/ ahm:legacy-start[\s\S]*?\/\/ ahm:legacy-end/) || [''])[0];
+    ok(block.split('\n').length < 14, f + ': the legacy block stays small');
+  }
+  ok(BAD.test(stripLegacy('x\n// ahm:legacy-start\ny\n// ahm:legacy-end\nel.innerHTML = s')), 'a violation outside the block is found');
+});
 test('ui-explore: searchfield.js and places.js build no markup; the regions have no inline style or handler and no <section> in a template', () => {
   for (const f of ['searchfield.js', 'places.js']) ok(!BAD.test(fs.readFileSync(path.join(ROOT, 'app/js/sidebar', f), 'utf8')), f + ' builds no markup');
   const html = fs.readFileSync(path.join(ROOT, 'app/index.html'), 'utf8');
@@ -317,4 +327,74 @@ scenario('ui-explore: note form: language pills, date, title and text required, 
   eq('A note needs a title.', await msg(pg, 'title'), 'title required');
   await pg.click('#exForm [data-act="cancel"]');
   ok(await pg.isVisible('#exMain'), 'Cancel returns');
+});
+
+const stubGeo = (pg, mode) =>
+  pg.evaluate((m) => {
+    const f = window.__realFetch || (window.__realFetch = window.fetch);
+    window.fetch = (u, o) => {
+      if (!String(u).startsWith(AHM_CONFIG.geocodeUrl)) return f(u, o);
+      if (m === 'down') return Promise.reject(new Error('down'));
+      if (m === 'slow') return new Promise(() => {});
+      return Promise.resolve(new Response(JSON.stringify(m === 'none' ? [] : [{ display_name: 'Gyumri, Shirak, Armenia', lon: '43.84', lat: '40.79' }, { display_name: 'Gyumri Airport, Shirak, Armenia', lon: '43.85', lat: '40.75' }]), { status: 200 }));
+    };
+  }, mode);
+const geoSearch = async (pg, text) => {
+  await pg.fill('#q', text);
+  await pg.press('#q', 'Enter');
+};
+
+scenario('ui-explore: other places (OpenStreetMap): hint, searching skeleton, results with credit, a click opens the point menu; 3+ letters only', async (pg) => {
+  await stubGeo(pg, 'ok');
+  await pg.fill('#q', 'Gy');
+  ok(await pg.isVisible('#exGeoHint'), 'hint: press Enter, 3 or more letters');
+  await pg.press('#q', 'Enter');
+  ok(!(await pg.locator('#geo .ex-geo').count()), 'two letters search nothing');
+  await geoSearch(pg, 'Gyumri');
+  await pg.waitForSelector('#geo .ex-grow');
+  eq(2, await pg.locator('#geo .ex-grow').count(), 'two results');
+  eq('Gyumri', (await pg.textContent('#geo .ex-grow .ex-nm')).trim(), 'title is the first part');
+  eq('Shirak, Armenia', (await pg.textContent('#geo .ex-grow .ex-sub')).trim(), 'sub is the rest');
+  ok(await pg.isVisible('#geo [data-credit]'), 'credit shown');
+  ok(await pg.isVisible('#exGeoHint'), 'the hint stays under the results (s061)');
+  await E(pg, () => { AHM_CONFIG.canEdit = true; });
+  await pg.click('#geo .ex-grow');
+  ok(await E(pg, () => !!pick && Math.abs(pick.lon - 43.84) < 1e-6 && pick.name === 'Gyumri'), 'a click on a result selects that point (its menu opens on the map)');
+  await pg.click('#tab-explore .ex-clear');
+  eq(0, await pg.locator('#geo .ex-geo').count(), 'the x drops the results');
+});
+
+scenario('ui-explore: other places: searching skeleton, none found, service down', async (pg) => {
+  await stubGeo(pg, 'slow');
+  await geoSearch(pg, 'Slowtown');
+  await pg.waitForSelector('#geo .skeleton');
+  ok((await pg.textContent('#geo')).includes('Searching'), 'searching text');
+  await stubGeo(pg, 'none');
+  await geoSearch(pg, 'Nowhereville');
+  await pg.waitForSelector('#geo .ex-empty');
+  ok((await pg.textContent('#geo')).includes('No other places found.'), 'none found');
+  await stubGeo(pg, 'down');
+  await geoSearch(pg, 'Downtown');
+  await pg.waitForSelector('#geo .alert');
+  ok((await pg.textContent('#geo .alert')).includes('The search service is not available right now.'), 'service down alert');
+});
+
+scenario('ui-explore: point menu (sidebar side): the actions of an editor and of a visitor, the locked Add and its hint', async (pg) => {
+  const got = await E(pg, () => {
+    const seen = [];
+    const real = AHM.map.showMenu;
+    AHM.map.showMenu = (p, actions, title, hint) => seen.push({ actions, title, hint });
+    AHM_CONFIG.canEdit = true;
+    pickPoint({ lon: 44.5, lat: 40.1, name: 'Spot' });
+    AHM_CONFIG.canEdit = false;
+    AHM_CONFIG.loggedIn = false;
+    pickPoint({ lon: 44.5, lat: 40.1, name: 'Spot' });
+    AHM.map.showMenu = real;
+    return seen;
+  });
+  ok(got[0].actions.some((a) => a.id === 'add' && !a.locked), 'editor: Add place here');
+  eq('', got[0].hint, 'editor: no hint');
+  ok(got[1].actions.some((a) => a.id === 'add' && a.locked && a.icon === 'lock'), 'visitor: Add place here is locked');
+  eq('Log in to add places.', got[1].hint, 'visitor hint');
+  ok(got[1].actions.some((a) => a.id === 'from') && got[1].actions.some((a) => a.id === 'to'), 'route from / to stay');
 });

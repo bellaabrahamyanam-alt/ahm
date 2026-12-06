@@ -17,7 +17,7 @@ const ctxLib = require('./lib/ctx');
 // stand-ins make plain recorders of them (what the template was, what it was filled with). Real templates: ui-more.test.js.
 const KIT_PRE = `
   const kit = {
-    tpl(id) { const n = document.createElement('x'); n.tplId = id; const c = {}; n.querySelector = (s) => (c[s] ||= document.createElement('x')); n.querySelectorAll = () => []; return n; },
+    tpl(id) { const n = document.createElement('x'); n.tplId = id; n.children = []; n.append = (...x) => n.children.push(...x); const c = {}; n.querySelector = (s) => (c[s] ||= (() => { const e = document.createElement('x'); e.children = []; e.append = (...x) => e.children.push(...x); return e; })()); n.querySelectorAll = () => []; return n; },
     fill(n, m) { n.filled = m; n.textContent = String(Object.values(m)[0]); return n; },
     show(n, on) { n.hidden = !on; return n; },
   };
@@ -487,7 +487,9 @@ function makeUx(glyphs) {
       lngLat: null,
       setLngLat(ll) { this.lngLat = ll; return this; },
       setHTML(h) { this.html = h; return this; },
+      setDOMContent(el) { this.el = el; this.html = Object.values(el.filled || {}).join(' '); return this; }, // the tooltip is a cloned template: the stand-in kit keeps what it was filled with
       setText(t) { this.html = t; return this; },
+      on() { return this; },
       setOffset(o) { this.options.offset = o; return this; },
       setMaxWidth() { return this; },
       addClassName() { return this; },
@@ -2076,4 +2078,16 @@ test('map: certainty circles follow setFeatures (a new collection replaces them;
   const ids = ml.rec.layers.map((l) => l.id);
   ok(ids.includes('ahm-uncertain-fill') && ids.includes('ahm-uncertain-line'), 'both layers');
   ok(ids.indexOf('ahm-uncertain-fill') < ids.indexOf('ahm-places'), 'drawn under the place symbols');
+});
+
+test('map: point menu: every action is a button cloned from the template and the hint is shown', () => {
+  const u = bootUx();
+  u.p.X("AHM.map.showMenu({ lon: 44.5, lat: 40.1 }, [{ id: 'from', icon: 'route-from', label: 'Route from here' }, { id: 'add', icon: 'lock', label: 'Add place here', locked: true }], 'Spot', 'Log in to add places.')");
+  const pop = u.rec.popups ? u.rec.popups[u.rec.popups.length - 1] : active(u.rec).pop();
+  ok(pop && pop.el, 'the menu is the cloned template');
+  eq('t-ex-menu', pop.el.tplId);
+  const btns = pop.el.querySelector('[data-btns]').children;
+  eq(2, btns.length, 'one button per action');
+  eq(['t-ex-menubtn', 't-ex-menubtn'], btns.map((b) => b.tplId));
+  eq('Log in to add places.', pop.el.querySelector('[data-hint]').textContent, 'the hint');
 });

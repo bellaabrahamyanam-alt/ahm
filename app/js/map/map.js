@@ -1255,11 +1255,16 @@ function paintBubbles() {
       : ["case", ["==", ["get", "cluster_id"], hoverCluster], BUBBLE_HOVER, BUBBLE],
   );
 }
+const tipIcons = {}; // the small symbol of the tooltip, one picture per type
+const tipIcon = (t) => tipIcons[t] || (tipIcons[t] = iconCanvas(t, 16, 2).toDataURL());
 function showTip(props, coords, scale = 1) {
   hideTip();
   const style = TYPE_STYLE[props.type_code] || TYPE_STYLE.settlement;
-  const sub = [props.type, props.dates].filter(Boolean).map(esc).join(" · ");
-  const html = `<div class="tip-title">${esc(props.name || "")}</div><div class="tip-sub">${typeIcon(props.type_code)}${sub}</div>`;
+  const sub = [props.type, props.dates].filter(Boolean).join(" · ");
+  const el = kit.tpl("t-ex-tip"),
+    img = el.querySelector("[data-ti]");
+  kit.fill(el, { name: props.name || "", sub });
+  img.src = tipIcon(props.type_code);
   // no fixed anchor: the library picks the side that keeps the tooltip inside the map (near the sidebar edge it opens to the right)
   tip = new maplibregl.Popup({
     closeButton: false,
@@ -1269,7 +1274,7 @@ function showTip(props, coords, scale = 1) {
     offset: style.r * scale * zoomScale(map.getZoom()) + TIP_GAP + 4, // the symbol is smaller when zoomed out; 4px for the border
   })
     .setLngLat(coords)
-    .setHTML(html)
+    .setDOMContent(el)
     .addTo(map);
 }
 function hideTip() {
@@ -1297,19 +1302,23 @@ function hideMenu() {
 function showMenu(p, actions, title, hint) {
   hideMenu();
   hideTip();
-  const el = document.createElement("div");
-  el.className = "ahm-menu";
-  el.innerHTML =
-    `<div class="ahm-menu-title">${esc(title || "")}</div><div class="ahm-menu-sub">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div>` +
-    '<div class="ahm-menu-btns">' +
-    actions
-      .map(
-        (a) =>
-          `<button type="button" class="ahm-menu-btn${a.id === "add" ? " primary" : ""}" data-id="${esc(a.id)}" title="${esc(a.label)}" aria-label="${esc(a.label)}">${AHM.icons.svg(a.icon, 20)}</button>`,
-      )
-      .join("") +
-    "</div>" +
-    (hint ? `<div class="ahm-menu-hint">${esc(hint)}</div>` : "");
+  const el = kit.tpl("t-ex-menu");
+  kit.fill(el, { title: title || "", sub: p.lat.toFixed(5) + ", " + p.lon.toFixed(5) });
+  const MENU_ICONS = { plus: "ex-plus", lock: "ex-lock", area: "ex-area", "route-from": "ex-from", "route-to": "ex-to" };
+  actions.forEach((a) => {
+    const b = kit.tpl("t-ex-menubtn");
+    kit.fill(b, { label: a.label });
+    b.dataset.id = a.id;
+    b.title = a.label;
+    b.querySelector("use").setAttribute("href", "#" + (MENU_ICONS[a.icon] || "ex-pin"));
+    b.classList.toggle("is-locked", !!a.locked);
+    b.setAttribute("aria-disabled", String(!!a.locked));
+    el.querySelector("[data-btns]").append(b);
+  });
+  if (hint) {
+    el.querySelector("[data-hint]").textContent = hint;
+    el.querySelector("[data-hint]").hidden = false;
+  }
   const pop = new maplibregl.Popup({
     closeButton: false,
     closeOnClick: false,
@@ -1326,7 +1335,7 @@ function showMenu(p, actions, title, hint) {
   });
   el.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-id]");
-    if (!b) return;
+    if (!b || b.classList.contains("is-locked")) return;
     AHM.emit("map:menu", { action: b.dataset.id, lon: p.lon, lat: p.lat, name: p.name });
     hideMenu();
   });

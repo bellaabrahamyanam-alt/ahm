@@ -98,7 +98,8 @@ $("#detail").addEventListener("click", (e) => {
 });
 // ---- search: Enter looks for other places in the geocoder, Esc clears ----
 $("#q").addEventListener("input", () => {
-  if ($("#q").value === "") $("#geo").innerHTML = ""; // the ✕ (or Esc) also drops the other-places results
+  if ($("#q").value === "") $("#geo").replaceChildren(); // the ✕ (or Esc) also drops the other-places results
+  $("#exGeoHint").hidden = $("#q").value.trim() === "";
   // searching is navigation too: go back to the results (and to the Explore tab)
   if (cur && !editMk) closeDetail();
   if (curTab !== "explore" && $("#q").value) tab("explore");
@@ -108,7 +109,7 @@ $("#q").addEventListener("keydown", (e) => {
   if (e.key === "Enter") doGeo();
   if (e.key === "Escape") {
     $("#q").value = "";
-    $("#geo").innerHTML = "";
+    $("#geo").replaceChildren();
     searchFieldSync();
     update();
   }
@@ -122,29 +123,41 @@ document.addEventListener("keydown", (e) => {
   )
     closeDetail();
 });
-const OSM_CREDIT =
-  '<div class="sn">Search: Nominatim · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>';
+// Other places (OpenStreetMap, s061 / s062): a block in #geo made from templates; the states are a skeleton, "none found" and "service down".
+function geoShow(state, rs) {
+  const box = kit.tpl("t-ex-geo"),
+    body = box.querySelector("[data-body]");
+  if (state === "searching") body.append(kit.tpl("t-ex-geoskel"));
+  else if (state === "down") body.append(kit.tpl("t-ex-geodown"));
+  else if (!rs.length) body.append(kit.tpl("t-ex-geonone"));
+  else {
+    const ul = document.createElement("ul");
+    ul.className = "ex-list";
+    rs.forEach((r, i) => {
+      const li = kit.tpl("t-ex-georow"),
+        [first, ...rest] = r.name.split(", ");
+      li.dataset.i = i;
+      kit.fill(li, { name: first, sub: rest.join(", ") });
+      ul.append(li);
+    });
+    body.append(ul);
+    box.querySelector("[data-credit]").hidden = false;
+  }
+  $("#geo").replaceChildren(box);
+}
 function doGeo() {
   const q = $("#q").value.trim();
-  if (q.length < 3) return;
-  $("#geo").innerHTML = '<div class="sn">Searching…</div>';
+  if (q.length < 3 || typeof kit === "undefined") return;
+  geoShow("searching");
   geocode(q, $("#lang").value || "en")
     .then((rs) => {
       geoRes = rs;
-      $("#geo").innerHTML =
-        (rs.length
-          ? '<div class="label">Other places (OpenStreetMap)</div><ul>' +
-            rs.map((r, i) => `<li data-i="${i}">${esc(r.name)}</li>`).join("") +
-            "</ul>"
-          : '<div class="sn">No other places found.</div>') + OSM_CREDIT;
+      geoShow("done", rs);
     })
-    .catch(() => {
-      $("#geo").innerHTML =
-        '<div class="sn">The search service is not available right now.</div>';
-    });
+    .catch(() => geoShow("down"));
 }
 $("#geo").addEventListener("click", (e) => {
-  const li = e.target.closest("li");
+  const li = e.target.closest("li[data-i]");
   if (!li) return;
   const r = geoRes[li.dataset.i];
   AHM.map.focusPoint(r, 11);

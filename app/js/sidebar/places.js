@@ -302,7 +302,7 @@ const edit = (...a) => (AHM_CONFIG.canEdit ? a : []); // add/edit buttons only f
 // A click on an empty point of the map opens a small menu at that point (map.js): add place, route from, route to.
 const pointActions = (p) => [
   ...(p && p.shapes && p.shapes.length ? [{ id: "border", icon: "area", label: "Open border: " + shapeName(shapeById(p.shapes[0].id), $("#lang").value) }] : []),
-  ...(AHM_CONFIG.canEdit ? [{ id: "add", icon: "plus", label: "Add place here" }] : []),
+  AHM_CONFIG.canEdit ? { id: "add", icon: "plus", label: "Add place here" } : { id: "add", icon: "lock", label: "Add place here", locked: true },
   { id: "from", icon: "route-from", label: "Route from here" },
   { id: "to", icon: "route-to", label: "Route to here" },
 ];
@@ -314,7 +314,7 @@ function pickPoint(p) {
   AHM.map.setPick(p);
 }
 AHM.on("map:menu", ({ action }) => {
-  if (!pick) return;
+  if (!pick || (action === "add" && !AHM_CONFIG.canEdit)) return;
   if (action === "border") {
     const id = pick.shapes[0].id;
     AHM.map.hideMenu();

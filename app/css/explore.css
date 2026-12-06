@@ -175,3 +175,21 @@
 #side .ex-num input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; box-shadow: none; }
 #side .ex-err:not(.pf-srcerr)::before { content: "⚠"; margin-right: 6px; }
 #side .ex-err:empty { display: none; }
+
+/* other places (s061, s062) */
+#side .ex-geo { margin-top: 18px; }
+#side .ex-geo > .mr-cap { margin: 0 0 8px; }
+#side .ex-grow .ex-mk { color: var(--color-primary); }
+#side .ex-grow .ex-chev { width: 16px; height: 16px; color: var(--ahm-muted); }
+#side .ex-geohint { margin-top: 14px; }
+#side .ex-geohint[hidden] { display: none; }
+#side .ex-geo .alert { padding: 10px 12px; border-radius: 12px; font-size: 13px; }
+/* the menu of a clicked point (s063) lives in a map popup, outside #side */
+.ahm-menu-popup .ex-pm { min-width: 220px; padding: 4px 0; }
+.ahm-menu-popup .ex-pm .ahm-menu-title { font: 600 14px Georgia, "Times New Roman", serif; }
+.ahm-menu-popup .ex-pm-list { display: flex; flex-direction: column; margin-top: 6px; }
+.ahm-menu-popup .ex-pm-btn { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 4px; border: 0; background: none; font: 13px var(--font-ui, system-ui); color: var(--color-base-content, #333c43); text-align: left; cursor: pointer; }
+.ahm-menu-popup .ex-pm-btn .mr-i { width: 16px; height: 16px; color: var(--color-primary, #134f94); }
+.ahm-menu-popup .ex-pm-btn:hover { background: rgb(0 0 0 / 0.04); }
+.ahm-menu-popup .ex-pm-btn.is-locked { color: var(--ahm-muted, #5c6a72); cursor: default; }
+.ahm-menu-popup .ex-pm-btn.is-locked .mr-i { color: inherit; }
