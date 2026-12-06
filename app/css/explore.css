@@ -172,3 +172,6 @@
 #side #exForm .ahm-pill.btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
 #side:has(#exForm:not([hidden])) #foot { display: none; }
 #side #exForm .ahm-date[data-mode="none"] .ahm-fmt { display: none; }
+#side .ex-num input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; box-shadow: none; }
+#side .ex-err:not(.pf-srcerr)::before { content: "⚠"; margin-right: 6px; }
+#side .ex-err:empty { display: none; }
