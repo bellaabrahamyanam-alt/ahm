@@ -79,9 +79,7 @@ $("#detail").addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]"), // an icon button: the click lands on its svg
     a = b && b.dataset.act;
   if (!a) return;
-  if (a === "canceledit") show(cur.id);
-  else if (a === "saveedit") saveEditPlace();
-  else if (a === "closedetail") closeDetail();
+  if (a === "closedetail") closeDetail();
   else if (a === "dockmax") setDockFull(!dockFull);
   else if (a === "locate") AHM.map.focusPlace(cur.id);
   else if (a === "editnote")
@@ -152,35 +150,77 @@ $("#geo").addEventListener("click", (e) => {
   AHM.map.focusPoint(r, 11);
   pickPoint({ lon: r.lon, lat: r.lat, name: r.name.split(",")[0] });
 });
-// ---- add place / add note / edit place ----
-placeFormWire($("#dPlaceForm"));
-placeFormWire($("#detail"));
-dfWire($("#nDate"));
-
+// ---- add place / add note / edit place: a form in the Explore panel (s046, s064-s067) ----
+let exFormMode = null; // "new" | "edit" | "note" while a form is open
+function exFormOpen(title, node, mode, onSave) {
+  if (curTab !== "explore") tab("explore"); // the form lives in the Explore tab
+  const f = fields.form(title);
+  f.querySelector("[data-body]").append(node);
+  exFormMode = mode;
+  $("#exMain").hidden = true;
+  $("#detail").hidden = true;
+  dockSync();
+  $("#exForm").replaceChildren(f);
+  $("#exForm").hidden = false;
+  f.addEventListener("submit", (e) => e.preventDefault());
+  f.querySelector('[data-act="save"]').addEventListener("click", () => onSave(node));
+  f.querySelector('[data-act="cancel"]').addEventListener("click", () => exFormClose(true));
+  f.scrollIntoView({ block: "start" });
+}
+// Closes the form; restore = show the open place again (Cancel of an edit).
+function exFormClose(restore) {
+  if (!exFormMode) return;
+  exFormMode = null;
+  $("#exForm").hidden = true;
+  $("#exForm").replaceChildren();
+  $("#exMain").hidden = false;
+  stopEditPlace();
+  pickBusy = false;
+  pick = null;
+  AHM.map.setPick(null);
+  if (restore && cur) show(cur.id);
+  else placeDetail();
+}
+const exFormErr = (node, errors) => placeFormShowErrors(node, errors);
 function openDlg(mode, p, note) {
-  dlg = { mode, p, note };
-  $("#dErr").textContent = "";
-  $("#dPlace").style.display = mode === "place" ? "" : "none";
-  $("#dTitle").textContent =
-    mode === "place"
-      ? "New place"
-      : (note ? "Edit note" : "New note") + " · " + label(p, $("#lang").value);
-  if (mode === "place")
-    $("#dPlaceForm").innerHTML = placeFormHTML({
-      lat: p.lat.toFixed(6),
-      lon: p.lon.toFixed(6),
-      type: "settlement",
-      date_from: null,
-      date_to: null,
-      height_m: null,
-      names: [{ lang: $("#lang").value || "en", name: p.name || "" }],
+  stopEditPlace();
+  if (mode === "place") {
+    pickBusy = true; // the grey pin stays until the form closes
+    const node = placeFormNode(
+      { lat: p.lat.toFixed(6), lon: p.lon.toFixed(6), type: "settlement", date_from: null, date_to: null, height_m: null, names: [{ lang: $("#lang").value || "en", name: p.name || "" }] },
+      "new",
+    );
+    exFormOpen("New place", node, "new", async (root) => {
+      const r = placeFormCheck(root),
+        nr = readNoteForm(root.querySelector(".ex-fnote"), false), // the optional first note
+        errors = { ...r.errors, ...nr.err };
+      exFormErr(root, errors);
+      if (Object.keys(errors).length) return;
+      const body = { place: r.value },
+        tagged = [...root.querySelectorAll("[data-layers] input:checked")].filter((i) => !i.closest(".ex-fnote")).map((i) => i.value);
+      if (tagged.length) body.layer_ids = tagged;
+      if (nr.note) body.note = { ...nr.note, ...(tagged.length ? { layers: tagged } : {}) };
+      try {
+        await saveAndShow(body);
+        exFormClose(false);
+      } catch (e) {
+        exFormErr(root, { form: e.message });
+      }
     });
-  lyDlgLayers(mode, p, note);
-  $("#nLang").innerHTML = langOptions(note ? note.lang : $("#lang").value || "en");
-  $("#nDate").innerHTML = dfHTML("n-date", note ? note.date : null);
-  $("#nTitle").value = note ? note.title : "";
-  $("#nText").value = note ? (noteText[note.id] || note.text).trim() : "";
-  $("#dlg").showModal();
+  } else {
+    const node = noteFormNode(p, note);
+    exFormOpen((note ? "Edit note" : "New note") + " · " + label(p, $("#lang").value), node, "note", async (root) => {
+      const r = readNoteForm(root, true);
+      placeFormShowErrors(root, r.err);
+      if (Object.keys(r.err).length) return;
+      try {
+        await saveAndShow({ place_id: p.id, note: { id: note && note.id, ...r.note, layers: r.layers } });
+        exFormClose(false);
+      } catch (e) {
+        exFormErr(root, { form: e.message });
+      }
+    });
+  }
 }
 $("#dCancel").onclick = () => $("#dlg").close();
 
@@ -192,57 +232,40 @@ async function saveAndShow(body) {
     body: JSON.stringify(body),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Error("Save failed: " + (j.error || r.status));
+  if (!r.ok) throw Error("Save failed: " + (j.error || "HTTP " + r.status));
   const [p, n] = await Promise.all([loadPlaces(), loadNotesIndex()]);
   setData(p, n);
   await lyReload(); // layers changed too (a new place may have joined some)
   show(j.id);
 }
-$("#dSave").onclick = async () => {
-  if (dlg.mode === "lnote") return lyDlgSave(); // a note of a layer
-  const body = {},
-    text = $("#nText").value.trim(),
-    tagged = lyDlgChecked();
-  try {
-    if (dlg.mode === "place") {
-      body.place = readPlaceForm($("#dPlaceForm"));
-      if (tagged.length) body.layer_ids = tagged;
-    } else body.place_id = dlg.p.id;
-    if (text) {
-      if (!$("#nTitle").value.trim()) throw Error("A note needs a title.");
-      body.note = {
-        id: dlg.note && dlg.note.id,
-        lang: $("#nLang").value,
-        title: $("#nTitle").value.trim(),
-        date: dfRead($("#nDate .df"), "Note date"), // optional: null when the date is unknown
-        text,
-      };
-      if (tagged.length || dlg.mode === "note") body.note.layers = tagged;
-    } else if (dlg.mode === "note") throw Error("Write the note text.");
-    await saveAndShow(body);
-    $("#dlg").close();
-    AHM.map.setPick(null);
-    $("#pick").innerHTML = "";
-  } catch (e) {
-    $("#dErr").textContent = e.message;
-  }
+$("#dSave").onclick = () => {
+  if (dlg && dlg.mode === "lnote") return lyDlgSave(); // a note of a layer (the shared dialog)
 };
 
 // ---- edit a place in the sidebar: drag the pin (or type the coordinates), change names, type, dates ----
 function editPlace(p) {
+  exFormClose(false);
   stopEditPlace();
   cur = p;
-  AHM.state.set('selected', p.id);
+  AHM.state.set("selected", p.id);
   placeDetail();
-  $("#detail").innerHTML =
-    '<div class="dock-head"><h3 class="dock-title">Edit place</h3></div>' +
-    '<div class="dock-body"><div class="sn">Drag the red pin on the map to move the place, or type the coordinates.</div>' +
-    placeFormHTML(p) +
-    '</div><div class="dock-foot"><div id="pfErr" class="sn err-line"></div><button class="primary" data-act="saveedit">Save</button><button data-act="canceledit">Cancel</button></div>';
+  if (typeof kit === "undefined") return; // a node test page has no templates
+  const node = placeFormNode(p, "edit");
+  exFormOpen("Edit place", node, "edit", async (root) => {
+    const r = placeFormCheck(root);
+    exFormErr(root, r.errors);
+    if (Object.keys(r.errors).length) return;
+    try {
+      await saveAndShow({ place_update: { id: cur.id, ...r.value } });
+      exFormClose(false);
+    } catch (e) {
+      exFormErr(root, { form: e.message });
+    }
+  });
   AHM.map.hidePlace(p.id); // hide the old symbol so the pin does not leave a ghost behind
   editMk = AHM.map.editPin(p, (l) => {
-    $("#detail .pf-lat").value = l.lat.toFixed(6);
-    $("#detail .pf-lon").value = l.lon.toFixed(6);
+    node.querySelector(".pf-lat").value = l.lat.toFixed(6);
+    node.querySelector(".pf-lon").value = l.lon.toFixed(6);
   });
 }
 function stopEditPlace() {
@@ -251,21 +274,10 @@ function stopEditPlace() {
   editMk = null;
   AHM.map.hidePlace(null);
 }
-async function saveEditPlace() {
-  const err = $("#pfErr");
-  try {
-    const v = readPlaceForm($("#detail"));
-    err.textContent = "Saving…";
-    await saveAndShow({ place_update: { id: cur.id, ...v } });
-  } catch (e) {
-    err.textContent = e.message;
-  }
-}
-$("#detail").addEventListener("input", (e) => {
+$("#exForm").addEventListener("input", (e) => {
   // typing coordinates moves the pin
   if (!editMk || !e.target.matches(".pf-lat, .pf-lon")) return;
-  const lat = parseFloat($("#detail .pf-lat").value),
-    lon = parseFloat($("#detail .pf-lon").value);
-  if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)
-    editMk.setPosition({ lon, lat });
+  const lat = parseFloat($("#exForm .pf-lat").value),
+    lon = parseFloat($("#exForm .pf-lon").value);
+  if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) editMk.setPosition({ lon, lat });
 });

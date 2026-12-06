@@ -213,27 +213,6 @@ const withSources = () => {
   return p;
 };
 
-test('evidence: the sheet says certainty, radius and sources, links only http(s) urls, and is empty when there is nothing to say', () => {
-  const p = withSources();
-  eq('', p.X('evidenceHTML(__0)', {}));
-  const h = p.X('evidenceHTML(__0)', { certainty: 'approximate', radius_m: 5000, sources: ['s1', 's2', 'gone'] });
-  ok(h.includes('Approximate') && h.includes('about 5 km'), h);
-  ok(h.includes('<a href="https://example.org/s"') && h.includes('rel="noopener noreferrer"') && h.includes('>Strabo</a>'), 'the source with a link is a link');
-  ok(h.includes('Khorenatsi') && !h.includes('gone'), 'a source without a link is text; an id that is not in the dictionary is left out');
-  ok(p.X('evidenceHTML(__0)', { certainty: 'disputed', radius_m: 800 }).includes('about 800 m'));
-  ok(!p.X('evidenceHTML(__0)', { sources: [] }).includes('Sources'));
-  ok(p.X('evidenceHTML(__0)', { certainty: 'exact' }).includes('Exact'));
-});
-
-test('evidence: the form has certainty, sources (ticked as saved) and, for places only, the radius', () => {
-  const p = withSources();
-  const f = p.X('evidenceFormHTML(__0, true)', { certainty: 'disputed', radius_m: 1200, sources: ['s2'] });
-  ok(/<option value="disputed" selected>/.test(f), 'certainty selected');
-  ok(/class="pf-rad"[^>]*value="1200"/.test(f), 'radius filled');
-  ok(/value="s2" checked/.test(f) && !/value="s1" checked/.test(f), 'only the saved source is ticked');
-  ok(!p.X('evidenceFormHTML(__0, false)', {}).includes('pf-rad'), 'a border has no radius');
-});
-
 test('evidence: reading the form gives null / [] for what is empty (so a save clears it), checks the radius, and leaves the radius out for borders', () => {
   const p = withSources();
   const root = (cert, rad, ticked) => ({
@@ -285,12 +264,3 @@ test('names: search finds an old name, and nameMatch says which name matched whe
   eq('', p.X('nameMatch(places[0], "", "")'), 'no search text');
 });
 
-test('names: the name row of the place and border forms has a period (open when the name has one), the row of other forms does not', () => {
-  const p = page();
-  const dated = p.X('pfRowDated(__0)', { lang: 'en', name: 'Dvin', date_from: yr(450), date_to: yr(900) });
-  ok(dated.includes('pf-nfrom') && dated.includes('pf-nto'), 'both date fields');
-  ok(/<details class="pf-period" open>/.test(dated), 'open for a name that has a period');
-  ok(dated.endsWith('</details></div>'), 'inside the row');
-  ok(!/<details class="pf-period" open>/.test(p.X('pfRowDated(__0)', { lang: 'en', name: 'Dwin' })), 'closed for a name without one');
-  ok(!p.X('pfRow(__0)', { lang: 'en', name: 'x' }).includes('pf-period'), 'the plain row (layers, types, categories) has none');
-});

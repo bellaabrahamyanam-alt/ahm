@@ -240,3 +240,81 @@ scenario('ui-explore: notes list: language chips with counts, sort by date, 3 pe
   ok(first !== (await pg.textContent('#detail .ahm-note h4')) || (await pg.locator('#detail .ahm-note').count()) === 1, 'sort reverses the order');
   ok((await pg.locator('#detail [data-nlangs] .on').count()) === 1, 'one language chip is on');
 });
+
+const openNew = async (pg) => {
+  await pg.evaluate(() => { AHM_CONFIG.canEdit = true; openDlg('place', { lon: 44.5, lat: 40.1, name: '' }); });
+  await pg.waitForSelector('#exForm .ex-pf');
+};
+const msg = (pg, k) => pg.locator(`#exForm [data-err="${k}"]`).innerText();
+
+scenario('ui-explore: place form: every validation message of s066 shows under its field, all at once; Save failed: HTTP 500; Cancel goes back', async (pg) => {
+  await openNew(pg);
+  ok(await pg.isVisible('#exForm .ahm-title'), 'form title');
+  ok(!(await pg.isVisible('#exMain')), 'the list is hidden while the form is open');
+  await pg.click('#exForm [data-types] [data-v="mountain"]');
+  await pg.fill('#exForm .pf-h', '9500');
+  await pg.fill('#exForm .pf-rad', '0');
+  await pg.fill('#exForm .pf-lat', '95');
+  await E(pg, () => (document.querySelector('#exForm .ahm-name')._pills._set('xx'), document.querySelector('#exForm .ahm-name [data-value="name"]').value = 'Q'));
+  await pg.click('#exForm [data-act="save"]');
+  eq('Height must be a whole number of metres from 0 to 9000.', await msg(pg, 'height'));
+  ok(/Radius must be a whole number of metres from 1 to 1000000/.test(await msg(pg, 'radius')), 'radius');
+  ok(/Latitude must be between −90 and 90/.test(await msg(pg, 'pos')), 'position');
+  ok(/language “xx” is not in the list/.test(await msg(pg, 'names')), 'unknown language');
+  eq(true, await pg.locator('#exForm [data-field="height"]').evaluate((e) => e.classList.contains('input-error')), 'field marked');
+  await E(pg, () => (document.querySelector('#exForm .ahm-name [data-value="name"]').value = ''));
+  await pg.click('#exForm [data-act="save"]');
+  eq('Give the place at least one name.', await msg(pg, 'names'), 'name required');
+  // a server error
+  await pg.fill('#exForm .pf-h', '5137'); await pg.fill('#exForm .pf-rad', '5000'); await pg.fill('#exForm .pf-lat', '40.1');
+  await E(pg, () => { document.querySelector('#exForm .ahm-name')._pills._set('en'); document.querySelector('#exForm .ahm-name [data-value="name"]').value = 'Failville'; const f = window.fetch; window.fetch = (u, o) => (String(u).includes(AHM_CONFIG.url.save) ? Promise.resolve(new Response('{}', { status: 500 })) : f(u, o)); });
+  await pg.click('#exForm [data-act="save"]');
+  await pg.waitForFunction(() => /Save failed: HTTP 500/.test(document.querySelector('#exForm [data-err="form"]').textContent));
+  await pg.click('#exForm [data-act="cancel"]');
+  ok(await pg.isVisible('#exMain') && !(await pg.isVisible('#exForm')), 'Cancel returns to the list');
+  ok(!(await E(pg, () => places.some((p) => p.names.some((n) => n.name === 'Failville')))), 'nothing saved');
+});
+
+scenario('ui-explore: place form: name Period row Set/Done, add name, unknown type stays, certainty chips, new source is ticked, optional first note', async (pg) => {
+  await openNew(pg);
+  await pg.click('#exForm [data-addname]');
+  eq(2, await pg.locator('#exForm .ahm-name').count(), 'a second name card');
+  const row = pg.locator('#exForm .ahm-name').first();
+  eq('Set', (await row.locator('[data-act="period"]').innerText()).trim());
+  await row.locator('[data-act="period"]').click();
+  eq('Done', (await row.locator('[data-act="period"]').innerText()).trim());
+  await row.locator('[data-act="period"]').click();
+  eq('Set', (await row.locator('[data-act="period"]').innerText()).trim(), 'no dates: Set again');
+  await pg.click('#exForm [data-cert] [data-v="approximate"]');
+  eq('approximate', await pg.locator('#exForm .pf-cert').inputValue(), 'certainty chip');
+  await pg.click('#exForm .ex-newsrc summary');
+  await pg.fill('#exForm .pf-st', 'Test source');
+  await pg.click('#exForm .pf-srcadd');
+  await pg.waitForSelector('#exForm .pf-srcs .ex-src:has-text("Test source") input:checked', { state: 'attached' });
+  ok(true, 'new source listed and ticked');
+  ok(await pg.isVisible('#exForm [data-firstnote] summary'), 'optional first note');
+  await pg.click('#exForm [data-firstnote] summary');
+  await pg.fill('#exForm .n-text', 'text without a title');
+  await pg.click('#exForm [data-act="save"]');
+  eq('A note needs a title.', await msg(pg, 'title'), 'note title required');
+  await E(pg, () => exFormClose(false));
+  await E(pg, (id) => (AHM_CONFIG.canEdit = true, editPlace(places.find((p) => p.id === id))), await E(pg, () => places[0].id));
+  await pg.waitForSelector('#exForm .ahm-title');
+  eq('Edit place', (await pg.textContent('#exForm .ahm-title')).trim());
+  ok(!(await pg.isVisible('#exForm [data-firstnote]')), 'no first note when editing');
+  await pg.click('#exForm [data-act="cancel"]');
+  ok(await pg.isVisible('#exMain'), 'back to the list');
+});
+
+scenario('ui-explore: note form: language pills, date, title and text required, layers; opens in the Explore panel from another tab', async (pg) => {
+  await E(pg, () => { AHM_CONFIG.canEdit = true; tab('more'); openDlg('note', places[0]); });
+  await pg.waitForSelector('#exForm .n-title');
+  ok(await pg.isVisible('#exMain') === false && (await E(pg, () => curTab)) === 'explore', 'moved to the Explore tab');
+  await pg.click('#exForm [data-act="save"]');
+  eq('Write the note text.', await msg(pg, 'text'), 'text required');
+  await pg.fill('#exForm .n-text', 'x');
+  await pg.click('#exForm [data-act="save"]');
+  eq('A note needs a title.', await msg(pg, 'title'), 'title required');
+  await pg.click('#exForm [data-act="cancel"]');
+  ok(await pg.isVisible('#exMain'), 'Cancel returns');
+});

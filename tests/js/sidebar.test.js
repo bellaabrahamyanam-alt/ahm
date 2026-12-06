@@ -13,16 +13,6 @@ const TYPES_DICT = [
   { code: 'border', geometry: 'line', names: [{ lang: 'en', name: 'Border' }], color: '#000000', style: {} },
 ];
 
-test('types: the place form offers the point types of the dictionary, sorted by name, keeps an unknown current type', () => {
-  const p = load(['config.js', 'data.js', 'placeform.js']);
-  p.X('types = __0', TYPES_DICT);
-  const h = p.X('typeOptions("iron-mine", "en")');
-  ok(h.includes('<option value="iron-mine" selected>'), 'current is selected');
-  ok(!h.includes('border'), 'no line types');
-  ok(h.indexOf('value="city"') < h.indexOf('value="odd"'), 'sorted by name');
-  ok(p.X('typeOptions("gone", "en")').includes('value="gone" selected'), 'a type not in the dictionary stays visible');
-});
-
 test('types: svgToPath joins the shapes of an SVG file into one path and takes the box from the viewBox', () => {
   const p = load(['config.js', 'data.js', 'placeform.js']);
   const r = (svg) => J(p.X('svgToPath(__0)', svg));

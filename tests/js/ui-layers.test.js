@@ -425,10 +425,11 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   ok(/no notes yet/i.test(await pg.locator('#lyList li[data-open]').innerText()), 'and the card says so');
   // a new place while the layer is open joins it; place details list the layer, x takes it out
   await E(pg, () => openDlg('place', { lon: 44.9, lat: 40.4, name: 'Newtown' }));
-  eq(1, await pg.locator('#dLayersPlace input:checked').count(), 'the open layer is preselected');
-  await pg.fill('#nTitle', 'Newtown note');
-  await pg.fill('#nText', 'Tagged text.');
-  await pg.click('#dSave');
+  eq(1, await pg.locator('#exForm [data-layers] input:checked').count(), 'the open layer is preselected');
+  await pg.click('#exForm [data-firstnote] summary');
+  await pg.fill('#exForm .n-title', 'Newtown note');
+  await pg.fill('#exForm .n-text', 'Tagged text.');
+  await pg.click('#exForm [data-act="save"]');
   await pg.waitForTimeout(900);
   ok(await E(pg, () => { const p = places.find((p) => p.names.some((n) => n.name === 'Newtown')); return lyMembers[lyState.open].has(p.id) && notes.find((n) => n.place === p.id).layers.includes(lyState.open); }), 'joined the layer, note tagged');
   eq(1, await pg.locator('#detail .ly-chip').count(), 'place details list the layer');

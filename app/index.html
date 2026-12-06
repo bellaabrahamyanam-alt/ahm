@@ -69,8 +69,10 @@
             <symbol id="ex-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
             <symbol id="ex-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
             <symbol id="ex-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+            <symbol id="ex-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></symbol>
             <symbol id="ex-x" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
           </defs></svg>
+          <div id="exMain">
           <div class="ex-srow">
             <label class="input ex-search">
               <svg class="mr-i" aria-hidden="true"><use href="#ex-search"/></svg>
@@ -113,6 +115,8 @@
           </div>
           <div id="exState" hidden></div>
           <ul id="list" class="ex-list"></ul>
+          </div>
+          <div id="exForm" hidden></div>
           <div id="dock" hidden><div id="detail" hidden></div><div id="lyDetail" hidden></div><div id="shDetail" hidden></div><div id="rtDetail" hidden></div></div>
           <div id="geo"></div>
         </section>
@@ -550,6 +554,32 @@
     <template id="t-ex-scope"><div class="sn ly-scope">Notes of the layer<span data-s></span> <span data-bind="names"></span> (<span data-bind="shown"></span> of <span data-bind="total"></span>). <a href="#" data-lyact="noteall">Show all notes</a></div></template>
     <template id="t-ex-noteact"><button type="button" class="btn btn-ghost btn-xs btn-square text-primary" data-act="editnote" title="Edit note" aria-label="Edit note"><svg class="mr-i" aria-hidden="true"><use href="#ex-pencil"/></svg></button></template>
     <template id="t-ex-pg"><button type="button" class="btn btn-sm join-item" data-pg></button></template>
+    <template id="t-ex-pform"><div class="ex-pf">
+      <div class="ex-hint"><svg class="mr-i" aria-hidden="true"><use href="#ex-pin"/></svg><span data-bind="hint"></span></div>
+      <h4 class="mr-cap">Names</h4><div class="ex-names" data-names></div>
+      <button type="button" class="btn btn-outline btn-sm ex-add" data-addname><svg class="mr-i" aria-hidden="true"><use href="#ex-plus"/></svg>Add another name</button>
+      <p class="mr-hint">One place can have several names, even in one language. Language missing? Ask an administrator (More › Languages).</p>
+      <p class="ex-err" data-err="names" role="alert" hidden></p>
+      <h4 class="mr-cap">Type</h4><div class="ex-chips" data-types></div><p class="mr-hint">Type missing? Ask an administrator (More › Types).</p>
+      <div class="pf-when" data-when><h4 class="mr-cap">Began / founded</h4><div data-from></div><p class="ex-err" data-err="from" role="alert" hidden></p><h4 class="mr-cap">Ended / abandoned</h4><div data-to></div><p class="ex-err" data-err="to" role="alert" hidden></p></div>
+      <div class="pf-height" data-height hidden><h4 class="mr-cap">Height (optional)</h4><label class="input ex-num" data-field="height"><input class="pf-h" type="number" min="0" max="9000" step="1" placeholder="metres above sea level" aria-label="Height in metres" /></label><p class="ex-err" data-err="height" role="alert" hidden></p></div>
+      <h4 class="mr-cap">Certainty</h4><div class="ex-chips" data-cert></div><input type="hidden" class="pf-cert" value="" />
+      <h4 class="mr-cap">Radius (optional)</h4><label class="input ex-num" data-field="radius"><input class="pf-rad" type="number" min="1" max="1000000" step="1" aria-label="Radius in metres" /><span>metres</span></label><p class="mr-hint">A circle is drawn on the map when the place is approximate or disputed.</p><p class="ex-err" data-err="radius" role="alert" hidden></p>
+      <h4 class="mr-cap">Sources</h4><div class="pf-srcs" data-srcs></div>
+      <details class="collapse collapse-arrow ex-newsrc pf-newsrc"><summary class="collapse-title">New source</summary><div class="collapse-content"><input class="input pf-st" placeholder="Title" aria-label="Source title" /><input class="input pf-sc" placeholder="Citation (optional)" aria-label="Source citation" /><input class="input pf-su" placeholder="Link, https://… (optional)" aria-label="Source link" /><button type="button" class="btn btn-neutral pf-srcadd"><svg class="mr-i" aria-hidden="true"><use href="#ex-plus"/></svg>Add source</button><p class="ex-err pf-srcerr" role="alert"></p></div></details>
+      <h4 class="mr-cap">Position</h4><div class="ex-pos" data-field="pos"><label class="input ex-num"><span>lat</span><input class="pf-lat" type="number" step="any" aria-label="Latitude" /></label><label class="input ex-num"><span>lon</span><input class="pf-lon" type="number" step="any" aria-label="Longitude" /></label></div><p class="ex-err" data-err="pos" role="alert" hidden></p>
+      <div data-layersbox hidden><h4 class="mr-cap">Add the new place to layers</h4><p class="mr-hint">It stays on the main map as well.</p><div data-layers></div></div>
+      <details class="collapse collapse-arrow ex-newsrc" data-firstnote hidden><summary class="collapse-title">Note (optional)</summary><div class="collapse-content" data-firstnote-body></div></details>
+      <p class="ex-err ex-ferr" data-err="form" role="alert" hidden></p></div></template>
+    <template id="t-ex-nform"><div class="ex-pf">
+      <h4 class="mr-cap">Language</h4><div data-lang></div>
+      <h4 class="mr-cap">Date (optional)</h4><div data-date></div>
+      <h4 class="mr-cap">Title</h4><label class="input ex-num"><input class="n-title" placeholder="title" aria-label="Title" /></label><p class="ex-err" data-err="title" role="alert" hidden></p>
+      <h4 class="mr-cap">Text</h4><textarea class="textarea ex-text n-text" rows="5" placeholder="text" aria-label="Text"></textarea><p class="ex-err" data-err="text" role="alert" hidden></p>
+      <div data-layersbox hidden><h4 class="mr-cap">This note belongs to layers</h4><p class="mr-hint">It is always visible in the general layer too.</p><div data-layers></div></div>
+      <p class="ex-err ex-ferr" data-err="form" role="alert" hidden></p></div></template>
+    <template id="t-ex-srcrow"><label class="ex-src"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span><b data-bind="title"></b><small data-bind="cite"></small></span></label></template>
+    <template id="t-ex-lyrow"><label class="ex-src"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span data-bind="name"></span></label></template>
     <template id="t-ex-empty"><div class="ex-empty" role="status"><span class="ex-ico"><svg class="mr-i" aria-hidden="true"><use href="#ex-search"/></svg></span><b>No places match.</b><p>Try fewer filters.</p><button type="button" class="btn btn-neutral" data-reset>Reset filters</button></div></template>
     <!-- /ahm:region tpl-explore -->
     <!-- ahm:region tpl-borders -->
