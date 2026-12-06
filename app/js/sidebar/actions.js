@@ -76,26 +76,10 @@ function act(a, p) {
   else if (a === "editplace") editPlace(p);
 }
 $("#detail").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-act]"), // an icon button: the click lands on its svg
+  const b = e.target.closest("[data-act]"), // the Save / Cancel bar of the place form (the card's buttons are in places.js)
     a = b && b.dataset.act;
-  if (!a) return;
   if (a === "canceledit") show(cur.id);
   else if (a === "saveedit") saveEditPlace();
-  else if (a === "closedetail") closeDetail();
-  else if (a === "dockmax") setDockFull(!dockFull);
-  else if (a === "editnote")
-    openDlg(
-      "note",
-      cur,
-      notes.find((n) => n.id === b.dataset.id),
-    );
-  else if (cur)
-    act(
-      a,
-      a === "note" || a === "editplace"
-        ? cur
-        : { lon: cur.lon, lat: cur.lat, name: label(cur, $("#lang").value) },
-    );
 });
 // ---- search: Enter looks for other places in the geocoder, Esc clears ----
 $("#q").addEventListener("input", () => {
