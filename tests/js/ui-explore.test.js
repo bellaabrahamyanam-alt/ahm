@@ -1,3 +1,136 @@
-// Explore tab: tests of tasks/explore.md (own file, so that parallel workers never edit the same test file).
-const { load, UI_STANDINS } = require('./lib/ctx');
+// Explore tab (tasks/explore.md): the place card (inline, dock, whole panel), the list rows and the notes of a card.
+// Real browser (Chromium via Playwright, MapLibre stubbed), like ui-more.test.js.
+/* global tab, show, cur, ex, noteText, exRender, document, getComputedStyle, AHM_CONFIG */
 const { test, ok, eq } = require('./lib/harness');
+const { start } = require('./lib/devserver');
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..', '..');
+const EREBUNI = '5fc6aeac-af61-5222-b88e-6e964b665068'; // a place of the dev data with two notes and a layer
+
+function playwright() {
+  for (const p of ['playwright', '/opt/node22/lib/node_modules/playwright']) {
+    try {
+      return require(p);
+    } catch (e) {
+      /* next */
+    }
+  }
+  return null;
+}
+const STUB = fs.readFileSync(path.join(__dirname, 'ui-more.test.js'), 'utf8').match(/const STUB = `([\s\S]*?)`;/)[1];
+const daisy = () => [process.env.AHM_DAISYUI_CSS, path.join(ROOT, 'app', 'node_modules', 'daisyui', 'daisyui.css'), '/tmp/ahm-ui/node_modules/daisyui/daisyui.css', path.join(ROOT, 'tools', 'assets', 'daisyui-5.8.2.css')].filter(Boolean).find((f) => fs.existsSync(f));
+
+function scenario(name, fn) {
+  test(name, async () => {
+    const pw = playwright();
+    if (process.env.AHM_NO_BROWSER || !pw) return console.log('    (browser tests skipped)');
+    const S = await start();
+    let browser;
+    try {
+      browser = await pw.chromium.launch();
+    } catch (e) {
+      await S.stop();
+      return console.log('    (Chromium not available: skipped)');
+    }
+    const pg = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+    pg.setDefaultTimeout(8000);
+    const errs = [];
+    pg.on('pageerror', (e) => errs.push('pageerror ' + e.message));
+    pg.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push('console ' + m.text()));
+    await pg.route('**/maplibre-gl*.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '/* stand-in */' }));
+    await pg.route((u) => !u.toString().startsWith(S.base) && !/maplibre-gl/.test(u.toString()), (r) => r.abort());
+    const dz = daisy();
+    if (dz) await pg.route('**/daisyui@*/daisyui.css', (r) => r.fulfill({ contentType: 'text/css', path: dz }));
+    await pg.addInitScript(STUB);
+    try {
+      await pg.goto(S.base + '/');
+      await pg.waitForTimeout(1200);
+      await pg.evaluate(() => tab('explore'));
+      await fn(pg, S);
+      eq([], errs, 'page errors');
+    } finally {
+      await browser.close();
+      await S.stop();
+    }
+  });
+}
+const E = (pg, f, ...a) => pg.evaluate(f, ...a);
+const footerShown = (pg) => E(pg, () => getComputedStyle(document.getElementById('foot')).display !== 'none' && document.getElementById('foot').offsetHeight > 0);
+
+scenario('ui-explore: a row click opens the card inline in the list; a second click on its header folds it; the footer stays', async (pg) => {
+  await pg.locator(`#list li[data-id="${EREBUNI}"]`).click();
+  await pg.waitForSelector('#list li.ex-open .ex-card[data-mode="inline"]');
+  ok(await E(pg, () => document.getElementById('detail').hidden), 'the dock is closed while the card is inline');
+  eq(1, await pg.locator('#list .ex-card').count(), 'one card');
+  ok(await footerShown(pg), 'the Period | Moment footer is visible with the card open');
+  eq('Erebuni', (await pg.locator('#list .ex-card .ex-nm').first().textContent()).trim(), 'serif title');
+  ok(await pg.locator('#list .ex-card .ex-nn').isVisible() && (await pg.locator('#list .ex-card .ex-ch').isVisible()), 'inline header: note count and chevron');
+  eq(0, await pg.locator('#list .ex-card .ex-h [data-ex="close"]:visible').count(), 'no close button in the inline header');
+  await pg.locator('#list .ex-card .ex-h').click();
+  await pg.waitForFunction(() => !document.querySelector('#list .ex-card'));
+  ok(await E(pg, () => cur === null), 'folded: nothing is open');
+});
+
+scenario('ui-explore: expand moves the card to the dock, then to the whole panel, collapse returns; the footer is visible in all three', async (pg) => {
+  await E(pg, (id) => show(id), EREBUNI);
+  await pg.waitForSelector('#list .ex-card');
+  await pg.locator('#list .ex-card .ex-tools [data-ex="size"]').click();
+  await pg.waitForSelector('#detail .ex-card[data-mode="dock"]');
+  ok(await E(pg, () => !document.getElementById('dock').hidden && document.getElementById('detail').contains(document.querySelector('.ex-card'))), 'dock shows the card');
+  eq(0, await pg.locator('#list .ex-card').count(), 'the list keeps only rows');
+  ok(await pg.locator(`#list li.sel[data-id="${EREBUNI}"]`).count() === 1, 'its row is marked');
+  eq(2, await pg.locator('#detail .ex-h .ex-ib:visible').count(), 'dock header: expand and close');
+  eq(0, await pg.locator('#detail .ex-tools:visible').count(), 'the dock card has no tools row (s97)');
+  ok(await footerShown(pg), 'footer visible in the dock');
+  await pg.locator('#detail .ex-h [data-ex="size"]:visible').click();
+  await pg.waitForSelector('#detail .ex-card[data-mode="full"]');
+  ok(await E(pg, () => document.body.classList.contains('ex-full') && getComputedStyle(document.querySelector('#side .body')).display === 'none'), 'whole panel: the list is hidden');
+  eq(2, await pg.locator('#detail .ex-h .ex-ib:visible').count(), 'whole-panel header: collapse and close');
+  ok(await footerShown(pg), 'footer visible on the whole panel');
+  await pg.locator('#detail .ex-h [data-ex="size"]:visible').click();
+  await pg.waitForSelector('#detail .ex-card[data-mode="dock"]');
+  await pg.locator('#detail .ex-h [data-ex="close"]').click();
+  await pg.waitForFunction(() => document.getElementById('detail').hidden);
+  ok(await E(pg, () => cur === null && !document.querySelector('.ex-card')), 'closed');
+});
+
+scenario('ui-explore: names carry their language tag; layers show as chips; the visitor has no edit buttons and a lock line', async (pg) => {
+  await E(pg, (id) => show(id), EREBUNI);
+  await pg.waitForSelector('#list .ex-card');
+  const names = await pg.locator('#list .ex-card .ex-name').allTextContents();
+  ok(names.length >= 2 && names.every((n) => /[A-Za-z]{2}$/i.test(n.trim())), 'each name ends with its language tag: ' + names.join(' | '));
+  eq(1, await pg.locator('#list .ex-card [data-lychips] .ex-chip').count(), 'one layer chip (Urartian fortresses)');
+  ok(await pg.locator('#list .ex-card [data-ex="addnote"]').isVisible() && (await pg.locator('#list .ex-card [data-ex="edit"]').isVisible()), 'editor: edit and Add note');
+  await E(pg, async (id) => {
+    AHM_CONFIG.canEdit = false;
+    AHM_CONFIG.loggedIn = false;
+    AHM_CONFIG.loginUrl = '/login';
+    await show(id);
+  }, EREBUNI);
+  await pg.waitForSelector('#list .ex-card');
+  eq(0, await pg.locator('#list .ex-card [data-can]:visible').count(), 'visitor: no edit control is visible');
+  ok(await pg.locator('#list .ex-card [data-lock]').isVisible() && (await pg.locator('#list .ex-card [data-lock] a').textContent()) === 'Log in', 'lock line with Log in');
+});
+
+scenario('ui-explore: a long note is clamped to 3 lines with Show more / Show less; Expand all opens every long note', async (pg) => {
+  await E(pg, async (id) => {
+    await show(id);
+    const ids = ex.data.ns.map((n) => n.id);
+    ids.forEach((i) => (noteText[i] = Array.from({ length: 30 }, (_, k) => 'A long sentence number ' + k + '.').join(' ')));
+    exRender();
+  }, EREBUNI);
+  await pg.waitForSelector('#list .ex-card .ex-note');
+  const first = pg.locator('#list .ex-card .ex-note').first();
+  ok(await first.locator('[data-ex="more"]').isVisible(), 'Show more is offered');
+  eq('Show more', (await first.locator('[data-ex="more"]').textContent()).trim());
+  ok((await first.locator('p').evaluate((p) => p.clientHeight)) < 70, 'folded to about 3 lines');
+  await first.locator('[data-ex="more"]').click();
+  eq('Show less', (await first.locator('[data-ex="more"]').textContent()).trim());
+  ok((await first.locator('p').evaluate((p) => p.clientHeight)) > 100, 'opened');
+  await first.locator('[data-ex="more"]').click();
+  eq('Expand all', (await pg.locator('#list .ex-card [data-ex="expandall"]').textContent()).trim());
+  await pg.locator('#list .ex-card [data-ex="expandall"]').click();
+  eq(0, await pg.locator('#list .ex-card .ex-note p.ex-clamp').count(), 'every long note is open');
+  eq('Collapse all', (await pg.locator('#list .ex-card [data-ex="expandall"]').textContent()).trim());
+});

@@ -1,1 +1,104 @@
-/* Explore tab: styles of this screen only (tasks/explore.md). Shared look lives in sidebar.css and base.css (foundation, read only). New class names must not collide with daisyUI (see docs/design-migration/02-shared-components.md). */
+/* Explore tab (owner: explore; frames s1-s3, s70, s71, s97, s98). Own prefix ex-; every rule starts with #side. Values are those of the prototype (docs/prototype, read with tools/ui.js protocss).
+   Parts of the panel kit (mr-*) and daisyUI are used where they fit; nothing here is a daisyUI class name. */
+#side .ex-sprite, #side #tab-explore .mr-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+#side .ex-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#side .ex-i.ex-s { width: 12px; height: 12px; }
+#side #tab-explore [hidden], #side .ex-card [hidden], #side #list [hidden] { display: none !important; }
+
+/* ---- list rows (s1, s22) ---- */
+#side #list { list-style: none; margin: 0; padding: 0; }
+#side #list > li { padding: 0; border: 0; background: none; margin: 0; color: var(--html-body-color); }
+#side #list > li:hover:where(:not(:has(button:hover, a:hover, input:hover))) { background: none; }
+#side #list > li.empty { padding: 12px 10px; cursor: default; color: var(--ahm-muted); }
+#side .ex-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 8px; cursor: pointer; transition: background .12s; }
+#side #list > li.ex-row:hover { background: #f6f8e4; }
+#side #list > li.ex-row:active { background: var(--bg1-bg-color); }
+#side #list > li.ex-row.sel { background: var(--bg2-bg-color); box-shadow: inset 3px 0 0 var(--color-primary); }
+#side .ex-row:focus-visible, #side .ex-h:focus-visible { outline: 2px solid var(--base-fg-hover); outline-offset: 2px; }
+#side .ex-mk { width: 32px; height: 32px; border-radius: 8px; background: var(--bg2-bg-color); border: 1px solid #e3dec4; display: grid; place-items: center; flex: none; }
+#side .ex-mk .ti { width: 16px; height: 16px; }
+#side .ex-tx { flex: 1; min-width: 0; }
+#side .ex-nm { font: 600 15px/18px var(--font-serif); color: var(--content-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#side .ex-dt { font-size: 12px; line-height: 17.4px; color: var(--html-body-color); margin-top: 3px; }
+#side .ex-dt:empty { display: none; }
+#side .ex-sub { font-size: 12px; line-height: 17px; color: var(--ahm-muted); margin-top: 2px; overflow-wrap: anywhere; }
+#side .ex-nn { font-size: 11px; color: var(--ahm-muted); display: flex; align-items: center; gap: 4px; flex: none; }
+#side .ex-nn .ex-i { width: 14px; height: 14px; }
+
+/* ---- the place card (s3, s71, s70 inline; s97 dock; s98 whole panel) ---- */
+#side #list > li.ex-open { margin-bottom: 8px; }
+#side .ex-card { position: relative; background: var(--bg2-bg-color); border: 1px solid #e3dec4; border-radius: 12px; overflow: hidden; margin: 0 0 8px; color: var(--html-body-color); font-size: 13px; line-height: 1.45; }
+#side .ex-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--color-primary); z-index: 2; }
+#side .ex-h { display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: var(--content-color); font-size: 14px; cursor: default; }
+#side .ex-card[data-mode="inline"] .ex-h { cursor: pointer; }
+#side .ex-card[data-mode="inline"] .ex-h:hover { background: #f6f8e4; border-radius: 12px 12px 0 0; }
+#side .ex-card .ex-nm { color: var(--color-primary); white-space: normal; }
+#side .ex-ch { color: var(--ahm-muted); display: grid; place-items: center; }
+#side .ex-ib { width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--color-primary); display: grid; place-items: center; cursor: pointer; flex: none; padding: 0; min-height: 0; transition: background .12s, color .12s; }
+#side .ex-ib:hover { background: var(--bg1-bg-color); color: var(--base-fg-hover); }
+#side .ex-ib:active { background: #e3dec4; }
+#side .ex-ib.ex-danger { color: var(--error-color); }
+#side .ex-b { margin: 0 14px; border-top: 1px solid #e3dec4; padding: 12px 0 14px; }
+#side .ex-card[data-mode="dock"] .ex-b, #side .ex-card[data-mode="full"] .ex-b { overflow: auto; }
+#side .ex-tools { display: flex; align-items: center; gap: 2px; margin: -4px -6px 4px; }
+#side .ex-sp { flex: 1; }
+#side .ex-names { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font: 15px/1.3 var(--font-serif); color: var(--content-color); }
+#side .ex-names:empty { display: none; }
+#side .ex-name em { font: normal 11px var(--font-ui); color: var(--ahm-muted); letter-spacing: .05em; text-transform: uppercase; margin-left: 4px; }
+#side .ex-hint { margin: 2px 0 0; font-size: 12px; line-height: 17.4px; color: var(--html-body-color); }
+#side .ex-hint a, #side .ex-lk a { color: var(--color-primary); }
+#side .ex-sec { font: 600 11px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ahm-muted); margin: 16px 0 8px; }
+#side .ex-names + .ex-hint, #side .ex-hint + .ex-hint { margin-top: 8px; }
+#side .ex-card [data-layers] .ex-sec { margin-top: 6px; }
+#side .ex-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#side .ex-chips.ex-gap { margin-top: 8px; }
+#side .ex-chip, #side .ex-dash { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 14px; border: 1px solid #e3dec4; background: var(--bg2-bg-color); color: var(--content-color); font: 12px var(--font-ui); cursor: pointer; transition: background .12s, border-color .12s; }
+#side .ex-chip .ex-chipb { border: 0; background: none; padding: 0; height: auto; }
+#side .ex-chip:has(.ex-x) { padding-right: 4px; }
+#side .ex-chipb { display: inline-flex; align-items: center; gap: 6px; font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; min-height: 0; }
+#side .ex-chip.ex-chipb { padding: 0 10px; border: 1px solid #e3dec4; background: var(--bg2-bg-color); }
+#side .ex-chip:hover { background: #f6f8e4; }
+#side .ex-cdot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--ahm-muted)); display: block; }
+#side .ex-x { width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; border: 0; background: none; color: var(--content-color); cursor: pointer; padding: 0; min-height: 0; }
+#side .ex-x:hover { background: var(--bg1-bg-color); }
+#side .ex-dash { border-style: dashed; border-color: #b4bac0; background: transparent; color: var(--color-primary); }
+#side .ex-dash:hover { background: #f6f8e4; border-color: var(--base-fg-hover); }
+#side .ex-dash .ex-i { width: 14px; height: 14px; }
+#side .ex-add { margin-top: 8px; }
+#side .ex-pop { position: relative; display: inline-block; }
+#side .ex-menu { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 200px; max-height: 240px; overflow: auto; padding: 4px; border-radius: 8px; background: var(--dropdown-contents-background); box-shadow: var(--dropdown-shadow); }
+#side .ex-mi { display: block; width: 100%; text-align: left; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--content-color); font: 13px var(--font-ui); cursor: pointer; min-height: 0; }
+#side .ex-mi:hover { background: var(--bg1-bg-color); }
+#side .ex-nhead { display: flex; align-items: center; margin-top: 16px; }
+#side .ex-nhead .ex-sec { margin: 0; flex: 1; }
+#side .ex-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #e9e9e9; color: var(--color-primary); font: 600 13px var(--font-ui); cursor: pointer; min-height: 0; transition: background .12s; }
+#side .ex-btn:hover { background: #dcdcdc; }
+#side .ex-btn.ex-primary { background: var(--color-primary); color: #fff; }
+#side .ex-btn.ex-primary:hover { background: var(--base-fg-hover); }
+#side .ex-btn .ex-i { width: 14px; height: 14px; }
+#side .ex-notes { margin-top: 10px; }
+#side .ex-notes:empty { margin: 0; }
+#side .ex-note { position: relative; padding: 0 0 14px 18px; border-left: 1px solid #e3dec4; margin-left: 4px; }
+#side .ex-note::before { box-sizing: content-box; content: ""; position: absolute; left: -5px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--base-bg); border: 2px solid var(--color-primary); }
+#side .ex-nh { display: flex; align-items: center; }
+#side .ex-nh .ex-ib { margin-top: -4px; }
+#side .ex-note h4 { margin: 0; font: 600 14px/1.25 var(--font-serif); color: var(--content-color); flex: 1; }
+#side .ex-nm2 { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ahm-muted); }
+#side .ex-lg { background: #e9e9e9; color: var(--content-color); border-radius: 10px; padding: 1px 8px; font: 600 11px var(--font-ui); }
+#side .ex-dot { color: #b4bac0; }
+#side .ex-note p { margin: 6px 0 0; color: var(--content-color); font-size: 13px; line-height: 1.5; white-space: pre-line; }
+#side .ex-note p.ex-clamp { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#side .ex-more { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 0; padding: 0; border: 0; background: none; color: var(--color-primary); font: 600 12px var(--font-ui); cursor: pointer; min-height: 0; }
+#side .ex-more .ex-i { width: 14px; height: 14px; }
+#side .ex-lk { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; font-size: 12px; line-height: 17px; color: var(--ahm-muted); }
+#side .ex-lk .ex-i { width: 14px; height: 14px; margin-top: 2px; }
+#side .ex-card .ex-primary { margin-top: 2px; }
+
+/* ---- the dock and the whole panel (s97, s98): the existing dock, with the card inside ---- */
+#side #detail { padding: 0 8px; overflow: auto; }
+#side #detail > .ex-card { margin: 8px 0; border-top-left-radius: 12px; }
+#side #dock.max #dockResizer { display: none; }
+@media (prefers-reduced-motion: reduce) { #side .ex-row, #side .ex-ib, #side .ex-chip, #side .ex-btn { transition: none; } }
+/* the whole-panel card (s98): the list and the search are hidden, the card is alone in the scroll area */
+body.ex-full #side .body { display: none; }
+body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }

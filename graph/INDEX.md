@@ -6,7 +6,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 | domain | files | lines | largest file |
 |---|---|---|---|
-| sidebar | 20 | 6295 | `app/js/sidebar/shapes.js` (1148) |
+| sidebar | 20 | 6357 | `app/js/sidebar/shapes.js` (1148) |
 | map | 4 | 2727 | `app/js/map/map.js` (1514) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -27,13 +27,13 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 - core -> data: 2 names (path, save)
 - core -> map: 1 name (poly)
-- core -> sidebar: 3 names (edit, fields, show)
+- core -> sidebar: 2 names (fields, show)
 - data -> core: 9 names (dateBounds, dateClean, dateOrderCheck +6)
 - data -> map: 1 name (poly)
-- data -> sidebar: 3 names (MAX_RADIUS_M, edit, fields)
+- data -> sidebar: 2 names (MAX_RADIUS_M, fields)
 - map -> core: 5 names (label, places, route +2)
 - map -> data: 5 names (ovDelete, ovSave, path +2)
-- map -> sidebar: 10 names (btns, dialogs, edit +7)
+- map -> sidebar: 8 names (dialogs, fields, focusPlace +5)
 - sidebar -> core: 96 names (BORDER_TYPES, DATE_FORMATS, DAY_SECONDS +93)
 - sidebar -> data: 3 names (layerSave, path, save)
 - sidebar -> map: 8 names (drawShape, hideMenu, iconCanvas +5)
