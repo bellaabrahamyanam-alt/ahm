@@ -371,7 +371,10 @@ function cardNode(p, l, rest) {
     sc.querySelector("[data-s]").textContent = rest.scope.length > 1 ? "s" : "";
     q("[data-scope]").append(sc);
   }
-  rest.ns.forEach((x, i) => q("[data-notes]").append(noteNode(x, rest.bodies[i])));
+  const bodies = {};
+  rest.ns.forEach((x, i) => (bodies[x.id] = rest.bodies[i]));
+  noteCtx = { ns: rest.ns, bodies };
+  drawNotes(n);
   kit.show(q("[data-nonotes]"), !rest.ns.length);
   q("[data-tools]").hidden = !rest.ns.length;
   kit.fill(q("[data-tools]"), { count: rest.ns.length });
@@ -477,12 +480,59 @@ async function show(id) {
   ns.forEach((n, i) => (noteText[n.id] = bodies[i]));
   shownId = p.id;
   if (!exKit()) return; // a node test page has no templates
+  if (noteView.id !== p.id) Object.assign(noteView, { id: p.id, lang: "", desc: false, page: 0 });
   $("#detail").replaceChildren(cardNode(p, l, { scope, ns, inLang, bodies }));
   syncNoteAll();
   const body = $("#detail .dock-body");
   if (body && keepScroll) body.scrollTop = keepScroll;
 }
 let shownId = null; // the place whose details are drawn
+// The notes of the open place: language chips, sort by date, 3 per page ("1–3 of 8").
+const NOTES_PER_PAGE = 3,
+  noteView = { id: null, lang: "", desc: false, page: 0 };
+let noteCtx = null;
+function drawNotes(root) {
+  const box = root.querySelector("[data-notes]");
+  if (!noteCtx || !box) return;
+  const all = noteCtx.ns,
+    langs = {};
+  all.forEach((n) => (langs[n.lang] = (langs[n.lang] || 0) + 1));
+  const codes = Object.keys(langs).sort((a, b) => langs[b] - langs[a] || a.localeCompare(b)),
+    chips = root.querySelector("[data-nlangs]");
+  kit.list(chips, [{ id: "all", v: "", label: "All", count: all.length }, ...codes.map((c) => ({ id: c, v: c, label: c, count: langs[c] }))], "t-ex-chip", (b, it) => {
+    kit.fill(b, { label: it.label, count: it.count });
+    b.dataset.v = it.v;
+    b.classList.toggle("on", noteView.lang === it.v);
+  });
+  chips.hidden = codes.length < 2;
+  let list = all.filter((n) => !noteView.lang || n.lang === noteView.lang);
+  if (noteView.desc) list = list.slice().reverse();
+  const pages = Math.max(1, Math.ceil(list.length / NOTES_PER_PAGE));
+  noteView.page = Math.min(noteView.page, pages - 1);
+  const from = noteView.page * NOTES_PER_PAGE,
+    slice = list.slice(from, from + NOTES_PER_PAGE);
+  box.replaceChildren(...slice.map((n) => noteNode(n, noteCtx.bodies[n.id])));
+  const pager = root.querySelector("[data-pager]");
+  pager.hidden = pages < 2;
+  kit.list(root.querySelector("[data-pages]"), Array.from({ length: pages }, (_, i) => ({ id: String(i) })), "t-ex-pg", (b, it) => {
+    b.textContent = +it.id + 1;
+    b.dataset.pg = it.id;
+    b.classList.toggle("btn-primary", +it.id === noteView.page);
+  });
+  root.querySelector("[data-pg=prev]").disabled = noteView.page === 0;
+  root.querySelector("[data-pg=next]").disabled = noteView.page >= pages - 1;
+  kit.fill(pager, { range: `${list.length ? from + 1 : 0}–${from + slice.length} of ${list.length}` });
+  const sort = root.querySelector("[data-notesort]");
+  sort.title = noteView.desc ? "Newest first" : "Oldest first";
+  root.querySelector("[data-nonotes]").hidden = list.length > 0;
+}
+exOn($("#detail"), "[data-nlangs] [data-chip], [data-notesort], [data-pg]", (e, t) => {
+  if (t.matches("[data-chip]")) (noteView.lang = t.dataset.v), (noteView.page = 0);
+  else if (t.matches("[data-notesort]")) noteView.desc = !noteView.desc;
+  else noteView.page = t.dataset.pg === "prev" ? noteView.page - 1 : t.dataset.pg === "next" ? noteView.page + 1 : +t.dataset.pg;
+  drawNotes($("#detail"));
+  syncNoteAll();
+});
 // One note: the kit's note (clamped to 3 lines, Show more / Show less); editors get the edit button.
 function noteNode(n, text) {
   const el = fields.note({ title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : "", text });

@@ -540,8 +540,8 @@
       <div class="dock-body ex-cbody" hidden><p class="names ex-names" data-names></p><div data-evidence></div>
         <h4 class="mr-cap">Layers</h4><div class="ex-chips" data-layers></div><select id="lyJoin" class="select select-sm ex-join" aria-label="Add to a layer"><option value="">+ Add to a layer…</option></select>
         <div data-routes></div><div data-scope></div>
-        <div class="note-tools" data-tools hidden><h4 class="mr-cap ex-ncap">Notes · <span data-bind="count"></span></h4><button type="button" class="btn btn-neutral btn-sm note-all" data-note-all hidden></button></div>
-        <div data-notes></div><p class="sn" data-nonotes hidden>No notes yet.</p><div class="sn" data-hint hidden></div></div>
+        <div class="note-tools" data-tools hidden><h4 class="mr-cap ex-ncap">Notes · <span data-bind="count"></span></h4><span class="ex-nact"><button type="button" class="btn btn-ghost btn-square btn-sm ex-ib" data-notesort title="Oldest first" aria-label="Sort the notes by date"><svg class="mr-i" aria-hidden="true"><use href="#ex-sort"/></svg></button><button type="button" class="btn btn-neutral btn-sm note-all" data-note-all hidden></button></span></div>
+        <div class="ex-chips ex-nlangs" data-nlangs hidden></div><div data-notes></div><div class="ex-pager" data-pager hidden><span class="join"><button type="button" class="btn btn-sm btn-ghost join-item" data-pg="prev" aria-label="Previous page">‹</button><span class="join" data-pages></span><button type="button" class="btn btn-sm btn-ghost join-item" data-pg="next" aria-label="Next page">›</button></span><span class="ex-range" data-bind="range"></span></div><p class="sn" data-nonotes hidden>No notes yet.</p><div class="sn" data-hint hidden></div></div>
       <div class="dock-foot ex-cfoot" hidden><button type="button" class="btn btn-primary" data-act="note"><svg class="mr-i" aria-hidden="true"><use href="#ex-plus"/></svg>Add note</button></div></div></template>
     <template id="t-ex-nm"><span class="ex-nmx"><span data-bind="name"></span> <small class="sn" data-bind="lang"></small></span></template>
     <template id="t-ex-ev"><div class="ex-ev"><p class="sn" data-cert hidden>Certainty: <span data-bind="cert"></span></p><p class="sn" data-srcs hidden>Sources: <span data-list></span></p></div></template>
@@ -549,6 +549,7 @@
     <template id="t-ex-lychip"><span class="chip ly-chip ex-lychip"><a data-lyact="goto" data-lid><i class="ex-dot"></i><span data-bind="name"></span></a><button type="button" data-lyact="leave" data-lid title="Take this place out of the layer (it stays on the main map)" aria-label="Take this place out of the layer">✕</button></span></template>
     <template id="t-ex-scope"><div class="sn ly-scope">Notes of the layer<span data-s></span> <span data-bind="names"></span> (<span data-bind="shown"></span> of <span data-bind="total"></span>). <a href="#" data-lyact="noteall">Show all notes</a></div></template>
     <template id="t-ex-noteact"><button type="button" class="btn btn-ghost btn-xs btn-square text-primary" data-act="editnote" title="Edit note" aria-label="Edit note"><svg class="mr-i" aria-hidden="true"><use href="#ex-pencil"/></svg></button></template>
+    <template id="t-ex-pg"><button type="button" class="btn btn-sm join-item" data-pg></button></template>
     <template id="t-ex-empty"><div class="ex-empty" role="status"><span class="ex-ico"><svg class="mr-i" aria-hidden="true"><use href="#ex-search"/></svg></span><b>No places match.</b><p>Try fewer filters.</p><button type="button" class="btn btn-neutral" data-reset>Reset filters</button></div></template>
     <!-- /ahm:region tpl-explore -->
     <!-- ahm:region tpl-borders -->

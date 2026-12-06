@@ -218,3 +218,25 @@ scenario('ui-explore: visitor: no edit buttons, a log-in line instead', async (p
   ok(!(await pg.isVisible('#detail [data-act=editnote]')), 'no edit note');
   ok((await pg.textContent('#detail [data-hint]')).includes('Log in'), 'log in line');
 });
+
+scenario('ui-explore: notes list: language chips with counts, sort by date, 3 per page with "1–3 of 8"', async (pg) => {
+  const id = await E(pg, () => {
+    const p = places[0];
+    for (let i = 0; i < 8; i++) notes.push({ id: 'nx' + i, place: p.id, lang: ['en', 'ru', 'hy'][i % 3], title: 'Note ' + i, date: null, text: 'Text ' + i });
+    by[p.id] = notes.filter((n) => n.place === p.id);
+    return p.id;
+  });
+  const total = await E(pg, (i) => by[i].length, id);
+  await E(pg, (i) => show(i), id);
+  await pg.waitForSelector('#detail [data-nlangs] [data-chip]');
+  eq(String(total), (await pg.textContent('#detail [data-nlangs] [data-chip] small')).trim(), 'All count');
+  eq(3, await pg.locator('#detail .ahm-note').count(), '3 per page');
+  ok((await pg.textContent('#detail .ex-range')).includes('1–3 of ' + total), 'range text');
+  await pg.click('#detail [data-pg="next"]');
+  ok((await pg.textContent('#detail .ex-range')).startsWith('4–'), 'page 2');
+  await pg.click('#detail [data-nlangs] [data-chip] >> nth=1');
+  const first = await pg.textContent('#detail .ahm-note h4');
+  await pg.click('#detail [data-notesort]');
+  ok(first !== (await pg.textContent('#detail .ahm-note h4')) || (await pg.locator('#detail .ahm-note').count()) === 1, 'sort reverses the order');
+  ok((await pg.locator('#detail [data-nlangs] .on').count()) === 1, 'one language chip is on');
+});
