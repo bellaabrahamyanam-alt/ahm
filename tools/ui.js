@@ -8,6 +8,7 @@
 //   node tools/ui.js runs image.png --col X | --row Y     colour runs along a line: sizes of bars, rows, gaps (px)
 //   node tools/ui.js crop image.png out.png x,y,w,h [--zoom 3]   cut and enlarge a region
 //   node tools/ui.js proto s81 out.png [--scale 2]        render one screen of the design prototype (docs/prototype/prototype-standalone.html) exactly
+//   node tools/ui.js protohtml s97 [".selector"]            the real HTML structure (tags, classes, text) of a prototype screen or part of it: build the same structure from kit / daisyUI parts
 //   node tools/ui.js protocss s81 ".brand h1"               real sizes of the design: position, font, colour, padding, gap, radius of every match inside that screen
 // Everything lives in $AHM_UI_HOME (default /tmp/ahm-ui). The CDN is blocked in sandboxes: daisyUI and MapLibre are served from the
 // local npm copies; if daisyUI is not really applied the screenshot command STOPS with an error instead of giving a wrong picture.
@@ -91,15 +92,22 @@ const hex = (a) => '#' + a.slice(0, 3).map((v) => v.toString(16).padStart(2, '0'
         for (let i = 0; i <= n; i++) { const k = i < n ? [...d.slice(i * 4, i * 4 + 3)].map((q) => Math.round(q / 6)).join() : 'end'; if (k !== cur) { if (cur !== null && cur !== 'end') out.push([s, i - s, d.slice(s * 4, s * 4 + 3)]); s = i; cur = k; } } return out.filter((r) => r[1] >= 2).map((r) => [r[0], r[1], [...r[2]]]); }, [col, row]);
       for (const [s, n, c] of runs) console.log(`${s}\t${n}px\t${hex(c)}`);
     });
-  } else if (cmd === 'proto' || cmd === 'protocss') {
+  } else if (cmd === 'proto' || cmd === 'protocss' || cmd === 'protohtml') {
     const id = process.argv[3], file = ROOT + '/docs/prototype/prototype-standalone.html', b = await browser();
     const p = await (await b.newContext({ viewport: { width: 1000, height: 900 }, deviceScaleFactor: +arg('scale', 1) })).newPage();
     await p.goto('file://' + file); await p.waitForTimeout(600);
     const ok = await p.evaluate((id) => { const f = document.getElementById(id); if (!f) return false; location.hash = '#' + id; return true; }, id); // the prototype shows the screen named by the hash
     await p.waitForTimeout(400);
     if (!ok) { console.error('no screen ' + id + ' in the prototype'); await b.close(); process.exit(2); }
-    if (cmd === 'proto') { const r = await p.evaluate((id) => { const q = document.getElementById(id).getBoundingClientRect(); return { x: q.left + scrollX, y: q.top + scrollY, w: q.width, h: q.height }; }, id); await p.setViewportSize({ width: 1000, height: Math.ceil(r.y + r.h + 40) }); await p.screenshot({ path: process.argv[4], clip: { x: r.x, y: r.y, width: r.w, height: r.h } }); console.log('saved ' + process.argv[4]); }
-    else {
+    if (cmd === 'protohtml') {
+      const out = await p.evaluate(([id, sel]) => { const root = sel ? document.querySelector('#' + id + ' ' + sel) : document.getElementById(id); if (!root) return 'no match';
+        const walk = (e, d) => { if (e.nodeType === 3) { const t = e.textContent.trim(); return t ? '  '.repeat(d) + JSON.stringify(t.slice(0, 80)) + '\n' : ''; } if (e.nodeType !== 1) return '';
+          const tag = e.tagName.toLowerCase(), cls = e.getAttribute('class') ? '.' + e.getAttribute('class').trim().replace(/\s+/g, '.') : '', st = e.getAttribute('style') ? ' [' + e.getAttribute('style').slice(0, 60) + ']' : '', h = e.hidden ? ' (hidden)' : '';
+          if (tag === 'svg') return '  '.repeat(d) + 'svg' + cls + ' (icon)\n'; return '  '.repeat(d) + tag + cls + st + h + '\n' + [...e.childNodes].map((c) => walk(c, d + 1)).join(''); };
+        return walk(root, 0); }, [id, process.argv[4] || '']);
+      console.log(out);
+    } else if (cmd === 'proto') { const r = await p.evaluate((id) => { const q = document.getElementById(id).getBoundingClientRect(); return { x: q.left + scrollX, y: q.top + scrollY, w: q.width, h: q.height }; }, id); await p.setViewportSize({ width: 1000, height: Math.ceil(r.y + r.h + 40) }); await p.screenshot({ path: process.argv[4], clip: { x: r.x, y: r.y, width: r.w, height: r.h } }); console.log('saved ' + process.argv[4]); }
+    if (cmd === 'protocss') {
       const sel = process.argv[4] || '*';
       const out = await p.evaluate(([id, sel]) => [...document.querySelectorAll(sel.split(',').map((q) => '#' + id + ' ' + q.trim()).join(','))].slice(0, 40).map((e) => { const r = e.getBoundingClientRect(), f = document.getElementById(id).getBoundingClientRect(), c = getComputedStyle(e);
         return `${e.tagName.toLowerCase()}${e.className && e.className.baseVal === undefined ? '.' + String(e.className).trim().replace(/\s+/g, '.') : ''} "${(e.textContent || '').trim().slice(0, 24)}" @${Math.round(r.left - f.left)},${Math.round(r.top - f.top)} ${Math.round(r.width)}x${Math.round(r.height)} font:${c.fontStyle !== 'normal' ? c.fontStyle + ' ' : ''}${c.fontWeight} ${c.fontSize}/${c.lineHeight} ${c.fontFamily.split(',')[0]} color:${c.color} bg:${c.backgroundColor} pad:${c.padding} mar:${c.margin} gap:${c.gap} bd:${c.borderTopWidth} ${c.borderTopColor} r:${c.borderRadius}`; }), [id, sel]);
