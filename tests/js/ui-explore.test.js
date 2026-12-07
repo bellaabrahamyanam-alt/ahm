@@ -1,6 +1,6 @@
 // Explore tab (tasks/explore.md): the place card (inline, dock, whole panel), the list rows and the notes of a card.
 // Real browser (Chromium via Playwright, MapLibre stubbed), like ui-more.test.js.
-/* global tab, show, cur, ex, noteText, exRender, document, getComputedStyle, AHM_CONFIG */
+/* global Event, editPlace, tab, show, cur, ex, noteText, exRender, document, getComputedStyle, AHM_CONFIG */
 const { test, ok, eq } = require('./lib/harness');
 const { start } = require('./lib/devserver');
 const fs = require('fs');
@@ -175,4 +175,40 @@ test('ui-explore: no markup is built from strings in the Explore files (self-tes
     const src = fs.readFileSync(path.join(ROOT, 'app', 'js', 'sidebar', f), 'utf8');
     eq([], violations(src), f + ' builds no markup from strings');
   }
+});
+
+scenario('ui-explore: the place form validates every field inline, keeps the values, and shows "Save failed: HTTP 500"', async (pg) => {
+  await E(pg, async (id) => {
+    await show(id);
+    editPlace(cur);
+  }, EREBUNI);
+  await pg.waitForSelector('#detail .ex-pf');
+  const f = (s) => pg.locator('#detail ' + s);
+  ok((await f('.ahm-name').count()) >= 1, 'a name card per name');
+  await E(pg, () => {
+    const n = document.querySelector('#detail [data-type] .ahm-pills'); // the pill may sit in the "+N" picker at this width
+    n._set('mountain');
+    n.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  ok(await f('[data-height]').isVisible() && !(await f('[data-when]').isVisible()), 'a mountain shows Height, hides the dates');
+  await f('[data-f=height]').fill('9500');
+  await f('[data-f=radius]').fill('0');
+  await f('[data-f=lat]').fill('95');
+  for (const i of await f('.ahm-name [data-value=name]').all()) await i.fill('');
+  await f('[data-act=save]').click();
+  const msgs = await pg.locator('#detail [data-field-error]').allTextContents();
+  const has = (re) => ok(msgs.some((m) => re.test(m)), String(re) + ' in ' + JSON.stringify(msgs));
+  has(/^Height must be a whole number of metres from 0 to 9000\./);
+  has(/^Radius must be a whole number of metres from 1 to 1000000\./);
+  has(/^Latitude must be between −90 and 90/);
+  has(/^Give the place at least one name\./);
+  eq('9500', await f('[data-f=height]').inputValue(), 'the typed value is kept');
+  await f('.ahm-name [data-value=name]').first().fill('Erebuni');
+  await f('[data-f=height]').fill('900');
+  await f('[data-f=radius]').fill('');
+  await f('[data-f=lat]').fill('40.1');
+  await pg.route('**/save*', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+  await f('[data-act=save]').click();
+  await pg.waitForFunction(() => /Save failed: HTTP 500/.test(document.querySelector('#detail [data-pferr]').textContent));
+  eq(0, await pg.locator('#detail [data-field-error]').count(), 'no field error once the values are right');
 });

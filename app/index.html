@@ -526,6 +526,36 @@
     <template id="t-ex-searchfield"><div class="field"><input type="search" autocomplete="off"><button type="button" class="clear" title="Clear" aria-label="Clear" hidden><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-x"/></svg></button></div></template>
     <template id="t-ex-tchip"><button type="button" class="ex-chip" aria-pressed="false"><span class="ex-tm" data-mark hidden></span><span data-bind="label"></span><small data-bind="count"></small></button></template>
     <template id="t-ex-fchip"><span class="ex-chip ex-act"><span data-bind="label"></span><button type="button" class="ex-x" data-clear title="Remove this filter" aria-label="Remove this filter"><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-x"/></svg></button></span></template>
+    <template id="t-ex-pf"><div class="ex-pf">
+      <p class="ex-pin" data-pin hidden><svg class="ex-i" aria-hidden="true"><use href="#ex-locate"/></svg><span>Drag the red pin on the map to place it, or type the coordinates below.</span></p>
+      <div class="ex-sec">Names</div>
+      <div class="ex-pfnames" data-names></div>
+      <button type="button" class="btn btn-sm btn-outline ex-addname" data-act="addname"><svg class="ex-i" aria-hidden="true"><use href="#ex-plus"/></svg>Add another name</button>
+      <p class="ahm-hint">One place can have several names, even in one language. Language missing? Ask an administrator to add it (More › Languages).</p>
+      <div class="ex-sec">Type</div>
+      <div data-type></div>
+      <p class="ahm-hint">Type missing? Ask an administrator to add it (More › Types).</p>
+      <div data-when><div class="ex-sec">Began / founded</div><div data-from></div><div class="ex-sec">Ended / abandoned</div><div data-to></div></div>
+      <div data-height hidden><div class="ex-sec">Height (optional)</div><input type="number" class="input input-sm w-full" data-f="height" data-value="height" min="0" max="9000" step="1" placeholder="metres above sea level" aria-label="Height in metres" /></div>
+      <div class="ex-sec">Certainty</div>
+      <div data-cert></div>
+      <div class="ex-sec">Radius (optional)</div>
+      <input type="number" class="input input-sm w-full" data-f="radius" data-value="radius" min="1" max="1000000" step="1" placeholder="metres" aria-label="Radius in metres" />
+      <p class="ahm-hint">A circle is drawn on the map when the place is approximate or disputed.</p>
+      <div class="ex-sec">Sources</div>
+      <div class="ex-srcs" data-srcs></div>
+      <details class="ex-newsrc" data-newsrc><summary>New source</summary>
+        <input class="input input-sm w-full" data-f="st" placeholder="Title" aria-label="Source title" />
+        <input class="input input-sm w-full" data-f="sc" placeholder="Citation (optional)" aria-label="Source citation" />
+        <input class="input input-sm w-full" data-f="su" placeholder="Link, https://… (optional)" aria-label="Source link" />
+        <button type="button" class="btn btn-sm btn-soft" data-act="addsrc"><svg class="ex-i" aria-hidden="true"><use href="#ex-plus"/></svg>Add source</button>
+      </details>
+      <div class="ex-sec">Position</div>
+      <div class="ex-pos"><label class="input input-sm"><span>lat</span><input type="number" step="any" min="-90" max="90" required data-f="lat" data-value="lat" aria-label="Latitude" /></label><label class="input input-sm"><span>lon</span><input type="number" step="any" min="-180" max="180" required data-f="lon" data-value="lon" aria-label="Longitude" /></label></div>
+    </div></template>
+    <template id="t-ex-pfsrc"><label class="ex-srcrow"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span><b data-bind="title"></b><small data-bind="sub"></small></span></label></template>
+    <template id="t-ex-pfnosrc"><p class="ahm-hint">No sources yet. Add the first one below.</p></template>
+    <template id="t-ex-pferr"><p class="ex-pferr text-error" role="alert" data-pferr></p></template>
     <template id="t-ex-none"><li class="ex-emp"><span class="ex-bigmk"><svg class="ex-i" aria-hidden="true"><use href="#ex-search"/></svg></span><b>No places match.</b><span>Try fewer filters.</span><button type="button" class="ex-btn" data-ex="reset">Reset filters</button></li></template>
     <template id="t-ex-row"><li class="ex-row" tabindex="0"><span class="ex-mk" data-mark></span><div class="ex-tx"><div class="ex-nm" data-bind="name"></div><div class="ex-dt" data-bind="when"></div><div class="ex-sub" data-also hidden></div><div class="ex-sub" data-hit hidden></div></div><span class="ex-nn" data-nn hidden><svg class="ex-i" aria-hidden="true"><use href="#ex-doc"/></svg><span data-bind="count"></span></span></li></template>
     <template id="t-ex-card"><div class="ex-card" data-mode="inline">

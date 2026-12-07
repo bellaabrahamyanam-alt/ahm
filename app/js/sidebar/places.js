@@ -32,7 +32,8 @@ function fillLangs() {
     ]),
   ].sort();
   const sel = $("#lang");
-  sel.replaceChildren(new Option("All languages", ""), ...langs.map((l) => new Option(`${langName(l)} (${l})`, l)));
+  const opt = (text, value) => Object.assign(document.createElement("option"), { textContent: text, value });
+  sel.replaceChildren(opt("All languages", ""), ...langs.map((l) => opt(`${langName(l)} (${l})`, l)));
   sel.value = v;
   exLangBuild();
 }
