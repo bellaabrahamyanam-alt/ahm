@@ -10,7 +10,7 @@
 #side #list > li { padding: 0; border: 0; background: none; margin: 0; color: var(--html-body-color); }
 #side #list > li:hover:where(:not(:has(button:hover, a:hover, input:hover))) { background: none; }
 #side #list > li.empty { padding: 12px 10px; cursor: default; color: var(--ahm-muted); }
-#side .ex-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 8px; cursor: pointer; transition: background .12s; }
+#side #list > li.ex-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; margin: 0; min-height: 56px; box-sizing: border-box; border-radius: 8px; cursor: pointer; transition: background .12s; }
 #side #list > li.ex-row:hover { background: #f6f8e4; }
 #side #list > li.ex-row:active { background: var(--bg1-bg-color); }
 #side #list > li.ex-row.sel { background: var(--bg2-bg-color); box-shadow: inset 3px 0 0 var(--color-primary); }
@@ -42,14 +42,13 @@
 #side .ex-card[data-mode="dock"] .ex-b, #side .ex-card[data-mode="full"] .ex-b { overflow: auto; }
 #side .ex-tools { display: flex; align-items: center; gap: 2px; margin: -4px -6px 4px; }
 #side .ex-sp { flex: 1; }
-#side .ex-names { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font: 15px/1.3 var(--font-serif); color: var(--content-color); }
+#side .ex-names { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font: 15px/18px var(--font-serif); color: var(--content-color); }
 #side .ex-names:empty { display: none; }
-#side .ex-name em { font: normal 11px var(--font-ui); color: var(--ahm-muted); letter-spacing: .05em; text-transform: uppercase; margin-left: 4px; }
+#side .ex-name em { font: normal 11px var(--font-ui); color: var(--ahm-muted); margin-left: 4px; letter-spacing: .05em; text-transform: uppercase; }
 #side .ex-hint { margin: 2px 0 0; font-size: 12px; line-height: 17.4px; color: var(--html-body-color); }
 #side .ex-hint a, #side .ex-lk a { color: var(--color-primary); }
 #side .ex-sec { font: 600 11px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ahm-muted); margin: 16px 0 8px; }
 #side .ex-names + .ex-hint, #side .ex-hint + .ex-hint { margin-top: 8px; }
-#side .ex-card [data-layers] .ex-sec { margin-top: 6px; }
 #side .ex-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 #side .ex-chips.ex-gap { margin-top: 8px; }
 #side .ex-chip, #side .ex-dash { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 14px; border: 1px solid #e3dec4; background: var(--bg2-bg-color); color: var(--content-color); font: 12px var(--font-ui); cursor: pointer; transition: background .12s, border-color .12s; }
@@ -64,13 +63,13 @@
 #side .ex-dash { border-style: dashed; border-color: #b4bac0; background: transparent; color: var(--color-primary); }
 #side .ex-dash:hover { background: #f6f8e4; border-color: var(--base-fg-hover); }
 #side .ex-dash .ex-i { width: 14px; height: 14px; }
-#side .ex-add { margin-top: 8px; }
+#side .ex-add { margin: 0; display: contents; }
 #side .ex-pop { position: relative; display: inline-block; }
 #side .ex-menu { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 200px; max-height: 240px; overflow: auto; padding: 4px; border-radius: 8px; background: var(--dropdown-contents-background); box-shadow: var(--dropdown-shadow); }
 #side .ex-mi { display: block; width: 100%; text-align: left; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--content-color); font: 13px var(--font-ui); cursor: pointer; min-height: 0; }
 #side .ex-mi:hover { background: var(--bg1-bg-color); }
-#side .ex-nhead { display: flex; align-items: center; margin-top: 16px; }
-#side .ex-nhead .ex-sec { margin: 0; flex: 1; }
+#side .ex-nhead { display: flex; align-items: center; }
+#side .ex-nhead .ex-sec { flex: 1; }
 #side .ex-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #e9e9e9; color: var(--color-primary); font: 600 13px var(--font-ui); cursor: pointer; min-height: 0; transition: background .12s; }
 #side .ex-btn:hover { background: #dcdcdc; }
 #side .ex-btn.ex-primary { background: var(--color-primary); color: #fff; }
@@ -109,7 +108,7 @@ body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
 #side .ex-search > .ex-i { position: absolute; left: 10px; top: 11px; width: 16px; height: 16px; color: var(--ahm-muted); pointer-events: none; }
 #side .ex-search .field { height: 100%; display: flex; align-items: center; background: none; border: 0; }
 #side .ex-search input { flex: 1; min-width: 0; height: 100%; padding: 0 8px 0 34px; border: 0; background: none; font: 14px var(--font-ui); }
-#side .ex-fbtn { position: relative; width: 38px; height: 38px; border-radius: 8px; border: 1px solid #e3dec4; background: var(--bg2-bg-color); }
+#side .ex-fbtn { position: relative; width: 36px; height: 36px; border-radius: 8px; border: 1px solid #dadada; background: #e9e9e9; color: var(--color-primary); }
 #side .ex-fbtn.on, #side .ex-fbtn[aria-expanded="true"] { color: var(--color-primary); border-color: var(--color-primary); }
 #side .ex-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #bc2a4d; color: #fff; font: 600 11px/18px var(--font-ui); text-align: center; }
 #side .ex-badge[hidden] { display: none; }
@@ -129,9 +128,9 @@ body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
 #side .ex-pr .ex-i { color: var(--ahm-muted); }
 #side .ex-hint { margin: 6px 0 0; font-size: 12px; color: var(--ahm-muted); }
 #side .ex-rbar { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; }
-#side .ex-cnt { flex: 1; font-size: 13px; color: var(--ahm-muted); }
+#side .ex-cnt { flex: 1; font-size: 12px; line-height: 17.4px; color: var(--ahm-muted); }
 #side .ex-cnt b { color: var(--content-color); }
-#side .ex-sm { width: 30px; height: 30px; }
+#side .ex-sm { width: 32px; height: 32px; }
 #side .ex-sortsel { appearance: none; width: auto; padding: 0 10px; font: 13px var(--font-ui); }
 #side .ex-emp { list-style: none; display: grid; justify-items: center; gap: 6px; padding: 32px 16px; text-align: center; color: var(--ahm-muted); }
 #side .ex-bigmk { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #edeada; }
@@ -181,3 +180,10 @@ body.ex-form #foot { display: none; }
 #side .ex-pf [data-type] .ahm-pill[hidden] { display: inline-flex; }
 #side .ex-pf [data-type] .ahm-more { display: none; }
 #side .ex-pf [data-type] .ahm-pill { gap: 6px; }
+
+/* the open card IS the list item: sidebar.css li.on would add a second background and a second left bar around it */
+#side #list > li.ex-open.on, #side #list > li.ex-open.on:hover { background: none; position: static; }
+#side #list > li.ex-open.on::before { content: none; }
+#side #list > li.ex-open { display: block; width: auto; min-width: 0; padding: 0; margin: 0 0 8px; }
+#side #list > li.ex-open > .ex-card { width: auto; min-width: 0; max-width: none; margin: 0; }
+#side .ex-card, #side .ex-card * { min-width: 0; }

@@ -57,6 +57,8 @@
         <svg class="mr-sprite" aria-hidden="true" focusable="false"><defs>
           <symbol id="ex-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
           <symbol id="ex-filter" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+          <symbol id="ex-sort" viewBox="0 0 24 24"><path d="M8 4v16M4 16l4 4 4-4M16 20V4M12 8l4-4 4 4"/></symbol>
+          <symbol id="ex-stack" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 4-2.2"/><path d="M19 15v6M16 18h6"/></symbol>
           <symbol id="ex-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
           <symbol id="ex-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></symbol>
           <symbol id="ex-from" viewBox="0 0 24 24"><path d="M4 5v14M8 12h12M16 8l4 4-4 4"/></symbol>
@@ -98,8 +100,8 @@
           </div>
           <div class="ex-rbar">
             <span class="ex-cnt" id="count"></span>
-            <button type="button" id="fit" class="ex-ib ex-sm" title="Zoom the map to the results" aria-label="Zoom the map to the results"><svg class="ex-i" aria-hidden="true"><use href="#ex-fit"/></svg></button>
-            <select id="sort" class="ex-ib ex-sm ex-sortsel" title="Sort" aria-label="Sort"><option value="name">A–Z</option><option value="date">By date</option></select>
+            
+            <button type="button" id="sortBtn" class="ex-ib ex-sm" title="Sort: A–Z (click for By date)" aria-label="Sort"><svg class="ex-i" aria-hidden="true"><use href="#ex-sort"/></svg></button><button type="button" id="fit" class="ex-ib ex-sm" title="Zoom the map to the results" aria-label="Zoom the map to the results"><svg class="ex-i" aria-hidden="true"><use href="#ex-fit"/></svg></button><select id="sort" hidden aria-label="Sort"><option value="name">A–Z</option><option value="date">By date</option></select>
           </div>
           <ul id="list"></ul>
           <div id="dock" hidden><div id="detail" hidden></div><div id="lyDetail" hidden></div><div id="shDetail" hidden></div><div id="rtDetail" hidden></div></div>
@@ -565,7 +567,7 @@
         <button type="button" class="ex-ib" data-in="full" data-ex="size" title="Smaller panel" aria-label="Smaller panel"><svg class="ex-i" aria-hidden="true"><use href="#ex-collapse"/></svg></button>
         <button type="button" class="ex-ib" data-in="dock full" data-ex="close" title="Close" aria-label="Close"><svg class="ex-i" aria-hidden="true"><use href="#ex-x"/></svg></button></div>
       <div class="ex-b">
-        <div class="ex-tools" data-in="inline full"><button type="button" class="ex-ib" data-ex="edit" data-can title="Edit place" aria-label="Edit place"><svg class="ex-i" aria-hidden="true"><use href="#ex-edit"/></svg></button><button type="button" class="ex-ib" data-ex="from" title="Route from here" aria-label="Route from here"><svg class="ex-i" aria-hidden="true"><use href="#ex-nav"/></svg></button><button type="button" class="ex-ib" data-ex="to" title="Route to here" aria-label="Route to here"><svg class="ex-i" aria-hidden="true"><use href="#ex-nav"/></svg></button><button type="button" class="ex-ib" data-ex="locate" title="Show on map" aria-label="Show on map"><svg class="ex-i" aria-hidden="true"><use href="#ex-locate"/></svg></button><span class="ex-sp"></span><button type="button" class="ex-ib" data-in="inline" data-ex="size" title="Larger panel" aria-label="Larger panel"><svg class="ex-i" aria-hidden="true"><use href="#ex-expand"/></svg></button></div>
+        <div class="ex-tools" data-in="inline full"><button type="button" class="ex-ib" data-ex="edit" data-can title="Edit place" aria-label="Edit place"><svg class="ex-i" aria-hidden="true"><use href="#ex-edit"/></svg></button><button type="button" class="ex-ib" data-ex="from" title="Directions from here" aria-label="Directions from here"><svg class="ex-i" aria-hidden="true"><use href="#ex-nav"/></svg></button><button type="button" class="ex-ib" data-can popovertarget="exLyMenu" aria-haspopup="menu" title="Add to a layer" aria-label="Add to a layer"><svg class="ex-i" aria-hidden="true"><use href="#ex-stack"/></svg></button><button type="button" class="ex-ib" data-ex="locate" title="Show on map" aria-label="Show on map"><svg class="ex-i" aria-hidden="true"><use href="#ex-locate"/></svg></button><span class="ex-sp"></span><button type="button" class="ex-ib" data-in="inline" data-ex="size" title="Larger panel" aria-label="Larger panel"><svg class="ex-i" aria-hidden="true"><use href="#ex-fit"/></svg></button></div>
         <div class="ex-names" data-names></div>
         <p class="ex-hint" data-cert hidden></p><p class="ex-hint" data-srcs hidden><span>Sources:</span> <span data-srclist></span></p>
         <div data-in="inline" data-layers><div class="ex-sec">Layers</div><div class="ex-chips" data-lychips></div><p class="ex-hint" data-nolayer hidden>Not in any layer.</p><div class="ex-add" data-can><span class="ex-pop" data-lypop><button type="button" class="ex-dash" popovertarget="exLyMenu" aria-haspopup="menu"><svg class="ex-i" aria-hidden="true"><use href="#ex-plus"/></svg>Add to a layer</button><div id="exLyMenu" class="ex-menu" popover data-lymenu></div></span></div></div>

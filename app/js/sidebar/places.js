@@ -160,6 +160,7 @@ function placeDetail() {
     d.hidden = true;
     if (ex.card) {
       li.classList.add("ex-open");
+      li.classList.remove("ex-row"); // the open card is the list item itself, not a row with a card inside
       li.replaceChildren(ex.card);
     }
   } else {
@@ -253,6 +254,16 @@ $("#activeBar").addEventListener("click", (e) => {
   update();
 });
 // the filter button folds the panel of Filters
+// the sort button cycles the hidden #sort (A-Z, By date); its tooltip names the current order
+$("#sortBtn").addEventListener("click", () => {
+  const s = $("#sort");
+  s.value = s.value === "name" ? "date" : "name";
+  s.dispatchEvent(new Event("input", { bubbles: true }));
+});
+$("#sort").addEventListener("input", () => {
+  const d = $("#sort").value === "date";
+  $("#sortBtn").title = "Sort: " + (d ? "By date" : "A–Z") + " (click for " + (d ? "A–Z" : "By date") + ")";
+});
 $("#fbtn").addEventListener("click", () => {
   const p = $("#fpanel");
   p.hidden = !p.hidden;
@@ -435,6 +446,7 @@ function exBuild(p, mode) {
     }),
   );
   card.querySelector("[data-lypop]").hidden = !others.length;
+  card.querySelector("[data-lychips]").append(card.querySelector(".ex-add")); // the dashed chip sits in the row of the layer chips (s3)
   // routes through the place, and the two route shortcuts
   const through = typeof shapes !== "undefined" ? routesThrough(shapes.filter(isRoute), p.id) : [];
   card.querySelector("[data-rtchips]").append(
@@ -457,8 +469,8 @@ function exBuild(p, mode) {
       a.lang = n.lang;
       kit.fill(a, { title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : "No date", text: String(noteText[n.id] ?? n.text).trim() });
       a.querySelector("[data-ex=editnote]").dataset.id = n.id;
-      a.querySelector("[data-ex=delnote]").hidden = true; // no place-note delete on the server yet (see the report: server request)
-      a.querySelector("[data-can]").hidden = !can;
+      a.querySelector("[data-ex=delnote]").dataset.id = n.id;
+      a.querySelectorAll("[data-can]").forEach((x) => (x.hidden = !can));
       return a;
     }),
   );
@@ -591,6 +603,7 @@ $("#side").addEventListener("click", (e) => {
   else if (a === "locate") AHM.map.focusPlace(cur.id);
   else if (a === "addnote") act("note", cur);
   else if (a === "editnote") openDlg("note", cur, notes.find((n) => n.id === b.dataset.id));
+  else if (a === "delnote") exDeleteNote(notes.find((n) => n.id === b.dataset.id));
   else if (a === "joinlayer") exLayerChange({ id, op: "add" });
   else if (a === "leave") exLayerChange({ id, op: "remove" });
   else if (a === "golayer") {
@@ -616,6 +629,11 @@ $("#side").addEventListener("click", (e) => {
     exFit();
   }
 });
+/** The trash of a note (s68): asks first. The server has no place-note delete yet (request in the report), so a "yes" only says so. */
+async function exDeleteNote(n) {
+  if (!n || typeof dialogs === "undefined") return;
+  if (await dialogs.confirm("delete", { name: n.title })) dialogs.toast("Deleting a place note is not supported by the server yet.", "error");
+}
 function closeDetail() {
   stopEditPlace();
   cur = null;

@@ -156,7 +156,9 @@ scenario('ui-explore: filters - chips, count line, removable active chips, Clear
   await pg.locator('#list [data-ex="reset"]').click();
   eq('', await pg.locator('#q').inputValue(), 'Reset filters clears the search');
   eq(total, await pg.locator('#list > li.ex-row').count(), 'all rows are back');
-  await pg.locator('#sort').selectOption('date');
+  await pg.locator('#sortBtn').click();
+  eq('date', await pg.locator('#sort').inputValue(), 'the sort icon cycles to By date');
+  ok((await pg.locator('#sortBtn').getAttribute('title')).includes('By date'), 'its tooltip names the current order');
   eq(total, await pg.locator('#list > li.ex-row').count(), 'sort keeps the rows');
   await pg.locator('#fit').click();
 });
@@ -212,3 +214,64 @@ scenario('ui-explore: the place form validates every field inline, keeps the val
   await pg.waitForFunction(() => /Save failed: HTTP 500/.test(document.querySelector('#detail [data-pferr]').textContent));
   eq(0, await pg.locator('#detail [data-field-error]').count(), 'no field error once the values are right');
 });
+
+scenario('ui-explore: the open card is the list item - one box, one left edge, as wide as the list; row/tile/tools sizes are the design numbers', async (pg) => {
+  await E(pg, (id) => show(id), EREBUNI);
+  await pg.waitForSelector('#list > li.ex-open > .ex-card');
+  const g = await E(pg, () => {
+    const l = document.getElementById('list').getBoundingClientRect(),
+      li = document.querySelector('#list > li.ex-open'),
+      c = li.querySelector('.ex-card').getBoundingClientRect(),
+      cs = getComputedStyle(li),
+      before = getComputedStyle(li, '::before').content;
+    const row = document.querySelector('#list > li.ex-row');
+    return {
+      right: Math.round(c.right * 10) / 10 - Math.round(l.right * 10) / 10,
+      left: Math.round(c.left * 10) / 10 - Math.round(l.left * 10) / 10,
+      wrapperBg: cs.backgroundColor,
+      wrapperBefore: before,
+      boxes: li.querySelectorAll('.ex-card').length,
+      edges: li.querySelectorAll('.ex-card::before, [class*=edge]').length,
+      row: row.getBoundingClientRect().height,
+      tile: row.querySelector('.ex-mk').getBoundingClientRect().width,
+      tools: [...document.querySelectorAll('.ex-card .ex-tools .ex-ib')].map((b) => b.getBoundingClientRect().width),
+      icons: [...document.querySelectorAll('.ex-card .ex-tools .ex-ib use')].map((u) => u.getAttribute('href')),
+    };
+  });
+  eq(0, g.right, 'the card ends at the right edge of the list');
+  eq(0, g.left, 'the card starts at the left edge of the list');
+  eq('rgba(0, 0, 0, 0)', g.wrapperBg, 'no wrapper background around the card');
+  ok(g.wrapperBefore === 'none' || g.wrapperBefore === 'normal', 'no second left bar on the list item');
+  eq(1, g.boxes, 'one card box');
+  ok(Math.abs(g.row - 56) < 1, 'row is 56px high, was ' + g.row);
+  eq(32, g.tile, 'marker tile 32px');
+  ok(g.tools.every((w) => w === 32), 'tool buttons are 32px');
+  eq(['#ex-edit', '#ex-nav', '#ex-stack', '#ex-locate', '#ex-fit'], g.icons, 'tools: edit, directions, add to a layer, locate, enlarge');
+});
+
+for (const W of [320, 400, 460]) {
+  scenario('ui-explore: with a monospace font at a ' + W + 'px panel no card, row or chip overflows or ends before its container edge', async (pg) => {
+    await pg.addStyleTag({ content: '#side * { font-family: monospace !important }' });
+    await E(pg, (w) => (document.querySelector('aside').style.width = w + 'px'), W);
+    await E(pg, (id) => show(id), EREBUNI);
+    await pg.waitForSelector('#list > li.ex-open > .ex-card');
+    await pg.waitForTimeout(300);
+    const bad = await E(pg, () => {
+      const out = [],
+        list = document.getElementById('list').getBoundingClientRect(),
+        card = document.querySelector('.ex-card').getBoundingClientRect();
+      if (Math.abs(card.right - list.right) > 1 || Math.abs(card.left - list.left) > 1) out.push('card not the width of the list: ' + card.left + '-' + card.right + ' vs ' + list.left + '-' + list.right);
+      document.querySelectorAll('#list .ex-row, .ex-card .ex-chip, .ex-card .ex-ib, .ex-card .ex-note, .ex-card .ex-names, .ex-card .ex-b').forEach((e) => {
+        if (!e.offsetParent && getComputedStyle(e).position !== 'fixed') return;
+        const r = e.getBoundingClientRect(),
+          box = (e.closest('.ex-card') || document.getElementById('list')).getBoundingClientRect();
+        if (r.width && (r.right > box.right + 1 || r.left < box.left - 1)) out.push(e.className + ' sticks out: ' + r.left + '-' + r.right + ' in ' + box.left + '-' + box.right);
+        if (e.scrollWidth > e.clientWidth + 1 && !/ex-nm|ex-chip|ex-b/.test(e.className)) out.push(e.className + ' is cut: ' + e.scrollWidth + ' > ' + e.clientWidth);
+      });
+      const rows = [...document.querySelectorAll('#list > li.ex-row')].map((e) => e.getBoundingClientRect().right);
+      if (rows.some((r) => Math.abs(r - list.right) > 1)) out.push('a row ends before the list edge');
+      return out;
+    });
+    eq([], bad, 'no overflow at ' + W);
+  });
+}
