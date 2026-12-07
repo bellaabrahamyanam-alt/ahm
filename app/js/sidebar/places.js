@@ -31,43 +31,80 @@ function fillLangs() {
       ...notes.map((n) => n.lang),
     ]),
   ].sort();
-  $("#lang").innerHTML =
-    '<option value="">All languages</option>' +
-    langs
-      .map((l) => `<option value="${esc(l)}">${esc(langName(l))} (${esc(l)})</option>`)
-      .join("");
-  $("#lang").value = v;
+  const sel = $("#lang");
+  sel.replaceChildren(new Option("All languages", ""), ...langs.map((l) => new Option(`${langName(l)} (${l})`, l)));
+  sel.value = v;
+  exLangBuild();
+}
+// The language filter (s055): the top languages as chips, the rest in the "+N" picker (Foundation fields.langFilter). The search takes one language, so the newest pick wins.
+let exLangNode = null;
+function exLangBuild() {
+  if (typeof fields === "undefined" || typeof kit === "undefined") return;
+  const host = $("#langFilter"),
+    cnt = {};
+  places.forEach((p) => new Set([...p.names.map((n) => n.lang), ...(by[p.id] || []).map((n) => n.lang)]).forEach((c) => (cnt[c] = (cnt[c] || 0) + 1)));
+  const open = !!(exLangNode && exLangNode.querySelector(".ahm-more").open),
+    items = [...$("#lang").options].filter((o) => o.value).map((o) => ({ code: o.value, name: o.value, count: cnt[o.value] || 0 })),
+    node = fields.langFilter(items, $("#lang").value ? [$("#lang").value] : [], 5);
+  node.addEventListener("change", () => {
+    const prev = $("#lang").value;
+    $("#lang").value = node.selected().find((c) => c !== prev) || "";
+    $("#lang").dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  host.replaceChildren(node);
+  node.querySelector(".ahm-more").open = open;
+  exLangNode = node;
+}
+/** The chips follow #lang when code changes it (Reset, a removed chip, another tab). */
+function exLangSync() {
+  if (exLangNode && (exLangNode.selected()[0] || "") !== $("#lang").value) exLangBuild();
+}
+/** One chip of Filters: label, count, optional symbol; on = selected (s2). */
+function exChip(label, count, on, key, val, type) {
+  const b = kit.tpl("t-ex-tchip");
+  kit.fill(b, { label, count });
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", String(on));
+  b.dataset[key] = val;
+  if (type !== undefined) {
+    const m = b.querySelector("[data-mark]");
+    m.hidden = false;
+    m.append(exIcon(type));
+  }
+  return b;
 }
 function fillTypes() {
+  if (typeof kit === "undefined") return;
   const c = {},
     l = $("#lang").value;
   places.forEach((p) => (c[p.type] = (c[p.type] || 0) + 1));
-  $("#typeChips").innerHTML = Object.keys(c)
-    .sort((a, b) => typeLabel(a, l).localeCompare(typeLabel(b, l)))
-    .map(
-      (t) =>
-        `<button class="chip${state.types.has(t) ? " on" : ""}" data-t="${esc(t)}">${typeIcon(t)}${esc(typeLabel(t, l))} <span>${c[t]}</span></button>`,
-    )
-    .join("");
+  $("#typeChips").replaceChildren(
+    ...Object.keys(c)
+      .sort((a, b) => typeLabel(a, l).localeCompare(typeLabel(b, l)))
+      .map((t) => exChip(typeLabel(t, l), c[t], state.types.has(t), "t", t, t)),
+  );
   renderTypes(); // the list of the Place types fold shows the same names and counts
   fillEvidence();
 }
 /** The certainty and source chips of Filters (T-046): the counts are of places; only sources that a place uses are listed. */
 function fillEvidence() {
+  if (typeof kit === "undefined") return;
   const cc = {},
     sc = {};
   places.forEach((p) => {
     if (p.certainty) cc[p.certainty] = (cc[p.certainty] || 0) + 1;
     (p.sources || []).forEach((s) => (sc[s] = (sc[s] || 0) + 1));
   });
-  $('#certChips').innerHTML = Object.keys(CERT_LABELS)
-    .map((k) => `<button class="chip${state.certainty.has(k) ? ' on' : ''}" data-cert="${k}">${CERT_LABELS[k]} <span>${cc[k] || 0}</span></button>`)
-    .join('');
+  $("#certChips").replaceChildren(...Object.keys(CERT_LABELS).map((k) => exChip(CERT_LABELS[k], cc[k] || 0, state.certainty.has(k), "cert", k)));
   const used = sources.filter((s) => sc[s.id]);
-  $('#srcLabel').hidden = $('#srcChips').hidden = !used.length;
-  $('#srcChips').innerHTML = used
-    .map((s) => `<button class="chip${state.sources.has(s.id) ? ' on' : ''}" data-src="${s.id}" title="${esc(s.citation || '')}">${esc(s.title)} <span>${sc[s.id]}</span></button>`)
-    .join('');
+  $("#srcLabel").hidden = $("#srcChips").hidden = !used.length;
+  $("#srcChips").replaceChildren(
+    ...used.map((s) => {
+      const b = exChip(s.title, sc[s.id], state.sources.has(s.id), "src", s.id);
+      b.title = s.citation || "";
+      return b;
+    }),
+  );
 }
 function setData(p, n) {
   places = p;
@@ -134,16 +171,49 @@ function placeDetail() {
 }
 /** What run() needs from the sidebar fields (INTERFACES.md I-3). */
 const searchOptions = () => ({ q: $("#q").value, lang: $("#lang").value, sort: $("#sort").value, period: periodBounds(), certainty: state.certainty, sources: state.sources });
+/** The filter button badge, the removable chips with Clear all, and the count line "N places", "N of M places", "N places at c. 85 BCE" (s1, s2, s22, s60). */
+function exHeader(n, nf) {
+  if (typeof kit === "undefined") return;
+  const l = $("#lang").value,
+    fc = $("#fcount"),
+    chips = [
+      ...[...state.types].map((t) => ["type:" + t, typeLabel(t, l)]),
+      ...[...state.certainty].map((k) => ["cert:" + k, CERT_LABELS[k]]),
+      ...[...state.sources].map((id) => ["src:" + id, (sourceById(id) || { title: id }).title]),
+      ...(l ? [["lang", langName(l)]] : []),
+      ...(periodActive() ? [["period", "Period " + exPeriodText()]] : []),
+      ...(timeActive() ? [["time", "Time: " + dateText({ fmt: "y", ts: timeState.at, mode: "exact", ts_to: null })]] : []),
+    ];
+  fc.hidden = !nf;
+  fc.textContent = nf || "";
+  $("#fbtn").classList.toggle("on", nf > 0);
+  $("#fActive").replaceChildren(
+    ...chips.map(([k, t]) => {
+      const c = kit.tpl("t-ex-fchip");
+      kit.fill(c, { label: t });
+      c.querySelector("[data-clear]").dataset.clear = k;
+      return c;
+    }),
+  );
+  $("#activeBar").hidden = !chips.length && !$("#lyActive").children.length;
+  const total = places.length,
+    when = timeActive() ? " at " + dateText({ fmt: "y", ts: timeState.at, mode: "approx", ts_to: null }) : "",
+    count = $("#count");
+  count.replaceChildren(exEl("b", "", String(n)), (n === total || when ? " places" : " of " + total + " places") + when);
+}
+/** "800 – 500 BCE", "from 335" or "until 1236" for the period fields. */
+function exPeriodText() {
+  const a = dfSafe($("#fFrom .df")),
+    b = dfSafe($("#fTo .df"));
+  return spanText(a && !a.error ? a : null, b && !b.error ? b : null);
+}
 function update() {
+  exLangSync();
   const r = run(searchOptions()),
     l = $("#lang").value,
     q = $("#q").value.trim();
   const nf = state.types.size + state.certainty.size + state.sources.size + (l ? 1 : 0) + (periodActive() ? 1 : 0) + (timeActive() ? 1 : 0) + lyFilterCount();
-  $("#fcount").textContent = nf ? `(${nf})` : "";
-  const chip = (k, t) => `<button class="chip on" data-clear="${k}" title="Remove this filter">${t} ✕</button>`;
-  // the selected types and the language are shown inside Filters, so only the period is repeated here
-  $("#fActive").innerHTML = (periodActive() ? chip("period", "period") : "") + (timeActive() ? chip("time", "Time: " + dateText({ fmt: "y", ts: timeState.at, mode: "exact", ts_to: null })) : "");
-  $("#count").textContent = r.length + " of " + places.length + " places";
+  exHeader(r.length, nf);
   if (typeof kit !== "undefined") $("#list").replaceChildren(...(r.length ? r.map(({ p, hits }) => exRow(p, hits, l, q)) : [kit.tpl("t-ex-none")]));
   placeDetail();
   const fc = {
@@ -170,12 +240,21 @@ function update() {
 $("#activeBar").addEventListener("click", (e) => {
   const k = e.target.closest("[data-clear]") && e.target.closest("[data-clear]").dataset.clear;
   if (!k) return;
+  if (k === "all") return exReset();
   if (k.startsWith("type:")) state.types.delete(k.slice(5));
+  else if (k.startsWith("cert:")) state.certainty.delete(k.slice(5));
+  else if (k.startsWith("src:")) state.sources.delete(k.slice(4));
   else if (k === "lang") $("#lang").value = "";
   else if (k === "period") initPeriod();
   else if (k === "time") return tbOff();
   fillTypes();
   update();
+});
+// the filter button folds the panel of Filters
+$("#fbtn").addEventListener("click", () => {
+  const p = $("#fpanel");
+  p.hidden = !p.hidden;
+  $("#fbtn").setAttribute("aria-expanded", String(!p.hidden));
 });
 ["q", "lang", "sort"].forEach((i) =>
   $("#" + i).addEventListener("input", update),
@@ -187,7 +266,7 @@ initPeriod();
   ["input", "change"].forEach((ev) => $(s).addEventListener(ev, update));
 });
 $("#typeChips").addEventListener("click", (e) => {
-  const t = e.target.closest(".chip");
+  const t = e.target.closest("[data-t]");
   if (!t) return;
   state.types.has(t.dataset.t)
     ? state.types.delete(t.dataset.t)
@@ -209,22 +288,24 @@ $("#srcChips").addEventListener("click", (e) => {
   fillEvidence();
   update();
 });
-$("#reset").onclick = () => {
+/** Clears the search and every filter (Clear all, Reset filters). */
+function exReset() {
   ["q", "lang"].forEach((i) => ($("#" + i).value = ""));
   initPeriod();
   state.types.clear();
   state.certainty.clear();
   state.sources.clear();
   lyClearFilters();
-  $("#geo").innerHTML = "";
+  $("#geo").replaceChildren();
   searchFieldSync();
   fillTypes();
   update();
-};
+}
 $("#fit").onclick = () => {
   AHM.map.fitTo(run(searchOptions()).map(({ p }) => [p.lon, p.lat]));
 };
 $("#list").addEventListener("click", (e) => {
+  if (e.target.closest("[data-ex=reset]")) return exReset();
   const li = e.target.closest("li[data-id]");
   if (!li || e.target.closest(".ex-card") || e.detail > 1) return; // the card has its own buttons; the second click of a double click is left to dblclick
   if (cur && cur.id === li.dataset.id && !editMk) closeDetail(); // a second click on the open place folds it
@@ -508,11 +589,7 @@ $("#side").addEventListener("click", (e) => {
   else if (a === "locate") AHM.map.focusPlace(cur.id);
   else if (a === "addnote") act("note", cur);
   else if (a === "editnote") openDlg("note", cur, notes.find((n) => n.id === b.dataset.id));
-  else if (a === "addlayer") {
-    const m = b.parentNode.querySelector("[data-lymenu]");
-    m.hidden = !m.hidden;
-    b.setAttribute("aria-expanded", String(!m.hidden));
-  } else if (a === "joinlayer") exLayerChange({ id, op: "add" });
+  else if (a === "joinlayer") exLayerChange({ id, op: "add" });
   else if (a === "leave") exLayerChange({ id, op: "remove" });
   else if (a === "golayer") {
     closeDetail();
