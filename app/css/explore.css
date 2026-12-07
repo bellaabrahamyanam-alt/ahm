@@ -164,3 +164,20 @@ body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
 /* native constraints show as soon as a field has been touched (height 0-9000, radius 1-1,000,000, latitude ±90, longitude ±180) */
 #side .ex-pf input:user-invalid { border-color: var(--color-error, #bc2a4d); outline-color: var(--color-error, #bc2a4d); }
 @supports (field-sizing: content) { #side .ex-newsrc textarea { field-sizing: content; } }
+
+/* the form takes the whole panel (s64-s66): no list, no period footer, the bar sticks to the bottom */
+body.ex-form #foot { display: none; }
+#side #detail .ahm-form { display: flex; flex-direction: column; min-height: 100%; }
+#side #detail .ahm-title { margin: 8px 0 12px; font: 700 20px var(--font-serif); color: var(--content-color); }
+#side #detail .ahm-form-body { flex: 1; overflow: visible; }
+#side #detail .ahm-bar { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 12px 0 14px; background: var(--bg-color, #f8f5e4); }
+#side #detail .ahm-bar .btn { flex: 1; height: 44px; border-radius: 8px; font-weight: 600; }
+#side #detail .ahm-bar .btn-neutral { background: #e9e9e9; border-color: #e9e9e9; color: var(--color-primary); }
+#side #detail .ahm-name { background: var(--bg2-bg-color); border-color: #e3dec4; border-radius: 12px; }
+#side #detail .ahm-pill { background: #edeada; border-color: transparent; }
+#side #detail .ahm-pill.btn-primary { background: var(--color-primary); color: #fff; }
+/* type pills wrap and are all shown: no "+N" picker for types (s064) */
+#side .ex-pf [data-type] .ahm-pill-row { flex-wrap: wrap; }
+#side .ex-pf [data-type] .ahm-pill[hidden] { display: inline-flex; }
+#side .ex-pf [data-type] .ahm-more { display: none; }
+#side .ex-pf [data-type] .ahm-pill { gap: 6px; }

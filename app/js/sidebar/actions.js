@@ -219,7 +219,7 @@ function editPlace(p) {
   stopEditPlace();
   cur = p;
   AHM.state.set('selected', p.id);
-  ex.mode = "dock"; // the form lives in the dock, whatever mode the card was in
+  ex.mode = "full"; // the form takes the whole panel (s64), whatever mode the card was in
   placeDetail();
   const f = fields.form("Edit place"),
     err = kit.tpl("t-ex-pferr");
@@ -232,6 +232,7 @@ function editPlace(p) {
   };
   $("#detail").replaceChildren(f);
   AHM.map.hidePlace(p.id); // hide the old symbol so the pin does not leave a ghost behind
+  document.body.classList.add("ex-form"); // the period footer is hidden while the form is open (s64)
   editMk = AHM.map.editPin(p, (l) => {
     $("#detail [data-f=lat]").value = l.lat.toFixed(6);
     $("#detail [data-f=lon]").value = l.lon.toFixed(6);
@@ -241,6 +242,7 @@ function stopEditPlace() {
   if (!editMk) return;
   editMk.remove();
   editMk = null;
+  document.body.classList.remove("ex-form");
   AHM.map.hidePlace(null);
 }
 async function saveEditPlace() {

@@ -179,6 +179,7 @@ function placeFormBody(p, o = {}) {
     cert = fields.pills([{ code: '', name: 'Not stated' }, ...Object.keys(CERT_LABELS).map((k) => ({ code: k, name: CERT_LABELS[k] }))], p.certainty || '', {
       label: (i) => i.name,
     });
+  if (typeof exIcon === 'function') tp._pills.forEach((b) => b.prepend(exIcon(b.dataset.code))); // the colour marker of the type (s064)
   q('[data-type]').append(tp);
   q('[data-cert]').append(cert);
   q('[data-from]').append(fields.date(p.date_from || null));
