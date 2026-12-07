@@ -139,6 +139,7 @@ function placeDetail() {
   document.querySelectorAll("#list li.on").forEach((x) => x.classList.remove("on", "sel", "ex-open"));
   $("#dock").classList.toggle("max", !!cur && ex.mode === "full");
   document.body.classList.toggle("ex-full", !!cur && ex.mode === "full");
+  document.body.classList.toggle("ex-form", !!cur && ex.mode === "full" && typeof editMk !== "undefined" && !!editMk);
   if (!cur) {
     d.hidden = true;
     d.replaceChildren();
