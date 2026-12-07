@@ -221,16 +221,18 @@ function editPlace(p) {
   AHM.state.set('selected', p.id);
   ex.mode = "full"; // the form takes the whole panel (s64), whatever mode the card was in
   placeDetail();
-  const f = fields.form("Edit place"),
-    err = kit.tpl("t-ex-pferr");
-  f.querySelector("[data-body]").append(placeFormBody(p, { note: true }));
-  f.querySelector("[data-body]").after(err);
-  f.querySelector('[data-act="save"]').onclick = saveEditPlace;
-  f.querySelector('[data-act="cancel"]').onclick = () => {
-    ex.mode = "inline";
-    show(cur.id);
-  };
-  $("#detail").replaceChildren(f);
+  if (typeof fields !== "undefined") {
+    const f = fields.form("Edit place"),
+      err = kit.tpl("t-ex-pferr");
+    f.querySelector("[data-body]").append(placeFormBody(p, { note: true }));
+    f.querySelector("[data-body]").after(err);
+    f.querySelector('[data-act="save"]').onclick = saveEditPlace;
+    f.querySelector('[data-act="cancel"]').onclick = () => {
+      ex.mode = "inline";
+      show(cur.id);
+    };
+    $("#detail").replaceChildren(f);
+  }
   AHM.map.hidePlace(p.id); // hide the old symbol so the pin does not leave a ghost behind
   document.body.classList.add("ex-form"); // the period footer is hidden while the form is open (s64)
   editMk = AHM.map.editPin(p, (l) => {

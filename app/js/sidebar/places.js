@@ -31,6 +31,7 @@ function fillLangs() {
       ...notes.map((n) => n.lang),
     ]),
   ].sort();
+  if (typeof kit === "undefined") return; // the stand-in DOM of the Node tests has no template kit
   const sel = $("#lang");
   const opt = (text, value) => Object.assign(document.createElement("option"), { textContent: text, value });
   sel.replaceChildren(opt("All languages", ""), ...langs.map((l) => opt(`${langName(l)} (${l})`, l)));
@@ -185,7 +186,6 @@ function exHeader(n, nf) {
       ...[...state.sources].map((id) => ["src:" + id, (sourceById(id) || { title: id }).title]),
       ...(l ? [["lang", langName(l)]] : []),
       ...(periodActive() ? [["period", "Period " + exPeriodText()]] : []),
-      ...(timeActive() ? [["time", "Time: " + dateText({ fmt: "y", ts: timeState.at, mode: "exact", ts_to: null })]] : []),
     ];
   fc.hidden = !nf;
   fc.textContent = nf || "";
@@ -215,7 +215,7 @@ function update() {
   const r = run(searchOptions()),
     l = $("#lang").value,
     q = $("#q").value.trim();
-  const nf = state.types.size + state.certainty.size + state.sources.size + (l ? 1 : 0) + (periodActive() ? 1 : 0) + (timeActive() ? 1 : 0) + lyFilterCount();
+  const nf = state.types.size + state.certainty.size + state.sources.size + (l ? 1 : 0) + (periodActive() ? 1 : 0) + lyFilterCount(); // the moment is not a filter: the count line says "at c. 85 BCE" (s22)
   exHeader(r.length, nf);
   if (typeof kit !== "undefined") $("#list").replaceChildren(...(r.length ? r.map(({ p, hits }) => exRow(p, hits, l, q)) : [kit.tpl("t-ex-none")]));
   placeDetail();
