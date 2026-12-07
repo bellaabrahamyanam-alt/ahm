@@ -55,6 +55,12 @@
         <!-- ahm:region tab-explore -->
         <section id="tab-explore">
         <svg class="mr-sprite" aria-hidden="true" focusable="false"><defs>
+          <symbol id="ex-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+          <symbol id="ex-filter" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+          <symbol id="ex-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+          <symbol id="ex-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></symbol>
+          <symbol id="ex-from" viewBox="0 0 24 24"><path d="M4 5v14M8 12h12M16 8l4 4-4 4"/></symbol>
+          <symbol id="ex-to" viewBox="0 0 24 24"><path d="M20 5v14M4 12h12M12 8l4 4-4 4"/></symbol>
           <symbol id="ex-doc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></symbol>
           <symbol id="ex-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
           <symbol id="ex-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
@@ -70,45 +76,30 @@
           <symbol id="ex-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
           <symbol id="ex-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
         </defs></svg>
-          <details class="filters">
-            <summary>
-              Filters
-              <span id="fcount"></span>
-            </summary>
-            <div class="label">Type</div>
-            <div id="typeChips" class="chips"></div>
-            <div class="label">Certainty</div>
-            <div id="certChips" class="chips"></div>
-            <div class="label" id="srcLabel" hidden>Source</div>
-            <div id="srcChips" class="chips" hidden></div>
-            <div class="label">Language</div>
-            <select id="lang"></select>
-            <div class="label">Period</div>
-            <div class="sn">From</div>
-            <div id="fFrom"></div>
-            <div class="sn">To</div>
-            <div id="fTo"></div>
-            <small class="sn"
-              >Shows places that existed in the period. Places with no known
-              dates are hidden while a period is set.</small
-            >
-          </details>
-          <div id="activeBar" class="chips"><span id="fActive"></span><span id="lyActive"></span></div>
-          <div class="searchbar">
-            <div data-searchfield="q" data-placeholder="Search places, names, notes… (Enter: other places)"></div>
-            <button id="reset" title="Clear search and filters">Reset</button>
+          <div class="ex-srow">
+            <div class="ex-search"><svg class="ex-i" aria-hidden="true"><use href="#ex-search"/></svg><div data-searchfield="q" data-placeholder="Search places, names, notes…"></div></div>
+            <button type="button" id="fbtn" class="ex-ib ex-fbtn" aria-expanded="false" aria-controls="fpanel" title="Filters" aria-label="Filters"><svg class="ex-i" aria-hidden="true"><use href="#ex-filter"/></svg><span id="fcount" class="ex-badge" hidden></span></button>
           </div>
-          <div class="bar">
-            <span id="count"></span>
-            <span>
-              <button id="fit" title="Zoom the map to the results">
-                Fit map
-              </button>
-              <select id="sort">
-                <option value="name">A–Z</option>
-                <option value="date">By date</option>
-              </select>
-            </span>
+          <div id="activeBar" class="ex-chips ex-actbar" hidden><span id="fActive"></span><span id="lyActive"></span><button type="button" class="ex-chip ex-clear" data-clear="all">Clear all</button></div>
+          <div id="fpanel" class="ex-fpanel" hidden>
+            <div class="ex-sec">Type</div>
+            <div id="typeChips" class="ex-chips"></div>
+            <div class="ex-sec">Certainty</div>
+            <div id="certChips" class="ex-chips"></div>
+            <div class="ex-sec" id="srcLabel" hidden>Source</div>
+            <div id="srcChips" class="ex-chips" hidden></div>
+            <div class="ex-sec">Language</div>
+            <div id="langFilter"></div>
+            <select id="lang" hidden aria-label="Language"></select>
+            <div class="ex-sec">Period</div>
+            <div class="ex-pr"><svg class="ex-i" aria-hidden="true"><use href="#ex-from"/></svg><div id="fFrom"></div></div>
+            <div class="ex-pr"><svg class="ex-i" aria-hidden="true"><use href="#ex-to"/></svg><div id="fTo"></div></div>
+            <p class="ex-hint">Empty field = no limit. Places with no known dates are hidden while a period is set.</p>
+          </div>
+          <div class="ex-rbar">
+            <span class="ex-cnt" id="count"></span>
+            <button type="button" id="fit" class="ex-ib ex-sm" title="Zoom the map to the results" aria-label="Zoom the map to the results"><svg class="ex-i" aria-hidden="true"><use href="#ex-fit"/></svg></button>
+            <select id="sort" class="ex-ib ex-sm ex-sortsel" title="Sort" aria-label="Sort"><option value="name">A–Z</option><option value="date">By date</option></select>
           </div>
           <ul id="list"></ul>
           <div id="dock" hidden><div id="detail" hidden></div><div id="lyDetail" hidden></div><div id="shDetail" hidden></div><div id="rtDetail" hidden></div></div>
@@ -532,7 +523,10 @@
     <template id="t-row"><li class="list-row ahm-listrow"><div class="ahm-ico" data-icon></div><div class="ahm-grow"><div class="ahm-rt" data-bind="title"></div><div class="ahm-hint" data-bind="sub"></div></div><span class="ahm-hint" data-bind="count"></span></li></template>
     <!-- /ahm:region templates -->
     <!-- ahm:region tpl-explore -->
-    <template id="t-ex-none"><li class="empty">No places match. Try fewer filters.</li></template>
+    <template id="t-ex-searchfield"><div class="field"><input type="search" autocomplete="off"><button type="button" class="clear" title="Clear" aria-label="Clear" hidden><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-x"/></svg></button></div></template>
+    <template id="t-ex-tchip"><button type="button" class="ex-chip" aria-pressed="false"><span class="ex-tm" data-mark hidden></span><span data-bind="label"></span><small data-bind="count"></small></button></template>
+    <template id="t-ex-fchip"><span class="ex-chip ex-act"><span data-bind="label"></span><button type="button" class="ex-x" data-clear title="Remove this filter" aria-label="Remove this filter"><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-x"/></svg></button></span></template>
+    <template id="t-ex-none"><li class="ex-emp"><span class="ex-bigmk"><svg class="ex-i" aria-hidden="true"><use href="#ex-search"/></svg></span><b>No places match.</b><span>Try fewer filters.</span><button type="button" class="ex-btn" data-ex="reset">Reset filters</button></li></template>
     <template id="t-ex-row"><li class="ex-row" tabindex="0"><span class="ex-mk" data-mark></span><div class="ex-tx"><div class="ex-nm" data-bind="name"></div><div class="ex-dt" data-bind="when"></div><div class="ex-sub" data-also hidden></div><div class="ex-sub" data-hit hidden></div></div><span class="ex-nn" data-nn hidden><svg class="ex-i" aria-hidden="true"><use href="#ex-doc"/></svg><span data-bind="count"></span></span></li></template>
     <template id="t-ex-card"><div class="ex-card" data-mode="inline">
       <div class="ex-h" data-ex="head" role="button" tabindex="0" aria-expanded="true"><span class="ex-mk" data-mark></span><div class="ex-tx"><div class="ex-nm" data-bind="name"></div><div class="ex-dt" data-bind="when"></div></div>
@@ -544,7 +538,7 @@
         <div class="ex-tools" data-in="inline full"><button type="button" class="ex-ib" data-ex="edit" data-can title="Edit place" aria-label="Edit place"><svg class="ex-i" aria-hidden="true"><use href="#ex-edit"/></svg></button><button type="button" class="ex-ib" data-ex="from" title="Route from here" aria-label="Route from here"><svg class="ex-i" aria-hidden="true"><use href="#ex-nav"/></svg></button><button type="button" class="ex-ib" data-ex="to" title="Route to here" aria-label="Route to here"><svg class="ex-i" aria-hidden="true"><use href="#ex-nav"/></svg></button><button type="button" class="ex-ib" data-ex="locate" title="Show on map" aria-label="Show on map"><svg class="ex-i" aria-hidden="true"><use href="#ex-locate"/></svg></button><span class="ex-sp"></span><button type="button" class="ex-ib" data-in="inline" data-ex="size" title="Larger panel" aria-label="Larger panel"><svg class="ex-i" aria-hidden="true"><use href="#ex-expand"/></svg></button></div>
         <div class="ex-names" data-names></div>
         <p class="ex-hint" data-cert hidden></p><p class="ex-hint" data-srcs hidden><span>Sources:</span> <span data-srclist></span></p>
-        <div data-in="inline" data-layers><div class="ex-sec">Layers</div><div class="ex-chips" data-lychips></div><p class="ex-hint" data-nolayer hidden>Not in any layer.</p><div class="ex-add" data-can><span class="ex-pop" data-lypop><button type="button" class="ex-dash" data-ex="addlayer" aria-haspopup="menu" aria-expanded="false"><svg class="ex-i" aria-hidden="true"><use href="#ex-plus"/></svg>Add to a layer</button><div class="ex-menu" data-lymenu hidden></div></span></div></div>
+        <div data-in="inline" data-layers><div class="ex-sec">Layers</div><div class="ex-chips" data-lychips></div><p class="ex-hint" data-nolayer hidden>Not in any layer.</p><div class="ex-add" data-can><span class="ex-pop" data-lypop><button type="button" class="ex-dash" popovertarget="exLyMenu" aria-haspopup="menu"><svg class="ex-i" aria-hidden="true"><use href="#ex-plus"/></svg>Add to a layer</button><div id="exLyMenu" class="ex-menu" popover data-lymenu></div></span></div></div>
         <div data-in="inline" data-routes><div class="ex-sec">Routes</div><div class="ex-chips" data-rtchips></div><p class="ex-hint" data-noroute hidden>No route passes here.</p><div class="ex-chips ex-gap"><button type="button" class="ex-dash" data-ex="findpath">Find a path from here…</button><button type="button" class="ex-dash" data-ex="startroute" data-can>Start a route here</button></div></div>
         <div class="ex-nhead"><div class="ex-sec" data-bind="notes">Notes</div><button type="button" class="ex-btn" data-ex="expandall" hidden>Expand all</button></div>
         <p class="ex-hint" data-scope hidden><span data-bind="scope"></span> <a href="#" data-ex="noteall">Show all notes</a></p>

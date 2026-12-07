@@ -102,3 +102,45 @@
 /* the whole-panel card (s98): the list and the search are hidden, the card is alone in the scroll area */
 body.ex-full #side .body { display: none; }
 body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
+
+/* ---- stage 2: search row, filters, count line, empty state (s1, s22, s2, s55, s60) ---- */
+#side .ex-srow { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+#side .ex-search { position: relative; flex: 1; min-width: 0; height: 38px; background: #edeada; border-radius: 8px; }
+#side .ex-search > .ex-i { position: absolute; left: 10px; top: 11px; width: 16px; height: 16px; color: var(--ahm-muted); pointer-events: none; }
+#side .ex-search .field { height: 100%; display: flex; align-items: center; background: none; border: 0; }
+#side .ex-search input { flex: 1; min-width: 0; height: 100%; padding: 0 8px 0 34px; border: 0; background: none; font: 14px var(--font-ui); }
+#side .ex-fbtn { position: relative; width: 38px; height: 38px; border-radius: 8px; border: 1px solid #e3dec4; background: var(--bg2-bg-color); }
+#side .ex-fbtn.on, #side .ex-fbtn[aria-expanded="true"] { color: var(--color-primary); border-color: var(--color-primary); }
+#side .ex-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #bc2a4d; color: #fff; font: 600 11px/18px var(--font-ui); text-align: center; }
+#side .ex-badge[hidden] { display: none; }
+#side .ex-actbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+#side .ex-actbar > span { display: contents; }
+#side .ex-act { background: #e7eef7; border-color: #bcd0e6; color: var(--color-primary); }
+#side #lyActive .chip { display: inline-flex; align-items: center; height: 28px; border-radius: 14px; padding: 0 10px; background: #e7eef7; border: 1px solid #bcd0e6; color: var(--color-primary); font: 13px var(--font-ui); }
+#side .ex-x { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+#side .ex-clear { background: none; color: var(--ahm-muted); border-style: dashed; cursor: pointer; }
+#side .ex-fpanel { margin: 0 0 10px; padding: 4px 12px 12px; border: 1px solid #e3dec4; border-radius: 10px; background: var(--bg2-bg-color); }
+#side .ex-fpanel .ex-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#side .ex-fpanel .ex-chip.on { background: #e7eef7; border-color: var(--color-primary); color: var(--color-primary); }
+#side .ex-chip small { color: var(--ahm-muted); font-size: 11px; }
+#side .ex-tm { display: inline-grid; }
+#side .ex-pr { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+#side .ex-pr > div { flex: 1; min-width: 0; }
+#side .ex-pr .ex-i { color: var(--ahm-muted); }
+#side .ex-hint { margin: 6px 0 0; font-size: 12px; color: var(--ahm-muted); }
+#side .ex-rbar { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; }
+#side .ex-cnt { flex: 1; font-size: 13px; color: var(--ahm-muted); }
+#side .ex-cnt b { color: var(--content-color); }
+#side .ex-sm { width: 30px; height: 30px; }
+#side .ex-sortsel { appearance: none; width: auto; padding: 0 10px; font: 13px var(--font-ui); }
+#side .ex-emp { list-style: none; display: grid; justify-items: center; gap: 6px; padding: 32px 16px; text-align: center; color: var(--ahm-muted); }
+#side .ex-bigmk { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #edeada; }
+#side .ex-bigmk .ex-i { width: 26px; height: 26px; }
+#side .ex-emp b { color: var(--content-color); }
+/* the layer menu is a popover anchored to its button; the fallback opens it in flow */
+#side .ex-menu { margin: 0; padding: 6px; border: 1px solid #e3dec4; border-radius: 10px; background: var(--bg2-bg-color); }
+@supports (position-area: bottom span-right) {
+  #side .ex-dash { anchor-name: --ex-lymenu; }
+  #side .ex-menu { position: fixed; position-anchor: --ex-lymenu; position-area: bottom span-right; position-try-fallbacks: flip-block; }
+}
+@supports not (position-area: bottom span-right) { #side .ex-menu:popover-open { position: static; display: block; } }

@@ -134,3 +134,45 @@ scenario('ui-explore: a long note is clamped to 3 lines with Show more / Show le
   eq(0, await pg.locator('#list .ex-card .ex-note p.ex-clamp').count(), 'every long note is open');
   eq('Collapse all', (await pg.locator('#list .ex-card [data-ex="expandall"]').textContent()).trim());
 });
+
+scenario('ui-explore: filters - chips, count line, removable active chips, Clear all, empty state with Reset, sort, fit', async (pg) => {
+  const total = await pg.locator('#list > li.ex-row').count();
+  ok(total > 3, 'the list has rows');
+  eq(String(total), await pg.locator('#count b').textContent(), 'count line shows all places');
+  ok(!(await pg.locator('#fpanel').isVisible()), 'filter panel starts folded');
+  await pg.locator('#fbtn').click();
+  ok(await pg.locator('#fpanel').isVisible(), 'filter button opens the panel');
+  eq('true', await pg.locator('#fbtn').getAttribute('aria-expanded'));
+  await pg.locator('#typeChips [data-t]').first().click();
+  eq('1', (await pg.locator('#fcount').textContent()).trim(), 'badge counts the filters');
+  ok((await pg.locator('#count').textContent()).includes(' of '), 'count line reads "N of M places"');
+  eq(1, await pg.locator('#fActive .ex-chip').count(), 'one active chip');
+  await pg.locator('#fActive [data-clear]').click();
+  eq(0, await pg.locator('#fActive .ex-chip').count(), 'the chip removes its filter');
+  eq(String(total), await pg.locator('#count b').textContent());
+  await pg.locator('#q').fill('zzzzqqq');
+  await pg.waitForSelector('#list .ex-emp');
+  eq('No places match.', (await pg.locator('#list .ex-emp b').textContent()).trim());
+  await pg.locator('#list [data-ex="reset"]').click();
+  eq('', await pg.locator('#q').inputValue(), 'Reset filters clears the search');
+  eq(total, await pg.locator('#list > li.ex-row').count(), 'all rows are back');
+  await pg.locator('#sort').selectOption('date');
+  eq(total, await pg.locator('#list > li.ex-row').count(), 'sort keeps the rows');
+  await pg.locator('#fit').click();
+});
+
+// No markup from strings (AGENTS.md section 4): scans the Explore files; the self-test plants a violation and must see it.
+const BANNED = /\.innerHTML\b|\.outerHTML\b|insertAdjacentHTML|\besc\(/;
+function violations(src) {
+  return src.split('\n').flatMap((l, i) => (BANNED.test(l.replace(/\/\/.*$/, '')) ? [i + 1] : []));
+}
+test('ui-explore: no markup is built from strings in the Explore files (self-test: a planted violation is caught)', () => {
+  eq([2], violations('const a = 1;\nel.innerHTML = "<b>x</b>";'), 'planted innerHTML is caught');
+  eq([1], violations('x.insertAdjacentHTML("beforeend", s)'), 'planted insertAdjacentHTML is caught');
+  eq([], violations('el.textContent = "ok"; // innerHTML in a comment'), 'a comment is not a violation');
+  // placeform.js is stage 3 and still v1; the finished Explore files must be clean
+  for (const f of ['places.js', 'searchfield.js']) {
+    const src = fs.readFileSync(path.join(ROOT, 'app', 'js', 'sidebar', f), 'utf8');
+    eq([], violations(src), f + ' builds no markup from strings');
+  }
+});
