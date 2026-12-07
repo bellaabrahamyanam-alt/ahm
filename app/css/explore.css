@@ -144,3 +144,23 @@ body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
   #side .ex-menu { position: fixed; position-anchor: --ex-lymenu; position-area: bottom span-right; position-try-fallbacks: flip-block; }
 }
 @supports not (position-area: bottom span-right) { #side .ex-menu:popover-open { position: static; display: block; } }
+
+/* ---- stage 3: the place form (s64, s65, s66) ---- */
+#side .ex-pf { display: grid; gap: 8px; }
+#side .ex-pin { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg2-bg-color); border: 1px solid #e3dec4; border-left: 3px solid var(--color-primary); font-size: 13px; color: var(--ahm-muted); }
+#side .ex-pf .ex-sec { margin-top: 6px; }
+#side .ex-pfnames { display: grid; gap: 8px; }
+#side .ex-addname { justify-self: start; border-style: dashed; }
+#side .ex-srcrow { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; cursor: pointer; }
+#side .ex-srcrow span { display: grid; }
+#side .ex-srcrow small { color: var(--ahm-muted); }
+#side .ex-newsrc { display: grid; gap: 8px; padding: 12px; border: 1px solid #e3dec4; border-left: 3px solid var(--color-primary); border-radius: 10px; background: var(--bg2-bg-color); }
+#side .ex-newsrc > summary { font: 600 14px var(--font-ui); cursor: pointer; }
+#side .ex-newsrc[open] > summary { margin-bottom: 4px; }
+#side .ex-pos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#side .ex-pos label span { color: var(--ahm-muted); }
+#side .ex-pferr { margin: 0 0 8px; font-size: 13px; }
+#side .ex-pferr:empty { display: none; }
+/* native constraints show as soon as a field has been touched (height 0-9000, radius 1-1,000,000, latitude ±90, longitude ±180) */
+#side .ex-pf input:user-invalid { border-color: var(--color-error, #bc2a4d); outline-color: var(--color-error, #bc2a4d); }
+@supports (field-sizing: content) { #side .ex-newsrc textarea { field-sizing: content; } }

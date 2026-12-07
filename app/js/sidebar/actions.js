@@ -136,8 +136,6 @@ $("#geo").addEventListener("click", (e) => {
   pickPoint({ lon: r.lon, lat: r.lat, name: r.name.split(",")[0] });
 });
 // ---- add place / add note / edit place ----
-placeFormWire($("#dPlaceForm"));
-placeFormWire($("#detail"));
 dfWire($("#nDate"));
 
 function openDlg(mode, p, note) {
@@ -149,15 +147,20 @@ function openDlg(mode, p, note) {
       ? "New place"
       : (note ? "Edit note" : "New note") + " · " + label(p, $("#lang").value);
   if (mode === "place")
-    $("#dPlaceForm").innerHTML = placeFormHTML({
-      lat: p.lat.toFixed(6),
-      lon: p.lon.toFixed(6),
-      type: "settlement",
-      date_from: null,
-      date_to: null,
-      height_m: null,
-      names: [{ lang: $("#lang").value || "en", name: p.name || "" }],
-    });
+    $("#dPlaceForm").replaceChildren(
+      placeFormBody(
+        {
+          lat: p.lat.toFixed(6),
+          lon: p.lon.toFixed(6),
+          type: "settlement",
+          date_from: null,
+          date_to: null,
+          height_m: null,
+          names: [{ lang: $("#lang").value || "en", name: p.name || "" }],
+        },
+        { note: true },
+      ),
+    );
   lyDlgLayers(mode, p, note);
   $("#nLang").innerHTML = langOptions(note ? note.lang : $("#lang").value || "en");
   $("#nDate").innerHTML = dfHTML("n-date", note ? note.date : null);
@@ -175,7 +178,7 @@ async function saveAndShow(body) {
     body: JSON.stringify(body),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Error("Save failed: " + (j.error || r.status));
+  if (!r.ok) throw Error("Save failed: " + (j.error || "HTTP " + r.status));
   const [p, n] = await Promise.all([loadPlaces(), loadNotesIndex()]);
   setData(p, n);
   await lyReload(); // layers changed too (a new place may have joined some)
@@ -216,16 +219,22 @@ function editPlace(p) {
   stopEditPlace();
   cur = p;
   AHM.state.set('selected', p.id);
+  ex.mode = "dock"; // the form lives in the dock, whatever mode the card was in
   placeDetail();
-  $("#detail").innerHTML =
-    '<div class="dock-head"><h3 class="dock-title">Edit place</h3></div>' +
-    '<div class="dock-body"><div class="sn">Drag the red pin on the map to move the place, or type the coordinates.</div>' +
-    placeFormHTML(p) +
-    '</div><div class="dock-foot"><div id="pfErr" class="sn err-line"></div><button class="primary" data-act="saveedit">Save</button><button data-act="canceledit">Cancel</button></div>';
+  const f = fields.form("Edit place"),
+    err = kit.tpl("t-ex-pferr");
+  f.querySelector("[data-body]").append(placeFormBody(p, { note: true }));
+  f.querySelector("[data-body]").after(err);
+  f.querySelector('[data-act="save"]').onclick = saveEditPlace;
+  f.querySelector('[data-act="cancel"]').onclick = () => {
+    ex.mode = "inline";
+    show(cur.id);
+  };
+  $("#detail").replaceChildren(f);
   AHM.map.hidePlace(p.id); // hide the old symbol so the pin does not leave a ghost behind
   editMk = AHM.map.editPin(p, (l) => {
-    $("#detail .pf-lat").value = l.lat.toFixed(6);
-    $("#detail .pf-lon").value = l.lon.toFixed(6);
+    $("#detail [data-f=lat]").value = l.lat.toFixed(6);
+    $("#detail [data-f=lon]").value = l.lon.toFixed(6);
   });
 }
 function stopEditPlace() {
@@ -235,20 +244,21 @@ function stopEditPlace() {
   AHM.map.hidePlace(null);
 }
 async function saveEditPlace() {
-  const err = $("#pfErr");
+  const err = $("#detail [data-pferr]");
+  err.textContent = "";
   try {
-    const v = readPlaceForm($("#detail"));
+    const v = readPlaceForm($("#detail .ex-pf"));
     err.textContent = "Saving…";
     await saveAndShow({ place_update: { id: cur.id, ...v } });
   } catch (e) {
-    err.textContent = e.message;
+    err.textContent = e.invalid ? "" : e.message; // field problems are shown under their fields
   }
 }
 $("#detail").addEventListener("input", (e) => {
   // typing coordinates moves the pin
-  if (!editMk || !e.target.matches(".pf-lat, .pf-lon")) return;
-  const lat = parseFloat($("#detail .pf-lat").value),
-    lon = parseFloat($("#detail .pf-lon").value);
+  if (!editMk || !e.target.matches("[data-f=lat], [data-f=lon]")) return;
+  const lat = parseFloat($("#detail [data-f=lat]").value),
+    lon = parseFloat($("#detail [data-f=lon]").value);
   if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)
     editMk.setPosition({ lon, lat });
 });
