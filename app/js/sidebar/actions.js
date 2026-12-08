@@ -71,7 +71,7 @@ $("#rClear").onclick = () => {
 function act(a, p) {
   if (a === "from") setPt("a", p);
   else if (a === "to") setPt("b", p);
-  else if (a === "add") openDlg("place", p);
+  else if (a === "add") newPlace(p);
   else if (a === "note") openDlg("note", p);
   else if (a === "editplace") editPlace(p);
 }
@@ -214,7 +214,7 @@ $("#dSave").onclick = async () => {
   }
 };
 
-// ---- edit a place in the sidebar: drag the pin (or type the coordinates), change names, type, dates ----
+// ---- edit a place in the sidebar: drag the pin (or type the coordinates), change names, type, dates. The form replaces the body of the open card (s7). ----
 function editPlace(p) {
   stopEditPlace();
   cur = p;
@@ -223,15 +223,20 @@ function editPlace(p) {
   placeDetail();
   if (typeof fields !== "undefined") {
     const f = fields.form("Edit place"),
-      err = kit.tpl("t-ex-pferr");
-    f.querySelector("[data-body]").append(placeFormBody(p, { note: true }));
+      err = kit.tpl("t-ex-pferr"),
+      card = $("#detail .ex-card");
+    f.querySelector("[data-body]").append(placeFormBody(p));
     f.querySelector("[data-body]").after(err);
     f.querySelector('[data-act="save"]').onclick = saveEditPlace;
     f.querySelector('[data-act="cancel"]').onclick = () => {
       ex.mode = "inline";
       show(cur.id);
     };
-    $("#detail").replaceChildren(f);
+    const bar = f.querySelector(".ahm-bar");
+    if (card) {
+      card.querySelector(".ex-b").replaceChildren(f);
+      $("#detail").append(bar); // the Save / Cancel bar sits under the card, at the bottom of the panel (s7)
+    } else $("#detail").replaceChildren(f);
   }
   AHM.map.hidePlace(p.id); // hide the old symbol so the pin does not leave a ghost behind
   document.body.classList.add("ex-form"); // the period footer is hidden while the form is open (s64)
@@ -239,6 +244,57 @@ function editPlace(p) {
     $("#detail [data-f=lat]").value = l.lat.toFixed(6);
     $("#detail [data-f=lon]").value = l.lon.toFixed(6);
   });
+}
+// ---- a new place: the form fills the panel (s64, s65); the grey pin stays on the map until it closes ----
+function newPlace(p) {
+  if (typeof fields === "undefined") {
+    pickBusy = true; // the Node tests' stand-in DOM has no form kit: the old dialog
+    return openDlg("place", p);
+  }
+  closeDetail();
+  ex.mode = "full";
+  pickBusy = true;
+  pick = p;
+  AHM.map.setPick(p);
+  const f = fields.form("New place"),
+    err = kit.tpl("t-ex-pferr");
+  f.querySelector("[data-body]").append(
+    placeFormBody(
+      { lat: p.lat.toFixed(6), lon: p.lon.toFixed(6), type: "settlement", date_from: null, date_to: null, height_m: null, names: [{ lang: $("#lang").value || "en", name: p.name || "" }] },
+      { note: true, layers: true },
+    ),
+  );
+  f.querySelector("[data-body]").after(err);
+  f.querySelector('[data-act="save"]').onclick = saveNewPlace;
+  f.querySelector('[data-act="cancel"]').onclick = endNewPlace;
+  const bar = f.querySelector(".ahm-bar");
+  $("#detail").replaceChildren(f);
+  $("#detail").append(bar);
+  $("#dock").hidden = $("#detail").hidden = false;
+  $("#dock").classList.add("max");
+  document.body.classList.add("ex-full", "ex-form");
+}
+function endNewPlace() {
+  pickBusy = false;
+  pick = null;
+  AHM.map.setPick(null);
+  closeDetail();
+}
+async function saveNewPlace() {
+  const err = $("#detail [data-pferr]");
+  err.textContent = "";
+  try {
+    const body = { place: readPlaceForm($("#detail .ex-pf")) },
+      tagged = [...document.querySelectorAll("#detail [data-lylist] input:checked")].map((i) => i.value);
+    if (tagged.length) body.layer_ids = tagged;
+    err.textContent = "Saving…";
+    await saveAndShow(body);
+    pickBusy = false;
+    pick = null;
+    AHM.map.setPick(null);
+  } catch (e) {
+    err.textContent = e.invalid ? "" : e.message;
+  }
 }
 function stopEditPlace() {
   if (!editMk) return;

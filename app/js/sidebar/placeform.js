@@ -174,6 +174,23 @@ function placeFormBody(p, o = {}) {
     q = (s) => root.querySelector(s),
     mountain = p.type === 'mountain';
   kit.show(q('[data-pin]'), !!o.note);
+  if (o.layers && typeof layers !== 'undefined' && layers.length) {
+    const ctx = [...(lyState.open ? [lyState.open] : []), ...lyState.only];
+    kit.show(q('[data-layers]'), true);
+    q('[data-lylist]').replaceChildren(
+      ...layers
+        .map((x) => [lyName(x, L), x.id])
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([name, id]) => {
+          const r = kit.tpl('t-ex-pflayer'),
+            i = r.querySelector('input');
+          i.value = id;
+          i.checked = ctx.includes(id);
+          kit.fill(r, { title: name });
+          return r;
+        }),
+    );
+  }
   fields.nameList(q('[data-names]'), pfLangs(), p.names && p.names.length ? p.names : [{ lang: L || 'en', name: '' }]);
   const tp = fields.typePills(pfTypes(p.type, L), p.type),
     cert = fields.pills([{ code: '', name: 'Not stated' }, ...Object.keys(CERT_LABELS).map((k) => ({ code: k, name: CERT_LABELS[k] }))], p.certainty || '', {
@@ -228,7 +245,7 @@ function readPlaceForm(root) {
     const h = q('[data-f=height]').value.trim();
     if (h !== '') {
       height = Number(h);
-      if (!Number.isInteger(height) || height < 0 || height > MAX_HEIGHT_M) flag(q('[data-f=height]'), `Height must be a whole number of metres from 0 to ${MAX_HEIGHT_M}.`);
+      if (!Number.isInteger(height) || height < 0 || height > MAX_HEIGHT_M) flag(q('[data-f=height]').closest('label'), `Height must be a whole number of metres from 0 to ${MAX_HEIGHT_M}.`);
     }
   } else {
     try {
@@ -243,12 +260,12 @@ function readPlaceForm(root) {
   const r = q('[data-f=radius]').value.trim();
   if (r !== '') {
     radius = Number(r);
-    if (!Number.isInteger(radius) || radius < 1 || radius > MAX_RADIUS_M) flag(q('[data-f=radius]'), `Radius must be a whole number of metres from 1 to ${MAX_RADIUS_M}.`);
+    if (!Number.isInteger(radius) || radius < 1 || radius > MAX_RADIUS_M) flag(q('[data-f=radius]').closest('label'), `Radius must be a whole number of metres from 1 to ${MAX_RADIUS_M}.`);
   }
   const lat = parseFloat(q('[data-f=lat]').value),
     lon = parseFloat(q('[data-f=lon]').value);
   if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180))
-    flag(q('[data-f=lat]'), 'Latitude must be between −90 and 90, longitude between −180 and 180.');
+    flag(q('[data-f=lat]').closest('.ex-pos'), 'Latitude must be between −90 and 90, longitude between −180 and 180.');
   if (bad.length) throw Object.assign(Error('Check the fields marked in red.'), { invalid: true });
   return {
     lat,

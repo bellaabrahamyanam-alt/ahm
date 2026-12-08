@@ -88,15 +88,17 @@
             <div id="typeChips" class="ex-chips"></div>
             <div class="ex-sec">Certainty</div>
             <div id="certChips" class="ex-chips"></div>
-            <div class="ex-sec" id="srcLabel" hidden>Source</div>
-            <div id="srcChips" class="ex-chips" hidden></div>
             <div class="ex-sec">Language</div>
             <div id="langFilter"></div>
             <select id="lang" hidden aria-label="Language"></select>
-            <div class="ex-sec">Period</div>
-            <div class="ex-pr"><svg class="ex-i" aria-hidden="true"><use href="#ex-from"/></svg><div id="fFrom"></div></div>
-            <div class="ex-pr"><svg class="ex-i" aria-hidden="true"><use href="#ex-to"/></svg><div id="fTo"></div></div>
-            <p class="ex-hint">Empty field = no limit. Places with no known dates are hidden while a period is set.</p>
+            <div class="ex-per">
+              <div class="ex-sec ex-persec">Period</div>
+              <div class="ex-pr ex-pr-from"><svg class="ex-i" aria-hidden="true"><use href="#ex-from"/></svg><div id="fFrom"></div></div>
+              <div class="ex-pr ex-pr-to"><svg class="ex-i" aria-hidden="true"><use href="#ex-to"/></svg><div id="fTo"></div></div>
+              <p class="ex-hint" title="Places with no known dates are hidden while a period is set.">Empty field = no limit.</p>
+            </div>
+            <div class="ex-sec" id="srcLabel" hidden>Source</div>
+            <div id="srcChips" class="ex-chips" hidden></div>
           </div>
           <div class="ex-rbar">
             <span class="ex-cnt" id="count"></span>
@@ -538,11 +540,11 @@
       <div data-type></div>
       <p class="ahm-hint">Type missing? Ask an administrator to add it (More › Types).</p>
       <div data-when><div class="ex-sec">Began / founded</div><div data-from></div><div class="ex-sec">Ended / abandoned</div><div data-to></div></div>
-      <div data-height hidden><div class="ex-sec">Height (optional)</div><input type="number" class="input input-sm w-full" data-f="height" data-value="height" min="0" max="9000" step="1" placeholder="metres above sea level" aria-label="Height in metres" /></div>
+      <div data-height hidden><div class="ex-sec">Height (optional)</div><label class="ex-unit"><input type="number" data-f="height" data-value="height" min="0" max="9000" step="1" aria-label="Height in metres" /><span>metres above sea level</span></label></div>
       <div class="ex-sec">Certainty</div>
       <div data-cert></div>
       <div class="ex-sec">Radius (optional)</div>
-      <input type="number" class="input input-sm w-full" data-f="radius" data-value="radius" min="1" max="1000000" step="1" placeholder="metres" aria-label="Radius in metres" />
+      <label class="ex-unit"><input type="number" data-f="radius" data-value="radius" min="1" max="1000000" step="1" aria-label="Radius in metres" /><span>metres</span></label>
       <p class="ahm-hint">A circle is drawn on the map when the place is approximate or disputed.</p>
       <div class="ex-sec">Sources</div>
       <div class="ex-srcs" data-srcs></div>
@@ -554,8 +556,10 @@
       </details>
       <div class="ex-sec">Position</div>
       <div class="ex-pos"><label class="input input-sm"><span>lat</span><input type="number" step="any" min="-90" max="90" required data-f="lat" data-value="lat" aria-label="Latitude" /></label><label class="input input-sm"><span>lon</span><input type="number" step="any" min="-180" max="180" required data-f="lon" data-value="lon" aria-label="Longitude" /></label></div>
+      <div data-layers hidden><div class="ex-sec">Add the new place to layers</div><div class="ex-srcs" data-lylist></div><p class="ahm-hint">It stays on the main map as well.</p></div>
     </div></template>
     <template id="t-ex-pfsrc"><label class="ex-srcrow"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span><b data-bind="title"></b><small data-bind="sub"></small></span></label></template>
+    <template id="t-ex-pflayer"><label class="ex-srcrow"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span><b data-bind="title"></b></span></label></template>
     <template id="t-ex-pfnosrc"><p class="ahm-hint">No sources yet. Add the first one below.</p></template>
     <template id="t-ex-pferr"><p class="ex-pferr text-error" role="alert" data-pferr></p></template>
     <template id="t-ex-none"><li class="ex-emp"><span class="ex-bigmk"><svg class="ex-i" aria-hidden="true"><use href="#ex-search"/></svg></span><b>No places match.</b><span>Try fewer filters.</span><button type="button" class="ex-btn" data-ex="reset">Reset filters</button></li></template>
