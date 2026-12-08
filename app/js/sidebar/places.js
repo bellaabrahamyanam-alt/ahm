@@ -469,16 +469,19 @@ function exBuild(p, mode) {
     }),
   );
   kit.show(card.querySelector("[data-nolayer]"), !mine.length);
-  const menu = card.querySelector("[data-lymenu]");
-  menu.append(
-    ...others.map((x) => {
-      const b = kit.tpl("t-ex-menuitem");
-      kit.fill(b, { label: lyName(x, l) });
-      b.dataset.lid = x.id;
-      return b;
-    }),
+  // "Add to a layer": one in-flow list inside the card (no top-layer popover, so it needs no anchor positioning)
+  const list = card.querySelector("[data-lylist]");
+  list.append(
+    ...(others.length
+      ? others.map((x) => {
+          const b = kit.tpl("t-ex-menuitem");
+          kit.fill(b, { label: lyName(x, l) });
+          b.dataset.lid = x.id;
+          b.querySelector("[data-dot]").style.setProperty("--c", x.color || "var(--ahm-muted)");
+          return b;
+        })
+      : [kit.tpl("t-ex-lyempty")]),
   );
-  card.querySelector("[data-lypop]").hidden = !others.length;
   card.querySelector("[data-lychips]").append(card.querySelector(".ex-add")); // the dashed chip sits in the row of the layer chips (s3)
   // routes through the place, and the two route shortcuts
   const through = typeof shapes !== "undefined" ? routesThrough(shapes.filter(isRoute), p.id) : [];
@@ -547,6 +550,7 @@ async function show(id, mode) {
   noteText = {};
   ns.forEach((n, i) => (noteText[n.id] = bodies[i]));
   if (shownId !== p.id) noteOpen.clear(); // another place: its notes start folded
+  ex.fresh = shownId !== p.id; // a card for a new place opens with the height animation
   shownId = p.id;
   ex.data = { ns, inLang, scope };
   exRender();
@@ -558,9 +562,33 @@ function exRender() {
   const keep = ex.card && ex.card.querySelector(".ex-b"),
     top = keep ? keep.scrollTop : 0;
   ex.card = exBuild(cur, ex.mode);
+  if (ex.fresh && ex.mode === "inline" && exAnimates()) {
+    ex.card.dataset.anim = ""; // @starting-style gives the body its closed height for the first frame
+    setTimeout(() => ex.card && delete ex.card.dataset.anim, 320);
+  }
+  ex.fresh = false;
   update(); // draws the list again (the row of the open place is the card, or a plain row) and mounts the card
   const body = $("#detail .ex-b");
   if (body && top) body.scrollTop = top;
+}
+/** The body animates its height only where interpolate-size exists and the reader allows motion. */
+const exAnimates = () => typeof CSS !== "undefined" && CSS.supports("interpolate-size: allow-keywords") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** A second click on the open place folds the card (height animation), then closes it. */
+function exFold() {
+  const card = ex.card;
+  if (!card || !exAnimates()) return closeDetail();
+  if (card.dataset.closing !== undefined) return;
+  card.dataset.closing = "";
+  card.querySelector(".ex-h").setAttribute("aria-expanded", "false");
+  const body = card.querySelector(".ex-b");
+  let done = false;
+  const end = () => {
+    if (done) return;
+    done = true;
+    closeDetail();
+  };
+  body.addEventListener("transitionend", end, { once: true });
+  setTimeout(end, 320);
 }
 function exMode(mode) {
   ex.mode = mode;
@@ -590,8 +618,10 @@ function exFit() {
     if (long && !open) folded++;
   });
   const all = root.querySelector("[data-ex=expandall]");
+  if (!all) return; // the edit form has replaced the body of the card: no notes to fit
   all.hidden = !longs;
-  all.textContent = folded ? "Expand all" : "Collapse all";
+  all.querySelector("[data-bind=alllabel]").textContent = folded ? "Expand all" : "Collapse all";
+  all.setAttribute("aria-expanded", String(!folded));
 }
 // A narrower or wider sidebar re-wraps the text: measure the notes again (only when the width really changed).
 if (typeof ResizeObserver !== "undefined") {
@@ -614,6 +644,19 @@ async function exLayerChange(body) {
     dialogs.toast(x.message, "error");
   }
 }
+// open or close the one "Add to a layer" list of the card; both the tools icon and the dashed button drive it
+function exLayerList(open) {
+  const list = ex.card && ex.card.querySelector("[data-lylist]");
+  if (!list) return;
+  const on = open === undefined ? list.hidden : open;
+  list.hidden = !on;
+  ex.card.querySelectorAll('[data-ex="lytoggle"]').forEach((b) => b.setAttribute("aria-expanded", String(on)));
+  if (on) {
+    list.scrollIntoView({ block: "nearest" });
+    const first = list.querySelector("button");
+    if (first) first.focus();
+  }
+}
 const exPoint = () => ({ lon: cur.lon, lat: cur.lat, name: label(cur, $("#lang").value) });
 // one delegated handler for every button of the card, in whichever place it sits
 $("#side").addEventListener("click", (e) => {
@@ -626,7 +669,7 @@ $("#side").addEventListener("click", (e) => {
     lyState.noteAll = true;
     show(cur.id);
   } else if (a === "head") {
-    if (ex.mode === "inline" && !editMk) closeDetail(); // a second click on the open place folds it
+    if (ex.mode === "inline" && !editMk) exFold(); // a second click on the open place folds it
   } else if (a === "size") exMode(ex.mode === "inline" ? "dock" : ex.mode === "dock" ? "full" : "dock");
   else if (a === "close") closeDetail();
   else if (a === "edit") {
@@ -637,6 +680,7 @@ $("#side").addEventListener("click", (e) => {
   else if (a === "addnote") act("note", cur);
   else if (a === "editnote") openDlg("note", cur, notes.find((n) => n.id === b.dataset.id));
   else if (a === "delnote") exDeleteNote(notes.find((n) => n.id === b.dataset.id));
+  else if (a === "lytoggle") exLayerList();
   else if (a === "joinlayer") exLayerChange({ id, op: "add" });
   else if (a === "leave") exLayerChange({ id, op: "remove" });
   else if (a === "golayer") {

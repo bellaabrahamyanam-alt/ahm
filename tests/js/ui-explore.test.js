@@ -1,6 +1,6 @@
 // Explore tab (tasks/explore.md): the place card (inline, dock, whole panel), the list rows and the notes of a card.
 // Real browser (Chromium via Playwright, MapLibre stubbed), like ui-more.test.js.
-/* global Event, editPlace, tab, show, cur, ex, noteText, exRender, document, getComputedStyle, AHM_CONFIG */
+/* global Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, ex, noteText, exRender, document, getComputedStyle, AHM_CONFIG */
 const { test, ok, eq } = require('./lib/harness');
 const { start } = require('./lib/devserver');
 const fs = require('fs');
@@ -36,7 +36,7 @@ function scenario(name, fn) {
     const pg = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     pg.setDefaultTimeout(8000);
     const errs = [];
-    pg.on('pageerror', (e) => errs.push('pageerror ' + e.message));
+    pg.on('pageerror', (e) => errs.push('pageerror ' + e.message + ' ' + String(e.stack).split('\n').slice(0,4).join(' | ')));
     pg.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push('console ' + m.text()));
     await pg.route('**/maplibre-gl*.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '/* stand-in */' }));
     await pg.route((u) => !u.toString().startsWith(S.base) && !/maplibre-gl/.test(u.toString()), (r) => r.abort());
@@ -275,3 +275,201 @@ for (const W of [320, 400, 460]) {
     eq([], bad, 'no overflow at ' + W);
   });
 }
+
+// ---- correction 3 ----
+// Menus of the Explore tab: "Add to a layer" = in-flow list inside the card (no popover); the language "+N" picker and the date format menu
+// are <details> menus (position:absolute, and position:fixed only inside @supports anchor-name): none of them is a top-layer popover.
+scenario('ui-explore: "Add to a layer" is an in-flow list in the card, works with anchor positioning off, one click adds the layer', async (pg) => {
+  await pg.addStyleTag({ content: '#side .ex-menu{position:static !important;position-anchor:none !important;position-area:none !important;inset:auto !important}' });
+  await E(pg, async (id) => {
+    for (const name of ['Second layer', 'Third layer']) await postJSON(AHM_CONFIG.url.layerSave, { layer: { names: [{ lang: 'en', name }], descriptions: [], category: null, date_from: null, date_to: null, color: '#b5651d' } });
+    await lyReload();
+    await show(id);
+  }, EREBUNI);
+  await pg.waitForSelector('#list .ex-card');
+  eq(0, await pg.locator('#side [popover]').count(), 'no top-layer popover in the Explore tab');
+  eq(1, await pg.locator('#list .ex-card [data-lylist]').count(), 'one list in the card');
+  const list = pg.locator('#list .ex-card [data-lylist]');
+  ok(await list.isHidden(), 'closed at first');
+  const chips0 = await pg.locator('#list .ex-card [data-lychips] .ex-chip').count();
+  for (const trigger of ['.ex-add [data-ex="lytoggle"]', '.ex-tools [data-ex="lytoggle"]']) {
+    await pg.locator('#list .ex-card ' + trigger).click();
+    ok(await list.isVisible(), 'opened by ' + trigger);
+    eq(2, await pg.locator('#list .ex-card [data-ex="lytoggle"][aria-expanded="true"]').count(), 'both triggers say expanded');
+    const g = await E(pg, () => {
+      const l = document.querySelector('#list .ex-card [data-lylist]'),
+        c = document.querySelector('#list .ex-card').getBoundingClientRect(),
+        r = l.getBoundingClientRect(),
+        first = l.querySelector('button'),
+        fr = first.getBoundingClientRect(),
+        top = document.elementFromPoint(fr.left + fr.width / 2, fr.top + fr.height / 2);
+      return { inside: r.left >= c.left - 1 && r.right <= c.right + 1 && r.top >= c.top - 1 && r.bottom <= c.bottom + 1, r: [r.x, r.y], topmost: first.contains(top), focused: document.activeElement === first };
+    });
+    ok(g.inside && g.r[0] > 0 && g.r[1] > 0, 'the list is inside the card (not at the window corner): ' + JSON.stringify(g.r));
+    ok(g.topmost, 'the first item is the topmost element at its centre');
+    ok(g.focused, 'the first item has the focus');
+    await pg.locator('#list .ex-card ' + trigger).click();
+    ok(await list.isHidden(), 'the same trigger closes it');
+  }
+  await pg.locator('#list .ex-card .ex-add [data-ex="lytoggle"]').click();
+  const req = pg.waitForRequest((r) => r.method() === 'POST' && /layer_members/.test(r.postData() || ''));
+  await pg.locator('#list .ex-card [data-lylist] [data-ex="joinlayer"]').first().click();
+  const sent = JSON.parse((await req).postData());
+  eq([EREBUNI], sent.layer_members.add, 'the save call adds the place: {layer_members:{id, add:[place]}}');
+  await pg.waitForFunction((n) => document.querySelectorAll('#list .ex-card [data-lychips] .ex-chip').length === n + 1, chips0);
+  ok(await pg.locator('#list .ex-card [data-nolayer]').isHidden(), 'no "Not in any layer" hint');
+  ok(await pg.locator('#list .ex-card [data-lylist]').isHidden(), 'the list closed');
+  for (let i = 0; i < 20 && (await pg.locator('#list .ex-card [data-lylist] [data-ex="joinlayer"]').count()) !== 0; i++) {
+    await pg.locator('#list .ex-card .ex-add [data-ex="lytoggle"]').click();
+    const n = await pg.locator('#list .ex-card [data-lychips] .ex-chip').count();
+    await pg.locator('#list .ex-card [data-lylist] [data-ex="joinlayer"]').first().click();
+    await pg.waitForFunction((m) => document.querySelectorAll('#list .ex-card [data-lychips] .ex-chip').length === m + 1, n);
+  }
+  await pg.locator('#list .ex-card .ex-add [data-ex="lytoggle"]').click();
+  eq('No other layers.', (await pg.locator('#list .ex-card [data-lylist] [data-lyempty]').textContent()).trim(), 'empty state inside the list');
+});
+
+scenario('ui-explore: one chevron turns up when its control is open (header, Show more/less, Expand/Collapse all, +N, format chip); the card folds without overlapping the next row', async (pg) => {
+  await E(pg, async (id) => {
+    await show(id);
+    ex.data.ns.forEach((n) => (noteText[n.id] = Array.from({ length: 30 }, (_, k) => 'A long sentence number ' + k + '.').join(' ')));
+    exRender();
+  }, EREBUNI);
+  await pg.waitForSelector('#list .ex-card .ex-note');
+  const rot = (sel) => pg.locator(sel).first().evaluate((e) => getComputedStyle(e).rotate);
+  const settle = () => pg.waitForTimeout(260);
+  await settle();
+  eq('180deg', await rot('#list .ex-card .ex-h .ex-chev'), 'open card: the header chevron points up');
+  ok(/rotate/.test(await pg.locator('#list .ex-card .ex-h .ex-chev').evaluate((e) => getComputedStyle(e).transitionProperty)), 'the chevron turns by transition');
+  eq(1, await pg.locator('#list .ex-card .ex-h .ex-ch svg').count(), 'one chevron icon, not two');
+  const more = '#list .ex-card .ex-note [data-ex="more"]';
+  eq('none', await rot(more + ' .ex-chev'), 'Show more: chevron down');
+  await pg.locator(more).first().click();
+  await settle();
+  eq('Show less', (await pg.locator(more).first().textContent()).trim());
+  eq('180deg', await rot(more + ' .ex-chev'), 'Show less: chevron up');
+  const all = '#list .ex-card [data-ex="expandall"]';
+  eq('none', await rot(all + ' .ex-chev'), 'Expand all: chevron down');
+  await pg.locator(all).click();
+  await settle();
+  eq('Collapse all', (await pg.locator(all).textContent()).trim());
+  eq('180deg', await rot(all + ' .ex-chev'), 'Collapse all: chevron up');
+  // the card folds: sampled on every frame, the card never reaches into the next row and its height only goes down
+  await pg.evaluate(() => document.getElementById('list').append(Object.assign(document.createElement('li'), { id: 'probe', textContent: 'next' })));
+  const run = await E(pg, () => new Promise((r) => {
+    const li = document.querySelector('#list > li.ex-open'), probe = document.getElementById('probe'), bad = [], hs = [];
+    const h0 = li.getBoundingClientRect().height;
+    document.querySelector('#list .ex-card .ex-h').click();
+    const t0 = performance.now();
+    (function f() {
+      const card = document.querySelector('#list .ex-card');
+      if (card) {
+        const cr = card.getBoundingClientRect();
+        hs.push(Math.round(cr.height));
+        if (cr.bottom > probe.getBoundingClientRect().top + 0.5) bad.push(Math.round(performance.now() - t0));
+      }
+      performance.now() - t0 < 700 && card ? requestAnimationFrame(f) : r({ bad, hs, h0, gone: !document.querySelector('#list .ex-card') });
+    })();
+  }));
+  eq([], run.bad, 'no frame where the folding card reaches into the next row');
+  ok(run.gone, 'the card is gone at the end');
+  ok(new Set(run.hs).size >= 3, 'the height really animates: ' + run.hs.join(','));
+  ok(run.hs.every((h, i) => !i || h <= run.hs[i - 1] + 1), 'the height only goes down');
+  // reduced motion: no transition
+  await pg.emulateMedia({ reducedMotion: 'reduce' });
+  await E(pg, (id) => show(id), EREBUNI);
+  await pg.waitForSelector('#list .ex-card');
+  eq('0s', await pg.locator('#list .ex-card .ex-b').evaluate((e) => getComputedStyle(e).transitionDuration.split(',')[0].trim()), 'prefers-reduced-motion: no transition');
+  eq('0s', await pg.locator('#list .ex-card .ex-chev').first().evaluate((e) => getComputedStyle(e).transitionDuration.split(',')[0].trim()), 'chevron: no transition');
+});
+
+for (const W of [320, 400, 460]) {
+  scenario('ui-explore: date field in the place form at ' + W + 'px, monospace: 8 formats x exact/approx/range x error/valid - no overlap, nothing wider than the field, no clipped input', async (pg) => {
+    await pg.addStyleTag({ content: '#side * { font-family: monospace !important }' });
+    await E(pg, (w) => (document.querySelector('aside').style.width = w + 'px'), W);
+    await E(pg, async (id) => {
+      await show(id);
+      editPlace(cur);
+    }, EREBUNI);
+    await pg.waitForSelector('#detail .ex-pf');
+    const res = await E(pg, () => {
+      const ids = DF_FORMAT_GROUPS.flatMap(([, g]) => g),
+        host = document.querySelector('#detail .ex-pf'),
+        out = { combos: 0, errors: 0, bad: [], ids };
+      const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+      for (const fmt of ids)
+        for (const mode of ['exact', 'approx', 'range'])
+          for (const state of ['valid', 'error']) {
+            const node = fields.date({ fmt, mode, ts: '1500-03-21T00:00:00Z', ts_to: '1502-06-01T00:00:00Z' });
+            host.prepend(node);
+            if (state === 'error') {
+              const all = [...node.querySelectorAll('[data-f]')].filter((e) => !e.hidden && e.tagName === 'INPUT'),
+                y = all.find((e) => e.dataset.f === 'y') || all[0];
+              y.value = y.dataset.f === 'y' ? '100000' : '10001'; // one digit more than the field allows
+              node.dispatchEvent(new Event('input', { bubbles: true }));
+              if (node.querySelector('[data-bind="preview"].text-error')) out.errors++;
+            }
+            out.combos++;
+            const tag = `${fmt}/${mode}/${state}`,
+              box = node.getBoundingClientRect(),
+              parts = [['chip', node.querySelector('.ahm-fmt > summary')], ['preview', node.querySelector('[data-bind="preview"]:not(.text-error)')], ['message', node.querySelector('[data-bind="preview"].text-error')]]
+                .concat([...node.querySelectorAll('.ahm-date-g input:not([type=radio]), .ahm-date-g select, .ahm-date-g .ahm-seg')].map((e) => ['field', e]))
+                .filter(([, e]) => e && e.getClientRects().length && e.getBoundingClientRect().width && !(e.matches('[data-bind="preview"]') && !e.textContent));
+            if (state === 'error' && node.querySelector('[data-bind="preview"].text-error')) {
+              const m = node.querySelector('[data-bind="preview"].text-error'), cs = getComputedStyle(m), ch = node.querySelector('.ahm-fmt > summary').getBoundingClientRect();
+              if (m.getBoundingClientRect().top < ch.bottom || parseFloat(cs.fontSize) !== 12 || cs.fontWeight !== '400') out.bad.push(tag + ': the message is not a small plain line under the group');
+            }
+            for (let i = 0; i < parts.length; i++) {
+              const r = parts[i][1].getBoundingClientRect();
+              if (r.right > box.right + 0.5 || r.left < box.left - 0.5) out.bad.push(`${tag}: ${parts[i][0]} wider than the field (${Math.round(r.left)}-${Math.round(r.right)} in ${Math.round(box.left)}-${Math.round(box.right)})`);
+              if (/INPUT|SELECT/.test(parts[i][1].tagName) && parts[i][1].scrollWidth > parts[i][1].clientWidth + 1) out.bad.push(`${tag}: a ${parts[i][1].dataset.f} input is clipped`);
+              for (let j = i + 1; j < parts.length; j++) if (hit(r, parts[j][1].getBoundingClientRect())) out.bad.push(`${tag}: ${parts[i][0]} overlaps ${parts[j][0]}`);
+            }
+            node.remove();
+          }
+      return out;
+    });
+    eq(8, res.ids.length, 'the 8 formats: ' + res.ids.join(','));
+    eq(8 * 3 * 2, res.combos, 'matrix size');
+    ok(res.errors >= 8 * 3, 'the error state shows a message in most combinations: ' + res.errors);
+    eq([], res.bad.slice(0, 8), 'no overlap, nothing wider, nothing clipped at ' + W);
+  });
+}
+
+// The two <details> menus (date format menu, language "+N" picker) are not top-layer: without anchor positioning they sit under their button.
+scenario('ui-explore: with the anchor-positioning rules removed the format menu opens under its chip, inside the panel, on top', async (pg) => {
+  await E(pg, async (id) => {
+    await show(id);
+    editPlace(cur);
+  }, EREBUNI);
+  await pg.waitForSelector('#detail .ex-pf .ahm-fmt');
+  const removed = await E(pg, () => {
+    let n = 0;
+    for (const sh of document.styleSheets)
+      try {
+        for (let i = sh.cssRules.length - 1; i >= 0; i--) if (sh.cssRules[i].conditionText && /anchor-name|position-area/.test(sh.cssRules[i].conditionText)) (sh.deleteRule(i), n++);
+      } catch (e) {
+        /* a cross-origin sheet */
+      }
+    return n;
+  });
+  ok(removed >= 2, 'the @supports anchor rules were removed: ' + removed);
+  await pg.locator('#detail .ex-pf .ahm-fmt > summary').first().click();
+  const g = await E(pg, () => {
+    const d = document.querySelector('#detail .ex-pf .ahm-fmt[open]'),
+      s = d.querySelector('summary').getBoundingClientRect(),
+      m = d.querySelector('.ahm-menu'),
+      r = m.getBoundingClientRect(),
+      it = m.querySelector('[data-fmt]').getBoundingClientRect(),
+      top = document.elementFromPoint(it.left + it.width / 2, it.top + Math.min(it.height, 10) / 2),
+      panel = document.getElementById('side').getBoundingClientRect();
+    return { below: r.top >= s.bottom - 1 && r.top - s.bottom < 40, x: r.left > 0 && r.top > 0, inPanel: r.left >= panel.left - 1 && r.right <= panel.right + 1, topmost: m.contains(top), popover: m.hasAttribute('popover'), pos: getComputedStyle(m).position };
+  });
+  ok(g.below && g.x, 'right under the chip, not at the window corner: ' + JSON.stringify(g));
+  ok(g.inPanel, 'inside the panel width');
+  ok(g.topmost, 'the first item is the topmost element at its centre');
+  ok(!g.popover && g.pos === 'absolute', 'not a top-layer popover; absolute: ' + g.pos);
+  await pg.keyboard.press('Escape');
+  await pg.mouse.click(5, 5);
+  ok(await E(pg, () => !document.querySelector('#detail .ex-pf .ahm-fmt[open]')), 'Escape or an outside click closes it');
+});
