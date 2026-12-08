@@ -212,6 +212,7 @@ function exPeriodText() {
 }
 function update() {
   exLangSync();
+  exPeriodExact(); // a reset of the footer brings back "Any"
   const r = run(searchOptions()),
     l = $("#lang").value,
     q = $("#q").value.trim();
@@ -248,7 +249,7 @@ $("#activeBar").addEventListener("click", (e) => {
   else if (k.startsWith("cert:")) state.certainty.delete(k.slice(5));
   else if (k.startsWith("src:")) state.sources.delete(k.slice(4));
   else if (k === "lang") $("#lang").value = "";
-  else if (k === "period") initPeriod();
+  else if (k === "period") (initPeriod(), exPeriodExact());
   else if (k === "time") return tbOff();
   fillTypes();
   update();
@@ -272,12 +273,44 @@ $("#fbtn").addEventListener("click", () => {
 ["q", "lang", "sort"].forEach((i) =>
   $("#" + i).addEventListener("input", update),
 );
+/** An empty field means "no limit" (s2): the Period fields always show their inputs, so "Any" becomes "Exact" with nothing typed. */
+function exPeriodExact() {
+  ["#fFrom", "#fTo"].forEach((id) => {
+    const m = $(id + " .df-mode");
+    if (m && m.value === "none") {
+      m.value = "exact";
+      m.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  });
+}
+// one format chip for both fields: the first field's format is copied to the second
+$("#fFrom").addEventListener("change", (e) => {
+  const to = $("#fTo .df-fmt");
+  if (e.target.matches(".df-fmt") && to && to.value !== e.target.value) {
+    to.value = e.target.value;
+    to.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+});
+// Escape and a click outside close the open pickers (the language "+N", the date format); Escape then does nothing else
+const exOpenMenus = () => [...document.querySelectorAll("#side details.ahm-more[open], #side details.ahm-fmt[open]")];
+document.addEventListener(
+  "keydown",
+  (e) => {
+    const o = exOpenMenus();
+    if (e.key !== "Escape" || !o.length) return;
+    o.forEach((d) => (d.open = false));
+    e.stopImmediatePropagation();
+  },
+  true,
+);
+document.addEventListener("click", (e) => exOpenMenus().forEach((d) => d.contains(e.target) || (d.open = false)));
 // the period filter: two date fields (dfWire first, so a changed format is redrawn before the list is refiltered)
 initPeriod();
 ["#fFrom", "#fTo"].forEach((s) => {
   dfWire($(s));
   ["input", "change"].forEach((ev) => $(s).addEventListener(ev, update));
 });
+exPeriodExact();
 $("#typeChips").addEventListener("click", (e) => {
   const t = e.target.closest("[data-t]");
   if (!t) return;
@@ -305,6 +338,7 @@ $("#srcChips").addEventListener("click", (e) => {
 function exReset() {
   ["q", "lang"].forEach((i) => ($("#" + i).value = ""));
   initPeriod();
+  exPeriodExact();
   state.types.clear();
   state.certainty.clear();
   state.sources.clear();
@@ -364,8 +398,7 @@ AHM.on("map:menu", ({ action }) => {
     return shOpen(id);
   }
   if (action === "add") {
-    pickBusy = true;
-    openDlg("place", pick);
+    newPlace(pick);
   } else act(action, pick);
 });
 AHM.on("map:menu-close", () => {
