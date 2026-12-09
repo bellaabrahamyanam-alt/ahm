@@ -611,28 +611,31 @@ for (const W of [320, 400, 460]) {
 // Owner report: every "+N" picker opened in the right corner (one shared anchor-name) and the form was cut at the bottom.
 for (const W of [400, 500]) {
   scenario('ui-explore: at ' + W + 'px each "+N" picker and format menu opens under its own control, and the whole edit form can be scrolled to', async (pg) => {
-    await pg.addStyleTag({ content: '#side * { font-family: monospace !important; font-size: 15px }' });
+    await pg.addStyleTag({ content: '#side * { font-family: monospace !important; font-size: 17px }' });
     await E(pg, (w) => (document.querySelector('aside').style.width = w + 'px'), W);
     await E(pg, async (id) => {
       await show(id);
       editPlace(cur);
     }, EREBUNI);
     await pg.waitForSelector('#detail .ex-pf');
-    const pickers = await pg.locator('#detail .ex-pf .ahm-more > summary').count();
+    const pickers = await E(pg, () => [...document.querySelectorAll('#detail .ex-pf .ahm-more > summary')].filter((e) => e.getClientRects().length).length);
     ok(pickers >= 1, 'at least one "+N" picker at this width: ' + pickers);
     for (let i = 0; i < pickers; i++) {
-      const s = pg.locator('#detail .ex-pf .ahm-more > summary').nth(i);
-      await s.evaluate((e) => (e.scrollIntoView({ block: 'center' }), e.click()));
+      await E(pg, (n) => { const e = [...document.querySelectorAll('#detail .ex-pf .ahm-more > summary')].filter((x) => x.getClientRects().length)[n]; e.scrollIntoView({ block: 'center' }); e.click(); }, i);
+      await pg.waitForTimeout(350); // the daisyUI dropdown scales in: measure after it
       const g = await E(pg, (n) => {
-        const sum = document.querySelectorAll('#detail .ex-pf .ahm-more > summary')[n],
+        const sum = [...document.querySelectorAll('#detail .ex-pf .ahm-more > summary')].filter((x) => x.getClientRects().length)[n],
           d = sum.parentElement.querySelector('.dropdown-content'),
           a = sum.getBoundingClientRect(),
           r = d.getBoundingClientRect(),
+          row = sum.closest('.ahm-pills').getBoundingClientRect(),
+          card = d.closest('.ex-card').getBoundingClientRect(),
           side = document.getElementById('side').getBoundingClientRect();
-        return { under: r.top >= a.bottom - 1 && r.top - a.bottom < 24, inside: r.left >= side.left - 1 && r.right <= side.right + 1, w: Math.round(r.width) };
+        // the list stays inside its own row (not wider than it) and so inside the card that clips it
+        return { under: r.top >= a.bottom - 1 && r.top - a.bottom < 24, inside: r.left >= side.left - 1 && r.right <= side.right + 1 && r.left >= row.left - 1 && r.right <= row.right + 1 && r.right <= card.right - 1 && Math.abs(r.width - row.width) <= 1, w: Math.round(r.width) };
       }, i);
-      ok(g.under && g.inside, 'picker ' + i + ' is under its own pill and inside the panel: ' + JSON.stringify(g));
-      await s.evaluate((e) => e.click());
+      ok(g.under && g.inside && g.w > 100, 'picker ' + i + ' is under its own pill and inside the panel: ' + JSON.stringify(g));
+      await E(pg, (n) => [...document.querySelectorAll('#detail .ex-pf .ahm-more > summary')].filter((x) => x.getClientRects().length)[n].click(), i);
     }
     // the second date field's menu opens under the second chip
     const chips = pg.locator('#detail .ex-pf .ahm-date > .ahm-fmt > summary');
@@ -662,3 +665,34 @@ for (const W of [400, 500]) {
     ok(sc.lastAboveBar, 'the last field is reachable above the Save bar');
   });
 }
+
+// end to end on the dev server: add a place from the form, then edit it; nothing throws, the card shows what was saved
+scenario('ui-explore: new place from the sidebar form and edit it (real dev server), with a monospace font at 400px', async (pg) => {
+  await pg.addStyleTag({ content: '#side * { font-family: monospace !important }' });
+  await E(pg, () => (document.querySelector('aside').style.width = '400px'));
+  await E(pg, () => newPlace({ lat: 40.1, lon: 44.5, name: '' }));
+  await pg.waitForSelector('#detail .ex-pf');
+  await pg.fill('#detail .ahm-name [data-value=name]', 'Testgrad');
+  await E(pg, () => {
+    const c = document.querySelector('#detail [data-cert] .ahm-pills') || document.querySelector('#detail .ex-pf [data-cert]');
+    const b = [...document.querySelectorAll('#detail .ex-pf [data-cert] button, #detail .ex-pf [data-cert] label')].find((x) => /Approximate/.test(x.textContent));
+    if (b) b.click();
+    else if (c && c._set) c._set('approximate');
+  });
+  await pg.fill('#detail [data-f=radius]', '5000');
+  const save = pg.waitForResponse((r) => r.request().method() === 'POST' && /place/.test(r.request().postData() || ''));
+  await pg.click('#detail [data-act=save]');
+  const resp = await save;
+  ok(resp.status() < 400, 'the new place saved: HTTP ' + resp.status());
+  await pg.waitForSelector('#list .ex-card, #detail .ex-card');
+  ok(/Testgrad/.test(await pg.locator('.ex-card .ex-nm').first().textContent()), 'the card shows the new name');
+  // edit it
+  await pg.locator('.ex-card [data-ex="edit"]').first().click();
+  await pg.waitForSelector('#detail .ex-pf');
+  await pg.fill('#detail .ahm-name [data-value=name]', 'Testgrad II');
+  const save2 = pg.waitForResponse((r) => r.request().method() === 'POST' && /place/.test(r.request().postData() || ''));
+  await pg.click('#detail [data-act=save]');
+  ok((await save2).status() < 400, 'the edit saved');
+  await pg.waitForFunction(() => /Testgrad II/.test(document.querySelector('.ex-card .ex-nm')?.textContent || ''));
+  ok(await E(pg, () => !document.querySelector('#detail .ex-pf')), 'the form closed after saving');
+});

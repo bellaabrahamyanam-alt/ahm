@@ -401,3 +401,9 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 #side .ex-pf .ahm-pills .ahm-more[open] { flex: 1 0 100%; position: static; }
 #side .ex-pf .ahm-pills .ahm-more[open] > summary { display: flex; width: fit-content; margin-left: auto; }
 #side .ex-pf .ahm-pills .ahm-more .dropdown-content { position: static; inset: auto; width: 100%; max-width: 100%; margin-top: 6px; box-shadow: none; max-height: 240px; overflow: auto; }
+#side .ex-pf .ahm-pills .ahm-more .dropdown-content { box-sizing: border-box; }
+#side .ex-pf .ahm-pills .ahm-more[open] { box-sizing: border-box; min-width: 0; margin-left: 0; }
+#side .ex-pf .ahm-pills .ahm-more[open] { width: 100%; max-width: 100%; }
+#side .ex-pf .ahm-pills .ahm-more[open] > .dropdown-content { display: block; width: 100%; max-width: 100%; box-sizing: border-box; }
+/* beats `#side :is(#langFilter, .ex-pf) .ahm-more .dropdown-content` (the :is() counts its id too): the form pickers are exactly as wide as their row */
+#side#side .ex-pf .ahm-pills .ahm-more .dropdown-content { position: static; inset: auto; width: 100%; max-width: 100%; box-sizing: border-box; margin: 6px 0 0; box-shadow: none; }
