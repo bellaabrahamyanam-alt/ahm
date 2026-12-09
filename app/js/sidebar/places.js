@@ -382,6 +382,7 @@ const pointActions = (p) => [
   ...(AHM_CONFIG.canEdit ? [{ id: "add", icon: "plus", label: "Add place here" }] : []),
   { id: "from", icon: "route-from", label: "Route from here" },
   { id: "to", icon: "route-to", label: "Route to here" },
+  ...(AHM_CONFIG.canEdit ? [] : [{ id: "add", icon: "lock", label: "Add place here", disabled: true }]), // shown, greyed, with the reason below
 ];
 let pickBusy = false; // "add" opened the dialog: the grey pin stays until the dialog closes
 function pickPoint(p) {

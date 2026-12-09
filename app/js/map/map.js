@@ -1287,7 +1287,7 @@ function placeDblClick(id, at) {
   // the move starts after the sidebar has finished its own changes and after the browser's own dblclick event, so nothing can cancel it
   setTimeout(() => AHM.map.focusPlace(id, at), 100);
 }
-// ---- the menu of a clicked empty point: icon buttons for the actions the sidebar offers (AHM.map.showMenu, event map:menu) ----
+// ---- the menu of a clicked empty point: a list of the actions the sidebar offers (AHM.map.showMenu, event map:menu) ----
 function hideMenu() {
   if (!menu) return;
   const m = menu;
@@ -1297,19 +1297,21 @@ function hideMenu() {
 function showMenu(p, actions, title, hint) {
   hideMenu();
   hideTip();
-  const el = document.createElement("div");
-  el.className = "ahm-menu";
-  el.innerHTML =
-    `<div class="ahm-menu-title">${esc(title || "")}</div><div class="ahm-menu-sub">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div>` +
-    '<div class="ahm-menu-btns">' +
-    actions
-      .map(
-        (a) =>
-          `<button type="button" class="ahm-menu-btn${a.id === "add" ? " primary" : ""}" data-id="${esc(a.id)}" title="${esc(a.label)}" aria-label="${esc(a.label)}">${AHM.icons.svg(a.icon, 20)}</button>`,
-      )
-      .join("") +
-    "</div>" +
-    (hint ? `<div class="ahm-menu-hint">${esc(hint)}</div>` : "");
+  // a list of text rows (s63) cloned from templates; a disabled row (no edit right) shows a lock and the reason below
+  const el = kit.tpl("t-ex-pm"),
+    icons = { border: "ex-area", add: "ex-plus", from: "ex-from", to: "ex-to" };
+  kit.fill(el, { title: title || "", hint: hint || "" });
+  kit.show(el.querySelector("[data-bind=hint]"), !!hint);
+  el.querySelector("[data-list]").append(
+    ...actions.map((a) => {
+      const b = kit.tpl("t-ex-pmitem");
+      kit.fill(b, { label: a.label });
+      b.dataset.id = a.id;
+      b.disabled = !!a.disabled;
+      b.querySelector("use").setAttribute("href", "#" + (a.disabled ? "ex-lock" : icons[a.id] || "ex-plus"));
+      return b;
+    }),
+  );
   const pop = new maplibregl.Popup({
     closeButton: false,
     closeOnClick: false,
@@ -1326,7 +1328,7 @@ function showMenu(p, actions, title, hint) {
   });
   el.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-id]");
-    if (!b) return;
+    if (!b || b.disabled) return;
     AHM.emit("map:menu", { action: b.dataset.id, lon: p.lon, lat: p.lat, name: p.name });
     hideMenu();
   });
