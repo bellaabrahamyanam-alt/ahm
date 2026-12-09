@@ -1,5 +1,5 @@
 {
-  "hash": "cbf75b846a97a936fb58ff3f25580063501992af519a4d49fb824449b22468cc",
+  "hash": "afc4c359edb7d2b0676f61b5e7a73808009afd77c17bccd80997e5f10a4a7912",
   "js": [
     "js/config.js",
     "js/ahm.js",
@@ -51,6 +51,6 @@
   ],
   "bytes": {
     "app.min.js": 316339,
-    "app.min.css": 165099
+    "app.min.css": 162684
   }
 }

@@ -187,15 +187,15 @@ body.ex-form #foot { display: none; }
 #side .ex-fpanel .ex-chip .ti { width: 12px; height: 12px; }
 #side #langFilter .ahm-pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 /* the "+N" picker: a dashed pill with a chevron, and a menu under it (anchored to the pill; absolute without anchor positioning) */
-#side :is(#langFilter, .ex-pf) .ahm-more { margin-left: auto; }
-#side :is(#langFilter, .ex-pf) .ahm-more > summary { height: 28px; min-height: 28px; padding: 0 22px 0 10px; border: 1px dashed #b4bac0; border-radius: 14px; background: none; color: var(--color-primary); font: 600 12px/1 var(--font-ui); box-shadow: none; list-style: none; position: relative; }
-#side :is(#langFilter, .ex-pf) .ahm-more > summary::-webkit-details-marker { display: none; }
-#side :is(#langFilter, .ex-pf) .ahm-more > summary::after { content: ""; position: absolute; right: 8px; top: 10px; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; transition: rotate 150ms ease-out, translate 150ms ease-out; }
-#side :is(#langFilter, .ex-pf) .ahm-more[open] > summary::after { rotate: 225deg; translate: 0 3px; }
-#side :is(#langFilter, .ex-pf) .ahm-more[open] > summary { background: #e9e9e9; }
-#side :is(#langFilter, .ex-pf) .ahm-more .dropdown-content { width: 330px; max-width: calc(100vw - 28px); padding: 4px; border: 1px solid #dadada; border-radius: 8px; background: #e9e9e9; box-shadow: 0 8px 24px rgb(0 0 0 / .14); z-index: 60; max-height: min(60vh, 440px); overflow: auto; }
-#side :is(#langFilter, .ex-pf) .ahm-more .menu li > label { display: flex; align-items: center; gap: 10px; min-height: 33px; padding: 0 8px; font-size: 13px; }
-#side :is(#langFilter, .ex-pf) .ahm-more .menu .badge { margin-left: auto; background: none; border: 0; color: var(--ahm-muted); font-size: 12px; }
+#side #langFilter .ahm-more { margin-left: auto; }
+#side #langFilter .ahm-more > summary { height: 28px; min-height: 28px; padding: 0 22px 0 10px; border: 1px dashed #b4bac0; border-radius: 14px; background: none; color: var(--color-primary); font: 600 12px/1 var(--font-ui); box-shadow: none; list-style: none; position: relative; }
+#side #langFilter .ahm-more > summary::-webkit-details-marker { display: none; }
+#side #langFilter .ahm-more > summary::after { content: ""; position: absolute; right: 8px; top: 10px; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; transition: rotate 150ms ease-out, translate 150ms ease-out; }
+#side #langFilter .ahm-more[open] > summary::after { rotate: 225deg; translate: 0 3px; }
+#side #langFilter .ahm-more[open] > summary { background: #e9e9e9; }
+#side #langFilter .ahm-more .dropdown-content { width: 330px; max-width: calc(100vw - 28px); padding: 4px; border: 1px solid #dadada; border-radius: 8px; background: #e9e9e9; box-shadow: 0 8px 24px rgb(0 0 0 / .14); z-index: 60; max-height: min(60vh, 440px); overflow: auto; }
+#side #langFilter .ahm-more .menu li > label { display: flex; align-items: center; gap: 10px; min-height: 33px; padding: 0 8px; font-size: 13px; }
+#side #langFilter .ahm-more .menu .badge { margin-left: auto; background: none; border: 0; color: var(--ahm-muted); font-size: 12px; }
 /* Period: caption left, the format chip right; below, two rows icon + input + CE|BCE. The v1 date field (period.js, datefield.js) is reshaped here, not edited. */
 #side .ex-per { position: relative; display: grid; grid-template-columns: 20px 1fr auto; column-gap: 8px; align-items: center; }
 #side .ex-per .ex-persec { grid-column: 1 / 3; grid-row: 1; margin: 16px 0 8px; height: 28px; display: flex; align-items: center; }
@@ -382,28 +382,25 @@ body.ex-form #foot { display: none; }
 #side #langFilter .ahm-more { position: static; }
 #side #langFilter .ahm-more .dropdown-content { position: absolute; inset: calc(100% + 6px) 0 auto auto; width: min(330px, 100%); max-width: 100%; box-sizing: border-box; }
 /* name-card language pills: when the font is wider than the width the fit of fields.js measured, the pills wrap instead of running under the "+N" pill */
-#side .ex-pf .ahm-name .ahm-pills { flex-wrap: wrap; row-gap: 6px; }
-#side .ex-pf .ahm-name .ahm-pills > .ahm-pill-row { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; row-gap: 6px; }
 /* numbers of s2 / s55 (protocss) */
-#side :is(#langFilter, .ex-pf) .ahm-more .menu li > label { padding: 7px 10px; border-radius: 6px; }
+#side #langFilter .ahm-more .menu li > label { padding: 7px 10px; border-radius: 6px; }
 #side .ex-search input, #side #q { font-size: 13px; }
 
-/* the "+N" pickers and the format menus open under their own control: absolute inside the row (a shared anchor-name pointed every popup at the last one of the page) */
-#side .ex-pf .ahm-pills { position: relative; }
-#side .ex-pf .ahm-pills .ahm-more { position: static; }
-#side .ex-pf .ahm-pills .ahm-more .dropdown-content { position: absolute; inset: calc(100% + 6px) 0 auto auto; width: min(330px, 100%); max-width: 100%; box-sizing: border-box; }
+/* the date format menu opens under its own chip */
 #side .ex-pf .ahm-date > .ahm-fmt { position: relative; }
 #side .ex-pf .ahm-fmt .ahm-menu { position: absolute; inset: calc(100% + 4px) auto auto 0; width: min(340px, 100cqw); max-width: 100cqw; }
 /* the edit form: the card keeps the height of its form and the panel scrolls (it was squeezed to the panel height and cut its content) */
 body.ex-form #side #detail > .ex-card { flex: none; }
-/* the pickers of the place form open in flow, under their row, as wide as the row: nothing can be cut or placed at a corner whatever the browser supports */
-#side .ex-pf .ahm-pills { flex-wrap: wrap; row-gap: 6px; }
-#side .ex-pf .ahm-pills .ahm-more[open] { flex: 1 0 100%; position: static; }
-#side .ex-pf .ahm-pills .ahm-more[open] > summary { display: flex; width: fit-content; margin-left: auto; }
-#side .ex-pf .ahm-pills .ahm-more .dropdown-content { position: static; inset: auto; width: 100%; max-width: 100%; margin-top: 6px; box-shadow: none; max-height: 240px; overflow: auto; }
-#side .ex-pf .ahm-pills .ahm-more .dropdown-content { box-sizing: border-box; }
-#side .ex-pf .ahm-pills .ahm-more[open] { box-sizing: border-box; min-width: 0; margin-left: 0; }
-#side .ex-pf .ahm-pills .ahm-more[open] { width: 100%; max-width: 100%; }
-#side .ex-pf .ahm-pills .ahm-more[open] > .dropdown-content { display: block; width: 100%; max-width: 100%; box-sizing: border-box; }
-/* beats `#side :is(#langFilter, .ex-pf) .ahm-more .dropdown-content` (the :is() counts its id too): the form pickers are exactly as wide as their row */
-#side#side .ex-pf .ahm-pills .ahm-more .dropdown-content { position: static; inset: auto; width: 100%; max-width: 100%; box-sizing: border-box; margin: 6px 0 0; box-shadow: none; }
+/* the "+N" picker of the place form: the same rules as the borders form (shapes.css, "#side .bd-form"), scoped to the place form.
+   They belong in the Foundation CSS (request in the report). */
+#side .ex-pf { --bd-line: #e3dec4; --bd-menu-line: #dcdcdc; }
+#side .ex-pf .ahm-pills .ahm-more { position: static; }
+#side .ex-pf .ahm-pills .ahm-more > summary { display: inline-flex; align-items: center; gap: 6px; height: 28px; min-height: 0; padding: 0 12px; border: 1px solid var(--bd-line); border-radius: 9999px; background: var(--color-base-200); color: var(--color-primary); font-size: 12px; font-weight: 500; box-shadow: none; transition: background-color 0.12s, border-color 0.12s; }
+#side .ex-pf .ahm-pills .ahm-more > summary:hover { background: color-mix(in srgb, var(--color-base-200) 88%, var(--color-primary)); }
+#side .ex-pf .ahm-pills .ahm-more[open] > summary { border-color: var(--color-primary); }
+#side .ex-pf .ahm-pills .ahm-menu { position: absolute; position-area: none; inset: calc(100% + 6px) 0 auto auto; width: max-content; min-width: 14rem; max-width: min(21rem, 100%); max-height: min(26rem, 70vh); padding: 6px; border: 1px solid var(--bd-menu-line); border-radius: 12px; background: var(--color-neutral); color: var(--color-base-content); box-shadow: 0 6px 18px rgb(0 0 0 / 0.14); }
+#side .ex-pf .ahm-pills .ahm-menu li { padding: 0; border: 0; background: none; cursor: default; }
+#side .ex-pf .ahm-pills .ahm-menu li > label { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 0; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--color-base-content); font: 15px/1.3 var(--font-ui); font-weight: 400; text-align: left; white-space: normal; cursor: pointer; transition: background-color 0.12s; }
+#side .ex-pf .ahm-pills .ahm-menu li > label:hover, #side .ex-pf .ahm-pills .ahm-menu li > label:focus-visible { background: color-mix(in srgb, var(--color-neutral) 90%, var(--color-base-content)); }
+#side .ex-pf .ahm-pills .ahm-menu li > label:has(input:checked) { background: color-mix(in srgb, var(--color-neutral) 86%, var(--color-primary)); color: var(--color-primary); font-weight: 700; }
+#side .ex-pf .ahm-pills .ahm-menu .radio { --size: 1.25rem; flex: none; }

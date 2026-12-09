@@ -621,8 +621,18 @@ for (const W of [400, 500]) {
     const pickers = await E(pg, () => [...document.querySelectorAll('#detail .ex-pf .ahm-more > summary')].filter((e) => e.getClientRects().length).length);
     ok(pickers >= 1, 'at least one "+N" picker at this width: ' + pickers);
     for (let i = 0; i < pickers; i++) {
-      await E(pg, (n) => { const e = [...document.querySelectorAll('#detail .ex-pf .ahm-more > summary')].filter((x) => x.getClientRects().length)[n]; e.scrollIntoView({ block: 'center' }); e.click(); }, i);
+      const vis = () => [...document.querySelectorAll('#detail .ex-pf .ahm-more > summary')].filter((x) => x.getClientRects().length)[i];
+      const snap = () => E(pg, (n) => {
+        const sum = [...document.querySelectorAll('#detail .ex-pf .ahm-more > summary')].filter((x) => x.getClientRects().length)[n],
+          row = sum.closest('.ahm-pills'),
+          after = row.closest('[data-cert], [data-type], .ahm-name') || row;
+        return { pills: [...row.querySelectorAll('.ahm-pill')].filter((x) => x.getClientRects().length).length, label: sum.textContent.trim(), rowH: Math.round(row.getBoundingClientRect().height), nextTop: Math.round((after.nextElementSibling || after).getBoundingClientRect().top) };
+      }, i);
+      await E(pg, (n) => { const e = [...document.querySelectorAll('#detail .ex-pf .ahm-more > summary')].filter((x) => x.getClientRects().length)[n]; e.scrollIntoView({ block: 'center' }); }, i);
+      const before = await snap();
+      await E(pg, (n) => [...document.querySelectorAll('#detail .ex-pf .ahm-more > summary')].filter((x) => x.getClientRects().length)[n].click(), i);
       await pg.waitForTimeout(350); // the daisyUI dropdown scales in: measure after it
+      eq(before, await snap(), 'picker ' + i + ': opening it moves nothing (same pills, same "+N", same height, the next block does not move)');
       const g = await E(pg, (n) => {
         const sum = [...document.querySelectorAll('#detail .ex-pf .ahm-more > summary')].filter((x) => x.getClientRects().length)[n],
           d = sum.parentElement.querySelector('.dropdown-content'),
@@ -630,11 +640,17 @@ for (const W of [400, 500]) {
           r = d.getBoundingClientRect(),
           row = sum.closest('.ahm-pills').getBoundingClientRect(),
           card = d.closest('.ex-card').getBoundingClientRect(),
-          side = document.getElementById('side').getBoundingClientRect();
-        // the list stays inside its own row (not wider than it) and so inside the card that clips it
-        return { under: r.top >= a.bottom - 1 && r.top - a.bottom < 24, inside: r.left >= side.left - 1 && r.right <= side.right + 1 && r.left >= row.left - 1 && r.right <= row.right + 1 && r.right <= card.right - 1 && Math.abs(r.width - row.width) <= 1, w: Math.round(r.width) };
+          side = document.getElementById('side').getBoundingClientRect(),
+          items = [...d.querySelectorAll('li')].filter((x) => x.getClientRects().length),
+          seen = items.every((li) => {
+            const lr = li.querySelector('label').getBoundingClientRect(),
+              t = document.elementFromPoint(lr.left + 14, lr.top + lr.height / 2);
+            return lr.left >= r.left - 1 && lr.right <= r.right + 1 && d.contains(t);
+          });
+        return { under: r.top >= a.bottom - 1 && r.top - a.bottom < 24, inside: r.left >= side.left - 1 && r.right <= side.right + 1 && r.left >= row.left - 1 && r.right <= row.right + 1 && r.right <= card.right - 1, items: items.length, seen, w: Math.round(r.width) };
       }, i);
-      ok(g.under && g.inside && g.w > 100, 'picker ' + i + ' is under its own pill and inside the panel: ' + JSON.stringify(g));
+      ok(g.under && g.inside && g.w > 100 && g.w <= 340, 'picker ' + i + ' is under its own pill and inside its row, the panel and the card: ' + JSON.stringify(g));
+      ok(g.items >= 1 && g.seen, 'every item of picker ' + i + ' is fully inside the list and on top (radio and text visible)');
       await E(pg, (n) => [...document.querySelectorAll('#detail .ex-pf .ahm-more > summary')].filter((x) => x.getClientRects().length)[n].click(), i);
     }
     // the second date field's menu opens under the second chip
