@@ -77,6 +77,10 @@
           <symbol id="ex-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
           <symbol id="ex-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
           <symbol id="ex-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+          <symbol id="ex-area" viewBox="0 0 24 24"><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/></symbol>
+          <symbol id="ex-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 1 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+          <symbol id="ex-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+          <symbol id="ex-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
         </defs></svg>
           <div class="ex-srow">
             <div class="ex-search"><svg class="ex-i" aria-hidden="true"><use href="#ex-search"/></svg><div data-searchfield="q" data-placeholder="Search places, names, notes…"></div></div>
@@ -107,7 +111,7 @@
           </div>
           <ul id="list"></ul>
           <div id="dock" hidden><div id="detail" hidden></div><div id="lyDetail" hidden></div><div id="shDetail" hidden></div><div id="rtDetail" hidden></div></div>
-          <div id="geo"></div>
+          <div id="geo" aria-live="polite"></div>
         </section>
         <!-- /ahm:region tab-explore -->
         <!-- ahm:region tab-more -->
@@ -562,6 +566,15 @@
     <template id="t-ex-pflayer"><label class="ex-srcrow"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span><b data-bind="title"></b></span></label></template>
     <template id="t-ex-pfnosrc"><p class="ahm-hint">No sources yet. Add the first one below.</p></template>
     <template id="t-ex-pferr"><p class="ex-pferr text-error" role="alert" data-pferr></p></template>
+    <template id="t-ex-pm"><div class="ex-pm" role="menu"><h6 class="ex-pmt" data-bind="title"></h6><div class="ex-pml" data-list></div><p class="ex-pmh" data-bind="hint" hidden></p></div></template>
+    <template id="t-ex-pmitem"><button type="button" class="btn btn-ghost ex-pmi" role="menuitem"><svg class="ex-i" aria-hidden="true"><use href="#ex-plus"/></svg><span data-bind="label"></span></button></template>
+    <template id="t-ex-geohd"><div class="ex-sec ex-geohd">Other places (OpenStreetMap)</div></template>
+    <template id="t-ex-georow"><li class="ex-row ex-geo" tabindex="0"><span class="ex-mk ex-mkb"><svg class="ex-i" aria-hidden="true"><use href="#ex-pin"/></svg></span><div class="ex-tx"><div class="ex-nm" data-bind="name"></div><div class="ex-dt" data-bind="sub"></div></div><svg class="ex-i ex-go" aria-hidden="true"><use href="#ex-right"/></svg></li></template>
+    <template id="t-ex-geobusy"><div class="ex-geobusy" role="status"><div class="skeleton ex-sk"></div><div class="skeleton ex-sk"></div><p class="ex-hint">Searching…</p></div></template>
+    <template id="t-ex-geonone"><div class="ex-emp ex-geoempty"><span class="ex-bigmk"><svg class="ex-i" aria-hidden="true"><use href="#ex-globe"/></svg></span><b>No other places found.</b><span>Check the spelling or try another name.</span></div></template>
+    <template id="t-ex-geoerr"><div class="ex-errb" role="alert"><svg class="ex-i" aria-hidden="true"><use href="#ex-warn"/></svg><span>The search service is not available right now.</span></div></template>
+    <template id="t-ex-geocredit"><p class="ex-hint ex-credit">Search: Nominatim · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p></template>
+    <template id="t-ex-geohelp"><p class="ex-hint ex-help">Press Enter to search other places. Needs 3 or more letters.</p></template>
     <template id="t-ex-none"><li class="ex-emp"><span class="ex-bigmk"><svg class="ex-i" aria-hidden="true"><use href="#ex-search"/></svg></span><b>No places match.</b><span>Try fewer filters.</span><button type="button" class="ex-btn" data-ex="reset">Reset filters</button></li></template>
     <template id="t-ex-row"><li class="ex-row" tabindex="0"><span class="ex-mk" data-mark></span><div class="ex-tx"><div class="ex-nm" data-bind="name"></div><div class="ex-dt" data-bind="when"></div><div class="ex-sub" data-also hidden></div><div class="ex-sub" data-hit hidden></div></div><span class="ex-nn" data-nn hidden><svg class="ex-i" aria-hidden="true"><use href="#ex-doc"/></svg><span data-bind="count"></span></span></li></template>
     <template id="t-ex-card"><div class="ex-card" data-mode="inline">

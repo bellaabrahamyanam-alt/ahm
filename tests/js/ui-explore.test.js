@@ -473,3 +473,88 @@ scenario('ui-explore: with the anchor-positioning rules removed the format menu 
   await pg.mouse.click(5, 5);
   ok(await E(pg, () => !document.querySelector('#detail .ex-pf .ahm-fmt[open]')), 'Escape or an outside click closes it');
 });
+
+// s61, s62: other places (OpenStreetMap) - rows, searching, nothing found, service down; all from templates
+scenario('ui-explore: Enter searches other places: rows with name and region, the credit and help lines; searching, nothing found and service-down states', async (pg) => {
+  const answer = (body, status = 200, delay = 0) =>
+    pg.route('**/nominatim.openstreetmap.org/**', async (r) => {
+      if (delay) await new Promise((x) => setTimeout(x, delay));
+      await r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    });
+  await answer([{ display_name: 'Gyumri, Shirak Province, Armenia', lat: '40.79', lon: '43.84' }, { display_name: 'Gyumri Airport, Shirak, Armenia', lat: '40.75', lon: '43.86' }], 200, 400);
+  await pg.fill('#q', 'Gyumri');
+  await pg.press('#q', 'Enter');
+  await pg.waitForSelector('#geo .ex-geobusy');
+  ok(await pg.locator('#geo .ex-geohd').isVisible(), 'the caption is there while searching');
+  eq('Searching…', (await pg.locator('#geo .ex-geobusy .ex-hint').textContent()).trim());
+  await pg.waitForSelector('#geo .ex-geolist li');
+  eq(2, await pg.locator('#geo .ex-geolist li').count(), 'a row per result');
+  eq('Gyumri', (await pg.locator('#geo .ex-geolist li .ex-nm').first().textContent()).trim());
+  eq('Shirak Province, Armenia', (await pg.locator('#geo .ex-geolist li .ex-dt').first().textContent()).trim());
+  ok(/Nominatim/.test(await pg.locator('#geo .ex-credit').textContent()) && /Needs 3 or more letters/.test(await pg.locator('#geo .ex-help').textContent()), 'credit and help lines');
+  eq('OTHER PLACES (OPENSTREETMAP)', (await pg.locator('#geo .ex-geohd').evaluate((e) => e.textContent.toUpperCase())).trim(), 'caption');
+  ok((await pg.locator('#geo .ex-geolist li').first().evaluate((e) => e.getBoundingClientRect().height)) >= 56, 'row is 56px or more');
+  await pg.press('#q', 'Escape');
+  eq(0, await pg.locator('#geo > *').count(), 'Escape drops the results');
+  await pg.unroute('**/nominatim.openstreetmap.org/**');
+  await answer([]);
+  await pg.fill('#q', 'Nowhereville');
+  await pg.press('#q', 'Enter');
+  await pg.waitForSelector('#geo .ex-geoempty');
+  eq('No other places found.', (await pg.locator('#geo .ex-geoempty b').textContent()).trim());
+  await pg.unroute('**/nominatim.openstreetmap.org/**');
+  await answer({}, 500);
+  await pg.fill('#q', 'Another place');
+  await pg.press('#q', 'Enter');
+  await pg.waitForSelector('#geo .ex-errb');
+  eq('The search service is not available right now.', (await pg.locator('#geo .ex-errb').textContent()).trim());
+});
+
+// s63: the menu of a clicked point is a list of text rows built from templates (the map popup is a recording stand-in here)
+scenario('ui-explore: the point menu lists the actions as 35px rows; without edit rights Add place is greyed with a lock and the reason; a disabled row does nothing', async (pg) => {
+  const rows = (editor, loggedIn) =>
+    E(pg, ([canEdit, li]) => {
+      AHM_CONFIG.canEdit = canEdit;
+      AHM_CONFIG.loggedIn = li;
+      document.querySelectorAll('.ahm-menu-popup').forEach((e) => e.remove());
+      const wrap = Object.assign(document.createElement('div'), { className: 'ahm-menu-popup' }),
+        box = Object.assign(document.createElement('div'), { className: 'maplibregl-popup-content' });
+      wrap.style.cssText = 'position:fixed;top:10px;left:10px;z-index:99999';
+      wrap.append(box);
+      document.body.append(wrap);
+      window.__events = [];
+      if (!window.__hooked) (window.__hooked = true), AHM.on('map:menu', (e) => window.__events.push(e.action));
+      let pop;
+      window.maplibregl.Popup = function () {
+        pop = { setLngLat() { return this; }, setDOMContent(el) { box.replaceChildren(el); return this; }, addTo() { return this; }, on() {}, remove() {} };
+        return pop;
+      };
+      pickPoint({ lon: 44.7, lat: 40.1, name: 'Garni' });
+      const items = [...box.querySelectorAll('.ex-pmi')];
+      return {
+        title: box.querySelector('.ex-pmt').textContent,
+        labels: items.map((b) => b.textContent.trim()),
+        disabled: items.map((b) => b.disabled),
+        icons: items.map((b) => b.querySelector('use').getAttribute('href')),
+        h: items.map((b) => Math.round(b.getBoundingClientRect().height)),
+        hint: box.querySelector('.ex-pmh').hidden ? '' : box.querySelector('.ex-pmh').textContent,
+        titleFont: getComputedStyle(box.querySelector('.ex-pmt')).fontWeight + ' ' + getComputedStyle(box.querySelector('.ex-pmt')).fontSize,
+      };
+    }, [editor, loggedIn]);
+  const ed = await rows(true, true);
+  eq('Garni', ed.title);
+  eq(['Add place here', 'Route from here', 'Route to here'], ed.labels, 'editor: three actions');
+  eq([false, false, false], ed.disabled);
+  ok(ed.h.every((h) => h >= 34 && h <= 36), 'rows are 35px high: ' + ed.h);
+  eq('600 13px', ed.titleFont, 'title 13px 600');
+  eq('', ed.hint, 'no hint for an editor');
+  const vis = await rows(false, true);
+  eq(['Route from here', 'Route to here', 'Add place here'], vis.labels, 'visitor: Add place last');
+  eq([false, false, true], vis.disabled, 'Add place is disabled');
+  eq('#ex-lock', vis.icons[2], 'with a lock');
+  eq('Adding places is limited to administrators.', vis.hint);
+  await pg.locator('.ex-pmi:disabled').last().click({ force: true });
+  eq([], await E(pg, () => window.__events), 'a disabled row emits nothing');
+  await pg.locator('.ex-pmi[data-id="from"]').click();
+  eq(['from'], await E(pg, () => window.__events), 'a row emits its action');
+});

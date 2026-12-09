@@ -337,3 +337,50 @@ body.ex-form #foot { display: none; }
 #side .ex-card[data-closing] .ex-b { block-size: 0; padding-block: 0; border-top-width: 0; }
 @starting-style { #side .ex-card[data-anim] .ex-b { block-size: 0; padding-block: 0; border-top-width: 0; } }
 @media (prefers-reduced-motion: reduce) { #side .ex-card[data-mode] .ex-b { transition: none; } }
+
+/* ---- numbers of frames s28, s47, s65 (protocss) ---- */
+#side .ex-pf .ahm-menu { font-size: 13px; }
+#side .ex-pf .ahm-menu li.menu-title { padding: 6px 10px 2px; line-height: 14px; }
+#side .ex-pf .ahm-menu li > :is(button, label) { min-height: 33px; padding: 7px 10px; font-size: 13px; }
+#side .ex-pf .ahm-menu li > button.menu-active { background: #dcdfe1; font-weight: 600; }
+#side .ex-pf .ahm-date-g .ahm-seg { height: 32px; padding: 2px; border: 0; background: #edeada; }
+#side .ex-pf .ahm-date-g .ahm-seg input { height: 28px; }
+#side .ex-pf .ahm-name .ahm-period b { font-weight: 600; }
+#side .ex-pf .ahm-name .ahm-period > .ahm-row { min-height: 0; height: 17.4px; }
+#side .ex-pf .ahm-name .ahm-period .btn { height: 17.4px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-primary); font: 600 12px/17.4px var(--font-ui); }
+#side .ex-srcrow { padding: 5px 0; font-size: 13px; }
+#side .ex-srcrow b { font: 600 13px/1.4 var(--font-ui); }
+#side .ex-srcrow small { font: 12px/17.4px var(--font-ui); }
+#side :is(#langFilter, .ex-pf) .checkbox { --size: 16px; }
+#side .ex-newsrc input:not([type=checkbox]) { height: 36px; padding: 0 11px; background: #edeada; font-size: 13px; width: calc(100% - 24px); box-sizing: border-box; }
+#side .ex-newsrc > .btn { height: 36px; padding: 0 14px; border: 0; font: 600 13px var(--font-ui); }
+
+/* ---- s61, s62: other places (OpenStreetMap) ---- */
+#side .ex-geolist { list-style: none; margin: 0; padding: 0; }
+#side .ex-geolist > li.ex-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; min-height: 56px; box-sizing: border-box; border-radius: 8px; cursor: pointer; }
+#side .ex-geolist > li.ex-row:hover { background: #f6f8e4; }
+#side .ex-geolist .ex-mk { color: var(--color-primary); }
+#side .ex-geolist .ex-nm { font-size: 14px; }
+#side .ex-go { flex: none; width: 16px; height: 16px; color: var(--ahm-muted); }
+#side .ex-geobusy { display: grid; gap: 12px; }
+#side .ex-sk { height: 40px; border-radius: 10px; }
+#side .ex-geoempty { padding: 24px 16px; }
+#side .ex-geoempty b { font: 600 15px var(--font-serif); }
+#side .ex-errb { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #e8b4b4; border-radius: 10px; background: #fbe3e3; color: #b3261e; font-size: 13px; }
+#side .ex-errb .ex-i { flex: none; width: 16px; height: 16px; }
+#side .ex-credit { margin-top: 12px; }
+#side .ex-help { margin-top: 14px; }
+#side .ex-geohd { margin-top: 16px; }
+
+/* ---- s63: the menu of a clicked point (a map popup, outside #side; the popup frame itself is styled in map.css) ---- */
+.ahm-menu-popup .maplibregl-popup-content { min-width: 0; padding: 6px; border-radius: 12px; background: #f8f5e4; }
+.ex-pm { width: 278px; max-width: calc(100vw - 48px); font: 13px/18.85px var(--font-ui); color: #333c43; }
+.ex-pmt { margin: 2px 8px 6px; font: 600 13px Georgia, var(--font-serif), serif; color: #333c43; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex-pmi { height: auto; font-weight: 400; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 35px; padding: 8px; border: 0; border-radius: 8px; background: none; color: #333c43; font: inherit; text-align: left; cursor: pointer; }
+.ex-pmi:hover:not(:disabled) { background: #f0ecd2; }
+.ex-pmi:focus-visible { outline: 2px solid var(--color-primary, #115098); outline-offset: -2px; }
+.ex-pmi .ex-i { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; width: 16px; height: 16px; color: #115098; }
+.ex-pmi:disabled { color: #7b858b; cursor: default; }
+.ex-pmi:disabled .ex-i { color: #7b858b; }
+.ex-pmh { margin: 4px 8px 6px; font-size: 12px; line-height: 17.4px; color: #7b858b; }
+.ex-pmh[hidden] { display: none; }
