@@ -196,10 +196,6 @@ body.ex-form #foot { display: none; }
 #side :is(#langFilter, .ex-pf) .ahm-more .dropdown-content { width: 330px; max-width: calc(100vw - 28px); padding: 4px; border: 1px solid #dadada; border-radius: 8px; background: #e9e9e9; box-shadow: 0 8px 24px rgb(0 0 0 / .14); z-index: 60; max-height: min(60vh, 440px); overflow: auto; }
 #side :is(#langFilter, .ex-pf) .ahm-more .menu li > label { display: flex; align-items: center; gap: 10px; min-height: 33px; padding: 0 8px; font-size: 13px; }
 #side :is(#langFilter, .ex-pf) .ahm-more .menu .badge { margin-left: auto; background: none; border: 0; color: var(--ahm-muted); font-size: 12px; }
-@supports (anchor-name: --a) {
-  #side :is(#langFilter, .ex-pf) .ahm-more > summary { anchor-name: --ex-more; }
-  #side :is(#langFilter, .ex-pf) .ahm-more .dropdown-content { position: fixed; position-anchor: --ex-more; top: calc(anchor(bottom) + 6px); right: anchor(right); left: auto; }
-}
 /* Period: caption left, the format chip right; below, two rows icon + input + CE|BCE. The v1 date field (period.js, datefield.js) is reshaped here, not edited. */
 #side .ex-per { position: relative; display: grid; grid-template-columns: 20px 1fr auto; column-gap: 8px; align-items: center; }
 #side .ex-per .ex-persec { grid-column: 1 / 3; grid-row: 1; margin: 16px 0 8px; height: 28px; display: flex; align-items: center; }
@@ -257,10 +253,6 @@ body.ex-form #foot { display: none; }
 #side .ex-pf .ahm-date-g .ahm-seg input:checked { background: var(--color-primary); color: #fff; box-shadow: none; }
 /* the pop-ups: a grey panel above the form, anchored to its button, rows without lines, titles in small capitals, example next to the format, tick at the right */
 #side .ex-pf .ahm-menu { position: absolute; position-area: none; inset: calc(100% + 4px) auto auto 0; z-index: 60; width: 300px; max-width: calc(100vw - 28px); min-width: 0; max-height: min(60vh, 440px); overflow: auto; padding: 4px; border: 1px solid #dadada; border-radius: 8px; background: #e9e9e9; color: #333c43; box-shadow: 0 8px 24px rgb(0 0 0 / .14); }
-@supports (anchor-name: --a) {
-  #side .ex-pf .ahm-fmt > summary { anchor-name: --ex-fmt; }
-  #side .ex-pf .ahm-fmt .ahm-menu { position: fixed; position-anchor: --ex-fmt; inset: auto; top: calc(anchor(bottom) + 4px); left: anchor(left); }
-}
 #side .ex-pf .ahm-menu li { padding: 0; border: 0; background: none; cursor: default; }
 #side .ex-pf .ahm-menu li:first-child { border: 0; }
 #side .ex-pf .ahm-menu li.menu-title { padding: 10px 12px 4px; font: 600 11px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ahm-muted); }
@@ -395,3 +387,12 @@ body.ex-form #foot { display: none; }
 /* numbers of s2 / s55 (protocss) */
 #side :is(#langFilter, .ex-pf) .ahm-more .menu li > label { padding: 7px 10px; border-radius: 6px; }
 #side .ex-search input, #side #q { font-size: 13px; }
+
+/* the "+N" pickers and the format menus open under their own control: absolute inside the row (a shared anchor-name pointed every popup at the last one of the page) */
+#side .ex-pf .ahm-pills { position: relative; }
+#side .ex-pf .ahm-pills .ahm-more { position: static; }
+#side .ex-pf .ahm-pills .ahm-more .dropdown-content { position: absolute; inset: calc(100% + 6px) 0 auto auto; width: min(330px, 100%); max-width: 100%; box-sizing: border-box; }
+#side .ex-pf .ahm-date > .ahm-fmt { position: relative; }
+#side .ex-pf .ahm-fmt .ahm-menu { position: absolute; inset: calc(100% + 4px) auto auto 0; width: min(340px, 100cqw); max-width: 100cqw; }
+/* the edit form: the card keeps the height of its form and the panel scrolls (it was squeezed to the panel height and cut its content) */
+body.ex-form #side #detail > .ex-card { flex: none; }

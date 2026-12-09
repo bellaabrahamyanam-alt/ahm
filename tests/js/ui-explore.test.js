@@ -607,3 +607,58 @@ for (const W of [320, 400, 460]) {
     eq([], await check('#detail .ex-pf'), 'place form at ' + W);
   });
 }
+
+// Owner report: every "+N" picker opened in the right corner (one shared anchor-name) and the form was cut at the bottom.
+for (const W of [400, 500]) {
+  scenario('ui-explore: at ' + W + 'px each "+N" picker and format menu opens under its own control, and the whole edit form can be scrolled to', async (pg) => {
+    await pg.addStyleTag({ content: '#side * { font-family: monospace !important; font-size: 15px }' });
+    await E(pg, (w) => (document.querySelector('aside').style.width = w + 'px'), W);
+    await E(pg, async (id) => {
+      await show(id);
+      editPlace(cur);
+    }, EREBUNI);
+    await pg.waitForSelector('#detail .ex-pf');
+    const pickers = await pg.locator('#detail .ex-pf .ahm-more > summary').count();
+    ok(pickers >= 1, 'at least one "+N" picker at this width: ' + pickers);
+    for (let i = 0; i < pickers; i++) {
+      const s = pg.locator('#detail .ex-pf .ahm-more > summary').nth(i);
+      await s.evaluate((e) => (e.scrollIntoView({ block: 'center' }), e.click()));
+      const g = await E(pg, (n) => {
+        const sum = document.querySelectorAll('#detail .ex-pf .ahm-more > summary')[n],
+          d = sum.parentElement.querySelector('.dropdown-content'),
+          a = sum.getBoundingClientRect(),
+          r = d.getBoundingClientRect(),
+          side = document.getElementById('side').getBoundingClientRect();
+        return { under: r.top >= a.bottom - 1 && r.top - a.bottom < 24, inside: r.left >= side.left - 1 && r.right <= side.right + 1, w: Math.round(r.width) };
+      }, i);
+      ok(g.under && g.inside, 'picker ' + i + ' is under its own pill and inside the panel: ' + JSON.stringify(g));
+      await s.evaluate((e) => e.click());
+    }
+    // the second date field's menu opens under the second chip
+    const chips = pg.locator('#detail .ex-pf .ahm-date > .ahm-fmt > summary');
+    const n = await chips.count();
+    ok(n >= 2, 'two date fields (began, ended)');
+    await chips.nth(1).evaluate((e) => (e.scrollIntoView({ block: 'center' }), e.click()));
+    const f = await E(pg, () => {
+      const d = document.querySelectorAll('#detail .ex-pf .ahm-date > .ahm-fmt')[1],
+        a = d.querySelector('summary').getBoundingClientRect(),
+        r = d.querySelector('.ahm-menu').getBoundingClientRect(),
+        side = document.getElementById('side').getBoundingClientRect();
+      return { under: r.top >= a.bottom - 1 && r.top - a.bottom < 24, inside: r.left >= side.left - 1 && r.right <= side.right + 1 };
+    });
+    ok(f.under && f.inside, 'the format menu of the second field is under its chip: ' + JSON.stringify(f));
+    await pg.keyboard.press('Escape');
+    // nothing of the form is cut: the card is as tall as its form, and the panel scrolls to the last field above the Save bar
+    const sc = await E(pg, async () => {
+      const d = document.getElementById('detail'),
+        card = d.querySelector('.ex-card'),
+        bar = d.querySelector('.ahm-bar');
+      d.scrollTop = 99999;
+      await new Promise((r) => setTimeout(r, 100));
+      const last = d.querySelector('.ex-pf').lastElementChild.getBoundingClientRect();
+      return { cut: card.scrollHeight > card.clientHeight + 2, lastAboveBar: last.bottom <= bar.getBoundingClientRect().top + 1 };
+    });
+    ok(!sc.cut, 'the card is not clipped');
+    ok(sc.lastAboveBar, 'the last field is reachable above the Save bar');
+  });
+}
