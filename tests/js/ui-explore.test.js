@@ -558,3 +558,52 @@ scenario('ui-explore: the point menu lists the actions as 35px rows; without edi
   await pg.locator('.ex-pmi[data-id="from"]').click();
   eq(['from'], await E(pg, () => window.__events), 'a row emits its action');
 });
+
+// forced monospace, filters panel (with the language picker open) and place form: nothing sticks out, is cut or overlaps
+for (const W of [320, 400, 460]) {
+  scenario('ui-explore: with a monospace font at ' + W + 'px the filters panel, the language picker and the place form do not overflow, get cut or overlap', async (pg) => {
+    await pg.addStyleTag({ content: '#side * { font-family: monospace !important }' });
+    await E(pg, (w) => (document.querySelector('aside').style.width = w + 'px'), W);
+    const check = (scope) =>
+      E(pg, (sc) => {
+        const root = document.querySelector(sc),
+          rr = root.getBoundingClientRect(),
+          out = [],
+          els = [...root.querySelectorAll('button, input:not([type=radio]):not([type=checkbox]), select, label, .ex-chip, .ahm-pill, summary, .ex-sec, p, .ex-fchip')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().width && !e.closest('.ahm-menu, .dropdown-content') && !/(^| )sr( |$)/.test(e.className) && !e.matches('.df-mode, .df-fmt, .df-fmtbtn *') && !(e.closest('details:not([open])') && !e.matches('summary') && e.parentElement.closest('details:not([open])') !== null && e.closest('summary') === null));
+        for (const e of els) {
+          const r = e.getBoundingClientRect();
+          if (r.right > rr.right + 1 || r.left < rr.left - 1) out.push(sc + ' ' + (e.className || e.tagName) + ' sticks out ' + Math.round(r.left) + '-' + Math.round(r.right) + ' in ' + Math.round(rr.left) + '-' + Math.round(rr.right));
+          if (/INPUT|SELECT/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1) out.push(sc + ' ' + e.tagName + ' ' + (e.dataset.f || e.className) + ' is cut');
+        }
+        const leaf = els.filter((e) => !els.some((o) => o !== e && (e.contains(o) || o.contains(e))));
+        for (let i = 0; i < leaf.length; i++)
+          for (let j = i + 1; j < leaf.length; j++) {
+            const a = leaf[i].getBoundingClientRect(), b = leaf[j].getBoundingClientRect();
+            if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push(sc + ' overlap: ' + (leaf[i].textContent.trim().slice(0, 8) || leaf[i].className) + ' ' + [a.left, a.right, a.top, a.bottom].map(Math.round) + ' / ' + (leaf[j].textContent.trim().slice(0, 8) || leaf[j].className) + ' ' + [b.left, b.right, b.top, b.bottom].map(Math.round));
+          }
+        return out;
+      }, scope);
+    await pg.click('#fbtn');
+    await pg.waitForSelector('#fpanel:not([hidden])');
+    eq([], await check('#fpanel'), 'filters panel at ' + W);
+    const more = pg.locator('#langFilter .ahm-more > summary');
+    if (await more.count()) {
+      await more.click();
+      const m = await E(pg, () => {
+        const d = document.querySelector('#langFilter .ahm-more .dropdown-content'),
+          r = d.getBoundingClientRect(),
+          s = document.getElementById('side').getBoundingClientRect();
+        return { inside: r.left >= s.left - 1 && r.right <= s.right + 1, w: r.width };
+      });
+      ok(m.inside, 'the picker stays inside the panel at ' + W + ' (width ' + m.w + ')');
+      await more.click();
+    }
+    await pg.click('#fbtn');
+    await E(pg, async (id) => {
+      await show(id);
+      editPlace(cur);
+    }, EREBUNI);
+    await pg.waitForSelector('#detail .ex-pf');
+    eq([], await check('#detail .ex-pf'), 'place form at ' + W);
+  });
+}

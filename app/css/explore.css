@@ -384,3 +384,14 @@ body.ex-form #foot { display: none; }
 .ex-pmi:disabled .ex-i { color: #7b858b; }
 .ex-pmh { margin: 4px 8px 6px; font-size: 12px; line-height: 17.4px; color: #7b858b; }
 .ex-pmh[hidden] { display: none; }
+
+/* the language picker opens under its pill, as wide as the filter box at most (absolute: no anchor positioning needed) */
+#side #langFilter { position: relative; }
+#side #langFilter .ahm-more { position: static; }
+#side #langFilter .ahm-more .dropdown-content { position: absolute; inset: calc(100% + 6px) 0 auto auto; width: min(330px, 100%); max-width: 100%; box-sizing: border-box; }
+/* name-card language pills: when the font is wider than the width the fit of fields.js measured, the pills wrap instead of running under the "+N" pill */
+#side .ex-pf .ahm-name .ahm-pills { flex-wrap: wrap; row-gap: 6px; }
+#side .ex-pf .ahm-name .ahm-pills > .ahm-pill-row { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; row-gap: 6px; }
+/* numbers of s2 / s55 (protocss) */
+#side :is(#langFilter, .ex-pf) .ahm-more .menu li > label { padding: 7px 10px; border-radius: 6px; }
+#side .ex-search input, #side #q { font-size: 13px; }
