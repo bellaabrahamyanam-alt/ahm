@@ -404,3 +404,4 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 #side .ex-pf .ahm-pills .ahm-menu li > label:hover, #side .ex-pf .ahm-pills .ahm-menu li > label:focus-visible { background: color-mix(in srgb, var(--color-neutral) 90%, var(--color-base-content)); }
 #side .ex-pf .ahm-pills .ahm-menu li > label:has(input:checked) { background: color-mix(in srgb, var(--color-neutral) 86%, var(--color-primary)); color: var(--color-primary); font-weight: 700; }
 #side .ex-pf .ahm-pills .ahm-menu .radio { --size: 1.25rem; flex: none; }
+#side .ex-pf .ahm-pills .ahm-menu .ly-code { flex: none; min-width: 2.2rem; font: 600 13px/1.3 var(--font-ui); text-transform: uppercase; color: var(--ahm-muted); }

@@ -122,7 +122,7 @@ async function evidenceAddSource(root) {
 }
 
 // ---- the place form (s64, s65, s66): a clone of t-ex-pf filled with the Foundation fields ----
-const pfLangs = () => languages.slice().sort((a, b) => a.name.localeCompare(b.name)).map((l) => ({ code: l.code, name: l.name }));
+const pfLangs = () => languages.map((l) => ({ code: l.code, name: langName(l.code) }));
 const pfTypes = (cur, l) => {
   const list = types.filter((t) => t.geometry === 'point').map((t) => t.code);
   if (cur && !list.includes(cur)) list.push(cur);
@@ -192,6 +192,7 @@ function placeFormBody(p, o = {}) {
     );
   }
   fields.nameList(q('[data-names]'), pfLangs(), p.names && p.names.length ? p.names : [{ lang: L || 'en', name: '' }]);
+  lyPillNames(q('[data-names]')); // layers.js: language code + name in the +N menu, as in Borders
   const tp = fields.typePills(pfTypes(p.type, L), p.type),
     cert = fields.pills([{ code: '', name: 'Not stated' }, ...Object.keys(CERT_LABELS).map((k) => ({ code: k, name: CERT_LABELS[k] }))], p.certainty || '', {
       label: (i) => i.name,
@@ -211,7 +212,11 @@ function placeFormBody(p, o = {}) {
     kit.show(q('[data-height]'), m);
   });
   kit.on(root, 'click', '[data-act]', (e, b) => {
-    if (b.dataset.act === 'addname') fields.nameAdd(q('[data-names]'), (q('[data-names]').lastElementChild || { _pills: tp })._pills.dataset.value).querySelector('[data-value=name]').focus();
+    if (b.dataset.act === 'addname') {
+      const row = fields.nameAdd(q('[data-names]'), (q('[data-names]').lastElementChild || { _pills: tp })._pills.dataset.value);
+      lyPillNames(row);
+      row.querySelector('[data-value=name]').focus();
+    }
     else if (b.dataset.act === 'addsrc') pfAddSource(root);
   });
   return root;
