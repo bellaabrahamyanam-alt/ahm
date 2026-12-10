@@ -310,7 +310,7 @@ test('ui-more: the kit catalogue (docs/design-migration/07-ui-kit.md) lists ever
   eq([], miss, 'listed in 07-ui-kit.md');
   for (const h of ['mrSheet', 'mrState', 'mrCanvas', 'mrFill', 'renderCats', 'tyOpenEditor', 'ovUpload']) ok(doc.includes(h), h + ' is documented');
   // the helpers the document names exist in the code
-  const code = fs.readFileSync(path.join(ROOT, 'app/js/sidebar/admin.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'app/js/map/overlays.js'), 'utf8');
+  const code = ['app/js/sidebar/admin.js', 'app/js/sidebar/dialogs.js', 'app/js/map/overlays.js'].map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('');
   for (const h of ['const mrSheet', 'function mrState', 'const mrCanvas', 'const mrFill', 'function renderCats', 'function tyOpenEditor', 'function ovUpload']) ok(code.includes(h), h + ' exists');
   for (const f of fs.readdirSync(path.join(ROOT, 'tasks'))) if (f.endsWith('.md') && f !== 'README.md') ok(fs.readFileSync(path.join(ROOT, 'tasks', f), 'utf8').includes('07-ui-kit.md'), 'tasks/' + f + ' points to the kit');
 });

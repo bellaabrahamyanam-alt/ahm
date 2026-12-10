@@ -6,13 +6,13 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 | domain | files | lines | largest file |
 |---|---|---|---|
-| sidebar | 19 | 6042 | `app/js/sidebar/shapes.js` (1131) |
-| map | 4 | 2729 | `app/js/map/map.js` (1516) |
+| shared | 11 | 1406 | `app/js/sidebar/fields.js` (479) |
+| sidebar | 15 | 5381 | `app/js/sidebar/shapes.js` (1131) |
+| map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
 | campaigns | 1 | 14 | `app/features/campaigns/main.js` (14) |
 | data | 8 | 4164 | `service/store.php` (2074) |
-| shared | 6 | 518 | `docs/prototype/sidebar.js` (256) |
 
 ## Flags
 
@@ -27,19 +27,16 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 ## Cross-domain uses of top-level names (not through `AHM.*`; compare with the contract)
 
 - core -> data: 2 names (path, save)
-- core -> map: 1 name (poly)
-- core -> sidebar: 2 names (fields, show)
+- core -> sidebar: 1 name (show)
 - data -> core: 9 names (dateBounds, dateClean, dateOrderCheck +6)
-- data -> map: 1 name (poly)
-- data -> sidebar: 2 names (MAX_RADIUS_M, fields)
+- data -> sidebar: 1 name (MAX_RADIUS_M)
 - map -> core: 5 names (label, places, route +2)
 - map -> data: 5 names (ovDelete, ovSave, path +2)
-- map -> sidebar: 8 names (dialogs, fields, focusPlace +5)
-- sidebar -> core: 96 names (BORDER_TYPES, DATE_FORMATS, DAY_SECONDS +93)
+- map -> sidebar: 5 names (focusPlace, markers, setData +2)
+- sidebar -> core: 89 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +86)
 - sidebar -> data: 3 names (layerSave, path, save)
-- sidebar -> map: 7 names (drawShape, hideMenu, iconCanvas +4)
+- sidebar -> map: 5 names (drawShape, hideMenu, locate +2)
 - state -> core: 1 name (state)
-- state -> sidebar: 1 name (fields)
 
 ## Where to look (by file name)
 
