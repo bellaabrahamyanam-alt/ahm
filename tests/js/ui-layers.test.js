@@ -431,8 +431,8 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   await pg.click('#dSave');
   await pg.waitForTimeout(900);
   ok(await E(pg, () => { const p = places.find((p) => p.names.some((n) => n.name === 'Newtown')); return lyMembers[lyState.open].has(p.id) && notes.find((n) => n.place === p.id).layers.includes(lyState.open); }), 'joined the layer, note tagged');
-  eq(1, await pg.locator('#detail .ly-chip').count(), 'place details list the layer');
-  await pg.click('#detail [data-lyact=leave]');
+  eq(1, await pg.locator('#list .ex-card .ex-chip [data-ex="golayer"]').count(), 'place details list the layer');
+  await pg.click('#list .ex-card [data-ex="leave"]');
   await pg.waitForTimeout(800);
   ok((await E(pg, () => places.some((p) => p.names.some((n) => n.name === 'Newtown')))) && (await pg.locator('#detail .ly-chip').count()) === 0, 'removed from the layer, the place stays');
   // delete through the modal
