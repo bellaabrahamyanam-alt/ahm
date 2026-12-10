@@ -1,3 +1,4 @@
+/* global AHM_CONFIG, closeDetail, cur, document, getComputedStyle, languages, layerNotes, layers, lyById, lyFail, lyLoaded, lyMembers, lyOpen, lyRender, lyRenderState, lySet, lyStartEdit, lyState, notes, openDlg, places, run, searchOptions, shapes, tab, update, window */ // page globals, used inside pg.evaluate
 // Layers tab (tasks/layers.md): the rule test runs in node; the screens run in a real browser (Chromium via Playwright, MapLibre stubbed),
 // the same pattern as ui-more.test.js. Data is put into the page with lySet(), so the tests do not depend on the sample layers of the dev server.
 const { test, ok, eq } = require('./lib/harness');
@@ -431,8 +432,8 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   await pg.click('#dSave');
   await pg.waitForTimeout(900);
   ok(await E(pg, () => { const p = places.find((p) => p.names.some((n) => n.name === 'Newtown')); return lyMembers[lyState.open].has(p.id) && notes.find((n) => n.place === p.id).layers.includes(lyState.open); }), 'joined the layer, note tagged');
-  eq(1, await pg.locator('#detail .ly-chip').count(), 'place details list the layer');
-  await pg.click('#detail [data-lyact=leave]');
+  eq(1, await pg.locator('#list .ex-card .ex-chip [data-ex="golayer"]').count(), 'place details list the layer');
+  await pg.click('#list .ex-card [data-ex="leave"]');
   await pg.waitForTimeout(800);
   ok((await E(pg, () => places.some((p) => p.names.some((n) => n.name === 'Newtown')))) && (await pg.locator('#detail .ly-chip').count()) === 0, 'removed from the layer, the place stays');
   // delete through the modal

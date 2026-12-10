@@ -1,3 +1,4 @@
+/* global AHM, AHM_CONFIG, CSS, HTMLButtonElement, UI_SWATCHES, dateToTs, document, isRoute, label, lySet, places, rtClose, rtFail, rtFinishDraw, rtNative, rtOpen, rtRenderList, rtRenderView, rtRoad, rtStartDraw, rts, sh, shapes, tab, update, window */ // page globals, used inside pg.evaluate
 // Routes tab (tasks/routes.md): the markup rule runs in node, the screens run in a real browser (Chromium via Playwright, MapLibre stubbed),
 // the same pattern as ui-layers.test.js. The records of the frames are put into the page by seed(), never into data files.
 const { test, ok, eq } = require('./lib/harness');

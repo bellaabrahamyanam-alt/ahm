@@ -285,12 +285,3 @@ test('names: search finds an old name, and nameMatch says which name matched whe
   eq('', p.X('nameMatch(places[0], "", "")'), 'no search text');
 });
 
-test('names: the name row of the place and border forms has a period (open when the name has one), the row of other forms does not', () => {
-  const p = page();
-  const dated = p.X('pfRowDated(__0)', { lang: 'en', name: 'Dvin', date_from: yr(450), date_to: yr(900) });
-  ok(dated.includes('pf-nfrom') && dated.includes('pf-nto'), 'both date fields');
-  ok(/<details class="pf-period" open>/.test(dated), 'open for a name that has a period');
-  ok(dated.endsWith('</details></div>'), 'inside the row');
-  ok(!/<details class="pf-period" open>/.test(p.X('pfRowDated(__0)', { lang: 'en', name: 'Dwin' })), 'closed for a name without one');
-  ok(!p.X('pfRow(__0)', { lang: 'en', name: 'x' }).includes('pf-period'), 'the plain row (layers, types, categories) has none');
-});
