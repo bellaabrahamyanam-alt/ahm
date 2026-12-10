@@ -224,6 +224,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-079 Boundaries: shared pieces are in the shared domain (2026-12-10)
+  kit, fields, dialogs, components and typeicons are shared (tools/domains.json); the More sheet (mrSheet) moved to dialogs.js. Owner approved in chat.
 - [x] T-078 One note form (2026-12-10)
   Both note openers and savers share noteFill and noteRead; no redesign. Verify: node tests/js/run.js.
 - [x] T-074 Type filter chips: reuse the Explore ones (2026-12-10)

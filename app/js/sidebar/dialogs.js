@@ -39,3 +39,18 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('offline', () => dialogs.toast('You are offline: changes cannot be saved.', 'error'));
   window.addEventListener('online', () => dialogs.toast('Back online.', 'ok'));
 }
+
+// ---- the sheet: a full-width editor that replaces the cards of the More tab (type editor, overlay editor; frames s020, s040) ----
+const mrSheet = {
+  open(node) {
+    $("#mr-cards").hidden = true;
+    $("#mr-sheet").hidden = false;
+    $("#mr-sheet").replaceChildren(node);
+    $("#tab-more").scrollTop = 0;
+  },
+  close() {
+    $("#mr-sheet").replaceChildren();
+    $("#mr-sheet").hidden = true;
+    $("#mr-cards").hidden = false;
+  },
+};

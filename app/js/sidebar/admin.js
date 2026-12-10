@@ -1,19 +1,5 @@
 // Sidebar administration (More tab): the dictionaries of languages and of place/line/area/river types (only administrators change them).
 // Markup is static in app/index.html (regions tab-more and tpl-more); this file clones templates, fills them and handles events.
-// ---- the sheet: a full-width editor that replaces the cards (type editor, overlay editor; frames s020, s040) ----
-const mrSheet = {
-  open(node) {
-    $("#mr-cards").hidden = true;
-    $("#mr-sheet").hidden = false;
-    $("#mr-sheet").replaceChildren(node);
-    $("#tab-more").scrollTop = 0;
-  },
-  close() {
-    $("#mr-sheet").replaceChildren();
-    $("#mr-sheet").hidden = true;
-    $("#mr-cards").hidden = false;
-  },
-};
 /** The loading / error block of a card (kit.state); kind null clears it. */
 function mrState(cardId, kind, text, retry) {
   const slot = $("#" + cardId + " [data-state]");

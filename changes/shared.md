@@ -186,3 +186,6 @@ One entry per change, newest last: date, what, why, files, how to verify, open f
 
 ## 2026-12-10 Plan: one component per concern
 - Added TODO.md T-070 to T-078 with the owner's golden choices. Documents only. Files: `TODO.md`, this log. Follow-up: build T-070 first.
+
+## 2026-12-10 T-079 Boundaries
+- kit.js, fields.js, dialogs.js, components.js, typeicons.js moved to the shared domain; mrSheet moved to dialogs.js. Owner-approved in chat. Files: `tools/domains.json`, CODEOWNERS.
