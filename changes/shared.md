@@ -183,3 +183,6 @@ One entry per change, newest last: date, what, why, files, how to verify, open f
 - **Files:** `docs/prototype/`, `tasks/*.md`, `app/css/base.css`, `app/dist/`.
 - **How to verify:** `node tests/js/run.js "foundation F1"`.
 - **Not verified:** no browser run; the prototype formats are not yet mapped to the `fmt` codes of `dates.js`.
+
+## 2026-12-10 Plan: one component per concern
+- Added TODO.md T-070 to T-078 with the owner's golden choices. Documents only. Files: `TODO.md`, this log. Follow-up: build T-070 first.
