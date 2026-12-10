@@ -497,8 +497,8 @@ scenario('ui-layers: form (s088): the date field is one row "Unknown | Exact" + 
   await pg.locator(from + 'input[value=exact]').check();
   const box = (sel) => pg.locator(sel).first().boundingBox();
   const track = await box(from + '.ahm-modes'), pill = await box(from + '.ahm-fmt > summary'), val = await box(from + '.ahm-date-g input[data-f=y]'), era = await box(from + '.ahm-date-g .ahm-seg');
-  ok(Math.abs(track.y - pill.y) < 12, 'track and format pill share a row: ' + track.y + ' / ' + pill.y);
-  ok(val.y > track.y + track.height - 2, 'the value row is below');
+  ok(pill.y > track.y + track.height - 2, 'the shared date block: modes first, the format pill below: ' + track.y + ' / ' + pill.y);
+  ok(val.y > pill.y + pill.height - 2, 'the value row is below');
   ok(Math.abs(val.y - era.y) < 12 && era.x > val.x + val.width - 2, 'the value and CE | BCE share a row');
   ok(val.width > 120, 'the value field takes the free width: ' + val.width);
   eq('999px', await pg.locator(from + '.ahm-fmt > summary').evaluate((e) => getComputedStyle(e).borderTopRightRadius.replace(/^[\d.]+px$/, '999px')), 'a pill, no frame');

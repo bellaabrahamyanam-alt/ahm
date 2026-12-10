@@ -59,7 +59,7 @@ test('types: a type name is written by administrators, so it never reaches HTML 
 
 // ---- T-040: the time bar ----
 function timePage() {
-  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'datefield.js', 'layer-rules.js', 'shapes.js', 'timebar.js'], UI_STANDINS);
+  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'timebar.js'], UI_STANDINS);
   const y = (n) => ({ fmt: 'y', ts: String(n).padStart(4, '0') + '-01-01T00:00:00Z', mode: 'exact', ts_to: null });
   p.X('places = __0; shapes = []', [{ id: 'a', date_from: y(100), date_to: y(300) }, { id: 'b', date_from: y(500), date_to: null }]);
   p.time = () => J(p.X("JSON.parse(JSON.stringify(AHM.state.get('time')))"));
@@ -153,44 +153,10 @@ test('time bar: every change of the moment refreshes the lists and the map (upda
   });
 }
 
-// ---- foundation F4: the date field in the layout of the prototype (s47, s48) ----
-{
-  const dfp = () => load(['config.js', 'dates.js', 'data.js', 'datefield.js', 'components.js'], UI_STANDINS);
-  const RANGE = "{ fmt: 'mony', mode: 'range', ts: '1500-03-01T00:00:00Z', ts_to: '1502-06-01T00:00:00Z' }";
-  test('foundation F4: the mode is a segmented control of buttons, the select stays the value holder, the active one is marked', () => {
-    const h = dfp().X("dfHTML('x', " + RANGE + ')');
-    const btns = [...h.matchAll(/<button type="button" data-mode="(\w+)" class="(on)?">([^<]+)<\/button>/g)];
-    eq(['none:Unknown:', 'exact:Exact:', 'approx:Approx.:', 'range:Range:on'], btns.map((m) => `${m[1]}:${m[3]}:${m[2] || ''}`), 'segments');
-    ok(/<select class="df-mode sr"[^>]*>[\s\S]*<option value="range" selected>/.test(h), 'the select holds the value');
-  });
-  test('foundation F4: the period filter still offers only Any and Exact', () => {
-    const h = dfp().X("dfHTML('x', null, { modes: ['none', 'exact'], names: { none: 'Any' } })");
-    eq(['none', 'exact'], [...h.matchAll(/<button type="button" data-mode="(\w+)"/g)].map((m) => m[1]), 'segments');
-    ok(/>Any<\/button>/.test(h), 'Unknown is labelled Any');
-  });
-  test('foundation F4: the format select is grouped by precision and lists every format once', () => {
-    const p = dfp(), h = p.X("dfHTML('x', null)");
-    eq(['Full date', 'Month', 'Year and coarser'], [...h.matchAll(/<optgroup label="([^"]+)">/g)].map((m) => m[1]), 'groups');
-    const ids = [...h.matchAll(/<option value="(\w+)"(?: selected)?>[^<]+ — [^<]+<\/option>/g)].map((m) => m[1]);
-    eq(p.X('DATE_FORMATS').map((f) => f.id).sort(), ids.slice().sort(), 'every format once');
-  });
-  test('foundation F4: a range has From and To, each with its own CE | BCE toggle; the preview line shows the stored date', () => {
-    const h = dfp().X("dfHTML('x', " + RANGE + ')');
-    eq(['From', 'To'], [...h.matchAll(/<div class="df-lbl">([^<]+)<\/div>/g)].map((m) => m[1]), 'labels');
-    eq(2, (h.match(/<span class="df-eraT"/g) || []).length, 'two era toggles');
-    ok(/<div class="df-prev"[^>]*>March 1500 – June 1502<\/div>/.test(h), 'preview');
-    ok(!/df-lbl/.test(dfp().X("dfHTML('x', { fmt: 'y', mode: 'exact', ts: '1500-01-01T00:00:00Z', ts_to: null })")), 'no From / To for one date');
-  });
-  test('foundation F4: BCE is the active era of a BCE date', () => {
-    const h = dfp().X("dfHTML('x', { fmt: 'y', mode: 'exact', ts: '-000099-01-01T00:00:00Z', ts_to: null })");
-    ok(/data-era="BCE" class="on"/.test(h) && /data-era="CE" class=""/.test(h), 'BCE on, CE off');
-  });
-}
-
 // ---- foundation F5: Period / Moment footer (tasks/foundation.md) ----
 {
   const y = (n) => ({ fmt: 'y', ts: (n < 0 ? '-' + String(1 - n - 1).padStart(6, '0') : String(n).padStart(4, '0')) + '-01-01T00:00:00Z', mode: 'exact', ts_to: null });
-  const hp = () => load(['config.js', 'dates.js', 'data.js', 'datefield.js', 'components.js'], UI_STANDINS);
+  const hp = () => load(['config.js', 'dates.js', 'data.js', 'components.js'], UI_STANDINS);
   test('foundation F5: the histogram counts dated objects per step; an open end runs to the edge; undated objects are not counted', () => {
     const p = hp();
     const items = [{ date_from: y(100), date_to: y(200) }, { date_from: y(300), date_to: null }, { date_from: null, date_to: null }];

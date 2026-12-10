@@ -6,7 +6,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 | domain | files | lines | largest file |
 |---|---|---|---|
-| sidebar | 20 | 6295 | `app/js/sidebar/shapes.js` (1137) |
+| sidebar | 19 | 6072 | `app/js/sidebar/shapes.js` (1137) |
 | map | 4 | 2729 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -17,8 +17,8 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 ## Flags
 
 - `app/js/map/map.js` has 1516 lines (limit 600); owner: map
-- `app/js/sidebar/layers.js` has 696 lines (limit 600); owner: sidebar
-- `app/js/sidebar/places.js` has 723 lines (limit 600); owner: sidebar
+- `app/js/sidebar/layers.js` has 689 lines (limit 600); owner: sidebar
+- `app/js/sidebar/places.js` has 707 lines (limit 600); owner: sidebar
 - `app/js/sidebar/routes.js` has 884 lines (limit 600); owner: sidebar
 - `app/js/sidebar/shapes.js` has 1137 lines (limit 600); owner: sidebar
 - `dev/save-handler.js` has 1250 lines (limit 600); owner: data
@@ -43,11 +43,11 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 ## Where to look (by file name)
 
-- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +18
+- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +17
 - map: app/js/map/map.js, app/js/map/overlays.js, app/js/map/shapes.js +1
 - layer: app/js/core/layer-rules.js, app/js/sidebar/layers.js
 - search: app/js/core/search.js, app/js/sidebar/searchfield.js
-- date: app/js/core/dates.js, app/js/sidebar/datefield.js, service/dates.php
+- date: app/js/core/dates.js, service/dates.php
 - state: app/js/state/state.js
 - campaign: app/features/campaigns/main.js
 - type: app/js/map/typeicons.js, docs/prototype/sidebar.js

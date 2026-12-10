@@ -151,7 +151,6 @@ $("#geo").addEventListener("keydown", (e) => {
   }
 });
 // ---- add place / add note / edit place ----
-dfWire($("#nDate"));
 
 function openDlg(mode, p, note) {
   dlg = { mode, p, note };
@@ -178,7 +177,7 @@ function openDlg(mode, p, note) {
     );
   lyDlgLayers(mode, p, note);
   $("#nLang").innerHTML = langOptions(note ? note.lang : $("#lang").value || "en");
-  $("#nDate").innerHTML = dfHTML("n-date", note ? note.date : null);
+  $("#nDate").replaceChildren(fields.date(note ? note.date : null));
   $("#nTitle").value = note ? note.title : "";
   $("#nText").value = note ? (noteText[note.id] || note.text).trim() : "";
   $("#dlg").showModal();
@@ -215,7 +214,7 @@ $("#dSave").onclick = async () => {
         id: dlg.note && dlg.note.id,
         lang: $("#nLang").value,
         title: $("#nTitle").value.trim(),
-        date: dfRead($("#nDate .df"), "Note date"), // optional: null when the date is unknown
+        date: fields.dateRead($("#nDate .ahm-date"), "Note date"), // optional: null when the date is unknown
         text,
       };
       if (tagged.length || dlg.mode === "note") body.note.layers = tagged;

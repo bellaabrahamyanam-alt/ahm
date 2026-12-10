@@ -141,7 +141,9 @@ scenario('browser: languages, optional dates in many formats, mountain height, n
     const pid=await pg.evaluate(()=>places.find(p=>p.names.some(n=>n.name==='Datetown')).id);
     await pg.evaluate(id=>openDlg('note',places.find(p=>p.id===id)),pid);
     ok((await pg.locator('#nLang option').count())===7 && await pg.locator('#nLang').evaluate(e=>e.tagName)==='SELECT', 'note language is a select');
-    await pg.selectOption('#nDate .df-mode','approx'); await pg.selectOption('#nDate .df-fmt','m'); await pg.fill('#nDate .df-n','2'); await pg.selectOption('#nDate .df-era','BCE');
+    const nd = '#nDate .ahm-date';
+    await dateMode(pg, nd, 'approx'); await dateFmt(pg, nd, 'm');
+    await pg.fill(`${nd} [data-f="n"]`, '2'); await pg.check(`${nd} [data-era="BCE"]`);
     await pg.fill('#nTitle','Millennium note'); await pg.fill('#nText','body'); await pg.click('#dSave'); await pg.waitForTimeout(800);
     ok(await pg.evaluate(()=>notes.some(n=>n.title==='Millennium note'&&n.date&&n.date.fmt==='m'&&n.date.mode==='approx')), 'note with approx millennium saved');
     // server rejects unknown language even if the UI is bypassed
@@ -387,6 +389,19 @@ scenario('browser: foundation: the Period / Moment footer, language and type pil
   ok(!(await menu.isVisible()), 'the menu closes after the choice');
 });
 
+scenario('browser: the period filter is the shared date block: empty is no limit, one format for both ends', null, async (pg, S) => {
+  await pg.setViewportSize({ width: 1280, height: 900 });
+  await pg.goto(S.base + '/'); await pg.waitForTimeout(1200);
+  await pg.click('#fbtn');
+  eq([null, null], await pg.evaluate(() => periodBounds()), 'empty fields set no limit');
+  await pg.fill('#fFrom [data-f="y"]', '500');
+  ok(await pg.evaluate(() => { const [a, b] = periodBounds(); return a !== null && b === null; }), 'a typed year limits one end');
+  await pg.click('#fFrom .ahm-fmt summary');
+  await pg.click('#fFrom .ahm-menu [data-fmt="c"]');
+  eq('c', await pg.getAttribute('#fTo .ahm-date', 'data-fmt'), 'the format is copied to the other end');
+  eq(null, await pg.evaluate(() => periodBounds()[1]), 'the empty end stays without a limit');
+});
+
 scenario('browser: foundation v2: kit fills templates, states, field errors, list keeps rows', null, async (pg, S) => {
   await pg.goto(S.base + '/'); await pg.waitForTimeout(800);
   const r = await pg.evaluate(() => {
@@ -480,8 +495,7 @@ scenario('browser: foundation v2: fields (date, pills +N, language filter, names
     // date: write -> read gives the same value; BCE; format change keeps the typed date; unknown is null
     const d0 = { fmt: 'y', ts: '0500-01-01T00:00:00Z', mode: 'exact', ts_to: null };
     const d = fields.date(d0); host.append(d);
-    out.dateSame = JSON.stringify(fields.dateRead(d)) === JSON.stringify(dfRead(dfHtmlNode(d0), 'Date'));
-    function dfHtmlNode(x) { const w = document.createElement('div'); w.innerHTML = dfHTML('t', x); return w.firstChild; }
+    out.dateSame = JSON.stringify(fields.dateRead(d)) === JSON.stringify(d0);
     d.querySelector('[data-era="BCE"]').checked = true; d.querySelector('[data-era="BCE"]').dispatchEvent(new Event('change', { bubbles: true }));
     out.bce = fields.dateRead(d).ts.startsWith('-') || /^-/.test(fields.dateRead(d).ts) || /BCE/.test(d.querySelector('[data-bind="preview"]').textContent);
     d.querySelector('[data-fmt="dmy"]').click();

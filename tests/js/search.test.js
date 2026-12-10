@@ -6,7 +6,7 @@ const isoYear = (n) => (n >= 0 ? String(n).padStart(4, '0') : '-' + String(-n).p
 
 /** a page with places p1..p4 and some notes; the filters are driven through the stand-in form fields */
 function page() {
-  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'datefield.js', 'layer-rules.js', 'shapes.js', 'search.js', 'searchfield.js', 'placeform.js', 'layers.js'], UI_STANDINS);
+  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'search.js', 'searchfield.js', 'placeform.js', 'layers.js'], UI_STANDINS);
   const y = (n) => ({ fmt: 'y', ts: isoYear(n), mode: 'exact', ts_to: null });
   const pl = J(SAMPLE.places);
   pl[0].date_from = y(100);

@@ -95,9 +95,6 @@ Settings and files no agent can change.
 
 Owner, in the chat, 2026-12-10. In this order, one pull request each.
 
-- [ ] T-072 One date block, with the look of the Explore PERIOD filter
-  Done when: one component on the `fields.date` template is used by filters, footer reading, note, place, border, route, layer and name-period forms; forms keep Unknown / Exact / Approximate / Range, the filter stays exact only; the click bug behind `lyGuardDate` is fixed; `datefield.js` is deleted.
-  Contract: no.
 - [ ] T-073 One helper for opening and closing menus
   Done when: one helper in `kit.js` (native `popover` with a fallback; outside click and Escape close) is used by every dropdown.
   Contract: no.
@@ -236,6 +233,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-072 One date block, with the look of the Explore PERIOD filter (2026-12-10)
+  Filters and note dialogs now use fields.date; datefield.js and the per-tab date CSS are deleted; one look from the Explore PERIOD filter. Verify: node tests/js/run.js.
 - [x] T-071 Delete dead sidebar code (2026-12-10)
   Removed functions with no caller, the unused ui* helpers of components.js, the second offline/online toast listeners, and their tests. Verify: node tests/js/run.js.
 - [x] T-070 Green baseline: fix the 7 failing JS tests (2026-12-10)
