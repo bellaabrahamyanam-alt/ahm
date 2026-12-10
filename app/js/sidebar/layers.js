@@ -386,15 +386,6 @@ function lyPillNames(root) {
   });
 }
 
-/** One listener for all pop-ups of the form: an outside click or Escape closes them. */
-function lyWireMenus() {
-  if (lyWireMenus.done) return;
-  lyWireMenus.done = true;
-  const shut = (except) => document.querySelectorAll('#ly-form-view details.dropdown[open]').forEach((d) => d !== except && (d.open = false));
-  document.addEventListener('click', (e) => shut(e.target.closest ? e.target.closest('#ly-form-view details.dropdown') : null));
-  document.addEventListener('keydown', (e) => e.key === 'Escape' && shut(null));
-}
-
 function lyOpenForm(ly) {
   lyForm = ly || null;
   lyFormOpen = true;
@@ -435,7 +426,6 @@ function lyOpenForm(ly) {
   const dopts = (d) => (d && (d.mode === 'approx' || d.mode === 'range') ? {} : { modes: ['none', 'exact'] });
   f._from = fields.date(ly && ly.date_from, dopts(ly && ly.date_from));
   f._to = fields.date(ly && ly.date_to, dopts(ly && ly.date_to));
-  lyWireMenus();
   q('[data-from]').append(f._from);
   q('[data-to]').append(f._to);
   // colour: the seven swatches of the style editor; a stored colour that is not one of them is added

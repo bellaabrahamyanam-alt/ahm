@@ -78,3 +78,14 @@ const kit = {
     form.querySelectorAll('[data-field-error]').forEach((n) => n.remove());
   },
 };
+
+// Every dropdown (<details class="dropdown">: year format, "+N" pickers) closes on a click outside it and on Escape; an
+// Escape that closed one does nothing else. Capture phase, so a handler that stops a click cannot keep a menu open.
+/** Closes the open dropdowns except `except`; returns how many it closed. */
+const closeMenus = (except) => {
+  const open = [...document.querySelectorAll('details.dropdown[open]')].filter((d) => d !== except);
+  open.forEach((d) => (d.open = false));
+  return open.length;
+};
+document.addEventListener('click', (e) => closeMenus(e.target.closest ? e.target.closest('details.dropdown') : null), true);
+document.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenus() && e.stopImmediatePropagation(), true);

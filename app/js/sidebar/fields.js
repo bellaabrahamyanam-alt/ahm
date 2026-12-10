@@ -29,12 +29,6 @@ function pillFit(widths, avail, plusW, sel, gap = 6) {
   return { shown, more: n - shown.length };
 }
 
-// The pop-ups of every form (Year format, "+N"): a click outside or Escape closes them; a click on their own button toggles them.
-// Capture phase, so a handler that stops the click inside a form cannot keep another pop-up open.
-const fieldsShut = (except) => document.querySelectorAll('details.dropdown[open]').forEach((d) => d !== except && (d.open = false));
-document.addEventListener('click', (e) => fieldsShut(e.target.closest ? e.target.closest('details.dropdown') : null), true);
-document.addEventListener('keydown', (e) => e.key === 'Escape' && fieldsShut(null));
-
 const DF_MODES = { none: 'Unknown', exact: 'Exact', approx: 'Approx.', range: 'Range' };
 // the format menu (prototype s47): formats grouped by precision; every DATE_FORMATS id exactly once
 const DF_FORMAT_GROUPS = [
