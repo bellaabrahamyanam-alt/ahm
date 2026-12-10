@@ -61,7 +61,12 @@ function exLangBuild() {
 function exLangSync() {
   if (exLangNode && (exLangNode.selected()[0] || "") !== $("#lang").value) exLangBuild();
 }
-/** One chip of Filters: label, count, optional symbol; on = selected (s2). */
+/** One type filter chip, used by Explore, Borders and Routes: label, count, optional mark (a point type code or a node); on = selected. */
+function exSqMark(color) {
+  const i = kit.tpl("t-sqmark");
+  i.style.setProperty("--c", color);
+  return i;
+}
 function exChip(label, count, on, key, val, type) {
   const b = kit.tpl("t-ex-tchip");
   kit.fill(b, { label, count });
@@ -71,7 +76,7 @@ function exChip(label, count, on, key, val, type) {
   if (type !== undefined) {
     const m = b.querySelector("[data-mark]");
     m.hidden = false;
-    m.append(exIcon(type));
+    m.append(typeof type === "string" ? exIcon(type) : type);
   }
   return b;
 }

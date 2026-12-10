@@ -195,13 +195,7 @@ function shRenderTypes() {
   shTypeList()
     .filter((t) => c[t] || sh.types.has(t))
     .forEach((t) => {
-      const b = kit.tpl('t-bd-type'),
-        on = sh.types.has(t);
-      b.dataset.t = t;
-      b.classList.toggle('btn-primary', on);
-      b.setAttribute('aria-pressed', String(on));
-      b.querySelector('.bd-dot').style.setProperty('--bd-c', SHAPE_TYPES[t].color || UI_SWATCHES[0]);
-      kit.fill(b, { label: SHAPE_TYPES[t].label, count: c[t] || 0 });
+      const b = exChip(SHAPE_TYPES[t].label, c[t] || 0, sh.types.has(t), 't', t, exSqMark(SHAPE_TYPES[t].color || UI_SWATCHES[0]));
       box.append(b);
     });
 }

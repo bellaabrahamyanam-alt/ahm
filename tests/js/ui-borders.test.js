@@ -51,7 +51,7 @@ test('borders (node): no borders function builds markup from strings (list, card
 });
 test('borders (node): the templates and the static regions exist; the tab keeps its ids', () => {
   const html = read('app/index.html');
-  for (const id of ['t-bd-card', 't-bd-type', 't-bd-row', 't-bd-chip', 't-bd-src', 't-bd-notebtn', 't-bd-srcopt', 't-bd-lychip', 't-bd-name', 't-bd-formview', 't-bd-addbtn', 't-bd-add', 't-bd-geo', 't-bd-draw']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
+  for (const id of ['t-bd-card', 't-sqmark', 't-bd-row', 't-bd-chip', 't-bd-src', 't-bd-notebtn', 't-bd-srcopt', 't-bd-lychip', 't-bd-name', 't-bd-formview', 't-bd-addbtn', 't-bd-add', 't-bd-geo', 't-bd-draw']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
   const tab = html.slice(html.indexOf('<!-- ahm:region tab-borders -->'), html.indexOf('<!-- /ahm:region tab-borders -->'));
   for (const id of ['shIntro', 'shTypes', 'shCount', 'shFit', 'shList', 'shAdd', 'rvSel']) ok(tab.includes(`id="${id}"`), '#' + id);
   ok(/id="bdPanel"/.test(tab), 'the panel container');
@@ -157,12 +157,12 @@ scenario('borders (browser): list: intro with More, search, type chips with coun
   const folded = await pg.locator('#shIntro [data-more]').evaluate((e) => e.hidden);
   await pg.click('#shMore');
   ok(folded && !(await pg.locator('#shIntro [data-more]').evaluate((e) => e.hidden)), 'More unfolds the intro');
-  const chips = await pg.locator('#shTypes [data-t]').evaluateAll((els) => els.map((e) => ({ t: e.dataset.t, n: +e.querySelector('.bd-n').textContent })));
+  const chips = await pg.locator('#shTypes [data-t]').evaluateAll((els) => els.map((e) => ({ t: e.dataset.t, n: +e.querySelector('small').textContent })));
   ok(chips.length > 0 && chips.reduce((a, c) => a + c.n, 0) === n, 'the type chips count every border once: ' + JSON.stringify(chips));
   await pg.click('#shTypes [data-t]');
-  ok(await pg.locator('#shTypes [data-t].btn-primary').count() === 1, 'a clicked type chip is on');
+  ok(await pg.locator('#shTypes [data-t].on').count() === 1, 'a clicked type chip is on');
   eq(chips[0].n, await pg.locator('#shList li[data-sid]').count(), 'and filters the list');
-  await pg.click('#shTypes [data-t].btn-primary');
+  await pg.click('#shTypes [data-t].on');
   await pg.fill('#shQ', 'zzzzqq');
   ok(/No borders match/.test(await pg.locator('#shList').innerText()), 'no match shows the empty state');
   await pg.fill('#shQ', '');
@@ -206,7 +206,7 @@ scenario('borders (browser): card: icons on top, look, layers, notes; a version 
   ok((await card.locator('[data-swatches] .ahm-swatch').count()) >= 6 && (await card.locator('#shLabel').count()) === 1 && (await card.locator('#shOp').count()) === 1, 'LOOK has swatches, opacity and the name toggle');
   ok(/in layers/i.test(await card.innerText()) && /notes/i.test(await card.innerText()) && (await card.locator('[data-shact=addnote]').count()) === 1, 'In layers and Notes (with Add note)');
   await shot(pg, 's074-card');
-  ok((await pg.locator('#shTypes .bd-chip').count()) > 0 && (await pg.locator('#shTypes').isVisible()) && (await pg.locator('.bd-countline').isVisible()) && (await pg.locator('.bd-intro').isHidden()), 'with a card open the type chips and the count stay under the search; only the intro folds (v4 22)');
+  ok((await pg.locator('#shTypes .ex-chip').count()) > 0 && (await pg.locator('#shTypes').isVisible()) && (await pg.locator('.bd-countline').isVisible()) && (await pg.locator('.bd-intro').isHidden()), 'with a card open the type chips and the count stay under the search; only the intro folds (v4 22)');
   await card.locator('[data-vlist] [data-shact=version]').click();
   card = pg.locator('#shList .bd-open');
   eq(ids.b, await pg.evaluate(() => sh.open), 'a version chip opens the other version');

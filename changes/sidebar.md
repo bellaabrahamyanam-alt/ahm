@@ -209,3 +209,6 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 
 ## 2026-12-10 T-073 One helper for opening and closing menus
 - The three outside-click/Escape closers are one (closeMenus in kit.js). Kept <details> dropdowns instead of rewriting to popover: less change. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-074 Type filter chips: reuse the Explore ones
+- One chip (exChip) for Explore, Borders and Routes. Verify: node tests/js/run.js.

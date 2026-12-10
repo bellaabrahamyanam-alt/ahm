@@ -284,7 +284,7 @@
           <div id="bdMain">
           <div class="bd-intro"><svg class="mr-i bd-info" aria-hidden="true"><use href="#bd-info"/></svg><p id="shIntro" class="bd-introtxt"><span data-intro></span><span data-more hidden></span> <button type="button" id="shMore" class="link link-primary bd-more" aria-expanded="false">More</button></p></div>
           <div data-searchfield="shQ" data-placeholder="Search borders…"></div>
-          <div id="shTypes" class="bd-chips"></div>
+          <div id="shTypes" class="ex-chips bd-types"></div>
           <div class="bd-countline"><output id="shCount"><b data-bind="n"></b> <span data-bind="rest"></span></output><button type="button" id="shFit" class="btn btn-ghost btn-sm btn-square bd-fit" aria-label="Fit map" title="Zoom the map to the borders in the list"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button></div>
           <!-- ahm:region tab-rivers -->
           <div id="rvSel" class="rv-block" hidden>
@@ -334,7 +334,7 @@
 <ul id="rtFound" class="rt-ways"></ul>
 </div></details>
 <label class="input rt-search"><svg class="mr-i" aria-hidden="true"><use href="#rt-search"/></svg><input id="rtQ" type="search" placeholder="Search routes…" aria-label="Search routes" autocomplete="off"></label>
-<div id="rtTypes" class="rt-chips"></div>
+<div id="rtTypes" class="ex-chips"></div>
 <div class="rt-countline"><output id="rtCount"><b data-bind="n"></b> <span data-bind="rest"></span></output><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Zoom the map to the routes in the list" aria-label="Zoom the map to the routes in the list" id="rtFit"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button></div>
 <div id="rtLoading" class="rt-loading" role="status" aria-label="Loading routes" hidden><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
 <div id="rtLoadErr" hidden><div class="alert alert-error alert-soft rt-alert" role="alert" ><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtLoadErrText"></span></div><button type="button" id="rtRetry" class="btn btn-neutral rt-sm"><svg class="mr-i" aria-hidden="true"><use href="#rt-history"/></svg>Try again</button></div>
@@ -622,7 +622,7 @@
       <p id="shErr" class="mr-err" role="alert"></p></div></template>
     <template id="t-bd-name"><div class="bd-name"><span data-bind="name"></span><span class="bd-tags" data-tags></span></div></template>
     <template id="t-bd-tag"><span class="bd-tag" data-bind="lang"></span></template>
-    <template id="t-bd-type"><button type="button" class="btn btn-sm rounded-full bd-chip" data-t><i class="bd-dot"></i><span data-bind="label"></span><span class="bd-n" data-bind="count"></span></button></template>
+    <template id="t-sqmark"><i class="ex-sq"></i></template>
     <template id="t-bd-row"><li class="bd-item" data-sid><div class="bd-head"><span class="mr-tile" data-icon></span><div class="bd-ht" role="button" tabindex="0" aria-expanded="false"><b class="bd-title" data-bind="title"></b><span class="bd-sub" data-bind="sub"></span><span class="bd-sub" data-bind="alias" hidden></span></div>
       <label class="bd-eye" title="Show on the map"><input type="checkbox" data-vis aria-label="Show on the map" /><svg class="mr-i bd-on" aria-hidden="true"><use href="#bd-eye"/></svg><svg class="mr-i bd-off" aria-hidden="true"><use href="#bd-eyeoff"/></svg></label><svg class="mr-i bd-chev" aria-hidden="true"><use href="#mr-chev"/></svg></div><div class="bd-body" hidden></div></li></template>
     <template id="t-bd-chip"><button type="button" class="btn btn-sm rounded-full" data-bind="label"></button></template>
@@ -674,7 +674,6 @@
     <!-- /ahm:region tpl-borders -->
     <!-- ahm:region tpl-routes -->
     <template id="t-rt-opt"><option></option></template>
-    <template id="t-rt-type"><button type="button" class="btn btn-sm rounded-full rt-chip" data-t><i class="rt-sq"></i><span data-bind="label"></span><small data-bind="count"></small></button></template>
     <template id="t-rt-row"><li class="rt-item"><div class="rt-row"><span class="mr-tile rt-mk"><svg class="mr-i" aria-hidden="true"><use href="#rt-line"/></svg></span><div class="rt-ht" role="button" tabindex="0" aria-expanded="false"><b class="rt-name" data-bind="name"></b><span class="rt-dt" data-bind="sub"></span></div><label class="rt-eye" title="Show on the map"><input type="checkbox" data-vis aria-label="Show on the map"><svg class="mr-i rt-on" aria-hidden="true"><use href="#rt-eye"/></svg><svg class="mr-i rt-off" aria-hidden="true"><use href="#rt-eyeoff"/></svg></label><svg class="mr-i rt-chev" aria-hidden="true"><use href="#mr-chev"/></svg></div><div class="rt-body" hidden></div></li></template>
     <template id="t-rt-card"><div class="rt-card">
       <div class="rt-tools" role="toolbar" aria-label="Actions"><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Edit names, type and dates" aria-label="Edit names, type and dates" data-rtact="edit"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Edit path" aria-label="Edit path" data-rtact="editpath"><svg class="mr-i" aria-hidden="true"><use href="#rt-nodes"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib" data-rtact="addversion" title="New version…: move the points to the path for another time"><svg class="mr-i" aria-hidden="true"><use href="#rt-history"/></svg><span class="ahm-sr">New version…</span></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Reverse: run the other way" aria-label="Reverse: run the other way" data-rtact="reverse"><svg class="mr-i" aria-hidden="true"><use href="#rt-swap"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Fit map" aria-label="Fit map" data-rtact="fit"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib text-error rt-del" title="Delete this route" aria-label="Delete this route" data-rtact="delete"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></div>

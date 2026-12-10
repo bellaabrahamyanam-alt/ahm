@@ -115,6 +115,7 @@ body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
 #side .ex-x { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 #side .ex-chip small { color: var(--ahm-muted); font-size: 11px; }
 #side .ex-tm { display: inline-grid; }
+#side .ex-sq { display: block; width: 9px; height: 9px; border-radius: 2px; background: var(--c); }
 #side .ex-rbar { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; }
 #side .ex-cnt { flex: 1; font-size: 12px; line-height: 17.4px; color: var(--ahm-muted); }
 #side .ex-cnt b { color: var(--content-color); }
@@ -181,10 +182,10 @@ body.ex-form #foot { display: none; }
 #side .ex-act { background: #e4ecf6; border-color: #c9d8ea; color: var(--color-primary); }
 #side .ex-clear { background: none; border: 0; color: var(--color-primary); }
 #side .ex-fpanel { margin: 0 0 8px; padding: 0; }
-#side .ex-fpanel .ex-chip, #side #langFilter .ahm-pill { height: 28px; min-height: 28px; padding: 0 10px; gap: 6px; border: 1px solid #e3dec4; border-radius: 14px; background: var(--bg2-bg-color); color: #333c43; font: 400 12px/1 var(--font-ui); box-shadow: none; }
-#side .ex-fpanel .ex-chip.on, #side #langFilter .ahm-pill.btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
-#side .ex-fpanel .ex-chip small { font-size: 11px; color: inherit; opacity: .8; }
-#side .ex-fpanel .ex-chip .ti { width: 12px; height: 12px; }
+#side .ex-chips .ex-chip, #side #langFilter .ahm-pill { height: 28px; min-height: 28px; padding: 0 10px; gap: 6px; border: 1px solid #e3dec4; border-radius: 14px; background: var(--bg2-bg-color); color: #333c43; font: 400 12px/1 var(--font-ui); box-shadow: none; }
+#side .ex-chips .ex-chip.on, #side #langFilter .ahm-pill.btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+#side .ex-chips .ex-chip small { font-size: 11px; color: inherit; opacity: .8; }
+#side .ex-chips .ex-chip .ti { width: 12px; height: 12px; }
 #side #langFilter .ahm-pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 /* the "+N" picker: a dashed pill with a chevron, and a menu under it (anchored to the pill; absolute without anchor positioning) */
 #side #langFilter .ahm-more { margin-left: auto; }

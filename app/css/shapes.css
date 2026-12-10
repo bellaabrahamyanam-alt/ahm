@@ -137,9 +137,7 @@
 #side .bd-info { margin-top: 1px; color: var(--color-primary); }
 #side .bd-introtxt { margin: 0; text-wrap: pretty; }
 #side .bd-more { display: inline; padding: 0; min-height: 0; height: auto; font-weight: 600; text-decoration: none; }
-#side .bd-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
-#side .bd-chip { height: 30px; border-radius: 9999px; min-height: 0; padding: 0 12px; gap: 6px; border: 1px solid var(--bd-chip-line); background: var(--color-base-200); color: var(--color-base-content); font-size: 13px; font-weight: 400; box-shadow: none; }
-#side .bd-chip.btn-primary { border-color: transparent; color: var(--color-primary-content); }
+#side .bd-types { margin-top: 10px; }
 #side .bd-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--bd-c); flex: none; }
 #side .bd-n { font-size: 11px; opacity: 0.65; }
 #side .bd-countline { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 4px; font-size: 13px; color: var(--ahm-muted); }
