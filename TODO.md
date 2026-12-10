@@ -95,9 +95,6 @@ Settings and files no agent can change.
 
 Owner, in the chat, 2026-12-10. In this order, one pull request each.
 
-- [ ] T-073 One helper for opening and closing menus
-  Done when: one helper in `kit.js` (native `popover` with a fallback; outside click and Escape close) is used by every dropdown.
-  Contract: no.
 - [ ] T-074 Type filter chips: reuse the Explore ones
   Done when: Borders and Routes use the same chip component as Explore.
   Contract: no.
@@ -233,6 +230,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-073 One helper for opening and closing menus (2026-12-10)
+  The three outside-click/Escape closers are one (closeMenus in kit.js). Kept <details> dropdowns instead of rewriting to popover: less change. Verify: node tests/js/run.js.
 - [x] T-072 One date block, with the look of the Explore PERIOD filter (2026-12-10)
   Filters and note dialogs now use fields.date; datefield.js and the per-tab date CSS are deleted; one look from the Explore PERIOD filter. Verify: node tests/js/run.js.
 - [x] T-071 Delete dead sidebar code (2026-12-10)

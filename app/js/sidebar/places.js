@@ -280,19 +280,6 @@ $("#fbtn").addEventListener("click", () => {
     if (a && b && a.dataset.fmt !== b.dataset.fmt) fields.dateSetFmt(b, a.dataset.fmt);
   }),
 );
-// Escape and a click outside close the open pickers (the language "+N", the date format); Escape then does nothing else
-const exOpenMenus = () => [...document.querySelectorAll("#side details.ahm-more[open], #side details.ahm-fmt[open]")];
-document.addEventListener(
-  "keydown",
-  (e) => {
-    const o = exOpenMenus();
-    if (e.key !== "Escape" || !o.length) return;
-    o.forEach((d) => (d.open = false));
-    e.stopImmediatePropagation();
-  },
-  true,
-);
-document.addEventListener("click", (e) => exOpenMenus().forEach((d) => d.contains(e.target) || (d.open = false)));
 // the period filter: two date fields
 initPeriod();
 ["#fFrom", "#fTo"].forEach((id) => ["input", "change"].forEach((ev) => $(id).addEventListener(ev, update)));
