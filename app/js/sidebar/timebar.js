@@ -1,6 +1,5 @@
 // The Moment logic (sidebar domain, T-040, F5): the map at one moment ("year X"), with play. The controls are the Moment footer (period.js, frame s22).
 // The moment lives in AHM.state 'time' (I-6); what is shown at that moment is a core rule (visibleAt, timeLook). This file is only the logic.
-const TB_SPEEDS = [1, 10, 50, 100, 500]; // years per second
 const TB_TICK = 200; // ms between two steps of play
 let tbTimer = null;
 const tbPatch = (p) => AHM.state.patch('time', p);

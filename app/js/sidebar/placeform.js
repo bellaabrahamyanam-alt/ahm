@@ -52,39 +52,14 @@ function svgToPath(text) {
   }
   return { path: parts.join(' '), box: box >= 8 && box <= 2048 ? box : 24 };
 }
-const TYPE_HINT = 'Type missing? Ask an administrator to add it (More tab, Place types).';
 const LANG_HINT = 'Language missing? Ask an administrator to add it (Languages tab).';
 // ---- certainty, radius and sources of a place or a border (T-046 phase 1) ----
 const CERT_LABELS = { exact: 'Exact', approximate: 'Approximate', disputed: 'Disputed' };
 const MAX_RADIUS_M = 1000000;
 const radiusText = (m) => (m < 1000 ? `${m} m` : `${Math.round(m / 100) / 10} km`);
-/** What the sheet of a place or border says about certainty, radius and sources; '' when there is nothing. A link is shown only for http(s). */
-function evidenceHTML(x) {
-  const srcs = (x.sources || []).map(sourceById).filter(Boolean),
-    cert = [x.certainty ? CERT_LABELS[x.certainty] : '', x.radius_m ? 'about ' + radiusText(x.radius_m) : ''].filter(Boolean).join(', ');
-  const link = (s) =>
-    /^https?:\/\//i.test(s.url || '')
-      ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" title="${esc(s.citation || '')}">${esc(s.title)}</a>`
-      : `<span title="${esc(s.citation || '')}">${esc(s.title)}</span>`;
-  return (cert ? `<p class="sn">Certainty: ${esc(cert)}</p>` : '') + (srcs.length ? `<p class="sn">Sources: ${srcs.map(link).join('; ')}</p>` : '');
-}
 const evidenceSources = (ticked) =>
   sources.map((s) => `<label class="pf-src"><input type="checkbox" value="${esc(s.id)}"${ticked.includes(s.id) ? ' checked' : ''}> ${esc(s.title)}</label>`).join('') ||
   '<div class="sn">No sources yet. Add the first one below.</div>';
-/** The form part: certainty, (places) radius, sources with "New source". x = the place or border being edited, or {}. */
-function evidenceFormHTML(x, withRadius) {
-  return (
-    `<div class="pf-ev"><div class="label">Certainty (optional)</div><select class="pf-cert"><option value="">Not stated</option>` +
-    Object.keys(CERT_LABELS).map((k) => `<option value="${k}"${x.certainty === k ? ' selected' : ''}>${CERT_LABELS[k]}</option>`).join('') +
-    `</select>` +
-    (withRadius
-      ? `<div class="label">Radius (optional)</div><input class="pf-rad" type="number" min="1" max="${MAX_RADIUS_M}" step="1" value="${x.radius_m ?? ''}" placeholder="metres: a circle is drawn when approximate or disputed" aria-label="Radius in metres">`
-      : '') +
-    `<div class="label">Sources (optional)</div><div class="pf-srcs">${evidenceSources(x.sources || [])}</div>` +
-    `<details class="pf-newsrc"><summary>New source</summary><input class="pf-st" placeholder="Title" aria-label="Source title"><input class="pf-sc" placeholder="Citation (optional)" aria-label="Source citation">` +
-    `<input class="pf-su" placeholder="Link, https://… (optional)" aria-label="Source link"><button type="button" class="pf-srcadd">Add source</button><div class="sn pf-srcerr" role="alert"></div></details></div>`
-  );
-}
 /** certainty, sources and (places) radius from the form. null / [] mean "none": a save with them removes what was there. */
 function evidenceRead(root, withRadius) {
   const out = {

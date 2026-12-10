@@ -12,10 +12,6 @@ AHM.on("map:click", (p) => {
 });
 // ---- start ----
 // offline / back online: said once, as a toast (a save that fails shows its own error in its form)
-if (typeof window !== "undefined" && window.addEventListener && typeof uiToast === "function") {
-  window.addEventListener("offline", () => uiToast("You are offline: changes cannot be saved.", "error"));
-  window.addEventListener("online", () => uiToast("Back online.", "ok"));
-}
 const stateHtml = (kind, msg, retry) => (typeof uiState === "undefined" ? esc(msg) : uiState.html(kind, msg, retry)); // components.js is not loaded in every test page
 renderRoute();
 $("#list").innerHTML = stateHtml("loading", "Loading places…");

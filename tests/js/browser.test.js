@@ -387,25 +387,6 @@ scenario('browser: foundation: the Period / Moment footer, language and type pil
   ok(!(await menu.isVisible()), 'the menu closes after the choice');
 });
 
-scenario('browser: foundation: confirm dialog, toast, note Show more', null, async (pg, S) => {
-  await pg.goto(S.base + '/'); await pg.waitForTimeout(1000);
-  await pg.evaluate(() => { window.__r = null; uiConfirm('Delete it?').then((v) => (window.__r = v)); });
-  ok(await pg.locator('dialog.ui-confirm').isVisible(), 'the confirm dialog is open');
-  await pg.click('dialog.ui-confirm [data-v="1"]'); await pg.waitForTimeout(100);
-  eq(true, await pg.evaluate(() => window.__r), 'Delete answers true');
-  await pg.evaluate(() => { window.__r = null; uiConfirm('Delete it?').then((v) => (window.__r = v)); });
-  await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
-  eq(false, await pg.evaluate(() => window.__r), 'Escape answers false');
-  await pg.evaluate(() => uiToast('Saved', 'ok', 300));
-  ok(await pg.locator('.ui-toast').isVisible(), 'the toast shows');
-  await pg.waitForTimeout(500);
-  eq(0, await pg.locator('.ui-toast').count(), 'and goes away by itself');
-  await pg.evaluate(() => { document.querySelector('#list').insertAdjacentHTML('beforeend', uiNote({ title: 'T', lang: 'en', text: 'word '.repeat(80) })); });
-  await pg.click('.ui-more');
-  ok(!(await pg.locator('.ui-text').evaluate((e) => e.classList.contains('clamp'))) && /less/.test(await pg.locator('.ui-more').innerText()), 'Show more opens the text and turns into Show less');
-});
-
-// ---- foundation v2: kit, confirm dialog, toast, states (static templates, no markup built in JS) ----
 scenario('browser: foundation v2: kit fills templates, states, field errors, list keeps rows', null, async (pg, S) => {
   await pg.goto(S.base + '/'); await pg.waitForTimeout(800);
   const r = await pg.evaluate(() => {
