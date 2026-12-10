@@ -95,9 +95,6 @@ Settings and files no agent can change.
 
 Owner, in the chat, 2026-12-10. In this order, one pull request each.
 
-- [ ] T-074 Type filter chips: reuse the Explore ones
-  Done when: Borders and Routes use the same chip component as Explore.
-  Contract: no.
 - [ ] T-075 "Add to layer": reuse the Routes button
   Done when: Explore, Borders, Rivers and Layers use the Routes button and layer chips.
   Contract: no.
@@ -230,6 +227,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-074 Type filter chips: reuse the Explore ones (2026-12-10)
+  One chip (exChip) for Explore, Borders and Routes. Verify: node tests/js/run.js.
 - [x] T-073 One helper for opening and closing menus (2026-12-10)
   The three outside-click/Escape closers are one (closeMenus in kit.js). Kept <details> dropdowns instead of rewriting to popover: less change. Verify: node tests/js/run.js.
 - [x] T-072 One date block, with the look of the Explore PERIOD filter (2026-12-10)

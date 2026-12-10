@@ -130,13 +130,8 @@ function rtRenderList() {
     c = {};
   rtKeys();
   all.forEach((s) => (c[s.type] = (c[s.type] || 0) + 1));
-  kit.list($('#rtTypes'), ROUTE_TYPE_LIST.filter((t) => c[t] || rts.types.has(t)).map((t) => ({ id: t })), 't-rt-type', (b, { id }) => {
-    kit.fill(b, { label: SHAPE_TYPES[id].label, count: c[id] || 0 });
-    b.dataset.t = id;
-    b.classList.toggle('btn-primary', rts.types.has(id));
-    b.setAttribute('aria-pressed', String(rts.types.has(id)));
-    b.style.setProperty('--c', SHAPE_TYPES[id].color);
-  });
+  const chips = ROUTE_TYPE_LIST.filter((t) => c[t] || rts.types.has(t));
+  $('#rtTypes').replaceChildren(...chips.map((t) => exChip(SHAPE_TYPES[t].label, c[t] || 0, rts.types.has(t), 't', t, exSqMark(SHAPE_TYPES[t].color))));
   kit.fill($('#rtCount'), { n: visible.length, rest: 'of ' + all.length + ' routes' });
   kit.list($('#rtList'), sh.loaded ? rows.map((s) => ({ id: s.id, s })) : [], 't-rt-row', (li, { s }) => rtFillRow(li, s, l, !!open));
   if (rts.found && !open) rtFindRun(); // the period or the routes changed: the path may be another one
