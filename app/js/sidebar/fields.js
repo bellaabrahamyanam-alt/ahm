@@ -35,15 +35,24 @@ const fieldsShut = (except) => document.querySelectorAll('details.dropdown[open]
 document.addEventListener('click', (e) => fieldsShut(e.target.closest ? e.target.closest('details.dropdown') : null), true);
 document.addEventListener('keydown', (e) => e.key === 'Escape' && fieldsShut(null));
 
+const DF_MODES = { none: 'Unknown', exact: 'Exact', approx: 'Approx.', range: 'Range' };
+// the format menu (prototype s47): formats grouped by precision; every DATE_FORMATS id exactly once
+const DF_FORMAT_GROUPS = [
+  ['Full date', ['ymd', 'dmy', 'mdy', 'dmony']],
+  ['Month', ['mony']],
+  ['Year and coarser', ['y', 'c', 'm']],
+];
 const fields = {
   // ---------- date field (s047, s048) ----------
-  /** date = null (unknown) or { fmt, ts, mode, ts_to }; opts { modes, names, fmt, label }. */
+  /** date = null (unknown) or { fmt, ts, mode, ts_to }; opts { modes, names, fmt, blank }. blank: only one mode is offered and
+   *  an empty field means "not set" (the period filter). */
   date(date, opts = {}) {
     const node = kit.tpl('t-date'),
       modes = opts.modes || ['none', 'exact', 'approx', 'range'],
       names = Object.assign({}, DF_MODES, opts.names),
       id = ++fieldsSeq;
-    node.dataset.mode = date ? date.mode : 'none';
+    node.dataset.mode = date ? date.mode : opts.blank ? modes[0] : 'none';
+    if (opts.blank) node.dataset.blank = '1';
     node.dataset.fmt = date ? date.fmt : opts.fmt || 'y';
     const box = node.querySelector('[data-modes]');
     for (const m of modes) {
@@ -78,18 +87,22 @@ const fields = {
     node.addEventListener('click', (e) => {
       const f = e.target.closest('.ahm-menu [data-fmt]'); // the root carries data-fmt too: only a click on a menu item is a format pick
       if (f) {
-        const keep = fields._dateTry(node);
-        node.dataset.fmt = f.dataset.fmt;
         node.querySelector('details').open = false;
-        fields._dateBody(node, keep && keep.ts, keep && keep.mode === 'range' ? keep.ts_to : null);
-        fields._dateSync(node);
-        node.dispatchEvent(new Event('change', { bubbles: true }));
+        fields.dateSetFmt(node, f.dataset.fmt);
         return;
       }
       const era = e.target.closest('[data-era]');
       if (era) fields._dateSync(node);
     });
     return node;
+  },
+  /** Switches the format, keeps what was typed, and sends `change`. */
+  dateSetFmt(node, fmt) {
+    const keep = fields._dateTry(node);
+    node.dataset.fmt = fmt;
+    fields._dateBody(node, keep && keep.ts, keep && keep.mode === 'range' ? keep.ts_to : null);
+    fields._dateSync(node);
+    node.dispatchEvent(new Event('change', { bubbles: true }));
   },
   /** What was typed, in the format it was typed in; null when unreadable or Unknown. */
   _dateTry(node) {
@@ -158,6 +171,7 @@ const fields = {
     const mode = node.dataset.mode,
       fmt = node.dataset.fmt;
     if (mode === 'none') return null;
+    if (node.dataset.blank && ![...node.querySelectorAll('[data-body] input[type="number"]')].some((i) => !i.hidden && (i.value || i.validity?.badInput))) return null;
     const ts = (g) => {
       const v = (k) => {
         const e = g.querySelector(`[data-f="${k}"]`);

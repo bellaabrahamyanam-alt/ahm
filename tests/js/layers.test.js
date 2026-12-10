@@ -3,7 +3,7 @@ const { load, UI_STANDINS } = require('./lib/ctx');
 const L = (id, name, ...m) => ({ id, names: [{ lang: 'en', name }], descriptions: [], category: null, color: null, date_from: null, date_to: null, members: m.map((x) => ({ place: x })) });
 
 function page(layers = [L('A', 'Alpha', 'p1', 'p2'), L('B', 'Beta', 'p2')], cats = []) {
-  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'datefield.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'placeform.js', 'layers.js'], UI_STANDINS);
+  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'placeform.js', 'layers.js'], UI_STANDINS);
   p.X('places = __0', [{ id: 'p1', type: 'city', names: [{ lang: 'en', name: 'One' }] }, { id: 'p2', type: 'city', names: [{ lang: 'en', name: 'Two' }] }, { id: 'p3', type: 'city', names: [{ lang: 'en', name: 'Three' }] }]);
   p.X('lySet(__0, [], __1)', layers, cats);
   return p;
@@ -159,7 +159,7 @@ const gated = (isBuilt, name, fn) =>
   });
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-const UI_SCRIPTS = ['state.js', 'config.js', 'dates.js', 'data.js', 'datefield.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'period.js', 'placeform.js', 'layers.js', 'sidebar/shapes.js', 'sidebar/routes.js'];
+const UI_SCRIPTS = ['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'period.js', 'placeform.js', 'layers.js', 'sidebar/shapes.js', 'sidebar/routes.js'];
 /** The page with the sidebar files (the old ui.js) themselves running (it declares cur, tab, show, update ...), a map stand-in, and recorded event handlers. */
 function uiPage() {
   const p = load(UI_SCRIPTS);
@@ -169,6 +169,7 @@ function uiPage() {
   doc.querySelector = (s) => {
     const e = plain(s);
     e.after ||= () => {};
+    e.replaceChildren ||= () => {};
     e.append ||= () => {};
     if (!e.__w) {
       e.__w = true;
@@ -179,6 +180,7 @@ function uiPage() {
   doc.addEventListener = (ev, fn) => (h['document:' + ev] ||= []).push(fn);
   doc.activeElement = { tagName: 'BODY' };
   p.X(`var typeIcon = () => '';
+    periodSetField = () => {}; periodBounds = () => [null, null]; // no date fields in this stand-in
     AHM.map = { setFeatures() {}, hidePlace() {}, focusPlace() {}, focusPoint() {}, fitTo() {}, fitRoute() {}, setRoute() {}, setRouteMarkers() {}, setPick() {}, resize() {}, getZoom: () => 6, showMenu() {}, hideMenu() {}, setShapes() {}, highlightShape() {}, previewShape() {}, showPreview() {}, editPin: () => ({ getPosition() {}, setPosition() {}, remove() {} }) };`);
   for (const f of UI_FILES) p.X(srcOf(f));
   p.X('setData(__0, [])', SAMPLE.places);
@@ -340,6 +342,7 @@ gated(publishesLayers, 'sidebar publishes: choosing places (start, toggle, stop)
 // ---- notes of a border or a route: stored with the layer notes, the owner is the shape id ----
 test('shape notes: the note dialog opens for a border or a route and names what the note is about', () => {
   const p = page();
+  p.X("var fields = { date: () => ({}) }; $('#nDate').replaceChildren = () => {}");
   p.X('lyOpenNoteDlg(__0, null, "route")', { id: 'S1', names: [{ lang: 'en', name: 'Silk Road' }] });
   eq('Note about the route', p.X('$("#dNoteHead").textContent'));
   eq('S1', p.X('dlg.layer.id'));

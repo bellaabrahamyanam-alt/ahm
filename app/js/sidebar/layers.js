@@ -386,11 +386,6 @@ function lyPillNames(root) {
   });
 }
 
-/** fields.date treats every click inside the field as "a format was chosen" (its root carries data-fmt), which rebuilds the body (CE/BCE
- *  jumps back) and re-opens the format menu. Only a click on a menu item may reach it. A request for the Foundation is in the report. */
-function lyGuardDate(node) {
-  node.addEventListener('click', (e) => { if (!e.target.closest('.ahm-menu [data-fmt]')) e.stopPropagation(); }, true);
-}
 /** One listener for all pop-ups of the form: an outside click or Escape closes them. */
 function lyWireMenus() {
   if (lyWireMenus.done) return;
@@ -440,8 +435,6 @@ function lyOpenForm(ly) {
   const dopts = (d) => (d && (d.mode === 'approx' || d.mode === 'range') ? {} : { modes: ['none', 'exact'] });
   f._from = fields.date(ly && ly.date_from, dopts(ly && ly.date_from));
   f._to = fields.date(ly && ly.date_to, dopts(ly && ly.date_to));
-  lyGuardDate(f._from);
-  lyGuardDate(f._to);
   lyWireMenus();
   q('[data-from]').append(f._from);
   q('[data-to]').append(f._to);
@@ -642,7 +635,7 @@ function lyOpenNoteDlg(ly, note, what = 'layer') {
   $('#dTitle').textContent = (note ? 'Edit note' : 'New note') + ' · ' + lyName(ly, $('#lang').value);
   $('#dNoteHead').textContent = 'Note about the ' + what;
   $('#nLang').innerHTML = langOptions(note ? note.lang : $('#lang').value || 'en');
-  $('#nDate').innerHTML = dfHTML('n-date', note ? note.date : null);
+  $('#nDate').replaceChildren(fields.date(note ? note.date : null));
   $('#nTitle').value = note ? note.title : '';
   $('#nText').value = note ? note.text : '';
   $('#dlg').showModal();
@@ -657,7 +650,7 @@ async function lyDlgSave() {
     await postJSON(AHM_CONFIG.url.layerSave, {
       layer_note: {
         layer_id: dlg.layer.id,
-        note: { id: dlg.note && dlg.note.id, lang: $('#nLang').value, title, date: dfRead($('#nDate .df'), 'Note date'), text },
+        note: { id: dlg.note && dlg.note.id, lang: $('#nLang').value, title, date: fields.dateRead($('#nDate .ahm-date'), 'Note date'), text },
       },
     });
     await lyReload();
