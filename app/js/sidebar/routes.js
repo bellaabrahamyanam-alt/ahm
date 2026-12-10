@@ -866,32 +866,6 @@ rtOn('#rtAdd', 'change', (e) => {
 if (rtHasKit()) rtLayout(0, 0); // until the data arrives: the loading block (the first list is drawn by update())
 
 // ---- the place card: the routes that pass the place, and a shortcut into "Find a path" ----
-function rtPlaceNode(p) {
-  const all = shapes.filter(isRoute),
-    l = $('#lang').value;
-  if (!all.length || !rtHasKit()) return null;
-  const through = routesThrough(all, p.id),
-    n = kit.tpl('t-rt-place'),
-    from = n.querySelector('[data-rtfrom]'),
-    start = n.querySelector('[data-rtstart]');
-  from.before(
-    ...through.map((r) => {
-      const b = rtClone('t-rt-pchip', { label: shapeName(r, l) });
-      b.dataset.rtopen = r.id;
-      b.prepend(shIconNode(r.type));
-      return b;
-    })
-  );
-  n.querySelector('[data-nothrough]').hidden = !!through.length;
-  from.dataset.rtfrom = start.dataset.rtstart = p.id;
-  start.hidden = !rtCan();
-  return n;
-}
-/** places.js (explore) still joins the place card as one string: this is the serialised template clone, until it appends rtPlaceNode(p) itself. */
-function rtPlaceHTML(p) {
-  const n = rtPlaceNode(p);
-  return n ? n.outerHTML : '';
-}
 $('#detail').addEventListener('click', (e) => {
   const o = e.target.closest('[data-rtopen]'),
     f = e.target.closest('[data-rtfrom]'),

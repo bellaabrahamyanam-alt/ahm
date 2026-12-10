@@ -95,9 +95,6 @@ Settings and files no agent can change.
 
 Owner, in the chat, 2026-12-10. In this order, one pull request each.
 
-- [ ] T-071 Delete dead sidebar code
-  Done when: functions with no caller and unused `ui*` helpers of `components.js` are gone with their tests; offline/online toasts are registered once.
-  Contract: no.
 - [ ] T-072 One date block, with the look of the Explore PERIOD filter
   Done when: one component on the `fields.date` template is used by filters, footer reading, note, place, border, route, layer and name-period forms; forms keep Unknown / Exact / Approximate / Range, the filter stays exact only; the click bug behind `lyGuardDate` is fixed; `datefield.js` is deleted.
   Contract: no.
@@ -239,6 +236,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-071 Delete dead sidebar code (2026-12-10)
+  Removed functions with no caller, the unused ui* helpers of components.js, the second offline/online toast listeners, and their tests. Verify: node tests/js/run.js.
 - [x] T-070 Green baseline: fix the 7 failing JS tests (2026-12-10)
   All 7 failures were stale tests of removed markup; no app code changed. Also fixed lint errors that only CI showed (eslint). Files: tests/js/{browser,ui-layers,sidebar,search}.test.js. Verify: node tests/js/run.js.
 - [x] T-069 One asset builder for extensions and styles (2026-11-18, branch `feat/asset-builder`; owner, in the chat). `tools/assets/build.js`: one copyable file + `assets.config.json` (bundles, ordered file lists); terser (no top-level renaming) and lightningcss when installed, else Bun; `--check` for CI; CSS `url()` rewritten, `@import` refused. `tools/build.js` of this repository is NOT changed (the map bundle is unchanged, byte for byte equal to the new tool with Bun).

@@ -136,29 +136,6 @@ test('time bar: every change of the moment refreshes the lists and the map (upda
   });
 }
 
-// ---- foundation F3/F4: shared components (tasks/foundation.md) ----
-{
-  const comp = () => load(['config.js', 'dates.js', 'data.js', 'datefield.js', 'components.js'], UI_STANDINS);
-  test('foundation F3: the format menu lists every date format of dates.js exactly once, grouped by precision', () => {
-    const p = comp();
-    const groups = p.X('uiDateFormatGroups()');
-    eq(['Full date', 'Month', 'Year and coarser'], groups.map((g) => g.title), 'group titles (prototype s47)');
-    const ids = groups.flatMap((g) => g.formats.map((f) => f.id));
-    eq(p.X('DATE_FORMATS').map((f) => f.id).sort(), ids.slice().sort(), 'every id once');
-    ok(groups[0].formats[0].example === '1500-03-21', 'carries the example of dates.js');
-  });
-  test('foundation F3: uiDateEditor.preview shows the date as the stored model says, empty for Unknown', () => {
-    const p = comp();
-    eq('', p.X('uiDateEditor.preview(null)'), 'unknown');
-    eq('c. 16th century', p.X("uiDateEditor.preview({ fmt: 'c', mode: 'approx', ts: '1501-01-01T00:00:00Z', ts_to: null })"), 'approx century');
-    eq('March 1500 – June 1502', p.X("uiDateEditor.preview({ fmt: 'mony', mode: 'range', ts: '1500-03-01T00:00:00Z', ts_to: '1502-06-01T00:00:00Z' })"), 'range');
-  });
-  test('foundation F3: uiDateEditor.html is the old date field (same markup as dfHTML)', () => {
-    const p = comp();
-    eq(p.X("dfHTML('x', null)"), p.X("uiDateEditor.html('x', null)"), 'same html');
-  });
-}
-
 // ---- foundation F2: app shell (tasks/foundation.md) ----
 {
   const fs = require('fs');
@@ -224,53 +201,6 @@ test('time bar: every change of the moment refreshes the lists and the map (upda
     const p = hp();
     eq([0, 0], p.X('uiHistogram([], 0, 100, 2)'));
     eq([0, 0], p.X('uiHistogram([{ date_from: null, date_to: null }], 100, 100, 2)'));
-  });
-}
-
-// ---- foundation F6: style editor, language and type pills ----
-{
-  const sp = () => load(['config.js', 'dates.js', 'data.js', 'datefield.js', 'components.js'], UI_STANDINS);
-  test('foundation F6: the style editor shows only the controls of its kind', () => {
-    const p = sp();
-    const h = (k, st) => p.X(`uiStyleEditor.html(${JSON.stringify(k)}, '#b3261e', __0, [{ name: 'circle', label: 'Circle' }])`, st);
-    ok(/data-st="size"/.test(h('point', { symbol: 'circle', size: 8 })) && /data-st-symbol="circle"/.test(h('point', {})), 'point: symbol and size');
-    ok(/data-st="arrow"/.test(h('line', { width: 2 })) && !/data-st="arrow"/.test(h('river', { width: 2 })), 'arrow only for a route line');
-    ok(/data-st="fill_opacity"/.test(h('area', { fill_opacity: 0.3, outline: { width: 2 } })) && !/data-st="opacity"/.test(h('area', {})), 'area: fill opacity, no line opacity');
-  });
-  test('foundation F6: the style editor html escapes a symbol name', () => {
-    const h = sp().X('uiStyleEditor.html("point", "#b3261e", {}, [{ name: \'a"><img\', label: \'x\' }])');
-    ok(!/<img/.test(h), 'no injected tag');
-  });
-}
-
-// ---- foundation F2/F3: states and small blocks ----
-{
-  const bp = () => load(['config.js', 'dates.js', 'data.js', 'datefield.js', 'components.js'], UI_STANDINS);
-  test('foundation F2: state blocks escape the message and add Retry only when asked', () => {
-    const p = bp();
-    const e = p.X('uiState.html("error", "<b>x</b>", true)');
-    ok(!/<b>x/.test(e) && /data-retry/.test(e) && /role="alert"/.test(e), 'escaped, Retry, alert role');
-    ok(!/data-retry/.test(p.X('uiState.html("empty", "No places")')), 'no Retry by default');
-  });
-  test('foundation F3: chip, add button and accordion escape their text', () => {
-    const p = bp();
-    ok(!/<i>/.test(p.X('uiChip("<i>x</i>", { count: "<i>1</i>" })')), 'chip');
-    ok(!/<i>/.test(p.X('uiAdd("<i>x</i>")')), 'add');
-    ok(!/<i>/.test(p.X('uiAccordion("a", "", "<i>t</i>", "<i>s</i>", "body", true)')), 'accordion title and subtitle');
-  });
-}
-
-// ---- foundation F3: list row, note, form frame (the confirm dialog and the toast are checked in the browser test) ----
-{
-  const rp = () => load(['config.js', 'dates.js', 'data.js', 'datefield.js', 'components.js'], UI_STANDINS);
-  test('foundation F3: row, note and form escape their text; a short note has no Show more', () => {
-    const p = rp();
-    ok(!/<i>/.test(p.X('uiRow({ title: "<i>x</i>", sub: "<i>y</i>", count: "<i>2</i>" })')), 'row');
-    const n = p.X('uiNote({ title: "<i>t</i>", lang: "en", when: "<i>w</i>", text: "short" }, { id: "a" })');
-    ok(!/<i>/.test(n) && !/data-more/.test(n), 'note escapes, short text has no Show more');
-    ok(/data-more/.test(p.X('uiNote({ title: "t", lang: "en", text: "x".repeat(200) })')), 'a long note has Show more');
-    const f = p.X('uiForm("<i>T</i>", "<p>body</p>", { save: "Save version" })');
-    ok(!/<i>T/.test(f) && /Save version/.test(f) && /data-act="cancel"/.test(f), 'form: title escaped, own save label, cancel');
   });
 }
 

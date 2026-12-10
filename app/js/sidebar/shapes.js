@@ -316,10 +316,6 @@ function shClose() {
   shRenderView();
   history.replaceState(null, '', location.pathname + location.search);
 }
-function shShow(on) {
-  $('#shDetail').hidden = !on;
-  dockSync();
-}
 /** The tab shows the list (null) or one full view (add, drawing, form) in #bdPanel. */
 function shView(node) {
   $('#bdMain').hidden = !!node;
@@ -570,13 +566,6 @@ $('#tab-shapes').addEventListener('click', (e) => {
 });
 $('#tab-shapes').addEventListener('submit', (e) => e.preventDefault());
 
-/** The chips of all versions of a series, the open one marked (oldest first, by the start date); `act` is the data attribute of the click (borders and rivers: shact, routes: rtact). */
-function shVersionChips(s, act = 'data-shact="version"') {
-  const all = [...shapeVersions(s), s].sort((a, b) => (dateKey(a.date_from) < dateKey(b.date_from) ? -1 : dateKey(a.date_from) > dateKey(b.date_from) ? 1 : 0));
-  return all
-    .map((v) => (v.id === s.id ? `<span class="chip on" aria-current="true">${esc(shapeWhen(v) || 'no dates')}</span>` : `<button type="button" class="chip" ${act} data-sid="${v.id}">${esc(shapeWhen(v) || 'no dates')}</button>`))
-    .join('');
-}
 /**
  * A new version of a shape for another time (T-041), in one go: the outline opens in the drawing tool, you move the points, press Next, give
  * the dates (names and type are taken over) and save. The version we start from is not changed (except that it ends the day before, if asked).

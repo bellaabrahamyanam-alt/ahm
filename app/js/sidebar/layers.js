@@ -632,29 +632,6 @@ lyRenderView();
 // ahm:legacy-start
 // Helpers that the Explore, Borders and Routes tabs still call, and that still return or write markup strings (their owners rewrite the callers;
 // then this block is deleted). tests/js/ui-layers.test.js checks that nothing outside this block builds markup.
-const lySwatch = (c) => `<span class="swatch"${c ? ` style="background:${esc(c)}"` : ' data-none'}></span>`;
-const lyPara = (t) =>
-  t
-    .split(/\n\s*\n/)
-    .map((x) => '<p>' + esc(x) + '</p>')
-    .join('');
-/** The notes of a border or a route, as a block of its card. `attr` = the data attribute of its buttons (`shact` or `rtact`). */
-function lyOwnerNotesHTML(id, l, attr) {
-  const can = AHM_CONFIG.canEdit,
-    ns = layerNotes
-      .filter((n) => n.layer === id && (!l || n.lang === l))
-      .sort((a, b) => dateKey(a.date) - dateKey(b.date) || a.title.localeCompare(b.title));
-  return (
-    '<div class="label">Notes</div>' +
-    (ns
-      .map(
-        (n) =>
-          `<div class="ly-note"><div class="note-head"><div class="note-meta"><b>${esc(n.title)}</b> <span class="sn">${n.date ? esc(dateText(n.date)) + ' · ' : ''}${esc(langName(n.lang))}</span></div>${can ? `<button type="button" class="icon-btn sm" data-${attr}="editnote" data-id="${n.id}" title="Edit note" aria-label="Edit note">${AHM.icons.svg('pencil', 16)}</button>` : ''}</div>${lyPara(n.text)}</div>`
-      )
-      .join('') || '<p class="sn">No notes yet.</p>') +
-    (can ? `<button type="button" data-${attr}="addnote">Add note</button>` : '')
-  );
-}
 /** Opens the note dialog for a layer, or for a border or route (`what` = 'layer' | 'border' | 'route'; the owner is any object with `id` and `names`). */
 function lyOpenNoteDlg(ly, note, what = 'layer') {
   dlg = { mode: 'lnote', p: null, note, layer: ly };
@@ -716,37 +693,4 @@ function lyDlgLayers(mode, p, note) {
   );
 }
 const lyDlgChecked = () => [...document.querySelectorAll('#dLayersPlace input:checked, #dLayersNote input:checked')].map((i) => i.value);
-/** The layers of one place (place details). */
-function lyPlaceHTML(p) {
-  const l = $('#lang').value,
-    mine = layers.filter((x) => lyMembers[x.id].has(p.id)),
-    others = layers.filter((x) => !lyMembers[x.id].has(p.id)),
-    can = AHM_CONFIG.canEdit;
-  return (
-    '<div class="label">Layers</div><div class="chips">' +
-    (mine
-      .map(
-        (x) =>
-          `<span class="chip ly-chip"><a href="#layer-${x.id}" data-lyact="goto" data-lid="${x.id}">${lySwatch(x.color)}${esc(lyName(x, l))}</a>` +
-          (can ? `<button data-lyact="leave" data-lid="${x.id}" title="Take this place out of the layer (it stays on the main map)">✕</button>` : '') +
-          '</span>'
-      )
-      .join('') || '<span class="sn">Not in any layer.</span>') +
-    '</div>' +
-    (can && others.length
-      ? '<select id="lyJoin" aria-label="Add to a layer"><option value="">Add to a layer…</option>' +
-        others.map((x) => `<option value="${x.id}">${esc(lyName(x, l))}</option>`).join('') +
-        '</select>'
-      : '')
-  );
-}
-/** The line above the notes of a place when only some notes are shown. */
-function lyScopeHTML(scope, shown, total) {
-  if (!scope) return '';
-  const l = $('#lang').value;
-  return (
-    `<div class="sn ly-scope">Notes of the layer${scope.length > 1 ? 's' : ''} ${scope.map((id) => esc(lyName(lyById(id), l))).join(', ')} (${shown} of ${total}). ` +
-    '<a href="#" data-lyact="noteall">Show all notes</a></div>'
-  );
-}
 // ahm:legacy-end

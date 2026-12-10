@@ -14,7 +14,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 // ---- node: the rule (no markup built in JS in the borders code) and the markup is where it belongs ----
 // The functions of shapes.js that belong to the borders tab are checked by NAME. The two below are other workers' code (still strings) and are the only exceptions.
-const MARKUP_ALLOWED = new Set(['shVersionChips', 'shRenderRiversAdd']);
+const MARKUP_ALLOWED = new Set(['shRenderRiversAdd']);
 function fnBodies(src) {
   const out = {};
   for (const m of src.matchAll(/^(?:async )?function (\w+)\s*\([^\n]*\{(?:\n|[^\n]*\}$)/gm)) {
