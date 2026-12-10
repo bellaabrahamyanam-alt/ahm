@@ -20,6 +20,7 @@ Item format: `- [ ] T-NNN Title` then indented lines: `Done when:` (what can be 
 - Project and CI: T-054, T-004
 
 **Next (builder)**, in this order (`builder: next` takes the first open item of the first group)
+- 0. One component per concern: T-070 to T-078
 - 1. Rivers and 3D: T-058, T-064, T-065, T-059, T-061, T-062
 - 2. History and time: T-067, T-068, T-042
 - 3. Analysis and sharing: T-044, T-045, T-047
@@ -89,6 +90,38 @@ Settings and files no agent can change.
   Contract: no.
 
 ## Next (builder)
+
+### 0. One component per concern (before other work)
+
+Owner, in the chat, 2026-12-10. In this order, one pull request each.
+
+- [ ] T-070 Green baseline: fix the 7 failing JS tests
+  Done when: the full `node tests/js/run.js` passes; "Period of this name" (T-043) is checked as a possible real regression before any test is changed.
+  Contract: no.
+- [ ] T-071 Delete dead sidebar code
+  Done when: functions with no caller and unused `ui*` helpers of `components.js` are gone with their tests; offline/online toasts are registered once.
+  Contract: no.
+- [ ] T-072 One date block, with the look of the Explore PERIOD filter
+  Done when: one component on the `fields.date` template is used by filters, footer reading, note, place, border, route, layer and name-period forms; forms keep Unknown / Exact / Approximate / Range, the filter stays exact only; the click bug behind `lyGuardDate` is fixed; `datefield.js` is deleted.
+  Contract: no.
+- [ ] T-073 One helper for opening and closing menus
+  Done when: one helper in `kit.js` (native `popover` with a fallback; outside click and Escape close) is used by every dropdown.
+  Contract: no.
+- [ ] T-074 Type filter chips: reuse the Explore ones
+  Done when: Borders and Routes use the same chip component as Explore.
+  Contract: no.
+- [ ] T-075 "Add to layer": reuse the Routes button
+  Done when: Explore, Borders, Rivers and Layers use the Routes button and layer chips.
+  Contract: no.
+- [ ] T-076 Colour and look editor: reuse the Routes one
+  Done when: Borders, Layers and More use it; fields it does not have today (for example symbol, size, fill, line pattern) are kept.
+  Contract: no.
+- [ ] T-077 Note display: reuse the Explore one
+  Done when: Layers, Borders, Routes and Rivers show notes with the Explore component.
+  Contract: no.
+- [ ] T-078 One note form
+  Done when: `openDlg` and `lyOpenNoteDlg` are one form using the T-072 date block; no redesign (the final design is not ready).
+  Contract: no.
 
 ### 1. Rivers and 3D
 
