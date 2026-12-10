@@ -1,3 +1,4 @@
+/* global AHM_CONFIG, closeDetail, cur, document, getComputedStyle, languages, layerNotes, layers, lyById, lyFail, lyLoaded, lyMembers, lyOpen, lyRender, lyRenderState, lySet, lyStartEdit, lyState, notes, openDlg, places, run, searchOptions, shapes, tab, update, window */ // page globals, used inside pg.evaluate
 // Layers tab (tasks/layers.md): the rule test runs in node; the screens run in a real browser (Chromium via Playwright, MapLibre stubbed),
 // the same pattern as ui-more.test.js. Data is put into the page with lySet(), so the tests do not depend on the sample layers of the dev server.
 const { test, ok, eq } = require('./lib/harness');

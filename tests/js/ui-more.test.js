@@ -1,3 +1,4 @@
+/* global $, AHM_CONFIG, Blob, document, getComputedStyle, ovList, ovShowError, ovUpload, performance, renderCats, renderLangs, renderOvList, renderRoute, requestAnimationFrame, rt, rtInfo, rtRes, tab, tyOpenEditor, tyRead, tyReadNames, tyUseSvg, typeUsage, types, window */ // page globals, used inside pg.evaluate
 // More tab (task more.md): Maps & base map, Directions, Languages, Types, Historical maps.
 // Markup is static in index.html (regions tab-more, tpl-more); the scripts clone templates. Real browser (Chromium via Playwright, MapLibre stubbed).
 const { test, ok, eq } = require('./lib/harness');

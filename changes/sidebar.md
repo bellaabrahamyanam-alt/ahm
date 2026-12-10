@@ -199,4 +199,4 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 - **Not done / known:** the format menu is a native grouped select, not the popup of s47; switching to Range shows the red "must be a whole number" line at once, before the second date is typed. Checked by Chrome screenshot and clicks on a demo of three fields, not on every screen that uses the field.
 
 ## 2026-12-10 T-070 Green baseline: fix the 7 failing JS tests
-- All 7 failures were stale tests of removed markup; no app code changed. Files: tests/js/{browser,ui-layers,sidebar,search}.test.js. Verify: node tests/js/run.js.
+- All 7 failures were stale tests of removed markup; no app code changed. Also fixed lint errors that only CI showed (eslint). Files: tests/js/{browser,ui-layers,sidebar,search}.test.js. Verify: node tests/js/run.js.
