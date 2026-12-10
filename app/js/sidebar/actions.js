@@ -152,6 +152,23 @@ $("#geo").addEventListener("keydown", (e) => {
 });
 // ---- add place / add note / edit place ----
 
+// ---- the note fields of the dialog, one for notes of places, layers, borders and routes ----
+function noteFill(note) {
+  $("#nLang").innerHTML = langOptions(note ? note.lang : $("#lang").value || "en");
+  $("#nDate").replaceChildren(fields.date(note ? note.date : null));
+  $("#nTitle").value = note ? note.title : "";
+  $("#nText").value = note ? (noteText[note.id] || note.text).trim() : "";
+}
+/** What was typed, as the note to save; throws when the title or the text is missing. */
+function noteRead(note) {
+  const title = $("#nTitle").value.trim(),
+    text = $("#nText").value.trim();
+  if (!title) throw Error("A note needs a title.");
+  if (!text) throw Error("Write the note text.");
+  const date = fields.dateRead($("#nDate .ahm-date"), "Note date"); // optional: null when the date is unknown
+  return { id: note && note.id, lang: $("#nLang").value, title, date, text };
+}
+
 function openDlg(mode, p, note) {
   dlg = { mode, p, note };
   $("#dErr").textContent = "";
@@ -176,10 +193,7 @@ function openDlg(mode, p, note) {
       ),
     );
   lyDlgLayers(mode, p, note);
-  $("#nLang").innerHTML = langOptions(note ? note.lang : $("#lang").value || "en");
-  $("#nDate").replaceChildren(fields.date(note ? note.date : null));
-  $("#nTitle").value = note ? note.title : "";
-  $("#nText").value = note ? (noteText[note.id] || note.text).trim() : "";
+  noteFill(note);
   $("#dlg").showModal();
 }
 $("#dCancel").onclick = () => $("#dlg").close();
@@ -201,24 +215,16 @@ async function saveAndShow(body) {
 $("#dSave").onclick = async () => {
   if (dlg.mode === "lnote") return lyDlgSave(); // a note of a layer
   const body = {},
-    text = $("#nText").value.trim(),
     tagged = lyDlgChecked();
   try {
     if (dlg.mode === "place") {
       body.place = readPlaceForm($("#dPlaceForm"));
       if (tagged.length) body.layer_ids = tagged;
     } else body.place_id = dlg.p.id;
-    if (text) {
-      if (!$("#nTitle").value.trim()) throw Error("A note needs a title.");
-      body.note = {
-        id: dlg.note && dlg.note.id,
-        lang: $("#nLang").value,
-        title: $("#nTitle").value.trim(),
-        date: fields.dateRead($("#nDate .ahm-date"), "Note date"), // optional: null when the date is unknown
-        text,
-      };
+    if (dlg.mode === "note" || $("#nText").value.trim()) { // a new place may come without a note
+      body.note = noteRead(dlg.note);
       if (tagged.length || dlg.mode === "note") body.note.layers = tagged;
-    } else if (dlg.mode === "note") throw Error("Write the note text.");
+    }
     await saveAndShow(body);
     $("#dlg").close();
     AHM.map.setPick(null);

@@ -624,25 +624,13 @@ function lyOpenNoteDlg(ly, note, what = 'layer') {
   $('#dLayersNote').innerHTML = '';
   $('#dTitle').textContent = (note ? 'Edit note' : 'New note') + ' · ' + lyName(ly, $('#lang').value);
   $('#dNoteHead').textContent = 'Note about the ' + what;
-  $('#nLang').innerHTML = langOptions(note ? note.lang : $('#lang').value || 'en');
-  $('#nDate').replaceChildren(fields.date(note ? note.date : null));
-  $('#nTitle').value = note ? note.title : '';
-  $('#nText').value = note ? note.text : '';
+  noteFill(note);
   $('#dlg').showModal();
 }
 /** Called by the Save button of the note dialog when the note belongs to a layer. */
 async function lyDlgSave() {
   try {
-    const title = $('#nTitle').value.trim(),
-      text = $('#nText').value.trim();
-    if (!title) throw Error('A note needs a title.');
-    if (!text) throw Error('Write the note text.');
-    await postJSON(AHM_CONFIG.url.layerSave, {
-      layer_note: {
-        layer_id: dlg.layer.id,
-        note: { id: dlg.note && dlg.note.id, lang: $('#nLang').value, title, date: fields.dateRead($('#nDate .ahm-date'), 'Note date'), text },
-      },
-    });
+    await postJSON(AHM_CONFIG.url.layerSave, { layer_note: { layer_id: dlg.layer.id, note: noteRead(dlg.note) } });
     await lyReload();
     if (typeof shRenderView === 'function') shRenderView(); // the card of a border or a route shows its notes
     if (typeof rtRenderView === 'function') rtRenderView();

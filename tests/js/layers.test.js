@@ -342,7 +342,7 @@ gated(publishesLayers, 'sidebar publishes: choosing places (start, toggle, stop)
 // ---- notes of a border or a route: stored with the layer notes, the owner is the shape id ----
 test('shape notes: the note dialog opens for a border or a route and names what the note is about', () => {
   const p = page();
-  p.X("var fields = { date: () => ({}) }; $('#nDate').replaceChildren = () => {}");
+  p.X("var noteFill = () => {}; // actions.js is not loaded in this stand-in");
   p.X('lyOpenNoteDlg(__0, null, "route")', { id: 'S1', names: [{ lang: 'en', name: 'Silk Road' }] });
   eq('Note about the route', p.X('$("#dNoteHead").textContent'));
   eq('S1', p.X('dlg.layer.id'));
