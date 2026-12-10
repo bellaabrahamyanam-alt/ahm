@@ -212,3 +212,6 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 
 ## 2026-12-10 T-074 Type filter chips: reuse the Explore ones
 - One chip (exChip) for Explore, Borders and Routes. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-078 One note form
+- Both note openers and savers share noteFill and noteRead; no redesign. Verify: node tests/js/run.js.

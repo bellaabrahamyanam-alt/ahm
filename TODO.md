@@ -104,9 +104,6 @@ Owner, in the chat, 2026-12-10. In this order, one pull request each.
 - [ ] T-077 Note display: reuse the Explore one
   Done when: Layers, Borders, Routes and Rivers show notes with the Explore component.
   Contract: no.
-- [ ] T-078 One note form
-  Done when: `openDlg` and `lyOpenNoteDlg` are one form using the T-072 date block; no redesign (the final design is not ready).
-  Contract: no.
 
 ### 1. Rivers and 3D
 
@@ -227,6 +224,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-078 One note form (2026-12-10)
+  Both note openers and savers share noteFill and noteRead; no redesign. Verify: node tests/js/run.js.
 - [x] T-074 Type filter chips: reuse the Explore ones (2026-12-10)
   One chip (exChip) for Explore, Borders and Routes. Verify: node tests/js/run.js.
 - [x] T-073 One helper for opening and closing menus (2026-12-10)
