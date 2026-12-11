@@ -542,7 +542,7 @@ scenario('browser: foundation v2: fields (date, pills +N, language filter, names
     const short = fields.note({ title: 'T', lang: 'en', text: 'short' }), long = fields.note({ title: 'T', lang: 'en', text: 'word '.repeat(80) });
     host.append(short, long);
     out.moreHidden = short.querySelector('[data-more]').hidden; long.querySelector('[data-more]').click();
-    out.moreOpen = !long.querySelector('.ahm-text').classList.contains('ahm-clamp') && /less/.test(long.querySelector('[data-more]').textContent);
+    out.moreOpen = !long.querySelector('p').classList.contains('ex-clamp') && /less/.test(long.querySelector('[data-more]').textContent);
     const li = fields.row({ id: 7, title: '<b>x</b>', sub: 's', count: 2 }); host.append(li);
     out.rowText = li.querySelector('[data-bind="title"]').textContent === '<b>x</b>' && !li.querySelector('b') && li.dataset.id === '7';
     return out;

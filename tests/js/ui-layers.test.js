@@ -209,7 +209,7 @@ scenario('ui-layers: card (s086): opens in place, three places then "+ 4 more", 
   eq(2, await pg.locator(card('A') + ' [data-shapes] > li').count(), 'borders and routes');
   eq(0, await pg.locator(card('A') + ' [data-shapes] [data-lyact=leave]:visible').count(), 'no x on borders');
   ok(/Tigranes the Great/.test(await pg.locator(card('A') + ' .ly-descs').innerText()), 'description shown');
-  eq(1, await pg.locator(card('A') + ' [data-notes] article').count(), 'the note is the Foundation note');
+  eq(1, await pg.locator(card('A') + ' [data-notes] .ex-note').count(), 'the note is the Foundation note');
   eq('Sources', (await pg.locator(card('A') + ' [data-notes] h4').innerText()).trim());
   for (const a of ['editlayer', 'editplaces', 'fit', 'delete', 'addnote']) ok(await pg.locator(card('A') + ` [data-lyact=${a}]`).isVisible(), a + ' is there for an administrator');
   ok(await pg.locator(card('A') + ' [data-login]').isHidden(), 'no login line for an editor');
@@ -475,10 +475,10 @@ scenario('ui-layers: hover: the join and the rows react, the card itself keeps i
 
 scenario('ui-layers: a note of the layer (s086): pencil and red trash; Delete asks first, then sends layer_note_delete; Cancel sends nothing; a visitor has neither', async (pg) => {
   await pg.click(card('A') + ' .ly-title');
-  const n = card('A') + ' [data-notes] article';
+  const n = card('A') + ' [data-notes] .ex-note';
   eq(1, await pg.locator(n + ' [data-lyact=editnote]').count());
   ok(await pg.locator(n + ' [data-lyact=deletenote]').isVisible(), 'the trash icon is there');
-  ok(/error/.test(await pg.locator(n + ' [data-lyact=deletenote]').getAttribute('class')), 'and red');
+  ok(/ex-danger/.test(await pg.locator(n + ' [data-lyact=deletenote]').getAttribute('class')), 'and red');
   await pg.click(n + ' [data-lyact=deletenote]');
   ok(/Delete the note “Sources”\?/.test(await pg.locator('#ahm-confirm .ahm-title').innerText()));
   await pg.click('#ahm-confirm form.modal-action button[value=cancel]');

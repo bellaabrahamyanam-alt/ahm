@@ -468,13 +468,14 @@ function exBuild(p, mode) {
   if (scope) kit.fill(scopeEl, { scope: `Notes of the layer${scope.length > 1 ? "s" : ""} ${scope.map((id) => lyName(lyById(id), l)).join(", ")} (${ns.length} of ${inLang.length}) ·` });
   card.querySelector("[data-notes]").append(
     ...ns.map((n) => {
-      const a = kit.tpl("t-ex-note");
+      const a = fields.note({ title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : "", text: String(noteText[n.id] ?? n.text).trim() }, { managed: true });
       a.dataset.nid = n.id;
       a.lang = n.lang;
-      kit.fill(a, { title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : "No date", text: String(noteText[n.id] ?? n.text).trim() });
-      a.querySelector("[data-ex=editnote]").dataset.id = n.id;
-      a.querySelector("[data-ex=delnote]").dataset.id = n.id;
-      a.querySelectorAll("[data-can]").forEach((x) => (x.hidden = !can));
+      a.querySelector("[data-more]").dataset.ex = "more";
+      const tools = kit.tpl("t-ex-noteact");
+      tools.querySelectorAll("button").forEach((x) => (x.dataset.id = n.id));
+      tools.querySelectorAll("[data-can]").forEach((x) => (x.hidden = !can));
+      a.querySelector("[data-actions]").append(tools);
       return a;
     }),
   );
@@ -574,14 +575,8 @@ function exFit() {
   let longs = 0,
     folded = 0;
   root.querySelectorAll(".ex-note").forEach((note) => {
-    const text = note.querySelector("p"),
-      btn = note.querySelector("[data-ex=more]"),
-      open = noteOpen.has(note.dataset.nid);
-    text.classList.toggle("ex-clamp", !open);
-    const long = open || text.scrollHeight > text.clientHeight + 1; // folded text that does not fit its 3 lines
-    btn.hidden = !long;
-    btn.querySelector("[data-bind=morelabel]").textContent = open ? "Show less" : "Show more";
-    btn.setAttribute("aria-expanded", String(open));
+    const open = noteOpen.has(note.dataset.nid),
+      long = fields.noteFit(note, open);
     if (long) longs++;
     if (long && !open) folded++;
   });

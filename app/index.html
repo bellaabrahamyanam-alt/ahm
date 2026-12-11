@@ -526,7 +526,10 @@
     <template id="t-sym"><button type="button" class="btn btn-square btn-sm ahm-sym" data-symbol><span data-bind="name"></span></button></template>
     <template id="t-pattern"><input type="radio" class="btn btn-sm join-item" name="pat" /></template>
     <template id="t-form"><form class="ahm-form" novalidate><h3 class="ahm-title" data-bind="title"></h3><div class="ahm-form-body" data-body></div><div class="ahm-bar"><button type="button" class="btn btn-primary" data-act="save" data-bind="save"></button><button type="button" class="btn btn-neutral btn-soft" data-act="cancel" data-bind="cancel"></button></div></form></template>
-    <template id="t-note"><article class="ahm-note" data-note><span class="ahm-dot" aria-hidden="true"></span><div class="ahm-row"><h4 class="ahm-grow" data-bind="title"></h4><span data-actions></span></div><div class="ahm-row ahm-hint"><span class="badge badge-soft badge-primary badge-sm" data-bind="lang"></span><span data-bind="when"></span></div><p class="ahm-text ahm-clamp" data-bind="text"></p><button type="button" class="btn btn-link btn-xs" data-more hidden>Show more</button></article></template>
+    <template id="t-ex-noteact"><span class="ex-noteact"><button type="button" class="ex-ib" data-can data-ex="editnote" title="Edit note" aria-label="Edit note"><svg class="ex-i" aria-hidden="true"><use href="#ex-edit"/></svg></button><button type="button" class="ex-ib ex-danger" data-can data-ex="delnote" title="Delete note" aria-label="Delete note"><svg class="ex-i" aria-hidden="true"><use href="#ex-trash"/></svg></button></span></template>
+    <template id="t-note"><div class="ex-note" data-note><div class="ex-nh"><h4 data-bind="title"></h4><span data-actions></span></div>
+      <div class="ex-nm2"><span class="ex-lg" data-bind="lang"></span><span class="ex-dot" data-sep aria-hidden="true">·</span><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-clock"/></svg><span data-bind="when"></span></div>
+      <p class="ex-clamp" data-bind="text"></p><button type="button" class="ex-more" data-more hidden><span data-bind="morelabel">Show more</span><svg class="ex-i ex-chev" aria-hidden="true"><use href="#ex-down"/></svg></button></div></template>
     <template id="t-row"><li class="list-row ahm-listrow"><div class="ahm-ico" data-icon></div><div class="ahm-grow"><div class="ahm-rt" data-bind="title"></div><div class="ahm-hint" data-bind="sub"></div></div><span class="ahm-hint" data-bind="count"></span></li></template>
     <!-- /ahm:region templates -->
     <!-- ahm:region tpl-explore -->
@@ -594,9 +597,6 @@
         <button type="button" class="ex-btn ex-primary" data-ex="addnote" data-can data-in="inline full"><svg class="ex-i" aria-hidden="true"><use href="#ex-plus"/></svg>Add note</button>
         <div class="ex-lk" data-lock data-in="inline full" hidden><svg class="ex-i" aria-hidden="true"><use href="#ex-lock"/></svg><span data-lockmsg></span></div>
       </div></div></template>
-    <template id="t-ex-note"><div class="ex-note" data-nid><div class="ex-nh"><h4 data-bind="title"></h4><button type="button" class="ex-ib" data-can data-ex="editnote" title="Edit note" aria-label="Edit note"><svg class="ex-i" aria-hidden="true"><use href="#ex-edit"/></svg></button><button type="button" class="ex-ib ex-danger" data-can data-ex="delnote" title="Delete note" aria-label="Delete note"><svg class="ex-i" aria-hidden="true"><use href="#ex-trash"/></svg></button></div>
-      <div class="ex-nm2"><span class="ex-lg" data-bind="lang"></span><span class="ex-dot" data-sep aria-hidden="true">·</span><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-clock"/></svg><span data-bind="when"></span></div>
-      <p class="ex-clamp" data-bind="text"></p><button type="button" class="ex-more" data-ex="more" hidden><span data-bind="morelabel">Show more</span><svg class="ex-i ex-chev" aria-hidden="true"><use href="#ex-down"/></svg></button></div></template>
     <template id="t-ex-name"><span class="ex-name"><span data-bind="name"></span><em data-bind="lang"></em></span></template>
     <template id="t-sw"><label class="ahm-sw"><input type="radio"></label></template>
     <template id="t-sw-custom"><label class="ahm-sw ahm-pick" title="Custom colour"><input type="color" aria-label="Custom colour"></label></template>
@@ -631,7 +631,7 @@
     <template id="t-bd-chip"><button type="button" class="btn btn-sm rounded-full" data-bind="label"></button></template>
     <template id="t-bd-lychip"><button type="button" class="btn btn-sm rounded-full" data-shact="layer"><i class="bd-dot"></i><span data-bind="label"></span></button></template>
     <template id="t-bd-src"><a class="link link-primary" target="_blank" rel="noopener noreferrer" data-bind="title"></a></template>
-    <template id="t-bd-notebtn"><button type="button" class="btn btn-ghost btn-xs btn-square text-primary" data-shact="editnote" title="Edit note" aria-label="Edit note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></template>
+    <template id="t-bd-notebtn"><button type="button" class="ex-ib" data-shact="editnote" title="Edit note" aria-label="Edit note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></template>
     <template id="t-bd-srcopt"><label class="mr-row"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span data-bind="title"></span></label></template>
     <template id="t-bd-edithead"><h3 class="bd-edittitle" data-bind="title"></h3></template>
     <template id="t-bd-addbtn"><div class="bd-pin"><button type="button" class="btn btn-primary" data-shadd="open"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg> Add border</button></div></template>
@@ -697,7 +697,7 @@
     <template id="t-rt-km"><span class="rt-km" data-bind="km"></span></template>
     <template id="t-rt-none"><span class="mr-hint">No place on the way: it runs between free points.</span></template>
     <template id="t-rt-lychip"><button type="button" class="btn btn-sm rounded-full rt-chip" data-rtact="layer"><i class="rt-dot"></i><span data-bind="label"></span></button></template>
-    <template id="t-rt-noteact"><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Edit note" aria-label="Edit note" data-rtact="editnote"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button></template>
+    <template id="t-rt-noteact"><button type="button" class="ex-ib" title="Edit note" aria-label="Edit note" data-rtact="editnote"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button></template>
     <template id="t-rt-way"><li class="rt-way"><button type="button" class="rt-wpick"><b data-bind="title"></b><span data-bind="sum"></span></button><ol data-legs></ol></li></template>
     <template id="t-rt-leg"><li class="rt-leg"><button type="button" class="btn btn-sm rounded-full rt-chip" data-rtact="open"><svg class="mr-i" aria-hidden="true"><use href="#rt-line"/></svg><span data-bind="route"></span></button><span data-bind="ends"></span><span class="rt-km" data-bind="km"></span></li></template>
     <template id="t-rt-typeico"><svg class="mr-i rt-tico" aria-hidden="true"><use href="#rt-line"/></svg></template>
@@ -745,7 +745,7 @@
       <div class="rv-row"><button type="button" class="btn btn-neutral rv-sm" data-shadd="undo"><svg class="mr-i" aria-hidden="true"><use href="#bd-undo"/></svg>Undo</button><button type="button" class="btn btn-neutral rv-sm" data-rvact="restart">Start again</button></div>
       <div class="bd-pin rv-pin"><button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish">Finish</button><button type="button" class="btn btn-neutral" data-shadd="canceldraw">Cancel</button></div></div></template>
     <template id="t-rv-name"><span class="rv-name"><span data-bind="name"></span><em data-bind="lang"></em></span></template>
-    <template id="t-rv-notedel"><button type="button" class="btn btn-ghost btn-xs btn-square text-error" data-rvact="delnote" title="Delete note" aria-label="Delete note"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></template>
+    <template id="t-rv-notedel"><button type="button" class="ex-ib ex-danger" data-rvact="delnote" title="Delete note" aria-label="Delete note"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></template>
     <template id="t-rv-credit"><p class="rv-hint rv-credit">River course © <a class="link link-primary" data-osmlink target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL).</p></template>
     <template id="t-rv-lock"><p class="rv-lock"><svg class="mr-i" aria-hidden="true"><use href="#mr-lock"/></svg>Log in to change rivers.</p></template>
     <!-- /ahm:region tpl-rivers -->
@@ -769,7 +769,7 @@
 </div></li></template>
 <template id="t-ly-desc"><div class="ly-desc"><span class="mr-hint" data-bind="lang" hidden></span><p data-bind="text"></p></div></template>
 <template id="t-ly-prow"><li class="list-row mr-trow ly-row"><span class="mr-sym" data-icon></span><span class="mr-lname" data-bind="name"></span><button type="button" class="btn btn-ghost btn-sm btn-square text-primary" data-lyact="leave" title="Take this place out of the layer (it stays on the main map)" aria-label="Take this place out of the layer"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></li></template>
-<template id="t-ly-noteact"><span class="ly-noteact"><button type="button" class="btn btn-ghost btn-xs btn-square text-primary" data-lyact="editnote" title="Edit note" aria-label="Edit note"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button><button type="button" class="btn btn-ghost btn-xs btn-square text-error" data-lyact="deletenote" title="Delete note" aria-label="Delete note"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></span></template>
+<template id="t-ly-noteact"><span class="ly-noteact"><button type="button" class="ex-ib" data-lyact="editnote" title="Edit note" aria-label="Edit note"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button><button type="button" class="ex-ib ex-danger" data-lyact="deletenote" title="Delete note" aria-label="Delete note"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></span></template>
 <template id="t-ly-pick"><li class="ly-pick"><label class="ly-pickl"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm"><span class="ly-pname" data-bind="name"></span><span class="ly-tag" data-bind="tag"></span></label></li></template>
 <template id="t-ly-chip"><button type="button" class="chip on ly-fchip" data-lyact="unfilter" title="Remove this filter"><span data-bind="text"></span> ✕</button></template>
 <template id="t-ly-form"><div class="ly-fields">

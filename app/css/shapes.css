@@ -212,9 +212,6 @@
 #bdMain > .field input { height: 38px; padding: 0 28px 0 36px; border: 1px solid var(--bd-field-line); border-radius: 10px; background: var(--color-base-200) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7378' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 12px 50% / 16px; }
 #bdMain > .field input:focus { outline: 2px solid var(--color-primary); outline-offset: -1px; }
 /* notes inside the card (the Foundation note template, restyled for this tab only) */
-#side .bd-notes .ahm-note { margin: 0; padding-left: 18px; border-left: 2px solid var(--bd-rule); }
-#side .bd-notes .ahm-note h4 { font-size: 14px; font-weight: 600; color: var(--color-base-content); }
-#side .bd-notes .ahm-dot { background: var(--color-base-200); border: 2px solid var(--color-primary); }
 #side .bd-notes .ahm-hint { margin: 4px 0 0; font-size: 12px; color: var(--ahm-muted); }
 #side .bd-notes .badge { height: 18px; border: 0; background: var(--color-base-300); color: var(--color-base-content); font-size: 11px; }
 #side .bd-notes .ahm-text { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--color-base-content); }
@@ -463,7 +460,6 @@
 #side #tab-shapes.rv-on .bd-item .mr-tile::after { content: ""; width: 18px; height: 18px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 18c5-10 10 2 16-12'/%3E%3C/svg%3E") center / contain no-repeat; }
 #side #tab-shapes .rv-name em { text-transform: uppercase; }
 #side #tab-shapes .rv-in [data-layers]:empty { display: none; }
-#side #tab-shapes .rv-in .bd-notes .ahm-note h4 { font-family: var(--rv-serif); }
 #side #tab-shapes .rv-in .ahm-look input.range::-webkit-slider-thumb { position: static; top: 0; transform: none; }
 #side #tab-shapes .rv-in [data-layers] .btn { height: 28px; min-height: 0; padding: 0 10px; border: 1px solid var(--rv-line); background: var(--color-base-200); box-shadow: none; font-size: 12px; font-weight: 400; }
 #side #tab-shapes.rv-on .bd-intro, #side #tab-shapes .rv-banner { margin-top: 4px; }

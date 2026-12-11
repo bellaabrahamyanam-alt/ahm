@@ -407,7 +407,7 @@ function rtCardNode(s, l) {
   q('addwrap').replaceChildren(fields.addToLayer(free.map((ly) => ({ id: ly.id, name: lyName(ly, l) })), (lid) => rtJoinLayer(s, lid)));
   q('notes').replaceChildren(
     ...notes.map((x) => {
-      const a = fields.note({ title: x.title, lang: langName(x.lang), when: x.date ? dateText(x.date) : '', text: x.text });
+      const a = fields.note({ title: x.title, lang: x.lang, when: x.date ? dateText(x.date) : '', text: x.text });
       if (can) {
         const b = kit.tpl('t-rt-noteact');
         b.dataset.id = x.id;
