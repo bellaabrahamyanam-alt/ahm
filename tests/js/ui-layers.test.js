@@ -526,6 +526,7 @@ scenario('ui-layers: form: the "+N" language picker opens under its pill row, in
   });
   await pg.click('#lyNew');
   const more = '#lyFormBox .ahm-name .ahm-more';
+  await pg.locator(more).first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {}); // the row is fitted by a ResizeObserver, after the form opens
   ok(await pg.locator(more).first().isVisible(), 'a +N button appears when the languages do not fit');
   await pg.click(more + ' > summary');
   const menu = more + ' .ahm-menu';
