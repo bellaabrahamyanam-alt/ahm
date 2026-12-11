@@ -148,8 +148,9 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 
 /* "Add to a layer" (fields.addToLayer): the dashed pill of Routes and its menu, in every tab. */
 #side .ahm-addly { position: relative; display: inline-block; }
-#side .ahm-addly > summary { height: 28px; min-height: 0; gap: 6px; padding: 0 10px; border: 1px dashed #b4bac0; background: transparent; color: var(--color-primary); font-size: 13px; list-style: none; }
-#side .ahm-addly > summary .mr-i { width: 14px; height: 14px; }
+#side .ahm-addly-btn { display: inline-flex; align-items: center; height: 28px; gap: 6px; padding: 0 12px; border: 1px dashed #b4bac0; border-radius: 999px; background: transparent; color: var(--color-primary); font-size: 13px; font-weight: 600; list-style: none; cursor: pointer; }
+#side .ahm-addly-btn::-webkit-details-marker { display: none; }
+#side .ahm-addly-btn .mr-i { width: 14px; height: 14px; }
 #side .ahm-addly-menu { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; min-width: 12rem; max-height: 15rem; overflow: auto; margin: 0; padding: 6px; border: 1px solid #e3dec4; border-radius: 10px; background: var(--color-base-100); }
 #side .ahm-addly-menu > .btn { display: flex; justify-content: flex-start; gap: 8px; width: 100%; font-weight: 400; color: var(--color-base-content); }
 #side .ahm-addly-menu .ahm-hint { margin: 0; padding: 6px 10px; }

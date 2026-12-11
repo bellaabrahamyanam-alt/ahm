@@ -215,6 +215,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-080 Same component, same look (2026-12-10)
+  Found by the owner from screenshots: "Add to a layer" was solid in Borders and Rivers; four different "Add note" buttons; the date block in a name period was restyled. Now one each. A test guards it. Verify: node tests/js/run.js.
 - [x] T-077 Note display: reuse the Explore one (2026-12-10)
   One note component (fields.note) with the Explore look in Explore, Layers, Borders, Routes and Rivers; each tab keeps its own note tools. Verify: node tests/js/run.js.
 - [x] T-076 Colour and look editor: reuse the Routes one (2026-12-10)
