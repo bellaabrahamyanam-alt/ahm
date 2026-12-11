@@ -393,33 +393,7 @@ function rtCardNode(s, l) {
   }
   q('joins').hidden = !joins.length;
   q('jlist').replaceChildren(...joins.slice(0, 12).map((r) => rtRouteChip(r, shapeName(r, l))));
-  const colour = String(s.color).toLowerCase(),
-    swatches = UI_SWATCHES.map((x) => {
-      const w = kit.tpl('t-rt-swatch'),
-        i = w.querySelector('input');
-      w.style.setProperty('--c', x);
-      i.value = x;
-      i.checked = x === colour;
-      i.disabled = !can;
-      i.setAttribute('aria-label', 'Colour ' + x);
-      return w;
-    }),
-    custom = kit.tpl('t-rt-custom'),
-    ci = custom.querySelector('input');
-  ci.value = colour;
-  ci.disabled = !can;
-  custom.classList.toggle('rt-on', !UI_SWATCHES.includes(colour));
-  q('swatches').replaceChildren(...swatches, custom);
-  const op = n.querySelector('#rtOp'),
-    wd = n.querySelector('#rtWidth');
-  op.value = s.opacity;
-  wd.value = s.width || shapeType(s.type).width;
-  op.disabled = wd.disabled = !can;
-  n.querySelector('#rtOpVal').value = Math.round(s.opacity * 100) + '%';
-  n.querySelector('#rtWidthVal').value = Number(wd.value) + ' px';
-  const lb = n.querySelector('#rtLabel');
-  lb.checked = !!s.label;
-  lb.disabled = !can;
+  q('look').replaceChildren(fields.look({ prefix: 'rt', color: s.color, opacity: s.opacity, width: s.width || shapeType(s.type).width, label: s.label, disabled: !can }));
   q('layers').replaceChildren(
     ...inLy.map((ly) => {
       const b = rtClone('t-rt-lychip', { label: lyName(ly, l) });

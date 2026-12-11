@@ -118,8 +118,6 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 .ahm-period { border-top: 1px dashed var(--border-color); padding-top: 0.5rem; }
 .ahm-period-body { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
 .ahm-style { display: flex; flex-direction: column; gap: 0.6rem; }
-.ahm-swatch { width: 1.4rem; height: 1.4rem; min-height: 0; padding: 0; border: 2px solid transparent; }
-.ahm-swatch.ahm-on { border-color: #fff; outline: 2px solid #115098; }
 .ahm-color { width: 1.8rem; height: 1.8rem; padding: 0; border: 0; background: none; }
 .ahm-syms { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.25rem; }
 .ahm-form { display: flex; flex-direction: column; min-height: 0; }
@@ -160,3 +158,20 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 #side .ahm-addly-menu .ahm-hint { margin: 0; padding: 6px 10px; }
 #side .ahm-ldot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 #side .ahm-ldot[hidden] { display: none; }
+
+/* Colour swatches and the Look block (fields.swatches / fields.look): the Routes editor, in every tab. */
+#side .ahm-colours { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#side .ahm-sw { position: relative; width: 22px; height: 22px; border: 2px solid var(--color-base-200); border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px #e3dec4; cursor: pointer; }
+#side .ahm-sw > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; appearance: none; cursor: pointer; }
+#side .ahm-sw:has(input:checked), #side .ahm-sw.ahm-on { box-shadow: 0 0 0 2px var(--color-primary); }
+#side .ahm-sw:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+#side .ahm-pick { background: conic-gradient(#b3261e, #c9a227, #587535, #2c6291, #7b1fa2, #b3261e); }
+#side [data-swatches]:not(.ahm-colours) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#side .ahm-look > .ahm-lookrow { display: grid; grid-template-columns: 96px minmax(0, 1fr) 44px; align-items: center; gap: 10px; margin: 0 0 10px; padding: 0; font-size: 13px; color: #5c6a72; }
+#side .ahm-look > .ahm-lookrow > span:first-child { font-size: 13px; color: #5c6a72; }
+#side .ahm-look > .ahm-lookrow[hidden] { display: none; }
+#side .ahm-look input.range { width: 100%; }
+#side .ahm-look input.range::-webkit-slider-thumb { position: static; top: 0; transform: none; }
+#side .ahm-look output { text-align: right; font-size: 12px; }
+#side .ahm-check { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; font-size: 13px; line-height: 18px; color: var(--color-base-content); cursor: pointer; }
+@container (max-width: 340px) { #side .ahm-look > .ahm-lookrow { grid-template-columns: 64px minmax(0, 1fr) 40px; } }

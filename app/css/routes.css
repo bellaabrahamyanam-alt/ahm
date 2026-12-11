@@ -83,18 +83,6 @@
 #side .rt-sep { display: grid; color: var(--ahm-muted); }
 #side .rt-sep .mr-i { width: 14px; height: 14px; }
 #side .rt-km { font-size: 11px; color: var(--ahm-muted); }
-#side .rt-looksec > .rt-look { display: grid; grid-template-columns: 96px minmax(0, 1fr) 44px; align-items: center; gap: 10px; margin: 0 0 10px; padding: 0; font-size: 13px; color: #5c6a72; }
-#side .rt-looksec > .rt-look > span:first-child { font-size: 13px; color: #5c6a72; }
-#side .rt-look input.range { width: 100%; }
-#side .rt-look input.range::-webkit-slider-thumb { position: static; top: 0; transform: none; }
-#side .rt-looksec > label.rt-look:nth-of-type(2) { margin-bottom: 0; }
-#side .rt-look output { text-align: right; font-size: 12px; }
-#side .rt-colours { grid-column: 2 / -1; display: flex; align-items: center; gap: 6px; }
-#side .rt-sw { position: relative; width: 22px; height: 22px; border: 2px solid var(--color-base-200); border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px var(--rt-line); cursor: pointer; }
-#side .rt-sw > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; appearance: none; cursor: pointer; }
-#side .rt-sw:has(input:checked), #side .rt-sw.rt-on { box-shadow: 0 0 0 2px var(--color-primary); }
-#side .rt-sw:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 3px; }
-#side .rt-pick { background: conic-gradient(#b3261e, #c9a227, #587535, #2c6291, #7b1fa2, #b3261e); }
 #side .rt-check { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; font-size: 13px; line-height: 18px; color: var(--color-base-content); cursor: pointer; }
 #side #tab-routes .checkbox { --radius-selector: 4px; --size: 1.05rem; flex: none; }
 #side .rt-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--color-primary)); }
@@ -183,7 +171,5 @@
 
 /* ---- the narrow panel (320px) ---- */
 @container rt (max-width: 300px) {
-  #side .rt-looksec > .rt-look { grid-template-columns: 64px minmax(0, 1fr) 40px; }
-  #side .rt-colours { gap: 4px; flex-wrap: wrap; }
 }
 #side #rtFormView .ahm-name { border: 1px solid var(--bd-line, #e3dec4); }

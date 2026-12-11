@@ -203,7 +203,7 @@ scenario('borders (browser): card: icons on top, look, layers, notes; a version 
   ok(await card.locator('[data-shact=delete]').evaluate((e) => e.classList.contains('text-error')), 'delete is red');
   ok(/versions in time · 2/i.test(await card.innerText()) && (await card.locator('[data-vlist] [aria-current]').count()) === 1, 'Versions in time lists both, one marked');
   ok(/no dates/.test(await card.locator('[data-vlist]').innerText()), 'a version without dates says "no dates"');
-  ok((await card.locator('[data-swatches] .ahm-swatch').count()) >= 6 && (await card.locator('#shLabel').count()) === 1 && (await card.locator('#shOp').count()) === 1, 'LOOK has swatches, opacity and the name toggle');
+  ok((await card.locator('[data-swatches] .ahm-sw:not(.ahm-pick)').count()) >= 6 && (await card.locator('#shLabel').count()) === 1 && (await card.locator('#shOp').count()) === 1, 'LOOK has swatches, opacity and the name toggle');
   ok(/in layers/i.test(await card.innerText()) && /notes/i.test(await card.innerText()) && (await card.locator('[data-shact=addnote]').count()) === 1, 'In layers and Notes (with Add note)');
   await shot(pg, 's074-card');
   ok((await pg.locator('#shTypes .ex-chip').count()) > 0 && (await pg.locator('#shTypes').isVisible()) && (await pg.locator('.bd-countline').isVisible()) && (await pg.locator('.bd-intro').isHidden()), 'with a card open the type chips and the count stay under the search; only the intro folds (v4 22)');
@@ -211,9 +211,9 @@ scenario('borders (browser): card: icons on top, look, layers, notes; a version 
   card = pg.locator('#shList .bd-open');
   eq(ids.b, await pg.evaluate(() => sh.open), 'a version chip opens the other version');
   const col = await pg.evaluate(() => shapeById(sh.open).color);
-  await card.locator('[data-swatches] .ahm-swatch').nth(2).click();
+  await card.locator('[data-swatches] .ahm-sw:not(.ahm-pick)').nth(2).click();
   await pg.waitForTimeout(300);
-  ok((await pg.evaluate(() => shapeById(sh.open).color)) !== undefined && (await card.locator('[data-swatches] .ahm-swatch.ahm-on').count()) <= 1, 'a swatch saves the colour at once (was ' + col + ')');
+  ok((await pg.evaluate(() => shapeById(sh.open).color)) !== undefined && (await card.locator('[data-swatches] input:checked').count()) <= 1, 'a swatch saves the colour at once (was ' + col + ')');
   await card.locator('[data-shact=delete]').click();
   ok(await pg.locator('#ahm-confirm').isVisible(), 'delete asks the shared confirm');
   ok(/Delete “/.test(await pg.locator('#ahm-confirm h3').innerText()), 'with the s068 title');
@@ -409,7 +409,7 @@ scenario('borders (browser): one Year dropdown everywhere: the one in a name\'s 
   const bg = () => pg.locator('#shList .bd-item').evaluateAll((l) => l.map((e) => getComputedStyle(e).backgroundColor + '|' + getComputedStyle(e).borderTopColor));
   await pg.mouse.move(395, 855);
   const still = await bg();
-  for (const sel of ['#shList .bd-open .bd-head', '#shList .bd-open .bd-actions', '#shList .bd-open .bd-look', '#shList .bd-item:not(.bd-open) .bd-head']) {
+  for (const sel of ['#shList .bd-open .bd-head', '#shList .bd-open .bd-actions', '#shList .bd-open .ahm-look', '#shList .bd-item:not(.bd-open) .bd-head']) {
     const el = pg.locator(sel).first();
     await mid(el);
     await el.hover({ position: { x: 4, y: 4 } });
@@ -443,14 +443,14 @@ scenario('borders (browser): one Year dropdown everywhere: the one in a name\'s 
 scenario('borders (browser): a colour change shows at once: the ring moves with the swatch; a colour outside the swatches rings the custom circle (v4 17)', async (pg, S) => {
   await open(pg, S);
   await openFirstCard(pg);
-  const sw = pg.locator('#shList .bd-swatches .ahm-swatch');
-  const state = () => pg.evaluate(() => ({ on: [...document.querySelectorAll('#shList .bd-swatches .ahm-swatch')].map((x, i) => (x.classList.contains('ahm-on') ? i : -1)).filter((i) => i >= 0), val: document.querySelector('#shColor').value, custom: document.querySelector('#shColor').classList.contains('bd-on'), color: shCur().color }));
+  const sw = pg.locator('#shList [data-swatches] .ahm-sw:not(.ahm-pick)');
+  const state = () => pg.evaluate(() => ({ on: [...document.querySelectorAll('#shList [data-swatches] .ahm-sw:not(.ahm-pick)')].map((x, i) => (x.querySelector('input').checked ? i : -1)).filter((i) => i >= 0), val: document.querySelector('#shColor').value, custom: document.querySelector('#shColor').parentElement.classList.contains('ahm-on'), color: shCur().color }));
   const posts = [];
   pg.on('request', (r) => r.method() === 'POST' && /shape/i.test(r.url()) && posts.push(r.url()));
   for (const i of [3, 5]) {
     await sw.nth(i).click();
     await pg.waitForTimeout(300);
-    const col = await sw.nth(i).getAttribute('data-color'),
+    const col = await sw.nth(i).locator('input').inputValue(),
       a = await state();
     eq([i], a.on, 'swatch ' + i + ' has the ring');
     eq(col, a.color, 'swatch ' + i + ' is the saved colour');
@@ -467,9 +467,9 @@ scenario('borders (browser): a colour change shows at once: the ring moves with 
   const b = await state();
   eq([], b.on, 'no swatch has the ring for a custom colour');
   ok(b.custom && b.color === '#123456', 'the custom circle has it: ' + JSON.stringify(b));
-  eq('2px', await pg.locator('#shColor').evaluate((e) => getComputedStyle(e).outlineWidth), 'the ring on the circle is drawn');
-  // swatch fill comes from --bd-c, not an inline background
-  ok(await sw.first().evaluate((e) => !e.style.background && !!e.style.getPropertyValue('--bd-c')), 'swatches colour through --bd-c');
+  ok(/0px 0px 0px 2px/.test(await pg.locator('#shColor').evaluate((e) => getComputedStyle(e.parentElement).boxShadow)), 'the ring on the circle is drawn');
+  // swatch fill comes from --c, not an inline background
+  ok(await sw.first().evaluate((e) => !e.style.background && !!e.style.getPropertyValue('--c')), 'swatches colour through --c');
 });
 scenario('borders (browser): both search fields are the shared field: typing shows the clear button, clicking it empties and refilters (v4 9)', async (pg, S) => {
   await open(pg, S);
