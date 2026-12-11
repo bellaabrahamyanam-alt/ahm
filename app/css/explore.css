@@ -70,7 +70,8 @@
 #side .ex-btn:hover { background: #dcdcdc; }
 #side .ex-btn.ex-primary { background: var(--color-primary); color: #fff; }
 #side .ex-btn.ex-primary:hover { background: var(--base-fg-hover); }
-#side .ex-btn .ex-i { width: 14px; height: 14px; }
+#side .ex-btn svg { width: 14px; height: 14px; flex: none; }
+#side .ex-btn.ex-primary { align-self: flex-start; }
 #side .ex-notes { margin-top: 10px; }
 #side .ex-notes:empty { margin: 0; }
 #side .ex-lk { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; font-size: 12px; line-height: 17px; color: var(--ahm-muted); }
@@ -257,8 +258,8 @@ body.ex-form #foot { display: none; }
 /* name card spacing (protocss s7): pills 28, input row +8, period row +9 at 12/17.4, padding 10 */
 #side .ex-pf .ahm-name > .card-body { gap: 0; }
 #side .ex-pf .ahm-name .ahm-card-body > .ahm-row { margin-top: 8px; }
-#side .ex-pf .ahm-name .ahm-period { margin-top: 9px; padding: 0; min-height: 0; border: 0; font: 12px/17.4px var(--font-ui); align-items: center; gap: 8px; }
-#side .ex-pf .ahm-name .ahm-period .btn { min-height: 0; height: auto; padding: 0 4px; font-size: 12px; }
+#side .ex-pf .ahm-name .ahm-period { margin-top: 9px; padding: 0; min-height: 0; border: 0; }
+#side .ex-pf .ahm-name .ahm-period > .ahm-row { font: 12px/17.4px var(--font-ui); align-items: center; gap: 8px; }
 /* name card buttons (s7): blue, the "up" arrow only from the second name on */
 #side .ex-pf .ahm-name .ahm-row .btn { color: var(--color-primary); }
 #side .ex-pf .ahm-name:first-child [data-act="up"] { display: none; }
@@ -287,7 +288,7 @@ body.ex-form #foot { display: none; }
 #side .ex-pf .ahm-menu li > button.menu-active { background: #dcdfe1; font-weight: 600; }
 #side .ex-pf .ahm-name .ahm-period b { font-weight: 600; }
 #side .ex-pf .ahm-name .ahm-period > .ahm-row { min-height: 0; height: 17.4px; }
-#side .ex-pf .ahm-name .ahm-period .btn { height: 17.4px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-primary); font: 600 12px/17.4px var(--font-ui); }
+#side .ex-pf .ahm-name .ahm-period > .ahm-row .btn { height: 17.4px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-primary); font: 600 12px/17.4px var(--font-ui); }
 #side .ex-srcrow { padding: 5px 0; font-size: 13px; }
 #side .ex-srcrow b { font: 600 13px/1.4 var(--font-ui); }
 #side .ex-srcrow small { font: 12px/17.4px var(--font-ui); }

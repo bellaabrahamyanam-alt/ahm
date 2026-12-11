@@ -51,7 +51,6 @@
 #side .ly-row .mr-lname { font-size: 14px; }
 #side .ly-notes { display: flex; flex-direction: column; }
 #side #tab-layers .ahm-text { white-space: pre-line; }
-#side .ly-addnote { margin-top: 8px; }
 #side .ly-login { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 
 /* ---- choose places and borders (s087) ---- */

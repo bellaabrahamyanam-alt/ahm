@@ -224,3 +224,6 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 
 ## 2026-12-10 T-077 Note display: reuse the Explore one
 - One note component (fields.note) with the Explore look in Explore, Layers, Borders, Routes and Rivers; each tab keeps its own note tools. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-080 Same component, same look
+- "Add to a layer" button no longer takes daisyUI colour classes; one "Add note" button (Explore look); the name-period date block is no longer compacted by the period row rules. Files: index.html, shell.css, explore.css, layers.css, shapes.css, sidebar.test.js.
