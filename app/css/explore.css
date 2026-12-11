@@ -196,24 +196,11 @@ body.ex-form #foot { display: none; }
 /* ---- shared checkboxes: 18px squares, not the round theme default ---- */
 #side :is(#langFilter, .ex-pf) .checkbox { --radius-selector: 4px; --size: 18px; flex: none; }
 
-/* ---- the Foundation date field inside the place form (s47, s48): mode track, then format chip + preview, then the inputs.
-   sidebar.css styles every plain li and button and shell.css gives .ahm-menu a fixed width: both are overridden here for the form (request: the same in the Foundation CSS) ---- */
 /* the preview slot of fields.js also carries the error text (class text-error): here it moves under the field group, small, normal weight, wrapping */
 /* one line of day, month, year, era; the pieces keep a width that shows their value, and wrap to a new line instead of being cut */
 #side .ex-pf input[type="number"] { flex: 1 1 auto; width: auto; min-width: 0; height: 36px; padding: 0 11px; border: 1px solid #d6d2ba; border-radius: 8px; background: #edeada; font: 13px var(--font-ui); appearance: textfield; }
 #side .ex-pf input[type="number"]::-webkit-inner-spin-button, #side .ex-pf input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
 /* the pop-ups: a grey panel above the form, anchored to its button, rows without lines, titles in small capitals, example next to the format, tick at the right */
-#side .ex-pf .ahm-menu { position: absolute; position-area: none; inset: calc(100% + 4px) auto auto 0; z-index: 60; width: 300px; max-width: calc(100vw - 28px); min-width: 0; max-height: min(60vh, 440px); overflow: auto; padding: 4px; border: 1px solid #dadada; border-radius: 8px; background: #e9e9e9; color: #333c43; box-shadow: 0 8px 24px rgb(0 0 0 / .14); }
-#side .ex-pf .ahm-menu li { padding: 0; border: 0; background: none; cursor: default; }
-#side .ex-pf .ahm-menu li:first-child { border: 0; }
-#side .ex-pf .ahm-menu li.menu-title { padding: 10px 12px 4px; font: 600 11px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ahm-muted); }
-#side .ex-pf .ahm-menu li > :is(button, label) { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: #333c43; font: 400 14px/1.2 var(--font-ui); text-align: left; white-space: normal; cursor: pointer; }
-#side .ex-pf .ahm-menu li > button b { color: inherit; font-weight: 400; }
-#side .ex-pf .ahm-menu li > button small { margin: 0; opacity: 1; font-size: 12px; color: var(--ahm-muted); }
-#side .ex-pf .ahm-menu li > :is(button, label):hover { background: #dedede; }
-#side .ex-pf .ahm-menu li > button.menu-active, #side .ex-pf .ahm-menu li > label:has(input:checked) { background: #dedede; color: var(--color-primary); }
-#side .ex-pf .ahm-menu li > button.menu-active b { font-weight: 600; }
-#side .ex-pf .ahm-menu li > button.menu-active::after { content: "✓"; margin-left: auto; font-weight: 600; }
 
 /* ---- sources, new source, position (s65) ---- */
 #side .ex-srcrow input { margin-top: 1px; }
@@ -282,10 +269,6 @@ body.ex-form #foot { display: none; }
 @media (prefers-reduced-motion: reduce) { #side .ex-card[data-mode] .ex-b { transition: none; } }
 
 /* ---- numbers of frames s28, s47, s65 (protocss) ---- */
-#side .ex-pf .ahm-menu { font-size: 13px; }
-#side .ex-pf .ahm-menu li.menu-title { padding: 6px 10px 2px; line-height: 14px; }
-#side .ex-pf .ahm-menu li > :is(button, label) { min-height: 33px; padding: 7px 10px; font-size: 13px; }
-#side .ex-pf .ahm-menu li > button.menu-active { background: #dcdfe1; font-weight: 600; }
 #side .ex-pf .ahm-name .ahm-period b { font-weight: 600; }
 #side .ex-pf .ahm-name .ahm-period > .ahm-row { min-height: 0; height: 17.4px; }
 #side .ex-pf .ahm-name .ahm-period > .ahm-row .btn { height: 17.4px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-primary); font: 600 12px/17.4px var(--font-ui); }
@@ -341,14 +324,3 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 /* the "+N" picker of the place form: the same rules as the borders form (shapes.css, "#side .bd-form"), scoped to the place form.
    They belong in the Foundation CSS (request in the report). */
 #side .ex-pf { --bd-line: #e3dec4; --bd-menu-line: #dcdcdc; }
-#side .ex-pf .ahm-pills .ahm-more { position: static; }
-#side .ex-pf .ahm-pills .ahm-more > summary { display: inline-flex; align-items: center; gap: 6px; height: 28px; min-height: 0; padding: 0 12px; border: 1px solid var(--bd-line); border-radius: 9999px; background: var(--color-base-200); color: var(--color-primary); font-size: 12px; font-weight: 500; box-shadow: none; transition: background-color 0.12s, border-color 0.12s; }
-#side .ex-pf .ahm-pills .ahm-more > summary:hover { background: color-mix(in srgb, var(--color-base-200) 88%, var(--color-primary)); }
-#side .ex-pf .ahm-pills .ahm-more[open] > summary { border-color: var(--color-primary); }
-#side .ex-pf .ahm-pills .ahm-menu { position: absolute; position-area: none; inset: calc(100% + 6px) 0 auto auto; width: max-content; min-width: 14rem; max-width: min(21rem, 100%); max-height: min(26rem, 70vh); padding: 6px; border: 1px solid var(--bd-menu-line); border-radius: 12px; background: var(--color-neutral); color: var(--color-base-content); box-shadow: 0 6px 18px rgb(0 0 0 / 0.14); }
-#side .ex-pf .ahm-pills .ahm-menu li { padding: 0; border: 0; background: none; cursor: default; }
-#side .ex-pf .ahm-pills .ahm-menu li > label { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 0; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--color-base-content); font: 15px/1.3 var(--font-ui); font-weight: 400; text-align: left; white-space: normal; cursor: pointer; transition: background-color 0.12s; }
-#side .ex-pf .ahm-pills .ahm-menu li > label:hover, #side .ex-pf .ahm-pills .ahm-menu li > label:focus-visible { background: color-mix(in srgb, var(--color-neutral) 90%, var(--color-base-content)); }
-#side .ex-pf .ahm-pills .ahm-menu li > label:has(input:checked) { background: color-mix(in srgb, var(--color-neutral) 86%, var(--color-primary)); color: var(--color-primary); font-weight: 700; }
-#side .ex-pf .ahm-pills .ahm-menu .radio { --size: 1.25rem; flex: none; }
-#side .ex-pf .ahm-pills .ahm-menu .ly-code { flex: none; min-width: 2.2rem; font: 600 13px/1.3 var(--font-ui); text-transform: uppercase; color: var(--ahm-muted); }

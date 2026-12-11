@@ -227,3 +227,6 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 
 ## 2026-12-10 T-080 Same component, same look
 - "Add to a layer" button no longer takes daisyUI colour classes; one "Add note" button (Explore look); the name-period date block is no longer compacted by the period row rules. Files: index.html, shell.css, explore.css, layers.css, shapes.css, sidebar.test.js.
+
+## 2026-12-11 T-081 refactor: one look for the date format menu and the +N picker in every tab
+- The three copies of the menu CSS (Explore, Borders, Layers) are one block in shell.css; a browser test compares the date block, its menu and inputs across the place, border and layer forms. Verify: node tests/js/run.js.

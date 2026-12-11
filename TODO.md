@@ -215,6 +215,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-081 refactor: one look for the date format menu and the +N picker in every tab (2026-12-11)
+  The three copies of the menu CSS (Explore, Borders, Layers) are one block in shell.css; a browser test compares the date block, its menu and inputs across the place, border and layer forms. Verify: node tests/js/run.js.
 - [x] T-080 Same component, same look (2026-12-10)
   Found by the owner from screenshots: "Add to a layer" was solid in Borders and Rivers; four different "Add note" buttons; the date block in a name period was restyled. Now one each. A test guards it. Verify: node tests/js/run.js.
 - [x] T-077 Note display: reuse the Explore one (2026-12-10)
