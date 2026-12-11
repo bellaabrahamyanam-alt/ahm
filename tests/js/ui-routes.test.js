@@ -233,10 +233,10 @@ async function cardActions(pg) {
   const t = await card.innerText();
   ok(/Versions in time · 2/i.test(t) && /Places on the way/i.test(t) && /4 free waypoints/.test(t) && /OSRM/.test(t), t);
   eq('Artaxiad capitals', (await card.locator('[data-layers] button').first().innerText()).trim());
-  ok(!(await shown(pg, '#rtLyMenu')), 'menu closed');
-  await pg.click('#rtLyBtn');
-  ok(await shown(pg, '#rtLyMenu'), 'menu opens');
-  await pg.locator('#rtLyMenu [data-rtact="addlayer"]').first().click();
+  ok(!(await shown(pg, '#rtList li.rt-open .ahm-addly-menu')), 'menu closed');
+  await pg.click('#rtList li.rt-open .ahm-addly summary');
+  ok(await shown(pg, '#rtList li.rt-open .ahm-addly-menu'), 'menu opens');
+  await pg.locator('#rtList li.rt-open [data-addly]').first().click();
   await pg.waitForFunction(() => window.__posts.length === 1);
   eq({ id: 'L2', add: ['va'] }, (await posts(pg))[0].body.layer_members);
   await pg.locator('#rtList li.rt-open input[name="rtSw"][value="' + (await pg.evaluate(() => UI_SWATCHES[0])) + '"]').check({ force: true });

@@ -596,23 +596,3 @@ scenario('borders (browser): form: "+N" is an outlined pill; the date message ne
   eq(await look(0), idle, 'hovering the unchecked segment changes nothing');
   ok(!/\.ahm-(modes|seg)[^{]*:hover/.test(require('fs').readFileSync(require('path').join(__dirname, '../../app/css/shapes.css'), 'utf8')), 'shapes.css has no :hover rule on the mode track');
 });
-scenario('borders (browser): Add to a layer is one pill with an invisible select on top (v4 21)', async (pg, S) => {
-  await open(pg, S);
-  await openFirstCard(pg);
-  const r = await pg.evaluate(() => {
-    const l = document.querySelector('#shList .bd-addlayer');
-    l.hidden = false; // shown only when a free layer exists; this test is about its drawing
-    // the select fills the padding box: the border and the unstyled select's min height allow a few px
-    const sel = l.querySelector('select'),
-      c = getComputedStyle(sel),
-      a = l.getBoundingClientRect(),
-      b = sel.getBoundingClientRect();
-    return { op: c.opacity, pos: c.position, nowrap: getComputedStyle(l).whiteSpace, inside: b.left + b.width / 2 > a.left && b.left + b.width / 2 < a.right && b.top + b.height / 2 > a.top && b.top + b.height / 2 < a.bottom, covers: Math.abs(b.width - a.width) <= 4 && Math.abs(b.height - a.height) <= 6, radius: parseFloat(getComputedStyle(l).borderTopLeftRadius), h: a.height };
-  });
-  eq('0', r.op, 'the select is invisible');
-  eq('absolute', r.pos, 'and sits on top of the pill');
-  ok(r.inside && r.covers, 'it covers exactly the pill: ' + JSON.stringify(r));
-  eq('nowrap', r.nowrap, 'the label stays on one line');
-  ok(r.radius >= 14, 'the pill is round');
-  if (geometry('add-layer height')) ok(r.h <= 34, 'one line high: ' + r.h);
-});

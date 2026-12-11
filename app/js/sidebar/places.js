@@ -446,19 +446,10 @@ function exBuild(p, mode) {
     }),
   );
   kit.show(card.querySelector("[data-nolayer]"), !mine.length);
-  // "Add to a layer": one in-flow list inside the card (no top-layer popover, so it needs no anchor positioning)
-  const list = card.querySelector("[data-lylist]");
-  list.append(
-    ...(others.length
-      ? others.map((x) => {
-          const b = kit.tpl("t-ex-menuitem");
-          kit.fill(b, { label: lyName(x, l) });
-          b.dataset.lid = x.id;
-          b.querySelector("[data-dot]").style.setProperty("--c", x.color || "var(--ahm-muted)");
-          return b;
-        })
-      : [kit.tpl("t-ex-lyempty")]),
-  );
+  // "Add to a layer": the shared button; the icon of the tool row opens the same menu
+  const add = fields.addToLayer(others.map((x) => ({ id: x.id, name: lyName(x, l), color: x.color || "var(--ahm-muted)" })), (lid) => exLayerChange({ id: lid, op: "add" }));
+  add.addEventListener("toggle", () => card.querySelectorAll('[data-ex="lytoggle"]').forEach((b) => b.setAttribute("aria-expanded", String(add.open))));
+  card.querySelector("[data-addto]").replaceChildren(add);
   card.querySelector("[data-lychips]").append(card.querySelector(".ex-add")); // the dashed chip sits in the row of the layer chips (s3)
   // routes through the place, and the two route shortcuts
   const through = typeof shapes !== "undefined" ? routesThrough(shapes.filter(isRoute), p.id) : [];
@@ -621,18 +612,14 @@ async function exLayerChange(body) {
     dialogs.toast(x.message, "error");
   }
 }
-// open or close the one "Add to a layer" list of the card; both the tools icon and the dashed button drive it
-function exLayerList(open) {
-  const list = ex.card && ex.card.querySelector("[data-lylist]");
-  if (!list) return;
-  const on = open === undefined ? list.hidden : open;
-  list.hidden = !on;
-  ex.card.querySelectorAll('[data-ex="lytoggle"]').forEach((b) => b.setAttribute("aria-expanded", String(on)));
-  if (on) {
-    list.scrollIntoView({ block: "nearest" });
-    const first = list.querySelector("button");
-    if (first) first.focus();
-  }
+// the icon of the tool row opens the "Add to a layer" menu of the card
+function exLayerList() {
+  const d = ex.card && ex.card.querySelector("[data-addto] details");
+  if (!d) return;
+  d.open = true;
+  d.scrollIntoView({ block: "nearest" });
+  const first = d.querySelector("[data-addly]");
+  if (first) first.focus();
 }
 const exPoint = () => ({ lon: cur.lon, lat: cur.lat, name: label(cur, $("#lang").value) });
 // one delegated handler for every button of the card, in whichever place it sits
@@ -658,7 +645,6 @@ $("#side").addEventListener("click", (e) => {
   else if (a === "editnote") openDlg("note", cur, notes.find((n) => n.id === b.dataset.id));
   else if (a === "delnote") exDeleteNote(notes.find((n) => n.id === b.dataset.id));
   else if (a === "lytoggle") exLayerList();
-  else if (a === "joinlayer") exLayerChange({ id, op: "add" });
   else if (a === "leave") exLayerChange({ id, op: "remove" });
   else if (a === "golayer") {
     closeDetail();

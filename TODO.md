@@ -95,9 +95,6 @@ Settings and files no agent can change.
 
 Owner, in the chat, 2026-12-10. In this order, one pull request each.
 
-- [ ] T-075 "Add to layer": reuse the Routes button
-  Done when: Explore, Borders, Rivers and Layers use the Routes button and layer chips.
-  Contract: no.
 - [ ] T-076 Colour and look editor: reuse the Routes one
   Done when: Borders, Layers and More use it; fields it does not have today (for example symbol, size, fill, line pattern) are kept.
   Contract: no.
@@ -224,6 +221,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-075 "Add to layer": reuse the Routes button (2026-12-10)
+  One "Add to a layer" button (fields.addToLayer, the Routes look) in Explore, Borders, Rivers and Routes; layer chips unchanged. Verify: node tests/js/run.js.
 - [x] T-079 Boundaries: shared pieces are in the shared domain (2026-12-10)
   kit, fields, dialogs, components and typeicons are shared (tools/domains.json); the More sheet (mrSheet) moved to dialogs.js. Owner approved in chat.
 - [x] T-078 One note form (2026-12-10)

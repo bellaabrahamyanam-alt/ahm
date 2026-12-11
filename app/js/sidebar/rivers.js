@@ -328,16 +328,7 @@ function rvCard(c, s, { free, notes, osm }) {
     q('[data-layers]').closest('div:not(.bd-lyrow)').hidden = true;
   }
   const add = q('[data-addlayer]');
-  if (!add.hidden) {
-    const menu = kit.tpl('t-rv-layers');
-    free.forEach((ly) => {
-      const o = kit.tpl('t-rv-lyopt');
-      kit.fill(o, { label: lyName(ly, l) });
-      o.querySelector('button').dataset.lid = ly.id;
-      menu.querySelector('#rvLyMenu').append(o);
-    });
-    add.replaceWith(menu);
-  }
+  if (!add.hidden) add.replaceChildren(fields.addToLayer(free.map((ly) => ({ id: ly.id, name: lyName(ly, l) })), rvAddToLayer));
   if (can)
     c.querySelectorAll('[data-notes] [data-actions]').forEach((a, i) => {
       const x = kit.tpl('t-rv-notedel');
@@ -445,6 +436,5 @@ $('#tab-shapes').addEventListener('click', (e) => {
     rvs.del = null;
     shRenderAdd();
   } else if (a === 'dodelete') rvDeleteRiver();
-  else if (a === 'addlayer') rvAddToLayer(b.dataset.lid);
   else if (a === 'delnote') rvDeleteNote(b.dataset.id);
 });
