@@ -218,3 +218,6 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 
 ## 2026-12-10 T-075 "Add to layer": reuse the Routes button
 - One "Add to a layer" button (fields.addToLayer, the Routes look) in Explore, Borders, Rivers and Routes; layer chips unchanged. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-076 Colour and look editor: reuse the Routes one
+- One swatch row and one Look block (fields.swatches, fields.look), the Routes look, in Routes, Borders, Rivers, Layers and the More style editor; extra fields kept. Verify: node tests/js/run.js.

@@ -366,7 +366,7 @@ function shCardBody(s) {
     c = kit.tpl('t-bd-card'),
     q = (x) => c.querySelector(x),
     w = s.width || t.width;
-  kit.fill(c, { vtitle: `Versions in time · ${vs.length + 1}`, cert: cert ? 'Certainty: ' + cert : '', opLabel: kind === 'area' ? 'Fill opacity' : 'Line opacity', ntitle: `Notes · ${ns.length}` });
+  kit.fill(c, { vtitle: `Versions in time · ${vs.length + 1}`, cert: cert ? 'Certainty: ' + cert : '', ntitle: `Notes · ${ns.length}` });
   c.querySelectorAll('[data-can]').forEach((b) => (b.hidden = !can || (b.dataset.shact === 'editshape' && !geomToDraw(s.geometry))));
   const grouped = new Map();
   others.forEach((n) => grouped.set(n.name, [...(grouped.get(n.name) || []), n.lang.toUpperCase()]));
@@ -394,26 +394,10 @@ function shCardBody(s) {
     else (a.removeAttribute('href'), a.classList.remove('link', 'link-primary'));
     q('[data-srclist]').append(...(i ? [document.createTextNode(', ')] : []), a);
   });
-  UI_SWATCHES.forEach((col) => {
-    const b = kit.tpl('t-swatch'); // the Foundation swatch (fields.js)
-    b.dataset.color = col;
-    b.dataset.shact = 'swatch';
-    b.style.setProperty('--bd-c', col);
-    b.setAttribute('aria-label', 'Colour ' + col);
-    b.classList.toggle('ahm-on', col === String(s.color).toLowerCase());
-    b.disabled = !can;
-    q('[data-swatches]').append(b);
-  });
-  q('#shColor').value = s.color;
-  q('#shColor').classList.toggle('bd-on', !UI_SWATCHES.includes(String(s.color).toLowerCase()));
-  q('#shOp').value = s.opacity;
-  q('#shOpVal').textContent = Math.round(s.opacity * 100) + '%';
-  q('#shWidth').value = w;
-  q('#shWidthVal').textContent = w + ' px';
-  if (typeof mrFill !== 'undefined') (mrFill(q('#shOp')), mrFill(q('#shWidth')));
+  q('[data-look]').replaceChildren(
+    fields.look({ prefix: 'sh', color: s.color, opacity: s.opacity, opLabel: kind === 'area' ? 'Fill opacity' : 'Line opacity', minOpacity: 0, width: w, label: s.label, disabled: !can }),
+  );
   kit.show(q('[data-widthrow]'), kind === 'line');
-  q('#shLabel').checked = !!s.label;
-  [q('#shColor'), q('#shOp'), q('#shWidth'), q('#shLabel')].forEach((x) => (x.disabled = !can));
   inLy.forEach((ly) => {
     const b = kit.tpl('t-bd-lychip');
     kit.fill(b, { label: lyName(ly, l) });
@@ -458,15 +442,11 @@ const shBody = (s, o = {}) => ({ id: s.id, names: s.names, type: s.type, color: 
 /** Saves a look change at once (the map is already showing it). */
 /** The card shows the saved colour at once: the ring goes on the swatch, or on the custom circle when no swatch has it. */
 function shMarkColour(s) {
-  const col = String(s.color).toLowerCase();
-  let hit = false;
-  document.querySelectorAll('#shList .bd-swatches .ahm-swatch').forEach((b) => {
-    const on = b.dataset.color === col;
-    hit = hit || on;
-    b.classList.toggle('ahm-on', on);
-  });
+  const col = String(s.color).toLowerCase(),
+    radios = [...document.querySelectorAll('#shList [name="shSw"]')];
+  radios.forEach((r) => (r.checked = r.value.toLowerCase() === col));
   const c = $('#shColor');
-  if (c) (c.value = s.color), c.classList.toggle('bd-on', !hit);
+  if (c) ((c.value = s.color), c.parentElement.classList.toggle('ahm-on', !radios.some((r) => r.checked)));
 }
 async function shStyle(s, patch) {
   const old = Object.fromEntries(Object.keys(patch).map((k) => [k, s[k]]));
@@ -498,7 +478,7 @@ $('#tab-shapes').addEventListener('input', (e) => {
 $('#tab-shapes').addEventListener('change', async (e) => {
   const s = shCur();
   if (!s || sh.form) return;
-  if (e.target.id === 'shColor') shStyle(s, { color: e.target.value });
+  if (e.target.id === 'shColor' || e.target.name === 'shSw') shStyle(s, { color: e.target.value });
   else if (e.target.id === 'shOp') shStyle(s, { opacity: +e.target.value });
   else if (e.target.id === 'shWidth') shStyle(s, { width: +e.target.value });
   else if (e.target.id === 'shLabel') shStyle(s, { label: e.target.checked });
@@ -528,7 +508,6 @@ $('#tab-shapes').addEventListener('click', async (e) => {
   else if (act === 'editnote') lyOpenNoteDlg(s, layerNotes.find((n) => n.id === b.dataset.id), 'border');
   else if (act === 'edit') shOpenForm({ id: s.id, kind: shapeKind(s.geometry), ...s });
   else if (act === 'editshape') shStartDraw(shapeKind(s.geometry), s);
-  else if (act === 'swatch') shStyle(s, { color: b.dataset.color });
   else if (act === 'version') shOpen(b.dataset.sid, true);
   else if (act === 'addversion') shStartVersion(s);
   else if (act === 'delete') {

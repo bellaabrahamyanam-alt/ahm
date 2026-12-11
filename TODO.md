@@ -95,9 +95,6 @@ Settings and files no agent can change.
 
 Owner, in the chat, 2026-12-10. In this order, one pull request each.
 
-- [ ] T-076 Colour and look editor: reuse the Routes one
-  Done when: Borders, Layers and More use it; fields it does not have today (for example symbol, size, fill, line pattern) are kept.
-  Contract: no.
 - [ ] T-077 Note display: reuse the Explore one
   Done when: Layers, Borders, Routes and Rivers show notes with the Explore component.
   Contract: no.
@@ -221,6 +218,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-076 Colour and look editor: reuse the Routes one (2026-12-10)
+  One swatch row and one Look block (fields.swatches, fields.look), the Routes look, in Routes, Borders, Rivers, Layers and the More style editor; extra fields kept. Verify: node tests/js/run.js.
 - [x] T-075 "Add to layer": reuse the Routes button (2026-12-10)
   One "Add to a layer" button (fields.addToLayer, the Routes look) in Explore, Borders, Rivers and Routes; layer chips unchanged. Verify: node tests/js/run.js.
 - [x] T-079 Boundaries: shared pieces are in the shared domain (2026-12-10)

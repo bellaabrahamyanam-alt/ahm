@@ -324,7 +324,7 @@ function rvCard(c, s, { free, notes, osm }) {
   kit.show(q('[data-names]'), true);
   c.querySelectorAll('[data-vlist] button').forEach((b) => b.textContent === 'no dates' && (b.textContent = 'whole period'));
   if (!can) {
-    q('.bd-look').hidden = true;
+    q('[data-look]').hidden = true;
     q('[data-layers]').closest('div:not(.bd-lyrow)').hidden = true;
   }
   const add = q('[data-addlayer]');

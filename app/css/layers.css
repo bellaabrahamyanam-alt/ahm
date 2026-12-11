@@ -84,12 +84,6 @@
 #side .ly-descbox .textarea { flex: 1 1 auto; min-height: 5rem; field-sizing: content; }
 #side .ly-use { gap: 12px; min-height: 28px; font-size: 15px; cursor: pointer; }
 #side .ly-use .checkbox { --size: 1.4rem; flex: none; border-radius: 6px; }
-#side .ly-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
-#side .ly-sw { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #e6e0bf; border-radius: 50%; background: var(--color-base-100); cursor: pointer; transition: border-color 0.12s, transform 0.12s; }
-#side .ly-sw > span { width: 22px; height: 22px; border-radius: 50%; background: var(--c); }
-#side .ly-sw:hover { transform: scale(1.08); }
-#side .ly-sw:has(input:checked) { border: 2px solid var(--color-primary); }
-#side .ly-sw:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 #side .ly-ferr { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
 /* the grey button of the frames is plain btn-neutral; the Foundation form frame still says btn-neutral btn-soft */
 #side #tab-layers .btn-neutral.btn-soft { background: var(--color-neutral); color: var(--color-neutral-content); border-color: var(--color-neutral); }

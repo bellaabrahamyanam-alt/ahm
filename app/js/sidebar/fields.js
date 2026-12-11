@@ -36,7 +36,56 @@ const DF_FORMAT_GROUPS = [
   ['Month', ['mony']],
   ['Year and coarser', ['y', 'c', 'm']],
 ];
+let fieldsSwatchSeq = 0;
 const fields = {
+  // ---------- colour and look, one for every tab (the Routes editor) ----------
+  /** Swatch radios into host. o = { color, colors, name, custom (id of a "custom colour" input), disabled }. */
+  swatches(host, o = {}) {
+    const color = String(o.color || '').toLowerCase(),
+      colors = o.colors || UI_SWATCHES,
+      name = o.name || `ahm-sw${++fieldsSwatchSeq}`;
+    const nodes = colors.map((x) => {
+      const w = kit.tpl('t-sw'),
+        i = w.querySelector('input');
+      w.style.setProperty('--c', x);
+      Object.assign(i, { name, value: x, checked: x.toLowerCase() === color, disabled: !!o.disabled });
+      i.setAttribute('aria-label', 'Colour ' + x);
+      return w;
+    });
+    if (o.custom) {
+      const w = kit.tpl('t-sw-custom'),
+        i = w.querySelector('input');
+      Object.assign(i, { id: o.custom, value: color || colors[0], disabled: !!o.disabled });
+      w.classList.toggle('ahm-on', !!color && !colors.some((x) => x.toLowerCase() === color));
+      nodes.push(w);
+    }
+    host.replaceChildren(...nodes);
+  },
+  /** The Look block of a card: colour, opacity, width, show name. Ids and the radio name start with o.prefix. */
+  look(o) {
+    const n = kit.tpl('t-look'),
+      q = (k) => n.querySelector(`[data-${k}]`),
+      id = (el, name) => (el.id = o.prefix + name),
+      op = q('op'),
+      wd = q('wd'),
+      lb = q('lb');
+    fields.swatches(q('swatches'), { color: o.color, name: o.prefix + 'Sw', custom: o.prefix + 'Color', disabled: o.disabled });
+    kit.fill(n, { opLabel: o.opLabel || 'Opacity' });
+    id(op, 'Op');
+    id(q('opout'), 'OpVal');
+    id(wd, 'Width');
+    id(q('wdout'), 'WidthVal');
+    id(lb, 'Label');
+    op.min = o.minOpacity ?? 0.1;
+    op.value = o.opacity;
+    q('opout').value = Math.round(o.opacity * 100) + '%';
+    q('widthrow').hidden = o.width === null;
+    if (o.width !== null) wd.value = o.width;
+    q('wdout').value = Number(wd.value) + ' px';
+    lb.checked = !!o.label;
+    op.disabled = wd.disabled = lb.disabled = !!o.disabled;
+    return n;
+  },
   // ---------- "Add to a layer", one for every tab (the Routes button) ----------
   /** layers = [{ id, name, color? }] that do not have the item yet; onPick(id). Returns the <details>. */
   addToLayer(layers, onPick) {
@@ -406,13 +455,7 @@ const fields = {
     node.querySelectorAll('[data-sec]').forEach((s) => kit.show(s, show.includes(s.dataset.sec)));
     q('color').value = c;
     const sw = node.querySelector('[data-swatches]');
-    for (const x of UI_SWATCHES) {
-      const b = kit.tpl('t-swatch');
-      b.dataset.swatch = x;
-      b.style.background = x;
-      b.setAttribute('aria-label', 'Colour ' + x);
-      sw.append(b);
-    }
+    fields.swatches(sw, { color: c });
     const syms = node.querySelector('[data-symbols]');
     for (const y of symbols) {
       const b = kit.tpl('t-sym');
@@ -437,18 +480,16 @@ const fields = {
     q('arrow').checked = !!st.arrow;
     const out = () => {
       node.querySelectorAll('input[type=range]').forEach((r) => (r.parentElement.querySelector('[data-out]').value = r.value + (r.dataset.st === 'width' ? ' px' : '')));
-      sw.querySelectorAll('[data-swatch]').forEach((b) => b.classList.toggle('ahm-on', b.dataset.swatch === q('color').value.toLowerCase()));
+      sw.querySelectorAll('input').forEach((r) => (r.checked = r.value === q('color').value.toLowerCase()));
     };
-    kit.on(node, 'click', '[data-swatch]', (e, b) => {
-      q('color').value = b.dataset.swatch;
-      out();
-      node.dispatchEvent(new Event('change', { bubbles: true }));
-    });
     kit.on(node, 'click', '[data-symbol]', (e, b) => {
       syms.querySelectorAll('[data-symbol]').forEach((x) => x.classList.toggle('ahm-on', x === b));
       node.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    node.addEventListener('input', out);
+    node.addEventListener('input', (e) => {
+      if (sw.contains(e.target)) q('color').value = e.target.value; // a swatch writes the colour
+      out();
+    });
     out();
     return node;
   },

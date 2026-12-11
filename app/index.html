@@ -523,7 +523,6 @@
       <label class="ahm-row" data-sec="opacity"><span class="ahm-grow">Opacity</span><input type="range" class="range range-primary range-xs" data-st="opacity" min="0.1" max="1" step="0.05" /><output data-out></output></label>
       <div data-sec="pattern"><div class="ahm-hint" data-bind="patternLabel">Pattern</div><div class="join ahm-seg" role="group" aria-label="Pattern" data-patterns></div></div>
       <label class="ahm-row" data-sec="arrow"><span class="ahm-grow">Arrow shows the direction</span><input type="checkbox" class="toggle toggle-primary" data-st="arrow" /></label></div></template>
-    <template id="t-swatch"><button type="button" class="btn btn-circle btn-xs ahm-swatch" data-swatch></button></template>
     <template id="t-sym"><button type="button" class="btn btn-square btn-sm ahm-sym" data-symbol><span data-bind="name"></span></button></template>
     <template id="t-pattern"><input type="radio" class="btn btn-sm join-item" name="pat" /></template>
     <template id="t-form"><form class="ahm-form" novalidate><h3 class="ahm-title" data-bind="title"></h3><div class="ahm-form-body" data-body></div><div class="ahm-bar"><button type="button" class="btn btn-primary" data-act="save" data-bind="save"></button><button type="button" class="btn btn-neutral btn-soft" data-act="cancel" data-bind="cancel"></button></div></form></template>
@@ -599,6 +598,13 @@
       <div class="ex-nm2"><span class="ex-lg" data-bind="lang"></span><span class="ex-dot" data-sep aria-hidden="true">·</span><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-clock"/></svg><span data-bind="when"></span></div>
       <p class="ex-clamp" data-bind="text"></p><button type="button" class="ex-more" data-ex="more" hidden><span data-bind="morelabel">Show more</span><svg class="ex-i ex-chev" aria-hidden="true"><use href="#ex-down"/></svg></button></div></template>
     <template id="t-ex-name"><span class="ex-name"><span data-bind="name"></span><em data-bind="lang"></em></span></template>
+    <template id="t-sw"><label class="ahm-sw"><input type="radio"></label></template>
+    <template id="t-sw-custom"><label class="ahm-sw ahm-pick" title="Custom colour"><input type="color" aria-label="Custom colour"></label></template>
+    <template id="t-look"><div class="ahm-look"><h4 class="mr-cap">Look</h4>
+      <div class="ahm-lookrow"><span>Colour</span><div class="ahm-colours" data-swatches></div></div>
+      <label class="mr-ovop ahm-lookrow"><span data-bind="opLabel"></span><input type="range" class="range range-primary range-xs" max="1" step="0.05" data-op><output data-opout></output></label>
+      <label class="mr-ovop ahm-lookrow" data-widthrow><span>Width</span><input type="range" class="range range-primary range-xs" min="0.5" max="12" step="0.5" data-wd><output data-wdout></output></label>
+      <label class="ahm-check"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm" data-lb><span>Show the name on the map</span></label></div></template>
     <template id="t-addly"><details class="dropdown ahm-addly"><summary class="btn btn-sm rounded-full btn-dash btn-primary"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add to a layer</summary><div class="ahm-addly-menu" data-menu><p class="ahm-hint" data-none hidden>No other layers.</p></div></details></template>
     <template id="t-addly-item"><button type="button" class="btn btn-ghost btn-sm" data-addly><i class="ahm-ldot" data-dot></i><span data-bind="label"></span></button></template>
     <template id="t-ex-lychip"><span class="ex-chip"><button type="button" class="ex-chipb" data-ex="golayer"><i class="ex-cdot" data-dot></i><span data-bind="label"></span></button><button type="button" class="ex-x" data-can data-ex="leave" title="Take this place out of the layer (it stays on the main map)" aria-label="Take this place out of the layer"><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-x"/></svg></button></span></template>
@@ -611,11 +617,7 @@
       <div class="bd-names" data-names></div>
       <div data-versions hidden><h4 class="mr-cap"><span data-bind="vtitle"></span></h4><div class="bd-vlist" data-vlist></div></div>
       <p class="bd-evid" data-evid hidden><span data-bind="cert"></span><span data-srcs hidden><span data-bind="sp"></span><span data-srclist></span></span></p>
-      <div class="bd-look"><h4 class="mr-cap">Look</h4>
-        <div class="bd-lrow"><span>Colour</span><span class="bd-swatches" data-swatches></span><input type="color" id="shColor" class="bd-custom" aria-label="Custom colour" /></div>
-        <label class="mr-ovop"><span data-bind="opLabel">Fill opacity</span><input type="range" id="shOp" class="range range-primary range-xs" min="0" max="1" step="0.05" /><output id="shOpVal" for="shOp"></output></label>
-        <label class="mr-ovop" data-widthrow hidden><span>Width</span><input type="range" id="shWidth" class="range range-primary range-xs" min="0.5" max="12" step="0.5" /><output id="shWidthVal" for="shWidth"></output></label>
-        <label class="bd-lrow bd-check"><input type="checkbox" id="shLabel" class="checkbox checkbox-primary checkbox-sm" /><span>Show the name on the map</span></label></div>
+      <div data-look></div>
       <div><h4 class="mr-cap">In layers</h4><div class="bd-lyrow"><span class="bd-lyrow" data-layers></span><span data-addlayer hidden></span></div></div>
       <div><h4 class="mr-cap"><span data-bind="ntitle"></span></h4><div class="bd-notes" data-notes></div>
         <button type="button" class="btn btn-primary btn-sm bd-addnote" data-shact="addnote" data-can><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg> Add note</button></div>
@@ -682,11 +684,7 @@
       <div data-versions hidden><h4 class="mr-cap"><span data-bind="vtitle"></span></h4><div class="rt-chips" data-vlist></div></div>
       <div><h4 class="mr-cap">Places on the way</h4><div class="rt-chips" data-chain></div><p class="mr-hint" data-nostops hidden>No places on the way yet. Edit the path and click places to make them stops.</p><p class="mr-hint" data-free hidden data-bind="free"></p></div>
       <div data-joins hidden><h4 class="mr-cap">Joins</h4><div class="rt-chips" data-jlist></div><p class="mr-hint">Routes that pass one of its places: use “Find a path” to chain them.</p></div>
-      <div class="rt-looksec"><h4 class="mr-cap">Look</h4>
-        <div class="rt-look"><span>Colour</span><div class="rt-colours" data-swatches></div></div>
-        <label class="mr-ovop rt-look"><span>Opacity</span><input type="range" id="rtOp" class="range range-primary range-xs" min="0.1" max="1" step="0.05"><output id="rtOpVal" for="rtOp"></output></label>
-        <label class="mr-ovop rt-look"><span>Width</span><input type="range" id="rtWidth" class="range range-primary range-xs" min="0.5" max="12" step="0.5"><output id="rtWidthVal" for="rtWidth"></output></label>
-        <label class="rt-check"><input type="checkbox" id="rtLabel" class="checkbox checkbox-primary checkbox-sm"><span>Show the name on the map</span></label></div>
+      <div data-look></div>
       <div><h4 class="mr-cap">In layers</h4><div class="rt-chips"><span class="rt-chips" data-layers></span><span class="mr-hint" data-nolayer hidden>None yet.</span><span data-addwrap hidden></span></div></div>
       <div><h4 class="mr-cap">Notes</h4><div class="rt-notes" data-notes></div><p class="mr-hint" data-nonotes hidden>No notes yet.</p><button type="button" class="btn btn-sm rounded-full btn-dash btn-primary rt-dash" data-rtact="addnote" data-can><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add note</button></div>
       <p class="mr-hint" data-osm hidden>The path follows modern roads: © <a class="link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), via OSRM. Edit the path to match the historical one.</p>
@@ -698,8 +696,6 @@
     <template id="t-rt-arrow"><span class="rt-sep" aria-hidden="true">→</span></template>
     <template id="t-rt-km"><span class="rt-km" data-bind="km"></span></template>
     <template id="t-rt-none"><span class="mr-hint">No place on the way: it runs between free points.</span></template>
-    <template id="t-rt-swatch"><label class="rt-sw"><input type="radio" name="rtSw"></label></template>
-    <template id="t-rt-custom"><label class="rt-sw rt-pick" title="Custom colour"><input type="color" id="rtColor" aria-label="Custom colour"></label></template>
     <template id="t-rt-lychip"><button type="button" class="btn btn-sm rounded-full rt-chip" data-rtact="layer"><i class="rt-dot"></i><span data-bind="label"></span></button></template>
     <template id="t-rt-noteact"><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Edit note" aria-label="Edit note" data-rtact="editnote"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button></template>
     <template id="t-rt-way"><li class="rt-way"><button type="button" class="rt-wpick"><b data-bind="title"></b><span data-bind="sum"></span></button><ol data-legs></ol></li></template>
@@ -784,7 +780,6 @@
 <p class="mr-err ly-ferr" role="alert" data-ferr hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span data-bind="msg"></span></p>
 </div></template>
 <template id="t-ly-descrow"><div class="ly-descrow"><div data-lang></div><div class="ly-descbox"><textarea class="textarea" data-value="text" rows="3" placeholder="description" aria-label="Description"></textarea><button type="button" class="btn btn-ghost btn-sm btn-square text-primary" data-act="deldesc" title="Remove this description" aria-label="Remove this description"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></div></div></template>
-<template id="t-ly-sw"><label class="ly-sw"><input type="radio" name="lycol" class="mr-hide"><span></span></label></template>
     <!-- /ahm:region tpl-layers -->
     <!-- ahm:region tpl-more -->
 <template id="t-mr-thumb"><label class="mr-thumb"><input type="radio" name="basemap" class="mr-hide"><span class="mr-thumb-img"></span><span class="mr-thumb-name" data-bind="label"></span></label></template>

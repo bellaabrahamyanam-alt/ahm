@@ -26,7 +26,7 @@ test('ui-layers: layers.js builds no markup outside the marked legacy block; the
   const css = read('app/css/layers.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const loose = css.split('\n').filter((l) => /^[^\s}@]/.test(l) && !/^#side\b/.test(l));
   ok(loose.length === 0, 'every rule of layers.css starts with #side: ' + loose.slice(0, 2).join(' | '));
-  for (const id of ['t-ly-card', 't-ly-desc', 't-ly-prow', 't-ly-noteact', 't-ly-pick', 't-ly-chip', 't-ly-form', 't-ly-descrow', 't-ly-sw']) ok(html.includes(`<template id="${id}">`), id + ' exists');
+  for (const id of ['t-ly-card', 't-ly-desc', 't-ly-prow', 't-ly-noteact', 't-ly-pick', 't-ly-chip', 't-ly-form', 't-ly-descrow', 't-sw']) ok(html.includes(`<template id="${id}">`), id + ' exists');
 });
 
 test('ui-layers: dev server: layer_note_delete archives ONE note, updates the index, refuses an unknown or malformed note', async () => {
@@ -283,7 +283,7 @@ scenario('ui-layers: form (s088): name is required (inline error, nothing sent),
   await pg.click('#lyFormBox [data-act=adddesc]');
   await pg.fill('#lyFormBox .ly-descrow textarea', 'Wars of Babylon.');
   await pg.selectOption('#lyFCat', 'c2');
-  await pg.click('#lyFormBox .ly-swatches label >> nth=2');
+  await pg.click('#lyFormBox [data-swatches] label >> nth=2');
   ok(await pg.locator('#lyUseColor').isChecked(), 'choosing a swatch ticks "use a colour"');
   eq([], await overflow(pg));
   await pg.click('#lyFormBox [data-act=save]');
@@ -308,7 +308,7 @@ scenario('ui-layers: form edit: the layer fills the fields; Cancel closes withou
   eq('Tigranes the Great’s campaigns into Syria and Cappadocia, 83–69 BCE.', await pg.locator('#lyFormBox .ly-descrow textarea').inputValue());
   eq('c2', await pg.locator('#lyFCat').inputValue());
   ok(await pg.locator('#lyUseColor').isChecked());
-  eq('#2c6291', await pg.locator('#lyFormBox .ly-swatches input:checked').inputValue(), 'a stored colour is kept even when it is not one of the swatches');
+  eq('#2c6291', await pg.locator('#lyFormBox [data-swatches] input:checked').inputValue(), 'a stored colour is kept even when it is not one of the swatches');
   await pg.click('#lyFormBox [data-act=cancel]');
   ok(await pg.locator('#ly-form-view').isHidden() && (await pg.locator('#ly-list-view').isVisible()));
   eq(0, (await E(pg, () => window.__posts)).length);
@@ -514,10 +514,10 @@ scenario('ui-layers: form (s088): the date field is one row "Unknown | Exact" + 
   ok(/start/.test(parts.justify) && !/between/.test(parts.justify), 'the example follows the format, it is not pushed to the far right: ' + parts.justify);
   await pg.keyboard.press('Escape');
   // colour block
-  const use = await box('#lyUseColor'), sw = await box('#lyFormBox .ly-sw');
+  const use = await box('#lyUseColor'), sw = await box('#lyFormBox .ahm-sw');
   if (daisy()) ok(use.width >= 20 && use.width <= 26, 'checkbox about 22 px: ' + use.width); // the size comes from daisyUI: without its CSS the browser draws a 13 px box
-  ok(sw.width >= 30 && sw.height >= 30, 'swatch with its ring about 32 px: ' + sw.width);
-  eq(7, await pg.locator('#lyFormBox .ly-sw').count(), 'seven swatches');
+  ok(sw.width >= 20 && sw.height >= 20, 'the shared swatch of Routes, 22 px: ' + sw.width);
+  eq(7, await pg.locator('#lyFormBox .ahm-sw').count(), 'seven swatches');
 });
 
 scenario('ui-layers: form: the "+N" language picker opens under its pill row, inside the panel', async (pg) => {

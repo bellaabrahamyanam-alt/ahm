@@ -434,15 +434,7 @@ function lyOpenForm(ly) {
     stored = ly && ly.color ? ly.color : '',
     all = UI_SWATCHES.slice();
   if (stored && !all.some((c) => c.toLowerCase() === stored.toLowerCase())) all.push(stored);
-  for (const c of all) {
-    const s = kit.tpl('t-ly-sw'),
-      r = s.querySelector('input');
-    s.style.setProperty('--c', c);
-    r.value = c;
-    r.setAttribute('aria-label', 'Colour ' + c);
-    r.checked = !!stored && c.toLowerCase() === stored.toLowerCase();
-    box.append(s);
-  }
+  fields.swatches(box, { color: stored, colors: all, name: 'lycol' });
   use.checked = !!stored;
   box.addEventListener('change', () => (use.checked = true));
   use.addEventListener('change', () => {
