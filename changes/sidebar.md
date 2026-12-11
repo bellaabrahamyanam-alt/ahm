@@ -215,3 +215,6 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 
 ## 2026-12-10 T-078 One note form
 - Both note openers and savers share noteFill and noteRead; no redesign. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-075 "Add to layer": reuse the Routes button
+- One "Add to a layer" button (fields.addToLayer, the Routes look) in Explore, Borders, Rivers and Routes; layer chips unchanged. Verify: node tests/js/run.js.

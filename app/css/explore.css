@@ -64,8 +64,6 @@
 #side .ex-dash:hover { background: #f6f8e4; border-color: var(--base-fg-hover); }
 #side .ex-dash .ex-i { width: 14px; height: 14px; }
 #side .ex-add { margin: 0; display: contents; }
-#side .ex-mi { display: block; width: 100%; text-align: left; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--content-color); font: 13px var(--font-ui); cursor: pointer; min-height: 0; }
-#side .ex-mi:hover { background: var(--bg1-bg-color); }
 #side .ex-nhead { display: flex; align-items: center; }
 #side .ex-nhead .ex-sec { flex: 1; }
 #side .ex-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #e9e9e9; color: var(--color-primary); font: 600 13px var(--font-ui); cursor: pointer; min-height: 0; transition: background .12s; }
@@ -126,10 +124,6 @@ body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
 #side .ex-bigmk .ex-i { width: 26px; height: 26px; }
 #side .ex-emp b { color: var(--content-color); }
 /* the "Add to a layer" list is in flow, inside the card: nothing here depends on anchor positioning */
-#side .ex-lylist { display: grid; gap: 2px; margin: 8px 0 0; padding: 6px; max-height: 240px; overflow: auto; border: 1px solid #e3dec4; border-radius: 10px; background: var(--bg2-bg-color); }
-#side .ex-lylist[hidden] { display: none; }
-#side .ex-lylist .ex-mi { display: flex; align-items: center; gap: 8px; }
-#side .ex-lylist .ex-hint { margin: 0; padding: 6px 10px; }
 #side .ex-ldot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--ahm-muted)); }
 
 /* ---- stage 3: the place form (s64, s65, s66) ---- */

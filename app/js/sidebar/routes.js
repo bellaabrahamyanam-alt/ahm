@@ -430,14 +430,7 @@ function rtCardNode(s, l) {
   );
   q('nolayer').hidden = !!inLy.length;
   q('addwrap').hidden = !(can && free.length);
-  q('lymenu').replaceChildren(
-    ...free.map((ly) => {
-      const b = rtClone('t-rt-lyopt', { label: lyName(ly, l) });
-      b.dataset.lid = ly.id;
-      return b;
-    })
-  );
-  rtPopoverFallback(q('lymenu'));
+  q('addwrap').replaceChildren(fields.addToLayer(free.map((ly) => ({ id: ly.id, name: lyName(ly, l) })), (lid) => rtJoinLayer(s, lid)));
   q('notes').replaceChildren(
     ...notes.map((x) => {
       const a = fields.note({ title: x.title, lang: langName(x.lang), when: x.date ? dateText(x.date) : '', text: x.text });
@@ -459,23 +452,16 @@ const rtFillRanges = () => ['#rtOp', '#rtWidth'].forEach((id) => $(id) && typeof
 // ---- platform features with a fallback: invoker commands and anchor positioning for the "Add to a layer" menu ----
 const rtNative = () => !!window.HTMLButtonElement && 'commandForElement' in window.HTMLButtonElement.prototype && !!window.CSS && window.CSS.supports('anchor-name: --a');
 /** Without them the menu is a plain block under its button (routes.css), opened by the click handler below. */
-function rtPopoverFallback(menu) {
-  if (rtNative()) return;
-  menu.removeAttribute('popover');
-  menu.hidden = true;
+/** Puts the shown route into a layer. */
+async function rtJoinLayer(s, lid) {
+  try {
+    await postJSON(shUrl().layerSave, { layer_members: { id: lid, add: [s.id] } });
+    await lyReload();
+    rtRenderView();
+  } catch (err) {
+    rtErr(err.message);
+  }
 }
-const rtMenuClose = () => {
-  const m = $('#rtLyMenu');
-  if (!m) return;
-  if (m.hasAttribute('popover')) m.matches(':popover-open') && m.hidePopover();
-  else m.hidden = true;
-};
-if (!rtNative())
-  rtOn('#rtList', 'click', (e) => {
-    const m = $('#rtLyMenu');
-    if (m && e.target.closest('#rtLyBtn')) m.hidden = !m.hidden;
-    else if (m && !e.target.closest('#rtLyMenu')) m.hidden = true;
-  });
 
 /** Saves a change at once (the map is already showing it). */
 async function rtStyle(s, patch) {
@@ -535,16 +521,7 @@ async function rtCardClick(b) {
   else if (act === 'edit') rtOpenForm({ ...s });
   else if (act === 'editpath') rtStartDraw({ mode: 'edit', id: s.id });
   else if (act === 'addversion') rtStartDraw({ mode: 'version', id: s.id });
-  else if (act === 'addlayer') {
-    rtMenuClose();
-    try {
-      await postJSON(shUrl().layerSave, { layer_members: { id: b.dataset.lid, add: [s.id] } });
-      await lyReload();
-      rtRenderView();
-    } catch (err) {
-      rtErr(err.message);
-    }
-  } else if (act === 'reverse') {
+  else if (act === 'reverse') {
     try {
       await postJSON(shUrl().shapeSave, rtBody(s, { geometry: geomReverse(s.geometry), stops: (s.stops || []).slice().reverse() }));
       await rtReload();

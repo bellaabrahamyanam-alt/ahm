@@ -422,12 +422,7 @@ function shCardBody(s) {
     q('[data-layers]').append(b);
   });
   kit.show(q('[data-addlayer]'), can && free.length > 0);
-  free.forEach((ly) => {
-    const o = document.createElement('option');
-    o.value = ly.id;
-    o.textContent = lyName(ly, l);
-    q('#shAddLayer').append(o);
-  });
+  q('[data-addlayer]').replaceChildren(fields.addToLayer(free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })), (lid) => shJoinLayer(s, lid)));
   ns.forEach((n) => {
     const a = fields.note({ title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : '', text: n.text });
     if (can) {
@@ -507,16 +502,17 @@ $('#tab-shapes').addEventListener('change', async (e) => {
   else if (e.target.id === 'shOp') shStyle(s, { opacity: +e.target.value });
   else if (e.target.id === 'shWidth') shStyle(s, { width: +e.target.value });
   else if (e.target.id === 'shLabel') shStyle(s, { label: e.target.checked });
-  else if (e.target.id === 'shAddLayer' && e.target.value) {
-    try {
-      await postJSON(shUrl().layerSave, { layer_members: { id: e.target.value, add: [s.id] } });
-      await lyReload();
-      shRenderView();
-    } catch (err) {
-      shErr(err.message);
-    }
-  }
 });
+/** Puts the shown border into a layer. */
+async function shJoinLayer(s, lid) {
+  try {
+    await postJSON(shUrl().layerSave, { layer_members: { id: lid, add: [s.id] } });
+    await lyReload();
+    shRenderView();
+  } catch (err) {
+    shErr(err.message);
+  }
+}
 $('#tab-shapes').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-shact]');
   if (!b) return;

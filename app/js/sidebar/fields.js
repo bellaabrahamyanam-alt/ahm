@@ -37,6 +37,28 @@ const DF_FORMAT_GROUPS = [
   ['Year and coarser', ['y', 'c', 'm']],
 ];
 const fields = {
+  // ---------- "Add to a layer", one for every tab (the Routes button) ----------
+  /** layers = [{ id, name, color? }] that do not have the item yet; onPick(id). Returns the <details>. */
+  addToLayer(layers, onPick) {
+    const d = kit.tpl('t-addly'),
+      menu = d.querySelector('[data-menu]');
+    d.querySelector('[data-none]').hidden = layers.length > 0;
+    for (const ly of layers) {
+      const b = kit.tpl('t-addly-item'),
+        dot = b.querySelector('[data-dot]');
+      kit.fill(b, { label: ly.name });
+      b.dataset.lid = ly.id;
+      if (ly.color) dot.style.setProperty('--c', ly.color);
+      else dot.hidden = true;
+      b.addEventListener('click', (e) => {
+        e.stopPropagation(); // the card's own click handlers must not act on it
+        d.open = false;
+        onPick(ly.id);
+      });
+      menu.append(b);
+    }
+    return d;
+  },
   // ---------- date field (s047, s048) ----------
   /** date = null (unknown) or { fmt, ts, mode, ts_to }; opts { modes, names, fmt, blank }. blank: only one mode is offered and
    *  an empty field means "not set" (the period filter). */

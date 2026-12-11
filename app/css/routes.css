@@ -98,15 +98,9 @@
 #side .rt-check { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; font-size: 13px; line-height: 18px; color: var(--color-base-content); cursor: pointer; }
 #side #tab-routes .checkbox { --radius-selector: 4px; --size: 1.05rem; flex: none; }
 #side .rt-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--color-primary)); }
-#side #tab-routes .rt-dash { height: 28px; min-height: 0; gap: 6px; padding: 0 10px; border: 1px dashed #b4bac0; background: transparent; color: var(--color-primary); font-size: 12px; font-weight: 500; }
-#side #tab-routes .rt-dash .mr-i { width: 14px; height: 14px; }
 /* "Add to a layer": a popover tied to its button; without anchor positioning a plain block under the button */
-#side .rt-addwrap { position: relative; display: inline-flex; }
-#side .rt-menu { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; min-width: 12rem; max-height: 15rem; overflow: auto; margin: 0; padding: 6px; border: 1px solid #dcdcdc; border-radius: 12px; background: var(--color-neutral); box-shadow: 0 6px 18px rgb(0 0 0 / 0.14); }
-#side .rt-menu > .btn { display: flex; justify-content: flex-start; width: 100%; font-weight: 400; color: var(--color-base-content); }
 @supports (anchor-name: --a) {
   #side #rtLyBtn { anchor-name: --rt-ly; }
-  #side .rt-menu[popover] { position: fixed; position-anchor: --rt-ly; inset: auto; margin: 4px 0; position-area: block-end span-inline-end; position-try-fallbacks: flip-block; }
 }
 #side .rt-notes { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
 #side .rt-notes:empty { display: none; }

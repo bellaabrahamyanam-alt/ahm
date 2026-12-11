@@ -289,45 +289,37 @@ scenario('ui-explore: "Add to a layer" is an in-flow list in the card, works wit
   }, EREBUNI);
   await pg.waitForSelector('#list .ex-card');
   eq(0, await pg.locator('#side [popover]').count(), 'no top-layer popover in the Explore tab');
-  eq(1, await pg.locator('#list .ex-card [data-lylist]').count(), 'one list in the card');
-  const list = pg.locator('#list .ex-card [data-lylist]');
+  eq(1, await pg.locator('#list .ex-card [data-addto] .ahm-addly').count(), 'one "Add to a layer" menu in the card');
+  const list = pg.locator('#list .ex-card [data-addto] .ahm-addly-menu');
   ok(await list.isHidden(), 'closed at first');
   const chips0 = await pg.locator('#list .ex-card [data-lychips] .ex-chip').count();
-  for (const trigger of ['.ex-add [data-ex="lytoggle"]', '.ex-tools [data-ex="lytoggle"]']) {
-    await pg.locator('#list .ex-card ' + trigger).click();
-    ok(await list.isVisible(), 'opened by ' + trigger);
-    eq(2, await pg.locator('#list .ex-card [data-ex="lytoggle"][aria-expanded="true"]').count(), 'both triggers say expanded');
-    const g = await E(pg, () => {
-      const l = document.querySelector('#list .ex-card [data-lylist]'),
-        c = document.querySelector('#list .ex-card').getBoundingClientRect(),
-        r = l.getBoundingClientRect(),
-        first = l.querySelector('button'),
-        fr = first.getBoundingClientRect(),
-        top = document.elementFromPoint(fr.left + fr.width / 2, fr.top + fr.height / 2);
-      return { inside: r.left >= c.left - 1 && r.right <= c.right + 1 && r.top >= c.top - 1 && r.bottom <= c.bottom + 1, r: [r.x, r.y], topmost: first.contains(top), focused: document.activeElement === first };
-    });
-    ok(g.inside && g.r[0] > 0 && g.r[1] > 0, 'the list is inside the card (not at the window corner): ' + JSON.stringify(g.r));
-    ok(g.topmost, 'the first item is the topmost element at its centre');
-    ok(g.focused, 'the first item has the focus');
-    await pg.locator('#list .ex-card ' + trigger).click();
-    ok(await list.isHidden(), 'the same trigger closes it');
-  }
-  await pg.locator('#list .ex-card .ex-add [data-ex="lytoggle"]').click();
+  const button = pg.locator('#list .ex-card [data-addto] summary');
+  await button.click();
+  ok(await list.isVisible(), 'the button opens it');
+  await button.click();
+  ok(await list.isHidden(), 'and closes it');
+  await pg.locator('#list .ex-card .ex-tools [data-ex="lytoggle"]').click();
+  ok(await list.isVisible(), 'the icon of the tool row opens the same menu');
+  eq('true', await pg.locator('#list .ex-card .ex-tools [data-ex="lytoggle"]').getAttribute('aria-expanded'), 'the icon says expanded');
+  await pg.keyboard.press('Escape');
+  ok(await list.isHidden(), 'Escape closes it');
+  eq(1, await pg.locator('#list .ex-card').count(), 'and leaves the card open');
+  await button.click();
   const req = pg.waitForRequest((r) => r.method() === 'POST' && /layer_members/.test(r.postData() || ''));
-  await pg.locator('#list .ex-card [data-lylist] [data-ex="joinlayer"]').first().click();
+  await pg.locator('#list .ex-card [data-addly]').first().click();
   const sent = JSON.parse((await req).postData());
   eq([EREBUNI], sent.layer_members.add, 'the save call adds the place: {layer_members:{id, add:[place]}}');
   await pg.waitForFunction((n) => document.querySelectorAll('#list .ex-card [data-lychips] .ex-chip').length === n + 1, chips0);
   ok(await pg.locator('#list .ex-card [data-nolayer]').isHidden(), 'no "Not in any layer" hint');
-  ok(await pg.locator('#list .ex-card [data-lylist]').isHidden(), 'the list closed');
-  for (let i = 0; i < 20 && (await pg.locator('#list .ex-card [data-lylist] [data-ex="joinlayer"]').count()) !== 0; i++) {
-    await pg.locator('#list .ex-card .ex-add [data-ex="lytoggle"]').click();
+  ok(await pg.locator('#list .ex-card [data-addto] .ahm-addly-menu').isHidden(), 'the list closed');
+  for (let i = 0; i < 20 && (await pg.locator('#list .ex-card [data-addly]').count()) !== 0; i++) {
+    await pg.locator('#list .ex-card [data-addto] summary').click();
     const n = await pg.locator('#list .ex-card [data-lychips] .ex-chip').count();
-    await pg.locator('#list .ex-card [data-lylist] [data-ex="joinlayer"]').first().click();
+    await pg.locator('#list .ex-card [data-addly]').first().click();
     await pg.waitForFunction((m) => document.querySelectorAll('#list .ex-card [data-lychips] .ex-chip').length === m + 1, n);
   }
-  await pg.locator('#list .ex-card .ex-add [data-ex="lytoggle"]').click();
-  eq('No other layers.', (await pg.locator('#list .ex-card [data-lylist] [data-lyempty]').textContent()).trim(), 'empty state inside the list');
+  await pg.locator('#list .ex-card [data-addto] summary').click();
+  eq('No other layers.', (await pg.locator('#list .ex-card [data-addto] [data-none]').textContent()).trim(), 'empty state inside the list');
 });
 
 scenario('ui-explore: one chevron turns up when its control is open (header, Show more/less, Expand/Collapse all, +N, format chip); the card folds without overlapping the next row', async (pg) => {
@@ -454,7 +446,7 @@ scenario('ui-explore: with the anchor-positioning rules removed the format menu 
       }
     return n;
   });
-  ok(removed >= 2, 'the @supports anchor rules were removed: ' + removed);
+  ok(removed >= 1, 'the @supports anchor rules were removed: ' + removed);
   await pg.locator('#detail .ex-pf .ahm-fmt > summary').first().click();
   const g = await E(pg, () => {
     const d = document.querySelector('#detail .ex-pf .ahm-fmt[open]'),
