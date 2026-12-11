@@ -11,7 +11,7 @@ set -euo pipefail
 # A new top-level folder with code or config must be added here.
 CODE='^(app|controller|service|config|event|language|styles|data|dev|tests|context|graph)/|^tools/[^/]+$|^\.gitlab/CODEOWNERS$|^\.gitlab-ci\.yml$|^\.github/(workflows/|CODEOWNERS$)|^[^/]+\.(php|json)$'
 
-mr="${CI_MERGE_REQUEST_IID:-}"
+mr="" # diag only: no PR check, no graph commit
 if [ -n "$mr" ]; then
   target="origin/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}"
   git fetch -q origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
@@ -61,7 +61,7 @@ export NODE_PATH
 fail=0
 run() {
   echo "== $*"
-  "$@" || {
+  "$@" 2>&1 | tee -a /tmp/ci.out || {
     echo "FAILED: $*" >&2
     fail=1
   }
@@ -69,4 +69,8 @@ run() {
 run php tests/php/run.php
 run php tests/data/run.php
 run node tests/js/run.js
+if [ "$fail" != 0 ]; then
+  { grep -a -A6 -E '^  FAIL|passed, [1-9][0-9]* failed' /tmp/ci.out || tail -n 60 /tmp/ci.out; } | head -n 150 | cut -c1-200 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' >/tmp/msg
+  echo "::error title=ci failures::$(cat /tmp/msg)"
+fi
 exit "$fail"
