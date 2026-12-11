@@ -518,18 +518,29 @@ const fields = {
     if (o.danger) f.querySelector('[data-act="save"]').classList.replace('btn-primary', 'btn-error');
     return f;
   },
-  /** One note of a timeline: n = { title, lang, when, text }. Long text is clamped with Show more / Show less. */
-  note(n) {
+  /** One note, the look of the Explore card. n = { title, lang, when, text }; the caller adds its tools to [data-actions].
+   *  "Show more" is offered only when the folded text does not fit. o.managed: the caller handles that button itself. */
+  note(n, o = {}) {
     const a = kit.tpl('t-note'),
-      text = a.querySelector('.ahm-text'),
       more = a.querySelector('[data-more]');
     kit.fill(a, { title: n.title, lang: n.lang, when: n.when || 'No date', text: n.text });
-    kit.show(more, (n.text || '').length > 140);
-    more.addEventListener('click', () => {
-      const open = text.classList.toggle('ahm-clamp') === false;
-      more.textContent = open ? 'Show less' : 'Show more';
-    });
+    if (!o.managed) {
+      let open = false;
+      more.addEventListener('click', () => fields.noteFit(a, (open = !open)));
+      if (typeof ResizeObserver === 'function') new ResizeObserver(() => fields.noteFit(a, open)).observe(a.querySelector('p'));
+    }
     return a;
+  },
+  /** Folds or opens the text of one note and labels its button; returns true when the note is a long one. */
+  noteFit(a, open) {
+    const text = a.querySelector('p'),
+      btn = a.querySelector('[data-more]');
+    text.classList.toggle('ex-clamp', !open);
+    const long = open || text.scrollHeight > text.clientHeight + 1;
+    btn.hidden = !long;
+    btn.querySelector('[data-bind="morelabel"]').textContent = open ? 'Show less' : 'Show more';
+    btn.setAttribute('aria-expanded', String(open));
+    return long;
   },
   /** One list row: { id, title, sub, count, icon (a node or null) }. */
   row(r) {
