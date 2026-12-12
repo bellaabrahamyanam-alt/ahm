@@ -589,7 +589,7 @@
         <div class="ex-tools" data-in="inline full"><button type="button" class="ex-ib" data-ex="edit" data-can title="Edit place" aria-label="Edit place"><svg class="ex-i" aria-hidden="true"><use href="#ex-edit"/></svg></button><button type="button" class="ex-ib" data-ex="from" title="Directions from here" aria-label="Directions from here"><svg class="ex-i" aria-hidden="true"><use href="#ex-nav"/></svg></button><button type="button" class="ex-ib" data-can data-ex="lytoggle" aria-expanded="false" title="Add to a layer" aria-label="Add to a layer"><svg class="ex-i" aria-hidden="true"><use href="#ex-stack"/></svg></button><button type="button" class="ex-ib" data-ex="locate" title="Show on map" aria-label="Show on map"><svg class="ex-i" aria-hidden="true"><use href="#ex-locate"/></svg></button><span class="ex-sp"></span><button type="button" class="ex-ib" data-in="inline" data-ex="size" title="Larger panel" aria-label="Larger panel"><svg class="ex-i" aria-hidden="true"><use href="#ex-fit"/></svg></button></div>
         <div class="ex-names" data-names></div>
         <p class="ex-hint" data-cert hidden></p><p class="ex-hint" data-srcs hidden><span>Sources:</span> <span data-srclist></span></p>
-        <div data-in="inline dock full" data-layers><div class="ex-sec">Layers</div><div class="ex-chips" data-lychips></div><p class="ex-hint" data-nolayer hidden>Not in any layer.</p><div class="ex-add" data-can data-addto></div></div>
+        <div data-in="inline dock full" data-layers></div>
         <div data-in="inline" data-routes><div class="ex-sec">Routes</div><div class="ex-chips" data-rtchips></div><p class="ex-hint" data-noroute hidden>No route passes here.</p><div class="ex-chips ex-gap"><button type="button" class="ex-dash" data-ex="findpath">Find a path from here…</button><button type="button" class="ex-dash" data-ex="startroute" data-can>Start a route here</button></div></div>
         <div class="ex-nhead"><div class="ex-sec" data-bind="notes">Notes</div><button type="button" class="ex-btn ex-xall" data-ex="expandall" aria-expanded="false" hidden><span data-bind="alllabel">Expand all</span><svg class="ex-i ex-chev" aria-hidden="true"><use href="#ex-down"/></svg></button></div>
         <p class="ex-hint" data-scope hidden><span data-bind="scope"></span> <a href="#" data-ex="noteall">Show all notes</a></p>
@@ -607,6 +607,7 @@
       <label class="ahm-check"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm" data-lb><span>Show the name on the map</span></label></div></template>
     <template id="t-tri"><div class="join ahm-tri" role="radiogroup"></div></template>
     <template id="t-tri-seg"><label class="btn join-item"><input type="radio" class="mr-hide"><svg class="mr-i" aria-hidden="true"><use href="#ly-eye"/></svg></label></template>
+    <template id="t-lysec"><div class="ahm-lysec"><div class="ex-sec" data-bind="label"></div><div class="ex-chips" data-lychips></div><p class="ex-hint" data-nolayer hidden>Not in any layer.</p><div class="ex-add" data-addto></div></div></template>
     <template id="t-addly"><details class="dropdown ahm-addly"><summary class="ahm-addly-btn"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add to a layer</summary><div class="ahm-addly-menu" data-menu><p class="ahm-hint" data-none hidden>No other layers.</p></div></details></template>
     <template id="t-addly-item"><button type="button" class="btn btn-ghost btn-sm" data-addly><i class="ahm-ldot" data-dot></i><span data-bind="label"></span></button></template>
     <template id="t-ex-lychip"><span class="ex-chip"><button type="button" class="ex-chipb" data-ex="golayer"><i class="ex-cdot" data-dot></i><span data-bind="label"></span></button><button type="button" class="ex-x" data-can data-ex="leave" title="Take this place out of the layer (it stays on the main map)" aria-label="Take this place out of the layer"><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-x"/></svg></button></span></template>
@@ -620,7 +621,7 @@
       <div data-versions hidden><h4 class="mr-cap"><span data-bind="vtitle"></span></h4><div class="bd-vlist" data-vlist></div></div>
       <p class="bd-evid" data-evid hidden><span data-bind="cert"></span><span data-srcs hidden><span data-bind="sp"></span><span data-srclist></span></span></p>
       <div data-look></div>
-      <div><h4 class="mr-cap">In layers</h4><div class="bd-lyrow"><span class="bd-lyrow" data-layers></span><span data-addlayer hidden></span></div></div>
+      <div data-layers></div>
       <div><h4 class="mr-cap"><span data-bind="ntitle"></span></h4><div class="bd-notes" data-notes></div>
         <button type="button" class="ex-btn ex-primary" data-shact="addnote" data-can><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg> Add note</button></div>
       <p class="bd-osm" data-osm hidden>Outline © <a class="link link-primary" data-osmlink target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</p>
@@ -631,7 +632,6 @@
     <template id="t-bd-row"><li class="bd-item" data-sid><div class="bd-head"><span class="mr-tile" data-icon></span><div class="bd-ht" role="button" tabindex="0" aria-expanded="false"><b class="bd-title" data-bind="title"></b><span class="bd-sub" data-bind="sub"></span><span class="bd-sub" data-bind="alias" hidden></span></div>
       <span class="ahm-trihost" data-tri></span><svg class="mr-i bd-chev" aria-hidden="true"><use href="#mr-chev"/></svg></div><div class="bd-body" hidden></div></li></template>
     <template id="t-bd-chip"><button type="button" class="btn btn-sm rounded-full" data-bind="label"></button></template>
-    <template id="t-bd-lychip"><button type="button" class="btn btn-sm rounded-full" data-shact="layer"><i class="bd-dot"></i><span data-bind="label"></span></button></template>
     <template id="t-bd-src"><a class="link link-primary" target="_blank" rel="noopener noreferrer" data-bind="title"></a></template>
     <template id="t-bd-notebtn"><button type="button" class="ex-ib" data-shact="editnote" title="Edit note" aria-label="Edit note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></template>
     <template id="t-bd-srcopt"><label class="mr-row"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span data-bind="title"></span></label></template>
@@ -686,7 +686,7 @@
       <div><h4 class="mr-cap">Places on the way</h4><div class="rt-chips" data-chain></div><p class="mr-hint" data-nostops hidden>No places on the way yet. Edit the path and click places to make them stops.</p><p class="mr-hint" data-free hidden data-bind="free"></p></div>
       <div data-joins hidden><h4 class="mr-cap">Joins</h4><div class="rt-chips" data-jlist></div><p class="mr-hint">Routes that pass one of its places: use “Find a path” to chain them.</p></div>
       <div data-look></div>
-      <div><h4 class="mr-cap">In layers</h4><div class="rt-chips"><span class="rt-chips" data-layers></span><span class="mr-hint" data-nolayer hidden>None yet.</span><span data-addwrap hidden></span></div></div>
+      <div data-layers></div>
       <div><h4 class="mr-cap">Notes</h4><div class="rt-notes" data-notes></div><p class="mr-hint" data-nonotes hidden>No notes yet.</p><button type="button" class="ex-btn ex-primary" data-rtact="addnote" data-can><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add note</button></div>
       <p class="mr-hint" data-osm hidden>The path follows modern roads: © <a class="link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), via OSRM. Edit the path to match the historical one.</p>
       <div class="alert alert-error alert-soft rt-alert" role="alert"  hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtErr"></span></div></div></template>
@@ -697,7 +697,6 @@
     <template id="t-rt-arrow"><span class="rt-sep" aria-hidden="true">→</span></template>
     <template id="t-rt-km"><span class="rt-km" data-bind="km"></span></template>
     <template id="t-rt-none"><span class="mr-hint">No place on the way: it runs between free points.</span></template>
-    <template id="t-rt-lychip"><button type="button" class="btn btn-sm rounded-full rt-chip" data-rtact="layer"><i class="rt-dot"></i><span data-bind="label"></span></button></template>
     <template id="t-rt-noteact"><button type="button" class="ex-ib" title="Edit note" aria-label="Edit note" data-rtact="editnote"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button></template>
     <template id="t-rt-way"><li class="rt-way"><button type="button" class="rt-wpick"><b data-bind="title"></b><span data-bind="sum"></span></button><ol data-legs></ol></li></template>
     <template id="t-rt-leg"><li class="rt-leg"><button type="button" class="btn btn-sm rounded-full rt-chip" data-rtact="open"><svg class="mr-i" aria-hidden="true"><use href="#rt-line"/></svg><span data-bind="route"></span></button><span data-bind="ends"></span><span class="rt-km" data-bind="km"></span></li></template>

@@ -138,7 +138,6 @@
 #side .bd-introtxt { margin: 0; text-wrap: pretty; }
 #side .bd-more { display: inline; padding: 0; min-height: 0; height: auto; font-weight: 600; text-decoration: none; }
 #side .bd-types { margin-top: 10px; }
-#side .bd-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--bd-c); flex: none; }
 #side .bd-n { font-size: 11px; opacity: 0.65; }
 #side .bd-countline { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 4px; font-size: 13px; color: var(--ahm-muted); }
 #side .bd-countline b { color: var(--color-base-content); font-weight: 600; }
@@ -166,11 +165,8 @@
 #side .bd-name { display: flex; align-items: baseline; gap: 6px; font-size: 15px; color: var(--color-base-content); }
 #side .bd-tags { display: flex; gap: 4px; }
 #side .bd-tag { font-size: 11px; letter-spacing: 0.03em; color: var(--ahm-muted); }
-#side .bd-vlist, #side .bd-lyrow { display: flex; flex-wrap: wrap; gap: 8px; }
 #side .bd-in .btn.rounded-full { height: 30px; border-radius: 9999px; min-height: 0; padding: 0 14px; font-size: 13px; font-weight: 400; border: 0; background: var(--color-base-300); color: var(--color-base-content); box-shadow: none; }
 #side .bd-in .btn.rounded-full.btn-primary { background: var(--color-primary); border-color: transparent; color: var(--color-primary-content); }
-#side .bd-in .btn.bd-dash { border: 1px dashed var(--bd-dash-line); background: transparent; color: var(--color-primary); gap: 6px; }
-#side .bd-in .bd-lyrow .btn { gap: 6px; }
 #side .bd-in .mr-cap { margin: 0 0 2px; }
 #side .bd-evid { margin: 0; font-size: 12px; color: var(--ahm-muted); }
 #side .bd-notes { display: flex; flex-direction: column; gap: 8px; margin: 0; }
@@ -206,7 +202,6 @@
 #side .bd-notes .badge { height: 18px; border: 0; background: var(--color-base-300); color: var(--color-base-content); font-size: 11px; }
 #side .bd-notes .ahm-text { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--color-base-content); }
 #side .bd-in .bd-vlist .btn.rounded-full { padding: 0 12px; font-size: 12px; }
-#side .bd-lyrow .bd-dot { border-radius: 50%; width: 8px; height: 8px; }
 /* add a border (s075) */
 #side .bd-find { display: flex; gap: 8px; margin-top: 8px; }
 #side .bd-find .field { flex: 1; min-width: 0; }

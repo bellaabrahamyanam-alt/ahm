@@ -396,15 +396,13 @@ function shCardBody(s) {
     fields.look({ prefix: 'sh', color: s.color, opacity: s.opacity, opLabel: kind === 'area' ? 'Fill opacity' : 'Line opacity', minOpacity: 0, width: w, label: s.label, disabled: !can }),
   );
   kit.show(q('[data-widthrow]'), kind === 'line');
-  inLy.forEach((ly) => {
-    const b = kit.tpl('t-bd-lychip');
-    kit.fill(b, { label: lyName(ly, l) });
-    b.dataset.lid = ly.id;
-    b.querySelector('.bd-dot').style.setProperty('--bd-c', ly.color || UI_SWATCHES[0]);
-    q('[data-layers]').append(b);
-  });
-  kit.show(q('[data-addlayer]'), can && free.length > 0);
-  q('[data-addlayer]').replaceChildren(fields.addToLayer(free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })), (lid) => shJoinLayer(s, lid)));
+  q('[data-layers]').replaceChildren(
+    fields.layerSection(
+      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
+      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
+      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => shLayerChange(s, lid, 'remove'), onAdd: (lid) => shLayerChange(s, lid, 'add') },
+    ),
+  );
   ns.forEach((n) => {
     const a = fields.note({ title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : '', text: n.text });
     if (can) {
@@ -481,11 +479,12 @@ $('#tab-shapes').addEventListener('change', async (e) => {
   else if (e.target.id === 'shWidth') shStyle(s, { width: +e.target.value });
   else if (e.target.id === 'shLabel') shStyle(s, { label: e.target.checked });
 });
-/** Puts the shown border into a layer. */
-async function shJoinLayer(s, lid) {
+/** Puts the shown border into a layer, or takes it out (op = add | remove). */
+async function shLayerChange(s, lid, op) {
   try {
-    await postJSON(shUrl().layerSave, { layer_members: { id: lid, add: [s.id] } });
+    await postJSON(shUrl().layerSave, { layer_members: { id: lid, [op]: [s.id] } });
     await lyReload();
+    shRenderList();
     shRenderView();
   } catch (err) {
     shErr(err.message);
@@ -501,7 +500,6 @@ $('#tab-shapes').addEventListener('click', async (e) => {
   if (act === 'cancel') return shCancelForm();
   if (!s) return;
   if (act === 'fit') shFit(s.id);
-  else if (act === 'layer') lyOpen(b.dataset.lid);
   else if (act === 'addnote') lyOpenNoteDlg(s, null, 'border');
   else if (act === 'editnote') lyOpenNoteDlg(s, layerNotes.find((n) => n.id === b.dataset.id), 'border');
   else if (act === 'edit') shOpenForm({ id: s.id, kind: shapeKind(s.geometry), ...s });

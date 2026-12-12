@@ -215,6 +215,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-084 refactor: one layers section (the Explore one) in Explore, Routes, Borders and Rivers (2026-12-11)
+  fields.layerSection: title, chips with x, Not in any layer, dashed Add to a layer. Routes, Borders and Rivers can now also take an item out of a layer. Verify: node tests/js/run.js.
 - [x] T-083 refactor: one visibility control (the Layers one) in Layers, Borders, Rivers and Routes (2026-12-11)
   fields.tri replaces the Layers radio group and the bd-eye / rt-eye checkboxes; Borders, Rivers and Routes offer Show | Hide (no Only: there is nothing for it to mean there). Verify: node tests/js/run.js.
 - [x] T-082 refactor: one pinned bar for Save | Cancel and Add buttons in every tab (2026-12-11)

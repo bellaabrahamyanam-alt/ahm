@@ -79,7 +79,6 @@
 #side .rt-km { font-size: 11px; color: var(--ahm-muted); }
 #side .rt-check { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; font-size: 13px; line-height: 18px; color: var(--color-base-content); cursor: pointer; }
 #side #tab-routes .checkbox { --radius-selector: 4px; --size: 1.05rem; flex: none; }
-#side .rt-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--color-primary)); }
 /* "Add to a layer": a popover tied to its button; without anchor positioning a plain block under the button */
 @supports (anchor-name: --a) {
   #side #rtLyBtn { anchor-name: --rt-ly; }

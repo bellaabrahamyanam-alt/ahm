@@ -325,10 +325,8 @@ function rvCard(c, s, { free, notes, osm }) {
   c.querySelectorAll('[data-vlist] button').forEach((b) => b.textContent === 'no dates' && (b.textContent = 'whole period'));
   if (!can) {
     q('[data-look]').hidden = true;
-    q('[data-layers]').closest('div:not(.bd-lyrow)').hidden = true;
+    q('[data-layers]').hidden = true;
   }
-  const add = q('[data-addlayer]');
-  if (!add.hidden) add.replaceChildren(fields.addToLayer(free.map((ly) => ({ id: ly.id, name: lyName(ly, l) })), rvAddToLayer));
   if (can)
     c.querySelectorAll('[data-notes] [data-actions]').forEach((a, i) => {
       const x = kit.tpl('t-rv-notedel');
@@ -360,19 +358,6 @@ async function rvDeleteRiver() {
     shClose();
     await shReload();
     await lyReload();
-  } catch (e) {
-    shErr(e.message);
-  }
-}
-async function rvAddToLayer(lid) {
-  const s = shCur(),
-    ly = lyById(lid);
-  if (!s || !ly) return;
-  try {
-    await postJSON(shUrl().layerSave, { layer_members: { id: ly.id, add: [{ shape: s.id }], remove: [] } });
-    await lyReload();
-    shRenderList();
-    shRenderView();
   } catch (e) {
     shErr(e.message);
   }

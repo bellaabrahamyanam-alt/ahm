@@ -393,16 +393,12 @@ function rtCardNode(s, l) {
   q('jlist').replaceChildren(...joins.slice(0, 12).map((r) => rtRouteChip(r, shapeName(r, l))));
   q('look').replaceChildren(fields.look({ prefix: 'rt', color: s.color, opacity: s.opacity, width: s.width || shapeType(s.type).width, label: s.label, disabled: !can }));
   q('layers').replaceChildren(
-    ...inLy.map((ly) => {
-      const b = rtClone('t-rt-lychip', { label: lyName(ly, l) });
-      b.dataset.lid = ly.id;
-      if (ly.color) b.style.setProperty('--c', ly.color);
-      return b;
-    })
+    fields.layerSection(
+      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
+      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
+      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => rtLayerChange(s, lid, 'remove'), onAdd: (lid) => rtLayerChange(s, lid, 'add') },
+    ),
   );
-  q('nolayer').hidden = !!inLy.length;
-  q('addwrap').hidden = !(can && free.length);
-  q('addwrap').replaceChildren(fields.addToLayer(free.map((ly) => ({ id: ly.id, name: lyName(ly, l) })), (lid) => rtJoinLayer(s, lid)));
   q('notes').replaceChildren(
     ...notes.map((x) => {
       const a = fields.note({ title: x.title, lang: x.lang, when: x.date ? dateText(x.date) : '', text: x.text });
@@ -424,10 +420,10 @@ const rtFillRanges = () => ['#rtOp', '#rtWidth'].forEach((id) => $(id) && typeof
 // ---- platform features with a fallback: invoker commands and anchor positioning for the "Add to a layer" menu ----
 const rtNative = () => !!window.HTMLButtonElement && 'commandForElement' in window.HTMLButtonElement.prototype && !!window.CSS && window.CSS.supports('anchor-name: --a');
 /** Without them the menu is a plain block under its button (routes.css), opened by the click handler below. */
-/** Puts the shown route into a layer. */
-async function rtJoinLayer(s, lid) {
+/** Puts the shown route into a layer, or takes it out (op = add | remove). */
+async function rtLayerChange(s, lid, op) {
   try {
-    await postJSON(shUrl().layerSave, { layer_members: { id: lid, add: [s.id] } });
+    await postJSON(shUrl().layerSave, { layer_members: { id: lid, [op]: [s.id] } });
     await lyReload();
     rtRenderView();
   } catch (err) {
@@ -487,7 +483,6 @@ async function rtCardClick(b) {
   }
   if (!s) return;
   if (act === 'fit') AHM.map.fitTo(bboxCorners(shBox(s)));
-  else if (act === 'layer') lyOpen(b.dataset.lid);
   else if (act === 'addnote') lyOpenNoteDlg(s, null, 'route');
   else if (act === 'editnote') lyOpenNoteDlg(s, layerNotes.find((n) => n.id === b.dataset.id), 'route');
   else if (act === 'edit') rtOpenForm({ ...s });
