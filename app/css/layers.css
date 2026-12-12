@@ -21,7 +21,7 @@
 /* ---- layer cards: colour edge, name, category in capitals, counts, the three-state join (s085, s086) ---- */
 #side .ly-cards, #side .ly-picks { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 #side .ly-cards { gap: 10px; }
-#side .ly-card { padding: 12px 12px 12px 10px; border: 1px solid #ebe7ce; border-left: 4px solid var(--ly-c, #cfc9a6); border-radius: 12px; background: var(--color-base-200); color: var(--color-base-content); }
+#side .ly-card { padding: 12px 12px 12px 10px; border: 1px solid #ebe7ce; --accent: var(--ly-c, #cfc9a6); border-radius: 12px; background: var(--color-base-200); color: var(--color-base-content); }
 #side .ly-head { display: flex; align-items: center; gap: 8px; }
 #side .ly-title { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: none; min-height: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 #side .ly-name { color: var(--color-base-content); transition: color 0.12s; font-size: 15px; font-weight: 600; line-height: 18px; overflow-wrap: anywhere; text-wrap: balance; }
@@ -47,7 +47,7 @@
 #side .ly-login { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 
 /* ---- choose places and borders (s087) ---- */
-#side .ly-banner { padding: 12px 14px; border: 1px solid #ebe7ce; border-left: 3px solid var(--color-primary); border-radius: 12px; background: var(--color-base-200); }
+#side .ly-banner { padding: 12px 14px; border: 1px solid #ebe7ce; border-radius: 12px; background: var(--color-base-200); }
 #side .ly-banner b { font-size: 15px; font-weight: 600; }
 #side .ly-banner p { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: #5c6a72; }
 #side .ly-chips { display: flex; align-items: center; gap: 8px; }

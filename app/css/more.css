@@ -8,7 +8,7 @@
 
 /* ---- the accordion card (s019) ---- */
 #side .mr-card { background: var(--color-base-200); border: 1px solid #ebe7ce; border-radius: 12px; color: var(--color-base-content); overflow: visible; }
-#side .mr-card[open] { border-left: 3px solid var(--color-primary); }
+#side .mr-card[open] { }
 #side .mr-head { display: flex; align-items: center; gap: 12px; padding: 12px 40px 12px 12px; min-height: 0; font: inherit; color: inherit; cursor: pointer; }
 #side .mr-card[open] .mr-head { padding-left: 10px; }
 #side .mr-tile { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none; border: 1px solid #e6e0bf; border-radius: 8px; background: var(--color-base-100); color: var(--color-primary); }
@@ -58,7 +58,7 @@
 #side .mr-edit > summary::-webkit-details-marker { display: none; }
 #side .mr-edit:not([open]) > summary { display: inline-flex; padding: 6px 14px; border: 1px dashed #b9c4d6; border-radius: 999px; }
 #side .mr-edit-open, #side .mr-edit-chev { display: none; }
-#side .mr-edit[open] { border: 1px solid #ebe7ce; border-left: 3px solid var(--color-primary); background: var(--color-base-100); padding: 10px 10px 12px; }
+#side .mr-edit[open] { border: 1px solid #ebe7ce; background: var(--color-base-100); padding: 10px 10px 12px; }
 #side .mr-edit[open] > summary { color: var(--color-base-content); padding-bottom: 8px; border-bottom: 1px solid #ebe7ce; }
 #side .mr-edit[open] .mr-edit-add { display: none; }
 #side .mr-edit[open] .mr-edit-open { display: inline; flex: 1; font-weight: 600; }

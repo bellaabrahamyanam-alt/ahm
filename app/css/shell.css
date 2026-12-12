@@ -267,3 +267,7 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 :is(#side, #dlg) .ahm-name .ahm-period > .ahm-row { min-height: 0; height: 17.4px; }
 :is(#side, #dlg) .ahm-name .ahm-period > .ahm-row .btn { height: 17.4px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-primary); font: 600 12px/17.4px var(--font-ui); }
 :is(#side, #dlg) .ex-addname { justify-self: start; align-self: flex-start; height: 28px; min-height: 0; margin: 0; border-style: dashed; }
+
+/* The accent line at the left of an open card / banner (the Explore one: straight, 3 px, clipped by the card): every tab. */
+#side :is(.ex-card, .bd-open, .rt-open, .rv-card, .ly-card, .ly-banner, .rt-banner, .bd-headcard, .rv-banner, .ex-pin, .ex-newsrc, .mr-card[open], .mr-edit[open]) { position: relative; overflow: hidden; border-left: 1px solid #e3dec4; }
+#side :is(.bd-open, .rt-open, .rv-card, .ly-card, .ly-banner, .rt-banner, .bd-headcard, .rv-banner, .ex-pin, .ex-newsrc, .mr-card[open], .mr-edit[open])::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent, var(--color-primary)); z-index: 2; pointer-events: none; }

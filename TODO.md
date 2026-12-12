@@ -215,6 +215,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-087 One pencil, one trash, one icon button, one accent line (2026-12-11)
+  Every pencil and trash is the Routes pencil / Explore trash in an Explore icon button (Borders edit-shape uses the Routes path icon); open cards use the straight Explore accent line; Routes list reset no longer strips the padding of the shared menus. Cross-tab test now includes the Routes form. Verify: node tests/js/run.js.
 - [x] T-086 Old classes deleted (2026-12-11)
   Checked the source for the old Add note, Add to a layer, bar, eye and date classes: none are left (only unused icon symbols).
 - [x] T-085 refactor: one names editor look and one Add another name button in every form (2026-12-11)
