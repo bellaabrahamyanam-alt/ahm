@@ -120,7 +120,6 @@ body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
 #side .ex-pin { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg2-bg-color); border: 1px solid #e3dec4; border-left: 3px solid var(--color-primary); font-size: 13px; color: var(--ahm-muted); }
 
 #side .ex-pfnames { display: grid; gap: 8px; }
-#side .ex-addname { justify-self: start; border-style: dashed; }
 #side .ex-srcrow { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; cursor: pointer; }
 #side .ex-srcrow span { display: grid; }
 #side .ex-srcrow small { color: var(--ahm-muted); }
@@ -142,10 +141,7 @@ body.ex-form #foot { display: none; }
 #side #detail .ahm-form-body { flex: 1; overflow: visible; }
 #side #detail .ahm-name { background: var(--bg2-bg-color); border-color: #e3dec4; border-radius: 12px; }
 /* type pills wrap and are all shown: no "+N" picker for types (s064) */
-#side .ex-pf [data-type] .ahm-pill-row { flex-wrap: wrap; }
-#side .ex-pf [data-type] .ahm-pill[hidden] { display: inline-flex; }
 #side .ex-pf [data-type] .ahm-more { display: none; }
-#side .ex-pf [data-type] .ahm-pill { gap: 6px; }
 
 /* the open card IS the list item: sidebar.css li.on would add a second background and a second left bar around it */
 #side #list > li.ex-open.on, #side #list > li.ex-open.on:hover { background: none; position: static; }
@@ -223,10 +219,6 @@ body.ex-form #foot { display: none; }
 #side #detail .ahm-title { font: 600 17px/normal var(--font-serif); margin: 0; }
 #side .ex-pin { display: block; font-size: 13px; margin-top: 6px; padding: 12px 14px; border: 1px solid #e3dec4; border-left: 3px solid var(--color-primary); border-radius: 12px; background: var(--bg2-bg-color); color: #7b858b; }
 #side .ex-pin > span { font: 12px/18px var(--font-ui); }
-#side .ex-pf .ahm-name { padding: 10px; margin: 0; border: 1px solid #e3dec4; border-radius: 12px; background: var(--bg2-bg-color); }
-#side .ex-pf .ahm-pill { border: 0; border-radius: 14px; background: #e9e9e9; height: 28px; min-height: 28px; padding: 0 11px; font: 500 12px/28px var(--font-ui); color: #333c43; }
-#side .ex-pf .ahm-pill.btn-primary { background: var(--color-primary); color: #fff; }
-#side .ex-pf .ahm-name [data-value="name"] { height: 36px; box-sizing: border-box; padding: 0 11px; border: 1px solid #d6d2ba; border-radius: 8px; background: #edeada; font: 13px var(--font-ui); color: #333c43; }
 #side .ex-pf .ex-unit { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 11px; border: 1px solid #d6d2ba; border-radius: 8px; background: #edeada; }
 #side .ex-pf .ex-unit input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; box-shadow: none; font: 13px var(--font-ui); appearance: textfield; }
 #side .ex-pf .ex-unit span { color: var(--ahm-muted); font-size: 13px; }
@@ -234,19 +226,8 @@ body.ex-form #foot { display: none; }
 #side .ex-pf > .ex-sec { margin: 16px 0 8px; }
 #side .ex-pin .ex-i { display: block; width: 14px; height: 14px; }
 #side .ex-pf .ahm-hint { margin: 6px 0 0; }
-#side .ex-pf .ex-addname { margin: 0; }
-#side .ex-pf .ahm-name { margin: 0 0 8px; }
-#side .ex-pf .ahm-name > * + * { margin-top: 10px; }
-#side .ex-pf .ahm-name > .card-body { padding: 0; gap: 10px; }
-#side .ex-pf .ahm-name { box-shadow: none; }
 /* name card spacing (protocss s7): pills 28, input row +8, period row +9 at 12/17.4, padding 10 */
-#side .ex-pf .ahm-name > .card-body { gap: 0; }
-#side .ex-pf .ahm-name .ahm-card-body > .ahm-row { margin-top: 8px; }
-#side .ex-pf .ahm-name .ahm-period { margin-top: 9px; padding: 0; min-height: 0; border: 0; }
-#side .ex-pf .ahm-name .ahm-period > .ahm-row { font: 12px/17.4px var(--font-ui); align-items: center; gap: 8px; }
 /* name card buttons (s7): blue, the "up" arrow only from the second name on */
-#side .ex-pf .ahm-name .ahm-row .btn { color: var(--color-primary); }
-#side .ex-pf .ahm-name:first-child [data-act="up"] { display: none; }
 
 /* one chevron icon (pointing down), turned up while its control is open */
 #side .ex-chev { transition: rotate 150ms ease-out; }
@@ -266,9 +247,6 @@ body.ex-form #foot { display: none; }
 @media (prefers-reduced-motion: reduce) { #side .ex-card[data-mode] .ex-b { transition: none; } }
 
 /* ---- numbers of frames s28, s47, s65 (protocss) ---- */
-#side .ex-pf .ahm-name .ahm-period b { font-weight: 600; }
-#side .ex-pf .ahm-name .ahm-period > .ahm-row { min-height: 0; height: 17.4px; }
-#side .ex-pf .ahm-name .ahm-period > .ahm-row .btn { height: 17.4px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-primary); font: 600 12px/17.4px var(--font-ui); }
 #side .ex-srcrow { padding: 5px 0; font-size: 13px; }
 #side .ex-srcrow b { font: 600 13px/1.4 var(--font-ui); }
 #side .ex-srcrow small { font: 12px/17.4px var(--font-ui); }

@@ -141,13 +141,11 @@
 #side .rt-in .mr-dot.mr-a { background: #2e7d32; }
 #side .rt-in .mr-dot.mr-b { background: var(--color-primary); }
 /* s034: the mode track on its own row, then the format pill at the left and the preview at the right */
-#side #rtFormView [data-type] .ahm-pill { height: 28px; font-size: 12px; }
 #side #rtFormView .ahm-form { flex: 1 0 auto; gap: 0; }
 #side #rtFormView .ahm-form-body { overflow: visible; }
 #side .rt-fields > div > .mr-cap { margin: 16px 0 8px; line-height: 11px; }
 #side .rt-namelist { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
 #side #rtFormView .ahm-name:only-child :is([data-act="up"], [data-act="del"]) { display: none; }
-#side #rtFormView [data-type] .ahm-pill { gap: 7px; }
 #side .rt-tico { width: 14px; height: 14px; stroke: var(--c); stroke-width: 2.4; }
 #side .btn-primary > .rt-tico { stroke: currentColor; }
 #side #tab-routes .rt-two-way { gap: 12px; min-height: 48px; margin-top: 4px; font-size: 13px; }
@@ -157,4 +155,3 @@
 /* ---- the narrow panel (320px) ---- */
 @container rt (max-width: 300px) {
 }
-#side #rtFormView .ahm-name { border: 1px solid var(--bd-line, #e3dec4); }

@@ -568,6 +568,11 @@ scenario('browser: the date block, its format menu and the +N picker look the sa
       title: cs('.ahm-fmt .ahm-menu li.menu-title', ['fontSize', 'textTransform', 'letterSpacing']),
       input: cs('.ahm-date-g input[type="number"]', ['height', 'backgroundColor', 'borderRadius']),
       era: cs('.ahm-date-g .ahm-seg', ['height', 'backgroundColor']),
+      name: cs('.ahm-name', ['backgroundColor', 'borderRadius', 'paddingTop', 'borderTopWidth']),
+      pill: cs('.ahm-name .ahm-pill:not(.btn-primary)', ['height', 'backgroundColor', 'borderRadius', 'fontSize', 'fontWeight']),
+      pillOn: cs('.ahm-name .ahm-pill.btn-primary', ['height', 'backgroundColor', 'color']),
+      nameInput: cs('.ahm-name [data-value="name"]', ['height', 'backgroundColor', 'borderRadius', 'fontSize']),
+      addName: cs('[data-act="addname"]', ['borderTopStyle', 'color', 'fontSize', 'height']),
       menuOnTop: (() => { d.querySelector('.ahm-fmt .ahm-menu').scrollIntoView({ block: 'center' }); const m = d.querySelector('.ahm-fmt .ahm-menu').getBoundingClientRect(), c = document.elementFromPoint(m.left + 20, m.top + 20); return !!c && d.querySelector('.ahm-menu').contains(c); })(),
     };
   }, root);
