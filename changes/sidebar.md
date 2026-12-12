@@ -245,3 +245,9 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 
 ## 2026-12-11 T-086 Old classes deleted
 - Checked the source for the old Add note, Add to a layer, bar, eye and date classes: none are left (only unused icon symbols).
+
+## 2026-12-11 T-087 One pencil, one trash, one icon button, one accent line
+- Every pencil and trash is the Routes pencil / Explore trash in an Explore icon button (Borders edit-shape uses the Routes path icon); open cards use the straight Explore accent line; Routes list reset no longer strips the padding of the shared menus. Cross-tab test now includes the Routes form. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-088 refactor: one edit view (the Borders one) for places, routes, layers and borders
+- Routes and Layers edit an existing item inside a card with the list-row header and a blue Edit title (t-editcard); Explore keeps its card but with the same header and title; all edit titles share one style; name-row remove buttons are one colour. Verify: node tests/js/run.js.

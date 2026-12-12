@@ -572,7 +572,7 @@ scenario('browser: the date block, its format menu and the +N picker look the sa
       pill: cs('.ahm-name .ahm-pill:not(.btn-primary)', ['height', 'backgroundColor', 'borderRadius', 'fontSize', 'fontWeight']),
       pillOn: cs('.ahm-name .ahm-pill.btn-primary', ['height', 'backgroundColor', 'color']),
       nameInput: cs('.ahm-name [data-value="name"]', ['height', 'backgroundColor', 'borderRadius', 'fontSize']),
-      addName: cs('[data-act="addname"]', ['borderTopStyle', 'color', 'fontSize', 'height']),
+      addName: cs('[data-act="addname"], [data-rtact="addname"]', ['borderTopStyle', 'color', 'fontSize', 'height']),
       menuOnTop: (() => { d.querySelector('.ahm-fmt .ahm-menu').scrollIntoView({ block: 'center' }); const m = d.querySelector('.ahm-fmt .ahm-menu').getBoundingClientRect(), c = document.elementFromPoint(m.left + 20, m.top + 20); return !!c && d.querySelector('.ahm-menu').contains(c); })(),
     };
   }, root);
@@ -589,10 +589,20 @@ scenario('browser: the date block, its format menu and the +N picker look the sa
   await pg.evaluate(() => shOpen(shapes.find((x) => x.type === 'kingdom').id));
   await pg.click('#shList .bd-open [data-shact=edit]'); await pg.waitForTimeout(500);
   await openDate('#shForm'); seen.border = await probe('#shForm');
+  await pg.click('[data-tab="routes"]');
+  await pg.evaluate(() => {
+    const p = places.slice(0, 2);
+    shapes = shapes.concat([{ id: 'rx', type: 'trade', color: '#c9a227', opacity: 0.85, label: true, twoway: true, names: [{ lang: 'en', name: 'Test road' }], date_from: null, date_to: null, source: '',
+      stops: p.map((x) => x.id), geometry: { type: 'LineString', coordinates: p.map((x) => [x.lon, x.lat]) } }]);
+    rts.keys = null; update(); rtOpen && rtOpen('rx');
+  });
+  await pg.waitForTimeout(500);
+  await pg.click('#rtList .rt-open [data-rtact=edit], #rtList .rt-open button[title^="Edit names"]'); await pg.waitForTimeout(500);
+  await openDate('#rtFormView'); seen.route = await probe('#rtFormView');
   await pg.click('[data-tab="layers"]'); await pg.click('#lyNew'); await pg.waitForTimeout(500);
   await openDate('#ly-form-view'); seen.layer = await probe('#ly-form-view');
-  for (const k of ['border', 'layer']) for (const p of Object.keys(seen.place)) eq(seen.place[p], seen[k][p], `${k}: ${p} is the same as in the place form`);
-  ok(seen.place.menuOnTop && seen.border.menuOnTop && seen.layer.menuOnTop, 'the open format menu is drawn on top of the form');
+  for (const k of ['border', 'route', 'layer']) for (const p of Object.keys(seen.place)) eq(seen.place[p], seen[k][p], `${k}: ${p} is the same as in the place form`);
+  ok(seen.place.menuOnTop && seen.border.menuOnTop && seen.route.menuOnTop && seen.layer.menuOnTop, 'the open format menu is drawn on top of the form');
 });
 
 scenario('browser: the pinned bottom button ("Add border", "Add route", "Add river", "Add layer") looks the same in every tab', null, async (pg, S) => {

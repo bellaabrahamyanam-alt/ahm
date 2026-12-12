@@ -267,3 +267,20 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 :is(#side, #dlg) .ahm-name .ahm-period > .ahm-row { min-height: 0; height: 17.4px; }
 :is(#side, #dlg) .ahm-name .ahm-period > .ahm-row .btn { height: 17.4px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-primary); font: 600 12px/17.4px var(--font-ui); }
 :is(#side, #dlg) .ex-addname { justify-self: start; align-self: flex-start; height: 28px; min-height: 0; margin: 0; border-style: dashed; }
+
+/* The accent line at the left of an open card / banner (the Explore one: straight, 3 px, clipped by the card): every tab. */
+#side :is(.ex-card, .ahm-editcard, .bd-open, .rt-open, .rv-card, .ly-card, .ly-banner, .rt-banner, .bd-headcard, .rv-banner, .ex-pin, .ex-newsrc, .mr-card[open], .mr-edit[open]) { position: relative; overflow: hidden; border-left: 1px solid #e3dec4; }
+#side :is(.ahm-editcard, .bd-open, .rt-open, .rv-card, .ly-card, .ly-banner, .rt-banner, .bd-headcard, .rv-banner, .ex-pin, .ex-newsrc, .mr-card[open], .mr-edit[open])::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent, var(--color-primary)); z-index: 2; pointer-events: none; }
+
+/* The title of every edit view (Borders is the model): blue, bold, 18 px. */
+:is(#side, #dlg) .ahm-title { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--color-primary); }
+/* The card an item is edited in: its header (as the list row), then the form. */
+#side .ahm-editcard { margin: 0 0 8px; border-radius: 12px; border: 1px solid #e3dec4; background: var(--color-base-200); }
+#side .ahm-editcard > .bd-head { cursor: default; }
+#side .ahm-editcard .bd-chev { display: block; rotate: 180deg; }
+#side .ahm-editcard-body { margin: 0 12px 0 10px; padding: 0 0 12px; border-top: 1px solid #e3dec4; font-size: 13px; }
+#side .ahm-dot-tile { background: var(--c); }
+/* Explore: a place being edited keeps the header of a list card: no size / close buttons, the chevron points up (as Borders). */
+#side .ex-card[data-editing] :is([data-ex="size"], [data-ex="close"]) { display: none; }
+#side .ex-card[data-editing] .ex-ch { display: grid; }
+#side .ex-card[data-editing] .ex-chev { rotate: 180deg; }

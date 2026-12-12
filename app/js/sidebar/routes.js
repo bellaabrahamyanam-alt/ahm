@@ -552,7 +552,6 @@ function rtOpenForm(f) {
     save = bar.querySelector('[data-act="save"]'),
     cancel = bar.querySelector('[data-act="cancel"]');
   form.id = 'rtForm';
-  kit.show(form.querySelector('.ahm-title'), false);
   cancel.classList.remove('btn-soft');
   save.dataset.rtact = 'save';
   cancel.dataset.rtact = 'cancel';
@@ -566,8 +565,15 @@ function rtOpenForm(f) {
   q('vnote').hidden = !prev;
   rtFormChain(q('chain'), pend ? pend.ids : rtVertexIds(geomLines(f.geometry)[0] || []));
   q('stophint').hidden = !f.id;
+  body.querySelector('.rt-banner').hidden = !!f.id; // an existing route: its card header says it
   form.querySelector('[data-body]').append(body);
-  view.replaceChildren(form);
+  if (f.id) {
+    const card = kit.tpl('t-editcard');
+    kit.fill(card, { title: shapeName(f, l), sub: [shapeType(f.type).label, km].filter(Boolean).join(' · ') });
+    card.querySelector('[data-icon]').append(shIconNode(f.type, 'line'));
+    card.querySelector('[data-slot]').append(form);
+    view.replaceChildren(card);
+  } else view.replaceChildren(form);
   fields.nameList(body.querySelector('#rtNames'), languages, names);
   const pills = fields.typePills(rtTypeItems(), type),
     two = body.querySelector('#rtTwo');

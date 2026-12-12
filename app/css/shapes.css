@@ -152,7 +152,7 @@
 #side .bd-title { font-size: 15px; font-weight: 600; line-height: 20px; color: var(--color-base-content); }
 #side .bd-sub { font-size: 12px; line-height: 16px; color: var(--ahm-muted); }
 #side .bd-chev { display: none; color: var(--ahm-muted); }
-#side .bd-open { background: var(--color-base-200); border-color: var(--bd-line); border-left: 3px solid var(--color-primary); }
+#side .bd-open { background: var(--color-base-200); border-color: var(--bd-line); }
 #side .bd-open .bd-head { padding-left: 8px; }
 #side .bd-open .bd-title { color: var(--color-primary); }
 #side .bd-open .bd-chev { display: block; rotate: 180deg; }
@@ -173,7 +173,7 @@
 #side .bd-osm { margin: 0; font-size: 12px; color: var(--ahm-muted); }
 
 /* ---- full views: add, drawing, form (s075, s076, s077, s033) ---- */
-#side .bd-headcard { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 12px 12px; border: 1px solid var(--bd-line); border-left: 3px solid var(--color-primary); border-radius: 12px; background: var(--color-base-200); }
+#side .bd-headcard { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 12px 12px; border: 1px solid var(--bd-line); border-radius: 12px; background: var(--color-base-200); }
 #side .bd-headcard h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--color-base-content); }
 #side .bd-headcard p { margin: 0; font-size: 12px; color: var(--ahm-muted); }
 #side .bd-seg > .btn:first-child { background: var(--color-base-100); }
@@ -302,7 +302,7 @@
 #side #tab-shapes .rv-lock { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 12px; line-height: 17px; color: #5c6a72; }
 
 /* ---- select rivers (s101) ---- */
-#side #tab-shapes .rv-card { margin: 4px 0 8px; border: 1px solid var(--rv-line); border-left: 3px solid var(--color-primary); border-radius: 12px; background: var(--color-base-200); }
+#side #tab-shapes .rv-card { margin: 4px 0 8px; border: 1px solid var(--rv-line); border-radius: 12px; background: var(--color-base-200); }
 #side #tab-shapes .rv-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 8px 12px; list-style: none; font: 600 15px var(--rv-serif); color: var(--color-base-content); cursor: pointer; }
 #side #tab-shapes .rv-head::-webkit-details-marker { display: none; }
 #side #tab-shapes .rv-chev { rotate: 180deg; color: var(--ahm-muted); }
@@ -342,7 +342,7 @@
 
 /* ---- add a river, drawing a river part (s079, s103, s104) ---- */
 #side #tab-shapes .rv-view { gap: 0; }
-#side #tab-shapes .rv-banner { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--rv-line); border-left: 3px solid var(--color-primary); border-radius: 12px; background: var(--color-base-200); }
+#side #tab-shapes .rv-banner { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--rv-line); border-radius: 12px; background: var(--color-base-200); }
 #side #tab-shapes .rv-banner h3 { margin: 0 0 3px; font: 600 16px var(--rv-serif); color: var(--color-base-content); }
 #side #tab-shapes .rv-banner .rv-hint { margin: 0; }
 #side #tab-shapes .rv-banner.rv-small { padding: 12px 14px 12px 12px; }

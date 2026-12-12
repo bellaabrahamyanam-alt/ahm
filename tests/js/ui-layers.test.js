@@ -220,7 +220,7 @@ scenario('ui-layers: card (s086): opens in place, three places then "+ 4 more", 
       name = li.querySelector('.ly-name');
     return { bar: getComputedStyle(li, '::before').content, onClass: li.classList.contains('on'), nameColor: getComputedStyle(name).color, cardColor: getComputedStyle(li).color };
   });
-  eq({ bar: 'none', onClass: false }, { bar: look.bar, onClass: look.onClass }, 'no accent bar on top of the colour edge');
+  eq({ bar: '""', onClass: false }, { bar: look.bar, onClass: look.onClass }, 'the colour edge is the straight bar of the shared card look (no second bar, no leaked li.on rule)');
   eq(look.cardColor, look.nameColor, 'the layer name is not drawn in the link colour');
   await pg.click(card('A') + ' .ly-title');
   eq(3, await pg.locator('#lyList > li').count(), 'the list is back');

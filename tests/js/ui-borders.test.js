@@ -200,7 +200,7 @@ scenario('borders (browser): card: icons on top, look, layers, notes; a version 
   let card = pg.locator('#shList .bd-open');
   eq(1, await card.count(), 'the open row unfolds into the card');
   for (const a of ['edit', 'editshape', 'addversion', 'fit', 'delete']) ok((await card.locator(`[data-shact=${a}]`).count()) === 1, 'icon action ' + a);
-  ok(await card.locator('[data-shact=delete]').evaluate((e) => e.classList.contains('text-error')), 'delete is red');
+  ok(await card.locator('[data-shact=delete]').evaluate((e) => e.classList.contains('ex-danger')), 'delete is red');
   ok(/versions in time · 2/i.test(await card.innerText()) && (await card.locator('[data-vlist] [aria-current]').count()) === 1, 'Versions in time lists both, one marked');
   ok(/no dates/.test(await card.locator('[data-vlist]').innerText()), 'a version without dates says "no dates"');
   ok((await card.locator('[data-swatches] .ahm-sw:not(.ahm-pick)').count()) >= 6 && (await card.locator('#shLabel').count()) === 1 && (await card.locator('#shOp').count()) === 1, 'LOOK has swatches, opacity and the name toggle');

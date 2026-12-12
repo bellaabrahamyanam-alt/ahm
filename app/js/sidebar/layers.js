@@ -391,7 +391,14 @@ function lyOpenForm(ly) {
     host = $('#ly-form-view');
   f.id = 'lyFormBox';
   f.addEventListener('submit', (e) => e.preventDefault());
-  host.replaceChildren(f); // in the page first: the language pills measure their row
+  if (ly) {
+    const card = kit.tpl('t-editcard');
+    kit.fill(card, { title: lyName(ly, l), sub: ly.category ? catName(catById(ly.category), l) : '' });
+    card.querySelector('[data-icon]').style.setProperty('--c', ly.color || '#cfc9a6');
+    card.querySelector('[data-icon]').classList.add('ahm-dot-tile');
+    card.querySelector('[data-slot]').append(f);
+    host.replaceChildren(card);
+  } else host.replaceChildren(f); // in the page first: the language pills measure their row
   lyRenderView();
   const body = f.querySelector('[data-body]'),
     names = kit.tpl('t-mr-names'),
