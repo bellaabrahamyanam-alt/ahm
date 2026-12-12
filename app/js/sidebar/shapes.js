@@ -222,8 +222,7 @@ function shRenderList() {
       const t = shapeType(s.type),
         when = shapeWhen(s),
         also = nameMatch(s, typed, l), // an old name found by the search (T-043)
-        li = kit.tpl('t-bd-row'),
-        eye = li.querySelector('[data-vis]');
+        li = kit.tpl('t-bd-row');
       li.dataset.sid = s.id;
       li.querySelector('[data-icon]').append(shIconNode(s.type, shapeKind(s.geometry) === 'area' ? 'area' : 'line'));
       li.querySelector('[data-icon]').title = t.label;
@@ -231,8 +230,7 @@ function shRenderList() {
         nv = isRiver(s) && open ? shapeVersions(s).length : 0;
       kit.fill(li, { title: shapeName(s, l), sub: `${t.label} · ${shapeKind(s.geometry) === 'area' ? 'area' : 'line'}${nv ? ' · ' + (nv + 1) + ' versions' : when ? ' · ' + when : ''}`, alias: also ? 'also called ' + also : '' });
       li.querySelector('[data-bind="alias"]').hidden = !also;
-      eye.dataset.vis = s.id;
-      eye.checked = !sh.hidden.has(s.id);
+      li.querySelector('[data-tri]').replaceChildren(fields.tri({ name: 'vis-' + s.id, value: sh.hidden.has(s.id) ? 'hide' : 'show', id: s.id }));
       li.querySelector('.bd-ht').setAttribute('aria-expanded', String(sh.open === s.id && shOnTab() && !sh.form));
       if (sh.open === s.id && shOnTab() && !sh.form) shExpand(li, s);
       else if (sh.form && sh.formNode && sh.form.id === s.id) shFormInRow(li);
@@ -241,7 +239,7 @@ function shRenderList() {
   );
 }
 $('#shList').addEventListener('click', (e) => {
-  if (e.target.closest('.bd-eye') || e.target.closest('.bd-body')) return;
+  if (e.target.closest('.ahm-tri') || e.target.closest('.bd-body')) return;
   const li = e.target.closest('li[data-sid]');
   if (!li || e.detail > 1) return;
   sh.open === li.dataset.sid && !sh.form ? shClose() : shOpen(li.dataset.sid);
@@ -255,12 +253,12 @@ $('#shList').addEventListener('keydown', (e) => {
 });
 $('#shList').addEventListener('dblclick', (e) => {
   const li = e.target.closest('li[data-sid]');
-  if (li && !e.target.closest('.bd-eye') && !e.target.closest('.bd-body')) shOpen(li.dataset.sid, true);
+  if (li && !e.target.closest('.ahm-tri') && !e.target.closest('.bd-body')) shOpen(li.dataset.sid, true);
 });
 $('#shList').addEventListener('change', (e) => {
   const id = e.target.dataset.vis;
   if (!id) return;
-  e.target.checked ? sh.hidden.delete(id) : sh.hidden.add(id);
+  e.target.value === 'show' ? sh.hidden.delete(id) : sh.hidden.add(id);
   shPush();
 });
 $('#shTypes').addEventListener('click', (e) => {
@@ -398,15 +396,13 @@ function shCardBody(s) {
     fields.look({ prefix: 'sh', color: s.color, opacity: s.opacity, opLabel: kind === 'area' ? 'Fill opacity' : 'Line opacity', minOpacity: 0, width: w, label: s.label, disabled: !can }),
   );
   kit.show(q('[data-widthrow]'), kind === 'line');
-  inLy.forEach((ly) => {
-    const b = kit.tpl('t-bd-lychip');
-    kit.fill(b, { label: lyName(ly, l) });
-    b.dataset.lid = ly.id;
-    b.querySelector('.bd-dot').style.setProperty('--bd-c', ly.color || UI_SWATCHES[0]);
-    q('[data-layers]').append(b);
-  });
-  kit.show(q('[data-addlayer]'), can && free.length > 0);
-  q('[data-addlayer]').replaceChildren(fields.addToLayer(free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })), (lid) => shJoinLayer(s, lid)));
+  q('[data-layers]').replaceChildren(
+    fields.layerSection(
+      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
+      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
+      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => shLayerChange(s, lid, 'remove'), onAdd: (lid) => shLayerChange(s, lid, 'add') },
+    ),
+  );
   ns.forEach((n) => {
     const a = fields.note({ title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : '', text: n.text });
     if (can) {
@@ -483,11 +479,12 @@ $('#tab-shapes').addEventListener('change', async (e) => {
   else if (e.target.id === 'shWidth') shStyle(s, { width: +e.target.value });
   else if (e.target.id === 'shLabel') shStyle(s, { label: e.target.checked });
 });
-/** Puts the shown border into a layer. */
-async function shJoinLayer(s, lid) {
+/** Puts the shown border into a layer, or takes it out (op = add | remove). */
+async function shLayerChange(s, lid, op) {
   try {
-    await postJSON(shUrl().layerSave, { layer_members: { id: lid, add: [s.id] } });
+    await postJSON(shUrl().layerSave, { layer_members: { id: lid, [op]: [s.id] } });
     await lyReload();
+    shRenderList();
     shRenderView();
   } catch (err) {
     shErr(err.message);
@@ -503,7 +500,6 @@ $('#tab-shapes').addEventListener('click', async (e) => {
   if (act === 'cancel') return shCancelForm();
   if (!s) return;
   if (act === 'fit') shFit(s.id);
-  else if (act === 'layer') lyOpen(b.dataset.lid);
   else if (act === 'addnote') lyOpenNoteDlg(s, null, 'border');
   else if (act === 'editnote') lyOpenNoteDlg(s, layerNotes.find((n) => n.id === b.dataset.id), 'border');
   else if (act === 'edit') shOpenForm({ id: s.id, kind: shapeKind(s.geometry), ...s });
@@ -599,14 +595,13 @@ function shOpenForm(f) {
   }
   kit.fill(namesBox, { codeNote: prev ? '' : LANG_HINT });
   frame.querySelector('[data-body]').append(namesBox, rest);
-  // Save | Cancel of the frame go into the pinned bar (kit mr-bar2); the grey Cancel is the plain kit button
-  const pin = kit.tpl('t-bd-pin');
-  frame.querySelectorAll('.ahm-bar > button').forEach((x) => {
+  // the frame's Save | Cancel is the shared pinned bar; this tab reads them through data-shact
+  frame.querySelectorAll('.ahm-pin > button').forEach((x) => {
     x.dataset.shact = x.dataset.act;
     x.classList.remove('btn-soft');
-    pin.querySelector('.mr-bar2').append(x);
   });
-  frame.querySelector('.ahm-bar').remove();
+  const pin = frame.querySelector('.ahm-pin'); // it goes under the frame, or into the pinned slot of Add border
+  pin.remove();
   fields.nameList(q('[data-names]'), languages.map((x) => ({ code: x.code, name: langName(x.code) })), names);
   const cur = f.type || shTypeList()[0] || 'territory';
   sh.formRefs = {

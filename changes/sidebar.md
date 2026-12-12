@@ -227,3 +227,21 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 
 ## 2026-12-10 T-080 Same component, same look
 - "Add to a layer" button no longer takes daisyUI colour classes; one "Add note" button (Explore look); the name-period date block is no longer compacted by the period row rules. Files: index.html, shell.css, explore.css, layers.css, shapes.css, sidebar.test.js.
+
+## 2026-12-11 T-081 refactor: one look for the date format menu and the +N picker in every tab
+- The three copies of the menu CSS (Explore, Borders, Layers) are one block in shell.css; a browser test compares the date block, its menu and inputs across the place, border and layer forms. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-082 refactor: one pinned bar for Save | Cancel and Add buttons in every tab
+- One .ahm-pin (shell.css) replaces bd-pin, ly-pin, rt-pin, rv-pin and the three .ahm-bar rules; dialogs use it flat; Borders no longer moves buttons out of the form bar. Cross-tab test compares the bottom button. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-083 refactor: one visibility control (the Layers one) in Layers, Borders, Rivers and Routes
+- fields.tri replaces the Layers radio group and the bd-eye / rt-eye checkboxes; Borders, Rivers and Routes offer Show | Hide (no Only: there is nothing for it to mean there). Verify: node tests/js/run.js.
+
+## 2026-12-11 T-084 refactor: one layers section (the Explore one) in Explore, Routes, Borders and Rivers
+- fields.layerSection: title, chips with x, Not in any layer, dashed Add to a layer. Routes, Borders and Rivers can now also take an item out of a layer. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-085 refactor: one names editor look and one Add another name button in every form
+- The names editor and its pills are one block in shell.css (Explore, Borders, Routes, Rivers, Layers, dialogs); Routes, More and Layers use the same Add another name / Add a description button; the cross-tab test now compares them. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-086 Old classes deleted
+- Checked the source for the old Add note, Add to a layer, bar, eye and date classes: none are left (only unused icon symbols).

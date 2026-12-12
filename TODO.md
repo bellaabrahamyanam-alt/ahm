@@ -215,6 +215,18 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-086 Old classes deleted (2026-12-11)
+  Checked the source for the old Add note, Add to a layer, bar, eye and date classes: none are left (only unused icon symbols).
+- [x] T-085 refactor: one names editor look and one Add another name button in every form (2026-12-11)
+  The names editor and its pills are one block in shell.css (Explore, Borders, Routes, Rivers, Layers, dialogs); Routes, More and Layers use the same Add another name / Add a description button; the cross-tab test now compares them. Verify: node tests/js/run.js.
+- [x] T-084 refactor: one layers section (the Explore one) in Explore, Routes, Borders and Rivers (2026-12-11)
+  fields.layerSection: title, chips with x, Not in any layer, dashed Add to a layer. Routes, Borders and Rivers can now also take an item out of a layer. Verify: node tests/js/run.js.
+- [x] T-083 refactor: one visibility control (the Layers one) in Layers, Borders, Rivers and Routes (2026-12-11)
+  fields.tri replaces the Layers radio group and the bd-eye / rt-eye checkboxes; Borders, Rivers and Routes offer Show | Hide (no Only: there is nothing for it to mean there). Verify: node tests/js/run.js.
+- [x] T-082 refactor: one pinned bar for Save | Cancel and Add buttons in every tab (2026-12-11)
+  One .ahm-pin (shell.css) replaces bd-pin, ly-pin, rt-pin, rv-pin and the three .ahm-bar rules; dialogs use it flat; Borders no longer moves buttons out of the form bar. Cross-tab test compares the bottom button. Verify: node tests/js/run.js.
+- [x] T-081 refactor: one look for the date format menu and the +N picker in every tab (2026-12-11)
+  The three copies of the menu CSS (Explore, Borders, Layers) are one block in shell.css; a browser test compares the date block, its menu and inputs across the place, border and layer forms. Verify: node tests/js/run.js.
 - [x] T-080 Same component, same look (2026-12-10)
   Found by the owner from screenshots: "Add to a layer" was solid in Borders and Rivers; four different "Add note" buttons; the date block in a name period was restyled. Now one each. A test guards it. Verify: node tests/js/run.js.
 - [x] T-077 Note display: reuse the Explore one (2026-12-10)

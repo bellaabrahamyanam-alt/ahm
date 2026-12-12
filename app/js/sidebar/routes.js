@@ -149,15 +149,13 @@ function rtFillRow(li, s, l, open) {
   li.style.setProperty('--c', s.color);
   kit.fill(li.querySelector('.rt-row'), { name: shapeName(s, l), sub: [t.label, !open && !s.twoway ? 'one way' : '', km, ends, shapeWhen(s)].filter(Boolean).join(' · ') });
   li.querySelector('.rt-ht').setAttribute('aria-expanded', String(open));
-  const vis = li.querySelector('[data-vis]');
-  vis.dataset.vis = s.id;
-  vis.checked = !rts.hidden.has(s.id);
+  li.querySelector('[data-tri]').replaceChildren(fields.tri({ name: 'vis-' + s.id, value: rts.hidden.has(s.id) ? 'hide' : 'show', id: s.id }));
   kit.show(body, open);
   body.replaceChildren(...(open ? [rtCardNode(s, l)] : []));
 }
 // the rows (click opens, double click also moves the map), the eye, the type chips, search, fit, reset
 rtOn('#rtList', 'click', (e) => {
-  if (e.target.closest('.rt-eye') || e.target.closest('.rt-body')) return;
+  if (e.target.closest('.ahm-tri') || e.target.closest('.rt-body')) return;
   const row = e.target.closest('.rt-row');
   if (!row || e.detail > 1) return;
   const id = row.parentElement.dataset.sid;
@@ -171,12 +169,12 @@ rtOn('#rtList', 'keydown', (e) => {
 });
 rtOn('#rtList', 'dblclick', (e) => {
   const row = e.target.closest('.rt-row');
-  if (row && !e.target.closest('.rt-eye')) rtOpen(row.parentElement.dataset.sid, true);
+  if (row && !e.target.closest('.ahm-tri')) rtOpen(row.parentElement.dataset.sid, true);
 });
 rtOn('#rtList', 'change', (e) => {
   const id = e.target.dataset.vis;
   if (!id) return;
-  e.target.checked ? rts.hidden.delete(id) : rts.hidden.add(id);
+  e.target.value === 'show' ? rts.hidden.delete(id) : rts.hidden.add(id);
   shPush();
 });
 rtOn('#rtTypes', 'click', (e) => {
@@ -395,16 +393,12 @@ function rtCardNode(s, l) {
   q('jlist').replaceChildren(...joins.slice(0, 12).map((r) => rtRouteChip(r, shapeName(r, l))));
   q('look').replaceChildren(fields.look({ prefix: 'rt', color: s.color, opacity: s.opacity, width: s.width || shapeType(s.type).width, label: s.label, disabled: !can }));
   q('layers').replaceChildren(
-    ...inLy.map((ly) => {
-      const b = rtClone('t-rt-lychip', { label: lyName(ly, l) });
-      b.dataset.lid = ly.id;
-      if (ly.color) b.style.setProperty('--c', ly.color);
-      return b;
-    })
+    fields.layerSection(
+      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
+      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
+      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => rtLayerChange(s, lid, 'remove'), onAdd: (lid) => rtLayerChange(s, lid, 'add') },
+    ),
   );
-  q('nolayer').hidden = !!inLy.length;
-  q('addwrap').hidden = !(can && free.length);
-  q('addwrap').replaceChildren(fields.addToLayer(free.map((ly) => ({ id: ly.id, name: lyName(ly, l) })), (lid) => rtJoinLayer(s, lid)));
   q('notes').replaceChildren(
     ...notes.map((x) => {
       const a = fields.note({ title: x.title, lang: x.lang, when: x.date ? dateText(x.date) : '', text: x.text });
@@ -426,10 +420,10 @@ const rtFillRanges = () => ['#rtOp', '#rtWidth'].forEach((id) => $(id) && typeof
 // ---- platform features with a fallback: invoker commands and anchor positioning for the "Add to a layer" menu ----
 const rtNative = () => !!window.HTMLButtonElement && 'commandForElement' in window.HTMLButtonElement.prototype && !!window.CSS && window.CSS.supports('anchor-name: --a');
 /** Without them the menu is a plain block under its button (routes.css), opened by the click handler below. */
-/** Puts the shown route into a layer. */
-async function rtJoinLayer(s, lid) {
+/** Puts the shown route into a layer, or takes it out (op = add | remove). */
+async function rtLayerChange(s, lid, op) {
   try {
-    await postJSON(shUrl().layerSave, { layer_members: { id: lid, add: [s.id] } });
+    await postJSON(shUrl().layerSave, { layer_members: { id: lid, [op]: [s.id] } });
     await lyReload();
     rtRenderView();
   } catch (err) {
@@ -489,7 +483,6 @@ async function rtCardClick(b) {
   }
   if (!s) return;
   if (act === 'fit') AHM.map.fitTo(bboxCorners(shBox(s)));
-  else if (act === 'layer') lyOpen(b.dataset.lid);
   else if (act === 'addnote') lyOpenNoteDlg(s, null, 'route');
   else if (act === 'editnote') lyOpenNoteDlg(s, layerNotes.find((n) => n.id === b.dataset.id), 'route');
   else if (act === 'edit') rtOpenForm({ ...s });
@@ -555,7 +548,7 @@ function rtOpenForm(f) {
     form = fields.form(title, { save: f.id ? 'Save' : prev ? 'Save version' : 'Save route', cancel: pend ? 'Discard' : 'Cancel' }),
     body = kit.tpl('t-rt-fields'),
     q = (a) => body.querySelector(`[data-${a}]`),
-    bar = form.querySelector('.ahm-bar'),
+    bar = form.querySelector('.ahm-pin'),
     save = bar.querySelector('[data-act="save"]'),
     cancel = bar.querySelector('[data-act="cancel"]');
   form.id = 'rtForm';
@@ -564,7 +557,7 @@ function rtOpenForm(f) {
   save.dataset.rtact = 'save';
   cancel.dataset.rtact = 'cancel';
   if (pend) cancel.before(kit.tpl('t-rt-back'));
-  bar.classList.toggle('rt-three', !!pend);
+  bar.classList.toggle('ahm-pin-three', !!pend);
   kit.fill(body, {
     title,
     sub: pend ? `${km} · ${pend.coords.length} points. Places are matched from the ends.` : km,

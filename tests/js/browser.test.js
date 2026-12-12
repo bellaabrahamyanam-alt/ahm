@@ -549,3 +549,65 @@ scenario('browser: foundation v2: fields (date, pills +N, language filter, names
   });
   for (const k of Object.keys(r)) ok(r[k] === true, 'fields: ' + k);
 });
+
+// ---- one component, one look: the same date block and the same pop-ups in every tab ----
+scenario('browser: the date block, its format menu and the +N picker look the same in the place form, the border form and the layer form', null, async (pg, S) => {
+  await pg.setViewportSize({ width: 420, height: 1200 });
+  await pg.goto(S.base + '/'); await pg.waitForTimeout(1200);
+  const probe = async (root) => pg.evaluate((root) => {
+    const r = document.querySelector(root), cs = (sel, props) => {
+      const e = r.querySelector(sel); if (!e) return 'missing ' + sel;
+      const c = getComputedStyle(e); return props.map((p) => c[p]).join('|');
+    };
+    const d = r.querySelector('.ahm-date');
+    return {
+      modes: cs('.ahm-modes', ['backgroundColor', 'borderRadius', 'height']),
+      fmt: cs('.ahm-fmt > summary', ['backgroundColor', 'height', 'fontSize', 'borderRadius']),
+      menu: cs('.ahm-fmt .ahm-menu', ['backgroundColor', 'borderRadius', 'fontSize', 'paddingTop', 'borderTopWidth', 'width']),
+      item: cs('.ahm-fmt .ahm-menu li > button', ['minHeight', 'fontSize', 'paddingLeft', 'color']),
+      title: cs('.ahm-fmt .ahm-menu li.menu-title', ['fontSize', 'textTransform', 'letterSpacing']),
+      input: cs('.ahm-date-g input[type="number"]', ['height', 'backgroundColor', 'borderRadius']),
+      era: cs('.ahm-date-g .ahm-seg', ['height', 'backgroundColor']),
+      name: cs('.ahm-name', ['backgroundColor', 'borderRadius', 'paddingTop', 'borderTopWidth']),
+      pill: cs('.ahm-name .ahm-pill:not(.btn-primary)', ['height', 'backgroundColor', 'borderRadius', 'fontSize', 'fontWeight']),
+      pillOn: cs('.ahm-name .ahm-pill.btn-primary', ['height', 'backgroundColor', 'color']),
+      nameInput: cs('.ahm-name [data-value="name"]', ['height', 'backgroundColor', 'borderRadius', 'fontSize']),
+      addName: cs('[data-act="addname"]', ['borderTopStyle', 'color', 'fontSize', 'height']),
+      menuOnTop: (() => { d.querySelector('.ahm-fmt .ahm-menu').scrollIntoView({ block: 'center' }); const m = d.querySelector('.ahm-fmt .ahm-menu').getBoundingClientRect(), c = document.elementFromPoint(m.left + 20, m.top + 20); return !!c && d.querySelector('.ahm-menu').contains(c); })(),
+    };
+  }, root);
+  const openDate = async (root) => {
+    await pg.click(`${root} .ahm-date [data-modes] input[value="exact"]`);
+    await pg.click(`${root} .ahm-date .ahm-fmt summary`);
+    await pg.waitForTimeout(200);
+  };
+  const seen = {};
+  await pg.evaluate(() => openDlg('place', { lon: 44.6, lat: 40.2, name: 'X' }));
+  await openDate('#dPlaceForm'); seen.place = await probe('#dPlaceForm');
+  await pg.evaluate(() => document.querySelector('#dlg').close());
+  await pg.click('[data-tab="shapes"]');
+  await pg.evaluate(() => shOpen(shapes.find((x) => x.type === 'kingdom').id));
+  await pg.click('#shList .bd-open [data-shact=edit]'); await pg.waitForTimeout(500);
+  await openDate('#shForm'); seen.border = await probe('#shForm');
+  await pg.click('[data-tab="layers"]'); await pg.click('#lyNew'); await pg.waitForTimeout(500);
+  await openDate('#ly-form-view'); seen.layer = await probe('#ly-form-view');
+  for (const k of ['border', 'layer']) for (const p of Object.keys(seen.place)) eq(seen.place[p], seen[k][p], `${k}: ${p} is the same as in the place form`);
+  ok(seen.place.menuOnTop && seen.border.menuOnTop && seen.layer.menuOnTop, 'the open format menu is drawn on top of the form');
+});
+
+scenario('browser: the pinned bottom button ("Add border", "Add route", "Add river", "Add layer") looks the same in every tab', null, async (pg, S) => {
+  await pg.setViewportSize({ width: 420, height: 900 });
+  await pg.goto(S.base + '/'); await pg.waitForTimeout(1200);
+  const seen = {};
+  for (const tab of ['shapes', 'routes', 'rivers', 'layers']) {
+    await pg.click(`[data-tab="${tab}"]`); await pg.waitForTimeout(500);
+    seen[tab] = await pg.evaluate((tab) => {
+      const b = [...document.querySelectorAll(`#tab-${tab === 'rivers' ? 'shapes' : tab} .ahm-pin:not([hidden]) > .btn-primary`)].find((e) => e.offsetParent);
+      if (!b) return 'no pinned button';
+      const c = getComputedStyle(b), p = getComputedStyle(b.parentElement);
+      return [c.height, c.borderRadius, c.fontSize, c.fontWeight, c.backgroundColor, p.position, p.borderTopWidth].join('|');
+    }, tab);
+  }
+  for (const t of ['routes', 'rivers', 'layers']) eq(seen.shapes, seen[t], `${t}: the pinned button is the same as in Borders`);
+  ok(!/no pinned/.test(seen.shapes), 'Borders has one: ' + seen.shapes);
+});

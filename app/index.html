@@ -352,8 +352,8 @@
 <div class="alert alert-error alert-soft rt-alert" role="alert" id="rtNoRoad" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtRoadMsg">No road between these two points: a straight line was used.</span></div>
 <div><button type="button" class="btn btn-neutral rt-sm" data-rtadd="undo"><svg class="mr-i" aria-hidden="true"><use href="#rt-undo"/></svg>Undo</button></div>
 </div>
-<div class="rt-pin" id="rtPinAdd" hidden><button type="button" class="btn btn-primary" data-rtadd="new"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add route</button></div>
-<div class="rt-pin" id="rtPinDraw" hidden><button type="button" class="btn btn-primary" id="rtFinish" data-rtadd="finish">Finish</button><button type="button" class="btn btn-neutral" data-rtadd="canceldraw">Cancel</button></div>
+<div class="ahm-pin" id="rtPinAdd" hidden><button type="button" class="btn btn-primary" data-rtadd="new"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add route</button></div>
+<div class="ahm-pin" id="rtPinDraw" hidden><button type="button" class="btn btn-primary" id="rtFinish" data-rtadd="finish">Finish</button><button type="button" class="btn btn-neutral" data-rtadd="canceldraw">Cancel</button></div>
 </div>
 <div id="rtFormView" class="rt-view bd-form" hidden></div>
         </section>
@@ -375,7 +375,7 @@
 <p id="lyCountLine" class="ly-count"><b id="lyCountN"></b> <span id="lyCountT"></span></p>
 <ul id="lyList" class="ly-cards"></ul>
 <p id="lyEmpty" class="mr-empty" hidden><span id="lyEmptyT"></span></p>
-<div id="ly-add" class="ly-pin" hidden><button type="button" id="lyNew" class="btn btn-primary"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add layer</span></button></div>
+<div id="ly-add" class="ahm-pin" hidden><button type="button" id="lyNew" class="btn btn-primary"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add layer</span></button></div>
 </div>
 <div id="ly-pick-view" class="ly-view" hidden>
 <div class="ly-banner" role="note"><b>Choose the places and borders of this layer</b><p>Click places or borders on the map, or tick them below. Everything stays on the main map.</p></div>
@@ -386,7 +386,7 @@
 <ul id="lyPickShapes" class="ly-picks"></ul>
 <p id="lyPickEmpty" class="mr-empty" hidden><span>Nothing matches.</span></p>
 <p id="lyErr" class="mr-err" role="alert"></p>
-<div class="ly-pin"><div class="mr-bar2"><button type="button" class="btn btn-primary" data-lyact="saveplaces">Save places</button><button type="button" class="btn btn-neutral" data-lyact="cancelplaces">Cancel</button></div></div>
+<div class="ahm-pin"><div class="mr-bar2"><button type="button" class="btn btn-primary" data-lyact="saveplaces">Save places</button><button type="button" class="btn btn-neutral" data-lyact="cancelplaces">Cancel</button></div></div>
 </div>
 <div id="ly-form-view" class="ly-view" hidden></div>
         </section>
@@ -451,18 +451,18 @@
       <div id="nDate"></div>
       <input id="nTitle" placeholder="title" />
       <textarea id="nText" rows="5" placeholder="text"></textarea>
-      <div class="row">
-        <button id="dSave" class="primary">Save</button>
-        <button id="dCancel">Cancel</button>
+      <div class="ahm-pin ahm-pin-flat">
+        <button id="dSave" type="button" class="btn btn-primary">Save</button>
+        <button id="dCancel" type="button" class="btn btn-neutral">Cancel</button>
       </div>
       <div id="dErr" class="sn"></div>
     </dialog>
     <dialog id="lyDlg">
       <b id="lyTitle"></b>
       <div id="lyForm" class="pf"></div>
-      <div class="row">
-        <button id="lySave" class="primary">Save</button>
-        <button id="lyCancel">Cancel</button>
+      <div class="ahm-pin ahm-pin-flat">
+        <button id="lySave" type="button" class="btn btn-primary">Save</button>
+        <button id="lyCancel" type="button" class="btn btn-neutral">Cancel</button>
       </div>
       <div id="lyErr2" class="sn"></div>
     </dialog>
@@ -525,7 +525,7 @@
       <label class="ahm-row" data-sec="arrow"><span class="ahm-grow">Arrow shows the direction</span><input type="checkbox" class="toggle toggle-primary" data-st="arrow" /></label></div></template>
     <template id="t-sym"><button type="button" class="btn btn-square btn-sm ahm-sym" data-symbol><span data-bind="name"></span></button></template>
     <template id="t-pattern"><input type="radio" class="btn btn-sm join-item" name="pat" /></template>
-    <template id="t-form"><form class="ahm-form" novalidate><h3 class="ahm-title" data-bind="title"></h3><div class="ahm-form-body" data-body></div><div class="ahm-bar"><button type="button" class="btn btn-primary" data-act="save" data-bind="save"></button><button type="button" class="btn btn-neutral btn-soft" data-act="cancel" data-bind="cancel"></button></div></form></template>
+    <template id="t-form"><form class="ahm-form" novalidate><h3 class="ahm-title" data-bind="title"></h3><div class="ahm-form-body" data-body></div><div class="ahm-pin"><button type="button" class="btn btn-primary" data-act="save" data-bind="save"></button><button type="button" class="btn btn-neutral btn-soft" data-act="cancel" data-bind="cancel"></button></div></form></template>
     <template id="t-ex-noteact"><span class="ex-noteact"><button type="button" class="ex-ib" data-can data-ex="editnote" title="Edit note" aria-label="Edit note"><svg class="ex-i" aria-hidden="true"><use href="#ex-edit"/></svg></button><button type="button" class="ex-ib ex-danger" data-can data-ex="delnote" title="Delete note" aria-label="Delete note"><svg class="ex-i" aria-hidden="true"><use href="#ex-trash"/></svg></button></span></template>
     <template id="t-note"><div class="ex-note" data-note><div class="ex-nh"><h4 data-bind="title"></h4><span data-actions></span></div>
       <div class="ex-nm2"><span class="ex-lg" data-bind="lang"></span><span class="ex-dot" data-sep aria-hidden="true">·</span><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-clock"/></svg><span data-bind="when"></span></div>
@@ -589,7 +589,7 @@
         <div class="ex-tools" data-in="inline full"><button type="button" class="ex-ib" data-ex="edit" data-can title="Edit place" aria-label="Edit place"><svg class="ex-i" aria-hidden="true"><use href="#ex-edit"/></svg></button><button type="button" class="ex-ib" data-ex="from" title="Directions from here" aria-label="Directions from here"><svg class="ex-i" aria-hidden="true"><use href="#ex-nav"/></svg></button><button type="button" class="ex-ib" data-can data-ex="lytoggle" aria-expanded="false" title="Add to a layer" aria-label="Add to a layer"><svg class="ex-i" aria-hidden="true"><use href="#ex-stack"/></svg></button><button type="button" class="ex-ib" data-ex="locate" title="Show on map" aria-label="Show on map"><svg class="ex-i" aria-hidden="true"><use href="#ex-locate"/></svg></button><span class="ex-sp"></span><button type="button" class="ex-ib" data-in="inline" data-ex="size" title="Larger panel" aria-label="Larger panel"><svg class="ex-i" aria-hidden="true"><use href="#ex-fit"/></svg></button></div>
         <div class="ex-names" data-names></div>
         <p class="ex-hint" data-cert hidden></p><p class="ex-hint" data-srcs hidden><span>Sources:</span> <span data-srclist></span></p>
-        <div data-in="inline dock full" data-layers><div class="ex-sec">Layers</div><div class="ex-chips" data-lychips></div><p class="ex-hint" data-nolayer hidden>Not in any layer.</p><div class="ex-add" data-can data-addto></div></div>
+        <div data-in="inline dock full" data-layers></div>
         <div data-in="inline" data-routes><div class="ex-sec">Routes</div><div class="ex-chips" data-rtchips></div><p class="ex-hint" data-noroute hidden>No route passes here.</p><div class="ex-chips ex-gap"><button type="button" class="ex-dash" data-ex="findpath">Find a path from here…</button><button type="button" class="ex-dash" data-ex="startroute" data-can>Start a route here</button></div></div>
         <div class="ex-nhead"><div class="ex-sec" data-bind="notes">Notes</div><button type="button" class="ex-btn ex-xall" data-ex="expandall" aria-expanded="false" hidden><span data-bind="alllabel">Expand all</span><svg class="ex-i ex-chev" aria-hidden="true"><use href="#ex-down"/></svg></button></div>
         <p class="ex-hint" data-scope hidden><span data-bind="scope"></span> <a href="#" data-ex="noteall">Show all notes</a></p>
@@ -605,6 +605,9 @@
       <label class="mr-ovop ahm-lookrow"><span data-bind="opLabel"></span><input type="range" class="range range-primary range-xs" max="1" step="0.05" data-op><output data-opout></output></label>
       <label class="mr-ovop ahm-lookrow" data-widthrow><span>Width</span><input type="range" class="range range-primary range-xs" min="0.5" max="12" step="0.5" data-wd><output data-wdout></output></label>
       <label class="ahm-check"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm" data-lb><span>Show the name on the map</span></label></div></template>
+    <template id="t-tri"><div class="join ahm-tri" role="radiogroup"></div></template>
+    <template id="t-tri-seg"><label class="btn join-item"><input type="radio" class="mr-hide"><svg class="mr-i" aria-hidden="true"><use href="#ly-eye"/></svg></label></template>
+    <template id="t-lysec"><div class="ahm-lysec"><div class="ex-sec" data-bind="label"></div><div class="ex-chips" data-lychips></div><p class="ex-hint" data-nolayer hidden>Not in any layer.</p><div class="ex-add" data-addto></div></div></template>
     <template id="t-addly"><details class="dropdown ahm-addly"><summary class="ahm-addly-btn"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add to a layer</summary><div class="ahm-addly-menu" data-menu><p class="ahm-hint" data-none hidden>No other layers.</p></div></details></template>
     <template id="t-addly-item"><button type="button" class="btn btn-ghost btn-sm" data-addly><i class="ahm-ldot" data-dot></i><span data-bind="label"></span></button></template>
     <template id="t-ex-lychip"><span class="ex-chip"><button type="button" class="ex-chipb" data-ex="golayer"><i class="ex-cdot" data-dot></i><span data-bind="label"></span></button><button type="button" class="ex-x" data-can data-ex="leave" title="Take this place out of the layer (it stays on the main map)" aria-label="Take this place out of the layer"><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-x"/></svg></button></span></template>
@@ -618,7 +621,7 @@
       <div data-versions hidden><h4 class="mr-cap"><span data-bind="vtitle"></span></h4><div class="bd-vlist" data-vlist></div></div>
       <p class="bd-evid" data-evid hidden><span data-bind="cert"></span><span data-srcs hidden><span data-bind="sp"></span><span data-srclist></span></span></p>
       <div data-look></div>
-      <div><h4 class="mr-cap">In layers</h4><div class="bd-lyrow"><span class="bd-lyrow" data-layers></span><span data-addlayer hidden></span></div></div>
+      <div data-layers></div>
       <div><h4 class="mr-cap"><span data-bind="ntitle"></span></h4><div class="bd-notes" data-notes></div>
         <button type="button" class="ex-btn ex-primary" data-shact="addnote" data-can><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg> Add note</button></div>
       <p class="bd-osm" data-osm hidden>Outline © <a class="link link-primary" data-osmlink target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</p>
@@ -627,17 +630,15 @@
     <template id="t-bd-tag"><span class="bd-tag" data-bind="lang"></span></template>
     <template id="t-sqmark"><i class="ex-sq"></i></template>
     <template id="t-bd-row"><li class="bd-item" data-sid><div class="bd-head"><span class="mr-tile" data-icon></span><div class="bd-ht" role="button" tabindex="0" aria-expanded="false"><b class="bd-title" data-bind="title"></b><span class="bd-sub" data-bind="sub"></span><span class="bd-sub" data-bind="alias" hidden></span></div>
-      <label class="bd-eye" title="Show on the map"><input type="checkbox" data-vis aria-label="Show on the map" /><svg class="mr-i bd-on" aria-hidden="true"><use href="#bd-eye"/></svg><svg class="mr-i bd-off" aria-hidden="true"><use href="#bd-eyeoff"/></svg></label><svg class="mr-i bd-chev" aria-hidden="true"><use href="#mr-chev"/></svg></div><div class="bd-body" hidden></div></li></template>
+      <span class="ahm-trihost" data-tri></span><svg class="mr-i bd-chev" aria-hidden="true"><use href="#mr-chev"/></svg></div><div class="bd-body" hidden></div></li></template>
     <template id="t-bd-chip"><button type="button" class="btn btn-sm rounded-full" data-bind="label"></button></template>
-    <template id="t-bd-lychip"><button type="button" class="btn btn-sm rounded-full" data-shact="layer"><i class="bd-dot"></i><span data-bind="label"></span></button></template>
     <template id="t-bd-src"><a class="link link-primary" target="_blank" rel="noopener noreferrer" data-bind="title"></a></template>
     <template id="t-bd-notebtn"><button type="button" class="ex-ib" data-shact="editnote" title="Edit note" aria-label="Edit note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></template>
     <template id="t-bd-srcopt"><label class="mr-row"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span data-bind="title"></span></label></template>
     <template id="t-bd-edithead"><h3 class="bd-edittitle" data-bind="title"></h3></template>
-    <template id="t-bd-addbtn"><div class="bd-pin"><button type="button" class="btn btn-primary" data-shadd="open"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg> Add border</button></div></template>
+    <template id="t-bd-addbtn"><div class="ahm-pin"><button type="button" class="btn btn-primary" data-shadd="open"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg> Add border</button></div></template>
     <template id="t-bd-formview"><div class="bd-view bd-form"></div></template>
     <template id="t-bd-banner"><div class="bd-headcard"><h3 data-bind="title"></h3><p class="mr-hint" data-bind="sub"></p></div></template>
-    <template id="t-bd-pin"><div class="bd-pin"><div class="mr-bar2"></div></div></template>
     <template id="t-bd-form"><div class="bd-fields">
       <h4 class="mr-cap">Type</h4><div data-type></div>
       <h4 class="mr-cap">Began</h4><div data-from></div>
@@ -661,7 +662,7 @@
       <p class="mr-hint">Draw an area, a line, or import a GeoJSON file.</p>
       <p class="mr-hint">Outlines from OpenStreetMap are © OpenStreetMap contributors (ODbL) and are marked as such. Big outlines are simplified. A file can hold up to 100 shapes.</p>
       <p id="shAddMsg" class="mr-err" role="alert"></p>
-      <div class="bd-pin"><button type="button" class="btn btn-ghost text-primary" data-shadd="closeadd">Close</button></div></div></template>
+      <div class="ahm-pin"><button type="button" class="btn btn-ghost text-primary" data-shadd="closeadd">Close</button></div></div></template>
     <template id="t-bd-geo"><div class="bd-geo" data-i><span class="mr-tile" data-icon></span><div class="bd-ht"><b class="bd-title" data-bind="title"></b><span class="bd-sub" data-bind="sub"></span></div>
       <button type="button" class="btn btn-ghost btn-sm btn-square bd-plus" data-shadd="geoadd" title="Add this border" aria-label="Add this border"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg></button></div></template>
     <template id="t-bd-draw"><div class="bd-view">
@@ -673,11 +674,11 @@
       <div id="shDrawErr" class="alert alert-error alert-soft bd-alert" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span data-bind="err"></span></div>
       <div><button type="button" class="btn btn-neutral btn-sm" data-shadd="undo"><svg class="mr-i" aria-hidden="true"><use href="#bd-undo"/></svg> Undo</button></div>
       <p id="shAddMsg" class="mr-err" role="alert"></p>
-      <div class="bd-pin"><div class="mr-bar2"><button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish" disabled></button><button type="button" class="btn btn-neutral" data-shadd="canceldraw">Cancel</button></div></div></div></template>
+      <div class="ahm-pin"><div class="mr-bar2"><button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish" disabled></button><button type="button" class="btn btn-neutral" data-shadd="canceldraw">Cancel</button></div></div></div></template>
     <!-- /ahm:region tpl-borders -->
     <!-- ahm:region tpl-routes -->
     <template id="t-rt-opt"><option></option></template>
-    <template id="t-rt-row"><li class="rt-item"><div class="rt-row"><span class="mr-tile rt-mk"><svg class="mr-i" aria-hidden="true"><use href="#rt-line"/></svg></span><div class="rt-ht" role="button" tabindex="0" aria-expanded="false"><b class="rt-name" data-bind="name"></b><span class="rt-dt" data-bind="sub"></span></div><label class="rt-eye" title="Show on the map"><input type="checkbox" data-vis aria-label="Show on the map"><svg class="mr-i rt-on" aria-hidden="true"><use href="#rt-eye"/></svg><svg class="mr-i rt-off" aria-hidden="true"><use href="#rt-eyeoff"/></svg></label><svg class="mr-i rt-chev" aria-hidden="true"><use href="#mr-chev"/></svg></div><div class="rt-body" hidden></div></li></template>
+    <template id="t-rt-row"><li class="rt-item"><div class="rt-row"><span class="mr-tile rt-mk"><svg class="mr-i" aria-hidden="true"><use href="#rt-line"/></svg></span><div class="rt-ht" role="button" tabindex="0" aria-expanded="false"><b class="rt-name" data-bind="name"></b><span class="rt-dt" data-bind="sub"></span></div><span class="ahm-trihost" data-tri></span><svg class="mr-i rt-chev" aria-hidden="true"><use href="#mr-chev"/></svg></div><div class="rt-body" hidden></div></li></template>
     <template id="t-rt-card"><div class="rt-card">
       <div class="rt-tools" role="toolbar" aria-label="Actions"><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Edit names, type and dates" aria-label="Edit names, type and dates" data-rtact="edit"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Edit path" aria-label="Edit path" data-rtact="editpath"><svg class="mr-i" aria-hidden="true"><use href="#rt-nodes"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib" data-rtact="addversion" title="New version…: move the points to the path for another time"><svg class="mr-i" aria-hidden="true"><use href="#rt-history"/></svg><span class="ahm-sr">New version…</span></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Reverse: run the other way" aria-label="Reverse: run the other way" data-rtact="reverse"><svg class="mr-i" aria-hidden="true"><use href="#rt-swap"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib " title="Fit map" aria-label="Fit map" data-rtact="fit"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square rt-ib text-error rt-del" title="Delete this route" aria-label="Delete this route" data-rtact="delete"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></div>
       <div class="rt-names" data-names></div>
@@ -685,7 +686,7 @@
       <div><h4 class="mr-cap">Places on the way</h4><div class="rt-chips" data-chain></div><p class="mr-hint" data-nostops hidden>No places on the way yet. Edit the path and click places to make them stops.</p><p class="mr-hint" data-free hidden data-bind="free"></p></div>
       <div data-joins hidden><h4 class="mr-cap">Joins</h4><div class="rt-chips" data-jlist></div><p class="mr-hint">Routes that pass one of its places: use “Find a path” to chain them.</p></div>
       <div data-look></div>
-      <div><h4 class="mr-cap">In layers</h4><div class="rt-chips"><span class="rt-chips" data-layers></span><span class="mr-hint" data-nolayer hidden>None yet.</span><span data-addwrap hidden></span></div></div>
+      <div data-layers></div>
       <div><h4 class="mr-cap">Notes</h4><div class="rt-notes" data-notes></div><p class="mr-hint" data-nonotes hidden>No notes yet.</p><button type="button" class="ex-btn ex-primary" data-rtact="addnote" data-can><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add note</button></div>
       <p class="mr-hint" data-osm hidden>The path follows modern roads: © <a class="link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), via OSRM. Edit the path to match the historical one.</p>
       <div class="alert alert-error alert-soft rt-alert" role="alert"  hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtErr"></span></div></div></template>
@@ -696,7 +697,6 @@
     <template id="t-rt-arrow"><span class="rt-sep" aria-hidden="true">→</span></template>
     <template id="t-rt-km"><span class="rt-km" data-bind="km"></span></template>
     <template id="t-rt-none"><span class="mr-hint">No place on the way: it runs between free points.</span></template>
-    <template id="t-rt-lychip"><button type="button" class="btn btn-sm rounded-full rt-chip" data-rtact="layer"><i class="rt-dot"></i><span data-bind="label"></span></button></template>
     <template id="t-rt-noteact"><button type="button" class="ex-ib" title="Edit note" aria-label="Edit note" data-rtact="editnote"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button></template>
     <template id="t-rt-way"><li class="rt-way"><button type="button" class="rt-wpick"><b data-bind="title"></b><span data-bind="sum"></span></button><ol data-legs></ol></li></template>
     <template id="t-rt-leg"><li class="rt-leg"><button type="button" class="btn btn-sm rounded-full rt-chip" data-rtact="open"><svg class="mr-i" aria-hidden="true"><use href="#rt-line"/></svg><span data-bind="route"></span></button><span data-bind="ends"></span><span class="rt-km" data-bind="km"></span></li></template>
@@ -704,7 +704,7 @@
     <template id="t-rt-fields"><div class="rt-fields">
       <div class="rt-banner"><h3 class="rt-title" data-bind="title"></h3><p class="mr-hint" data-bind="sub"></p><p class="mr-hint" data-vnote hidden data-bind="vnote"></p></div>
       <div><h4 class="mr-cap">Places on the way</h4><div class="rt-chips" data-chain></div><p class="mr-hint" data-stophint hidden>To change the places or the course of the line, close this and use “Edit path”.</p></div>
-      <div><h4 class="mr-cap">Names</h4><div class="rt-namelist" id="rtNames"></div><button type="button" class="btn btn-sm rounded-full btn-dash btn-primary rt-dash" data-rtact="addname"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add another name</button></div>
+      <div><h4 class="mr-cap">Names</h4><div class="rt-namelist" id="rtNames"></div><button type="button" class="btn btn-sm btn-outline ex-addname" data-rtact="addname"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add another name</button></div>
       <div><h4 class="mr-cap">Type</h4><div data-type></div><label class="mr-row mr-tog rt-two-way"><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#rt-swap"/></svg></span><span class="mr-grow">Usable both ways</span><input type="checkbox" id="rtTwo" class="toggle toggle-primary mr-tg"></label></div>
       <div><h4 class="mr-cap">Began</h4><div data-from></div></div>
       <div><h4 class="mr-cap">Ended</h4><div data-to></div><p class="mr-hint">Dates are optional. Routes with dates follow the period filter.</p></div>
@@ -715,9 +715,9 @@
     <template id="t-rt-pchip"><button type="button" class="chip" data-rtopen><span data-bind="label"></span></button></template>
     <!-- /ahm:region tpl-routes -->
     <!-- ahm:region tpl-rivers -->
-    <template id="t-rv-addbtn"><div class="bd-pin rv-pin"><button type="button" class="btn btn-primary" data-shadd="open"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span data-bind="label"></span></button></div></template>
-    <template id="t-rv-selfoot"><div class="bd-pin rv-pin"><button type="button" class="btn btn-primary" data-rvact="addsel" data-can><output data-bind="label"></output></button><button type="button" class="btn btn-neutral" data-rvact="selcancel">Cancel</button></div></template>
-    <template id="t-rv-delbar"><div class="bd-pin rv-cbar" role="alertdialog" aria-label="Delete this river?"><span><b>Delete this river?</b> <span data-bind="body"></span></span><button type="button" class="btn btn-error rv-del" data-rvact="dodelete">Delete</button><button type="button" class="rv-lnk" data-rvact="keep">Cancel</button></div></template>
+    <template id="t-rv-addbtn"><div class="ahm-pin"><button type="button" class="btn btn-primary" data-shadd="open"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span data-bind="label"></span></button></div></template>
+    <template id="t-rv-selfoot"><div class="ahm-pin"><button type="button" class="btn btn-primary" data-rvact="addsel" data-can><output data-bind="label"></output></button><button type="button" class="btn btn-neutral" data-rvact="selcancel">Cancel</button></div></template>
+    <template id="t-rv-delbar"><div class="ahm-pin rv-cbar" role="alertdialog" aria-label="Delete this river?"><span><b>Delete this river?</b> <span data-bind="body"></span></span><button type="button" class="btn btn-error rv-del" data-rvact="dodelete">Delete</button><button type="button" class="rv-lnk" data-rvact="keep">Cancel</button></div></template>
     <template id="t-rv-add"><div class="bd-view rv-view rv-addview">
       <div class="rv-banner rv-findbox"><h3>Add a river</h3><p class="rv-hint" id="rvAddHint">Search OpenStreetMap by name. A found river is shown in blue; draw the part you need to save it.</p>
         <form class="rv-find" id="rvFindForm"><label class="rv-search"><svg class="mr-i" aria-hidden="true"><use href="#rv-search"/></svg><input type="search" id="shRvQ" required placeholder="River name, e.g. Araks" aria-label="River name" autocomplete="off"></label><button type="submit" class="btn btn-primary">Find</button></form></div>
@@ -731,7 +731,7 @@
       <div id="rvOr" data-can hidden><h4 class="rv-sec">Or</h4><div class="rv-two"><button type="button" class="btn btn-neutral" data-rvact="freehand"><svg class="mr-i" aria-hidden="true"><use href="#rv-pen"/></svg>Draw freehand</button><button type="button" class="btn btn-neutral" data-shadd="import" title="Import a GeoJSON file"><svg class="mr-i" aria-hidden="true"><use href="#mr-upload"/></svg>Import file</button></div><input type="file" id="shFile" accept=".geojson,.json" hidden></div>
       <p id="rvViewOnly" class="rv-lock" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-lock"/></svg>Rivers are only shown here. Log in to change rivers.</p>
       <p id="shAddMsg" class="rv-hint" role="status"></p>
-      <div class="bd-pin rv-pin"><button type="button" class="btn btn-neutral" data-rvact="close">Close</button></div></div></template>
+      <div class="ahm-pin"><button type="button" class="btn btn-neutral" data-rvact="close">Close</button></div></div></template>
     <template id="t-rv-res"><li data-i><span class="rv-tile"><svg class="mr-i" aria-hidden="true"><use href="#mr-drop"/></svg></span><div class="rv-tx"><b data-bind="name"></b><span data-bind="sub"></span></div><button type="button" class="btn btn-ghost btn-sm btn-square rv-ib" data-rvact="show" title="Show this river" aria-label="Show this river"><svg class="mr-i" aria-hidden="true"><use href="#bd-eye"/></svg></button></li></template>
     <template id="t-rv-shown"><li data-i><span class="rv-tile rv-blue"><svg class="mr-i" aria-hidden="true"><use href="#rv-line"/></svg></span><div class="rv-tx"><b data-bind="name"></b></div><span class="rv-tag">not saved</span><button type="button" class="btn btn-ghost btn-sm btn-square rv-ib" data-rvact="unshow" title="Remove from the map" aria-label="Remove from the map"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></li></template>
     <template id="t-rv-selrow"><li data-sid><span class="rv-tile rv-blue"><svg class="mr-i" aria-hidden="true"><use href="#rv-line"/></svg></span><div class="rv-tx"><b data-bind="name"></b><span>River · line</span></div><span class="rv-tag" data-base>base map</span><button type="button" class="btn btn-ghost btn-sm btn-square rv-ib" data-rvdel title="Remove from the selection" aria-label="Remove from the selection"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></li></template>
@@ -743,14 +743,14 @@
       <div id="rvDrawErr" class="rv-errb" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#bd-info"/></svg><span data-bind="err"></span></div>
       <p id="shRiverMsg" class="ahm-sr" role="status"></p>
       <div class="rv-row"><button type="button" class="btn btn-neutral rv-sm" data-shadd="undo"><svg class="mr-i" aria-hidden="true"><use href="#bd-undo"/></svg>Undo</button><button type="button" class="btn btn-neutral rv-sm" data-rvact="restart">Start again</button></div>
-      <div class="bd-pin rv-pin"><button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish">Finish</button><button type="button" class="btn btn-neutral" data-shadd="canceldraw">Cancel</button></div></div></template>
+      <div class="ahm-pin"><button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish">Finish</button><button type="button" class="btn btn-neutral" data-shadd="canceldraw">Cancel</button></div></div></template>
     <template id="t-rv-name"><span class="rv-name"><span data-bind="name"></span><em data-bind="lang"></em></span></template>
     <template id="t-rv-notedel"><button type="button" class="ex-ib ex-danger" data-rvact="delnote" title="Delete note" aria-label="Delete note"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></template>
     <template id="t-rv-credit"><p class="rv-hint rv-credit">River course © <a class="link link-primary" data-osmlink target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL).</p></template>
     <template id="t-rv-lock"><p class="rv-lock"><svg class="mr-i" aria-hidden="true"><use href="#mr-lock"/></svg>Log in to change rivers.</p></template>
     <!-- /ahm:region tpl-rivers -->
     <!-- ahm:region tpl-layers -->
-<template id="t-ly-card"><li class="ly-card"><div class="ly-head"><button type="button" class="ly-title" data-lyact="toggle"><b class="ly-name" data-bind="name"></b><span class="ly-catname" data-bind="cat"></span><span class="ly-meta" data-bind="meta"></span></button><div class="join ly-tri" role="radiogroup" aria-label="Show this layer on the map"><label class="btn join-item" title="Show: the layer does not change the map"><input type="radio" class="mr-hide" value="show" aria-label="Show"><svg class="mr-i" aria-hidden="true"><use href="#ly-eye"/></svg></label><label class="btn join-item" title="Only: show on the map only the places of this layer"><input type="radio" class="mr-hide" value="only" aria-label="Only"><svg class="mr-i" aria-hidden="true"><use href="#ly-only"/></svg></label><label class="btn join-item" title="Hide: hide the places of this layer"><input type="radio" class="mr-hide" value="hide" aria-label="Hide"><svg class="mr-i" aria-hidden="true"><use href="#ly-hide"/></svg></label></div></div>
+<template id="t-ly-card"><li class="ly-card"><div class="ly-head"><button type="button" class="ly-title" data-lyact="toggle"><b class="ly-name" data-bind="name"></b><span class="ly-catname" data-bind="cat"></span><span class="ly-meta" data-bind="meta"></span></button><span data-tri></span></div>
 <div class="ly-detail" data-detail hidden>
 <div class="ly-tools"><button type="button" class="btn btn-ghost btn-sm btn-square text-primary" data-lyact="editlayer" title="Edit layer" aria-label="Edit layer"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square text-primary" data-lyact="editplaces" title="Choose places and borders" aria-label="Choose places and borders"><svg class="mr-i" aria-hidden="true"><use href="#ly-pick"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square text-primary" data-lyact="fit" title="Fit map" aria-label="Fit map"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square text-error ly-del" data-lyact="delete" title="Delete layer" aria-label="Delete layer"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></div>
 <p class="mr-hint" data-bind="names" hidden></p>
@@ -773,7 +773,7 @@
 <template id="t-ly-pick"><li class="ly-pick"><label class="ly-pickl"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm"><span class="ly-pname" data-bind="name"></span><span class="ly-tag" data-bind="tag"></span></label></li></template>
 <template id="t-ly-chip"><button type="button" class="chip on ly-fchip" data-lyact="unfilter" title="Remove this filter"><span data-bind="text"></span> ✕</button></template>
 <template id="t-ly-form"><div class="ly-fields">
-<div class="ly-sec"><h4 class="mr-cap">Description (one per language, optional)</h4><div class="mr-namelist" data-descs></div><button type="button" class="btn btn-dash btn-primary btn-sm rounded-full" data-act="adddesc"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add a description</span></button></div>
+<div class="ly-sec"><h4 class="mr-cap">Description (one per language, optional)</h4><div class="mr-namelist" data-descs></div><button type="button" class="btn btn-sm btn-outline ex-addname" data-act="adddesc"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add a description</span></button></div>
 <div class="ly-sec"><h4 class="mr-cap">Category (optional)</h4><select id="lyFCat" class="select mr-select" aria-label="Category"></select></div>
 <div class="ly-sec"><h4 class="mr-cap">Dates (optional)</h4><p class="ly-sub">From</p><div data-from></div><p class="ly-sub">To</p><div data-to></div></div>
 <div class="ly-sec"><h4 class="mr-cap">Colour (optional)</h4><label class="mr-row ly-use"><input type="checkbox" id="lyUseColor" class="checkbox checkbox-primary checkbox-sm"><span>use a colour</span></label><div class="ly-swatches" role="radiogroup" aria-label="Colour" data-swatches></div></div>
@@ -793,10 +793,10 @@
 <template id="t-mr-ov"><div class="mr-ov"><div class="mr-ovhead"><input type="checkbox" class="checkbox checkbox-primary checkbox-sm" data-ov aria-label="Show on the map"><b class="mr-ovtitle" data-bind="title"></b><button type="button" class="btn btn-ghost btn-sm btn-square text-primary" data-fit title="Zoom to this map" aria-label="Zoom to this map"><svg class="mr-i" aria-hidden="true"><use href="#mr-fit"/></svg></button><button type="button" class="btn btn-ghost btn-sm btn-square text-primary" data-edit title="Edit" aria-label="Edit"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button></div><p class="mr-hint ovhint" data-bind="hint" hidden></p><label class="mr-ovop"><span>Opacity</span><input type="range" class="range range-primary range-xs" min="0" max="1" step="0.05" data-opa title="Opacity (only for you)"><output data-bind="opacity"></output></label></div></template>
 <template id="t-mr-ovedit"><div class="mr-edbody"><p class="mr-hint">Drag the corners on the map to place the image.</p><h4 class="mr-cap">Title</h4><input id="ovTitle" class="input input-sm" placeholder="Title" aria-label="Title"><div class="mr-slide"><label class="mr-row" for="ovOp"><span class="mr-grow">Opacity</span><output id="ovOpVal">60%</output></label><input id="ovOp" type="range" class="range range-primary range-xs" min="0" max="1" step="0.05" value="0.6"></div><div class="mr-two"><div class="mr-slide"><label class="mr-row" for="ovRot"><span class="mr-grow">Rotate</span><output id="ovRotVal">0°</output></label><input id="ovRot" type="range" class="range range-primary range-xs" min="-180" max="180" step="0.5" value="0"></div><div class="mr-slide"><label class="mr-row" for="ovScale"><span class="mr-grow">Scale</span><output id="ovScVal">100%</output></label><input id="ovScale" type="range" class="range range-primary range-xs" min="0.2" max="3" step="0.01" value="1"></div></div><h4 class="mr-cap" title="Shown from the first zoom up to, not including, the second. While editing it is always visible.">Zoom range · now <span id="ovZoom"></span></h4><div class="mr-two"><label class="input input-sm"><input id="ovMin" type="number" min="0" max="24" step="0.5" aria-label="Show from zoom"><span>from</span><button type="button" class="btn btn-ghost btn-xs btn-square text-primary" data-z="min" title="Use the current zoom" aria-label="Use the current zoom for from"><svg class="mr-i" aria-hidden="true"><use href="#mr-locate"/></svg></button></label><label class="input input-sm"><input id="ovMax" type="number" min="0" max="24" step="0.5" aria-label="Hide from zoom"><span>to</span><button type="button" class="btn btn-ghost btn-xs btn-square text-primary" data-z="max" title="Use the current zoom" aria-label="Use the current zoom for to"><svg class="mr-i" aria-hidden="true"><use href="#mr-locate"/></svg></button></label></div><p id="ovErr" class="mr-err" role="alert"></p></div></template>
 <template id="t-mr-trash"><button type="button" class="btn btn-ghost btn-sm btn-square text-error mr-del" data-del aria-label="Remove" title="Remove"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></template>
-<template id="t-mr-names"><div class="mr-names"><h4 class="mr-cap">Names</h4><div class="mr-namelist" data-names></div><button type="button" class="btn btn-dash btn-primary btn-sm rounded-full" data-act="addname"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add another name</span></button><p class="mr-hint" data-bind="codeNote"></p></div></template>
+<template id="t-mr-names"><div class="mr-names"><h4 class="mr-cap">Names</h4><div class="mr-namelist" data-names></div><button type="button" class="btn btn-sm btn-outline ex-addname" data-act="addname"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add another name</span></button><p class="mr-hint" data-bind="codeNote"></p></div></template>
 <template id="t-mr-hint"><p class="mr-hint mr-symhint" data-bind="text"></p></template>
 <template id="t-mr-cat"><li class="list-row mr-crow"><span class="mr-cname"><span class="mr-lname" data-bind="name"></span><span class="mr-hint" data-bind="all" hidden></span></span><button type="button" class="btn btn-ghost btn-sm btn-square text-primary" data-lyact="editcat" aria-label="Rename"><svg class="mr-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button></li></template>
-<template id="t-mr-catform"><div class="mr-catform"><h4 class="mr-cap" data-bind="caption"></h4><div id="catForm" class="mr-namelist" data-names></div><button type="button" class="btn btn-dash btn-primary btn-sm rounded-full" data-act="addname"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add another name</span></button><div class="mr-bar2"><button type="button" id="catSave" class="btn btn-primary" disabled>Save</button><button type="button" id="catCancel" class="btn btn-neutral">Cancel</button></div><p id="catErr" class="mr-err" role="alert"></p></div></template>
+<template id="t-mr-catform"><div class="mr-catform"><h4 class="mr-cap" data-bind="caption"></h4><div id="catForm" class="mr-namelist" data-names></div><button type="button" class="btn btn-sm btn-outline ex-addname" data-act="addname"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add another name</span></button><div class="mr-bar2"><button type="button" id="catSave" class="btn btn-primary" disabled>Save</button><button type="button" id="catCancel" class="btn btn-neutral">Cancel</button></div><p id="catErr" class="mr-err" role="alert"></p></div></template>
 <template id="t-mr-cap"><h4 class="mr-cap" data-bind="text"></h4></template>
 <template id="t-mr-upsym"><button type="button" class="btn btn-square btn-sm ahm-sym mr-upsym" data-upload aria-label="Upload an SVG symbol" title="Upload an SVG symbol"><svg class="mr-i" aria-hidden="true"><use href="#mr-upload"/></svg></button></template>
 <template id="t-mr-svgsym"><button type="button" class="btn btn-square btn-sm ahm-sym mr-svgtile" data-symbol="custom" title="Your uploaded SVG symbol"><span data-icon></span><span class="mr-svgtag">SVG</span></button></template>

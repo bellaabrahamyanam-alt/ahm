@@ -138,7 +138,6 @@
 #side .bd-introtxt { margin: 0; text-wrap: pretty; }
 #side .bd-more { display: inline; padding: 0; min-height: 0; height: auto; font-weight: 600; text-decoration: none; }
 #side .bd-types { margin-top: 10px; }
-#side .bd-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--bd-c); flex: none; }
 #side .bd-n { font-size: 11px; opacity: 0.65; }
 #side .bd-countline { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 4px; font-size: 13px; color: var(--ahm-muted); }
 #side .bd-countline b { color: var(--color-base-content); font-weight: 600; }
@@ -152,16 +151,10 @@
 #side .bd-ht { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 #side .bd-title { font-size: 15px; font-weight: 600; line-height: 20px; color: var(--color-base-content); }
 #side .bd-sub { font-size: 12px; line-height: 16px; color: var(--ahm-muted); }
-#side .bd-eye { position: relative; display: inline-flex; padding: 4px; color: var(--color-primary); cursor: pointer; }
-#side .bd-eye > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; appearance: none; }
-#side .bd-eye .bd-off { display: none; }
-#side .bd-eye:has(input:not(:checked)) .bd-on { display: none; }
-#side .bd-eye:has(input:not(:checked)) .bd-off { display: block; color: var(--ahm-muted); }
 #side .bd-chev { display: none; color: var(--ahm-muted); }
 #side .bd-open { background: var(--color-base-200); border-color: var(--bd-line); border-left: 3px solid var(--color-primary); }
 #side .bd-open .bd-head { padding-left: 8px; }
 #side .bd-open .bd-title { color: var(--color-primary); }
-#side .bd-open .bd-eye { display: none; }
 #side .bd-open .bd-chev { display: block; rotate: 180deg; }
 #side .bd-body { margin: 0 12px 0 10px; padding: 0 0 12px; border-top: 1px solid var(--bd-line); font-size: 13px; }
 #side .bd-in { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; }
@@ -172,11 +165,8 @@
 #side .bd-name { display: flex; align-items: baseline; gap: 6px; font-size: 15px; color: var(--color-base-content); }
 #side .bd-tags { display: flex; gap: 4px; }
 #side .bd-tag { font-size: 11px; letter-spacing: 0.03em; color: var(--ahm-muted); }
-#side .bd-vlist, #side .bd-lyrow { display: flex; flex-wrap: wrap; gap: 8px; }
 #side .bd-in .btn.rounded-full { height: 30px; border-radius: 9999px; min-height: 0; padding: 0 14px; font-size: 13px; font-weight: 400; border: 0; background: var(--color-base-300); color: var(--color-base-content); box-shadow: none; }
 #side .bd-in .btn.rounded-full.btn-primary { background: var(--color-primary); border-color: transparent; color: var(--color-primary-content); }
-#side .bd-in .btn.bd-dash { border: 1px dashed var(--bd-dash-line); background: transparent; color: var(--color-primary); gap: 6px; }
-#side .bd-in .bd-lyrow .btn { gap: 6px; }
 #side .bd-in .mr-cap { margin: 0 0 2px; }
 #side .bd-evid { margin: 0; font-size: 12px; color: var(--ahm-muted); }
 #side .bd-notes { display: flex; flex-direction: column; gap: 8px; margin: 0; }
@@ -188,10 +178,6 @@
 #side .bd-headcard p { margin: 0; font-size: 12px; color: var(--ahm-muted); }
 #side .bd-seg > .btn:first-child { background: var(--color-base-100); }
 #side .bd-keys { margin: 0; font-size: 13px; line-height: 22px; color: var(--ahm-muted); }
-#side .bd-pin { position: sticky; bottom: -16px; z-index: 1; display: flex; gap: 8px; margin: auto -5px -16px -16px; padding: 12px 5px 14px 16px; border-top: 1px solid var(--bd-line); background: var(--color-base-100); }
-#side .bd-pin > .btn { flex: 1; height: 44px; min-height: 0; border-radius: 12px; border: 0; font-weight: 600; box-shadow: none; }
-#side .bd-pin > .btn:disabled { background: var(--bd-disabled); color: var(--bd-disabled-text); opacity: 1; }
-#side .bd-pin > [data-shadd="closeadd"] { height: 36px; justify-content: flex-start; padding-left: 0; background: transparent; color: var(--color-primary); font-weight: 700; }
 #side .bd-addname { align-self: flex-start; }
 /* the frames of this tab show the pinned bar (Add border / Save / Cancel / Finish) in place of the Period footer */
 .pane:has(#tab-shapes:not([hidden])) #foot { display: none; }
@@ -216,7 +202,6 @@
 #side .bd-notes .badge { height: 18px; border: 0; background: var(--color-base-300); color: var(--color-base-content); font-size: 11px; }
 #side .bd-notes .ahm-text { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--color-base-content); }
 #side .bd-in .bd-vlist .btn.rounded-full { padding: 0 12px; font-size: 12px; }
-#side .bd-lyrow .bd-dot { border-radius: 50%; width: 8px; height: 8px; }
 /* add a border (s075) */
 #side .bd-find { display: flex; gap: 8px; margin-top: 8px; }
 #side .bd-find .field { flex: 1; min-width: 0; }
@@ -225,7 +210,6 @@
 #side .bd-plus { color: var(--color-primary); }
 #side .bd-seg { display: flex; padding: 3px; border-radius: 12px; background: var(--bd-track); gap: 2px; margin: 0; }
 #side .bd-seg > .btn { flex: none; height: 30px; min-height: 0; border: 0; background: transparent; box-shadow: none; color: var(--color-primary); width: 36px; padding: 0; border-radius: 8px; }
-#side .bd-view > .bd-pin { margin-top: auto; }
 #bdPanel:not([hidden]) { display: flex; flex-direction: column; min-height: 100%; flex: 1; }
 #side .bd-find .btn { height: 38px; min-height: 0; padding: 0 16px; border-radius: 8px; font-weight: 600; }
 /* drawing (s076, s077) */
@@ -237,7 +221,6 @@
 #side .bd-tab .checkbox { --radius-selector: 4px; --size: 1.05rem; }
 #side .bd-view .mr-row > .input { height: 38px; padding: 0 12px; border: 1px solid var(--bd-field-line); border-radius: 8px; background: var(--color-base-300); box-shadow: none; font-size: 14px; }
 #side .bd-view .mr-row > .btn.btn-neutral { height: 30px; min-height: 0; padding: 0 12px; border-radius: 8px; }
-#shAdd:has(> .bd-pin) { display: contents; }
 #side .bd-ht:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
 /* type pills (Foundation) get the tile picture: white on the selected pill */
 #side .bd-tab .btn-primary > img.ti { filter: brightness(0) invert(1); }
@@ -252,24 +235,6 @@
    They belong in the Foundation CSS (request in the report). ---- */
 /* the field: "Unknown | Exact" track and the format pill on one row, then the value and CE | BCE */
 /* the pop-ups: grey panel, rows without lines, titles in small capitals, example next to the format, tick at the right */
-#side .bd-form .ahm-menu:not(.ahm-fmt .ahm-menu) { position: absolute; position-area: none; inset: calc(100% + 6px) 0 auto auto; width: max-content; min-width: 14rem; max-width: min(21rem, 100%); max-height: min(26rem, 70vh); padding: 6px; border: 1px solid var(--bd-menu-line); border-radius: 12px; background: var(--color-neutral); color: var(--color-base-content); box-shadow: 0 6px 18px rgb(0 0 0 / 0.14); }
-#side .bd-form .ahm-more { position: static; }
-#side .bd-form .ahm-more > summary { display: inline-flex; align-items: center; gap: 6px; height: 28px; min-height: 0; padding: 0 12px; border: 1px solid var(--bd-line); border-radius: 9999px; background: var(--color-base-200); color: var(--color-primary); font-size: 12px; font-weight: 500; box-shadow: none; transition: background-color 0.12s, border-color 0.12s; }
-#side .bd-form .ahm-more > summary:hover { background: color-mix(in srgb, var(--color-base-200) 88%, var(--color-primary)); }
-#side .bd-form .ahm-more[open] > summary { border-color: var(--color-primary); }
-#side .bd-form .ahm-menu li { padding: 0; border: 0; background: none; cursor: default; }
-#side .bd-form .ahm-menu li:first-child { border: 0; }
-#side .bd-form .ahm-menu li.menu-title { padding: 10px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ahm-muted); }
-#side .bd-form .ahm-menu li > :is(button, label) { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 0; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--color-base-content); font: 15px/1.3 var(--font-ui); font-weight: 400; text-align: left; white-space: normal; cursor: pointer; transition: background-color 0.12s; }
-#side .bd-form .ahm-menu li > button b { color: inherit; font-weight: 400; }
-#side .bd-form .ahm-menu li > button small { margin: 0; opacity: 1; font-size: 14px; color: var(--ahm-muted); }
-#side .bd-form .ahm-menu li > :is(button, label):hover:not(:disabled), #side .bd-form .ahm-menu li > :is(button, label):focus-visible { background: color-mix(in srgb, var(--color-neutral) 90%, var(--color-base-content)); color: var(--color-base-content); }
-#side .bd-form .ahm-menu li > :is(button, label):active:not(:disabled) { background: color-mix(in srgb, var(--color-neutral) 84%, var(--color-base-content)); }
-#side .bd-form .ahm-menu li > button.menu-active, #side .bd-form .ahm-menu li > label:has(input:checked) { background: color-mix(in srgb, var(--color-neutral) 86%, var(--color-primary)); color: var(--color-primary); }
-#side .bd-form .ahm-menu li > button.menu-active b, #side .bd-form .ahm-menu li > label:has(input:checked) { font-weight: 700; }
-#side .bd-form .ahm-menu li > button.menu-active::after { content: "✓"; margin-left: auto; font-weight: 600; }
-#side .bd-form .ahm-menu .radio { --size: 1.25rem; flex: none; }
-#side .bd-form .ahm-menu .ly-code { flex: none; min-width: 2.2rem; font: 600 13px/1.3 var(--font-ui); text-transform: uppercase; color: var(--ahm-muted); }
 /* the Year pill: the chevron is drawn, centred on the label, and turns when the menu is open */
 /* s033: the mode track on its own row, then the Year pill at the left with the value at the right, then the number and CE | BCE */
 /* s033 (new version) has no per-name period row and no "up" button; the Edit details form (s007) keeps them */
@@ -280,19 +245,11 @@
 #side .bd-form .ahm-form { flex: 1 1 auto; gap: 4px; }
 #side .bd-form .ahm-form-body { overflow: visible; }
 #side .mr-err:empty { display: none; }
-#side .bd-pin .mr-bar2 { display: flex; gap: 8px; width: 100%; margin: 0; padding: 0; }
-#side .bd-pin .mr-bar2 > .btn { flex: 1; height: 44px; min-height: 0; border-radius: 12px; font-weight: 600; }
 #side .bd-form .mr-row[data-closeprev] { margin-top: 10px; }
 
 /* ---- s033 sizes: chips, name field, date rows (Foundation parts, sized for this form) ---- */
-#side .bd-form .ahm-pill { min-height: 0; border-radius: 9999px; height: 28px; padding: 0 12px; font-size: 12px; font-weight: 400; background: var(--color-neutral); color: var(--color-base-content); border: 0; box-shadow: none; }
-#side .bd-form .ahm-pill.btn-primary { background: var(--color-primary); color: var(--color-primary-content); }
-#side .bd-form [data-type] .ahm-pill { height: 32px; font-size: 13px; font-weight: 500; }
 #side .bd-form .ahm-name:first-child [data-act="del"] { visibility: hidden; }
-#side .bd-form .ahm-name input[data-value="name"] { height: 36px; border-radius: 8px; font-size: 14px; }
-#side .bd-form .ahm-name input[data-value="name"]:focus { outline: 0; border-color: var(--color-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 30%, transparent); }
 
-#side .bd-pin .mr-bar2 > .btn:disabled { background: var(--bd-disabled); color: var(--bd-disabled-text); border: 0; opacity: 1; }
 /* search results are not borders yet: the tile is the neutral hexagon (s075) */
 #side .bd-geo .mr-tile img { filter: grayscale(1); opacity: 0.8; }
 #side .bd-geo { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
@@ -318,12 +275,9 @@
 #side #tab-shapes.rv-on .bd-title { font-family: var(--rv-serif); line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #side #tab-shapes.rv-on .bd-sub { margin-top: 3px; line-height: 17px; }
 #side #tab-shapes.rv-on .bd-sub + .bd-sub { margin-top: 0; }
-#side #tab-shapes.rv-on .bd-eye:has(input:not(:checked)) .bd-off { color: var(--color-primary); }
 #side #tab-shapes.rv-on .bd-open .bd-sub { margin-top: 3px; }
 
 /* ---- the pinned footers ---- */
-#side #tab-shapes .rv-pin > .btn { flex: 1; height: 44px; min-height: 0; border-radius: 8px; font-size: 14px; font-weight: 600; }
-#side #tab-shapes .rv-pin > .btn-neutral { color: var(--color-primary); }
 #side #tab-shapes .rv-cbar { align-items: center; gap: 12px; background: var(--rv-err-bg); border-top: 1px solid var(--rv-err-line); font-size: 12px; line-height: 16.8px; color: var(--color-base-content); }
 #side #tab-shapes .rv-cbar > span { flex: 1; }
 #side #tab-shapes .rv-cbar > .rv-del { flex: none; height: 34px; padding: 0 16px; font-size: 13px; }

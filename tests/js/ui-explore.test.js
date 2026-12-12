@@ -664,7 +664,7 @@ for (const W of [400, 500]) {
     const sc = await E(pg, async () => {
       const d = document.getElementById('detail'),
         card = d.querySelector('.ex-card'),
-        bar = d.querySelector('.ahm-bar');
+        bar = d.querySelector('.ahm-pin');
       d.scrollTop = 99999;
       await new Promise((r) => setTimeout(r, 100));
       const last = d.querySelector('.ex-pf').lastElementChild.getBoundingClientRect();

@@ -104,7 +104,6 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 :is(#side, #dlg) .ahm-date-g .ahm-seg { height: 32px; padding: 2px; border: 0; background: #edeada; }
 :is(#side, #dlg) .ahm-date-g .ahm-seg input { height: 28px; }
 :is(#side, #dlg) .ahm-date > .ahm-fmt { position: relative; }
-:is(#side, #dlg) .ahm-fmt .ahm-menu { position: absolute; inset: calc(100% + 4px) auto auto 0; width: min(340px, 100cqw); max-width: 100cqw; }
 .ahm-date.ahm-bad .ahm-hint { color: var(--error-color); }
 .ahm-menu { display: flex; flex-direction: column; flex-wrap: nowrap; max-height: 18rem; overflow: auto; z-index: 20; width: min(21rem, 86vw); box-shadow: var(--dropdown-shadow); }
 .ahm-menu li { width: 100%; }
@@ -122,7 +121,6 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 .ahm-syms { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.25rem; }
 .ahm-form { display: flex; flex-direction: column; min-height: 0; }
 .ahm-form-body { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 0.75rem; padding-bottom: 0.5rem; }
-.ahm-bar { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; padding: 0.75rem 0; background: var(--base-bg); }
 .ahm-text { margin: 0.25rem 0 0; white-space: pre-wrap; }
 .ahm-clamp { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .ahm-listrow { cursor: pointer; }
@@ -188,3 +186,84 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 #side .ex-more { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 0; padding: 0; border: 0; background: none; color: var(--color-primary); font: 600 12px var(--font-ui); cursor: pointer; min-height: 0; }
 #side .ex-more .ex-i { width: 14px; height: 14px; }
 #side .ex-noteact, #side .ex-nh [data-actions] { display: flex; }
+
+/* The pop-ups of the forms, one look in every tab (Explore, Borders, Routes, Rivers, Layers, the dialogs). */
+/* the date format menu: a grey panel under its chip, rows without lines, titles in small capitals, example next to the format, tick at the right */
+:is(#side, #dlg) .ahm-fmt .ahm-menu { position: absolute; position-area: none; inset: calc(100% + 4px) auto auto 0; z-index: 60; width: 300px; max-width: calc(100vw - 28px); min-width: 0; max-height: min(60vh, 440px); overflow: auto; padding: 4px; border: 1px solid #dadada; border-radius: 8px; background: #e9e9e9; color: #333c43; box-shadow: 0 8px 24px rgb(0 0 0 / .14); }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li { padding: 0; border: 0; background: none; cursor: default; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li:first-child { border: 0; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li.menu-title { padding: 10px 12px 4px; font: 600 11px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ahm-muted); }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > :is(button, label) { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: #333c43; font: 400 14px/1.2 var(--font-ui); text-align: left; white-space: normal; cursor: pointer; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > button b { color: inherit; font-weight: 400; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > button small { margin: 0; opacity: 1; font-size: 12px; color: var(--ahm-muted); }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > :is(button, label):hover { background: #dedede; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > button.menu-active, :is(#side, #dlg) .ahm-fmt .ahm-menu li > label:has(input:checked) { background: #dedede; color: var(--color-primary); }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > button.menu-active b { font-weight: 600; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > button.menu-active::after { content: "✓"; margin-left: auto; font-weight: 600; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu { font-size: 13px; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li.menu-title { padding: 6px 10px 2px; line-height: 14px; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > :is(button, label) { min-height: 33px; padding: 7px 10px; font-size: 13px; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > button.menu-active { background: #dcdfe1; font-weight: 600; }
+/* the "+N" picker of the name and type pills: the chip, and a panel under it */
+#side .ahm-pills .ahm-more { position: static; }
+#side .ahm-pills .ahm-more > summary { display: inline-flex; align-items: center; gap: 6px; height: 28px; min-height: 0; padding: 0 12px; border: 1px solid #e3dec4; border-radius: 9999px; background: var(--color-base-200); color: var(--color-primary); font-size: 12px; font-weight: 500; box-shadow: none; transition: background-color 0.12s, border-color 0.12s; }
+#side .ahm-pills .ahm-more > summary:hover { background: color-mix(in srgb, var(--color-base-200) 88%, var(--color-primary)); }
+#side .ahm-pills .ahm-more[open] > summary { border-color: var(--color-primary); }
+#side .ahm-pills .ahm-menu { position: absolute; position-area: none; inset: calc(100% + 6px) 0 auto auto; width: max-content; min-width: 14rem; max-width: min(21rem, 100%); max-height: min(26rem, 70vh); padding: 6px; border: 1px solid #dcdcdc; border-radius: 12px; background: var(--color-neutral); color: var(--color-base-content); box-shadow: 0 6px 18px rgb(0 0 0 / 0.14); }
+#side .ahm-pills .ahm-menu li { padding: 0; border: 0; background: none; cursor: default; }
+#side .ahm-pills .ahm-menu li > label { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 0; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--color-base-content); font: 15px/1.3 var(--font-ui); font-weight: 400; text-align: left; white-space: normal; cursor: pointer; transition: background-color 0.12s; }
+#side .ahm-pills .ahm-menu li > label:hover, #side .ahm-pills .ahm-menu li > label:focus-visible { background: color-mix(in srgb, var(--color-neutral) 90%, var(--color-base-content)); }
+#side .ahm-pills .ahm-menu li > label:has(input:checked) { background: color-mix(in srgb, var(--color-neutral) 86%, var(--color-primary)); color: var(--color-primary); font-weight: 700; }
+#side .ahm-pills .ahm-menu .radio { --size: 1.25rem; flex: none; }
+#side .ahm-pills .ahm-menu .ly-code { flex: none; min-width: 2.2rem; font: 600 13px/1.3 var(--font-ui); text-transform: uppercase; color: var(--ahm-muted); }
+
+/* The pinned bar of every tab (fields.form: Save | Cancel; Add border / Add route / Add river / Add layer; Finish | Cancel; the dialogs).
+   It bleeds to the edges of its panel: a tab with another padding sets --bleed-l / --bleed-r / --bleed-b on its container. */
+#side { --bleed-l: 16px; --bleed-r: 5px; --bleed-b: 16px; }
+#side #tab-layers { --bleed-l: 2px; --bleed-r: 2px; --bleed-b: 0px; }
+#side #detail { --bleed-l: 0px; --bleed-r: 0px; --bleed-b: 0px; }
+#side .ahm-pin { position: sticky; bottom: calc(var(--bleed-b) * -1); z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; margin: auto calc(var(--bleed-r) * -1) calc(var(--bleed-b) * -1) calc(var(--bleed-l) * -1); padding: 12px var(--bleed-r) 14px var(--bleed-l); border-top: 1px solid #e3dec4; background: var(--color-base-100); }
+#side .ahm-pin > .btn { flex: 1 1 0; height: 44px; min-height: 0; gap: 8px; border: 0; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: none; }
+#side .ahm-pin > .btn.btn-neutral { background: var(--color-neutral); color: var(--color-primary); }
+#side .ahm-pin > .btn:disabled { background: var(--bd-disabled, #c9ccc4); color: var(--bd-disabled-text, #f4f0d9); opacity: 1; }
+#side .ahm-pin .mr-bar2 { display: contents; }
+#side .ahm-pin.ahm-pin-three > .btn-primary { flex: 1 1 100%; }
+#side .ahm-pin > [data-shadd="closeadd"] { height: 36px; justify-content: flex-start; padding-left: 0; background: transparent; color: var(--color-primary); font-weight: 700; }
+#dlg .ahm-pin-flat { position: static; margin: 12px 0 0; padding: 0; border: 0; background: none; }
+#dlg .ahm-pin-flat > .btn { height: 40px; border: 0; border-radius: 12px; font-size: 14px; font-weight: 600; }
+#dlg .ahm-pin-flat > .btn.btn-neutral { background: var(--color-neutral); color: var(--color-primary); }
+/* the date block is a size container (its own stacking level): while its menu is open it must be above the pinned bar */
+:is(#side, #dlg) .ahm-date:has(> .ahm-fmt[open]), :is(#side, #dlg) .ahm-pills:has(.ahm-more[open]) { position: relative; z-index: 10; }
+
+/* The visibility control (fields.tri): Show | Only | Hide in Layers, Show | Hide in the rows of Borders, Rivers and Routes. */
+#side .ahm-tri { flex: none; gap: 2px; padding: 3px; border-radius: 10px; background: var(--color-neutral); }
+#side .ahm-tri .btn { width: 34px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--ahm-muted); transition: background-color 0.12s, color 0.12s; cursor: pointer; }
+#side .ahm-tri .btn:hover { background: color-mix(in srgb, var(--color-base-100) 60%, transparent); color: var(--color-base-content); }
+#side .ahm-tri .btn:active { background: color-mix(in srgb, var(--color-base-100) 85%, transparent); }
+#side .ahm-tri .btn:has(input:checked) { background: var(--color-base-100); color: var(--color-primary); box-shadow: 0 1px 2px rgb(0 0 0 / 0.1); }
+#side .ahm-tri .btn:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+#side .ahm-trihost { display: inline-flex; }
+#side :is(.bd-open, .rt-open) > * > .ahm-trihost, #side :is(.bd-open, .rt-open) .ahm-trihost { display: none; }
+
+/* The names editor and the type / language pills of every form (Explore, Borders, Routes, Rivers, Layers): one look. */
+:is(#side, #dlg) [data-type] .ahm-pill-row { flex-wrap: wrap; }
+:is(#side, #dlg) [data-type] .ahm-pill[hidden] { display: inline-flex; }
+:is(#side, #dlg) [data-type] .ahm-pill { gap: 6px; }
+:is(#side, #dlg) .ahm-name { padding: 10px; margin: 0; border: 1px solid #e3dec4; border-radius: 12px; background: var(--bg2-bg-color); }
+:is(#side, #dlg) .ahm-pill { border: 0; border-radius: 14px; background: #e9e9e9; height: 28px; min-height: 28px; padding: 0 11px; font: 500 12px/28px var(--font-ui); color: #333c43; }
+:is(#side, #dlg) .ahm-pill.btn-primary { background: var(--color-primary); color: #fff; }
+:is(#side, #dlg) .ahm-name [data-value="name"] { height: 36px; box-sizing: border-box; padding: 0 11px; border: 1px solid #d6d2ba; border-radius: 8px; background: #edeada; font: 13px var(--font-ui); color: #333c43; }
+:is(#side, #dlg) .ahm-name { margin: 0 0 8px; }
+:is(#side, #dlg) .ahm-name > * + * { margin-top: 10px; }
+:is(#side, #dlg) .ahm-name > .card-body { padding: 0; gap: 10px; }
+:is(#side, #dlg) .ahm-name { box-shadow: none; }
+:is(#side, #dlg) .ahm-name > .card-body { gap: 0; }
+:is(#side, #dlg) .ahm-name .ahm-card-body > .ahm-row { margin-top: 8px; }
+:is(#side, #dlg) .ahm-name .ahm-period { margin-top: 9px; padding: 0; min-height: 0; border: 0; }
+:is(#side, #dlg) .ahm-name .ahm-period > .ahm-row { font: 12px/17.4px var(--font-ui); align-items: center; gap: 8px; }
+:is(#side, #dlg) .ahm-name .ahm-row .btn { color: var(--color-primary); }
+:is(#side, #dlg) .ahm-name:first-child [data-act="up"] { display: none; }
+:is(#side, #dlg) .ahm-name .ahm-period b { font-weight: 600; }
+:is(#side, #dlg) .ahm-name .ahm-period > .ahm-row { min-height: 0; height: 17.4px; }
+:is(#side, #dlg) .ahm-name .ahm-period > .ahm-row .btn { height: 17.4px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-primary); font: 600 12px/17.4px var(--font-ui); }
+:is(#side, #dlg) .ex-addname { justify-self: start; align-self: flex-start; height: 28px; min-height: 0; margin: 0; border-style: dashed; }

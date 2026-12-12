@@ -51,7 +51,7 @@ test('borders (node): no borders function builds markup from strings (list, card
 });
 test('borders (node): the templates and the static regions exist; the tab keeps its ids', () => {
   const html = read('app/index.html');
-  for (const id of ['t-bd-card', 't-sqmark', 't-bd-row', 't-bd-chip', 't-bd-src', 't-bd-notebtn', 't-bd-srcopt', 't-bd-lychip', 't-bd-name', 't-bd-formview', 't-bd-addbtn', 't-bd-add', 't-bd-geo', 't-bd-draw']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
+  for (const id of ['t-bd-card', 't-sqmark', 't-bd-row', 't-bd-chip', 't-bd-src', 't-bd-notebtn', 't-bd-srcopt', 't-bd-name', 't-bd-formview', 't-bd-addbtn', 't-bd-add', 't-bd-geo', 't-bd-draw']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
   const tab = html.slice(html.indexOf('<!-- ahm:region tab-borders -->'), html.indexOf('<!-- /ahm:region tab-borders -->'));
   for (const id of ['shIntro', 'shTypes', 'shCount', 'shFit', 'shList', 'shAdd', 'rvSel']) ok(tab.includes(`id="${id}"`), '#' + id);
   ok(/id="bdPanel"/.test(tab), 'the panel container');
@@ -167,15 +167,15 @@ scenario('borders (browser): list: intro with More, search, type chips with coun
   ok(/No borders match/.test(await pg.locator('#shList').innerText()), 'no match shows the empty state');
   await pg.fill('#shQ', '');
   const row = pg.locator('#shList li[data-sid]').first();
-  const eyeOn = () => row.locator('.bd-off').evaluate((e) => getComputedStyle(e).display);
-  eq('none', await eyeOn(), 'a visible border shows the open eye');
-  await row.locator('.bd-eye').click();
+  const eyeOn = () => row.locator('.ahm-tri input:checked').getAttribute('value');
+  eq('show', await eyeOn(), 'a visible border has Show selected');
+  await row.locator('.ahm-tri label').nth(1).click();
   eq(1, await pg.evaluate(() => sh.hidden.size), 'the eye hides the border on the map');
-  eq('block', await eyeOn(), 'a hidden border shows the off-eye state');
-  await row.locator('.bd-eye').click();
+  eq('hide', await eyeOn(), 'a hidden border has Hide selected');
+  await row.locator('.ahm-tri label').nth(0).click();
   eq(0, await pg.evaluate(() => sh.hidden.size), 'the eye shows it again');
   ok(/Kingdom|Territory|Province|Country|·/.test(await row.locator('.bd-sub').first().innerText()), 'the sub line has type, kind and dates');
-  eq('sticky', await pg.locator('#shAdd .bd-pin').evaluate((e) => getComputedStyle(e).position), 'Add border is pinned');
+  eq('sticky', await pg.locator('#shAdd .ahm-pin').evaluate((e) => getComputedStyle(e).position), 'Add border is pinned');
   await pg.locator('#shList li[data-sid] .bd-ht').first().focus();
   await pg.keyboard.press('Enter');
   eq('true', await pg.locator('#shList li[data-sid] .bd-ht').first().getAttribute('aria-expanded'), 'Enter on a row opens its card (keyboard)');
@@ -204,7 +204,7 @@ scenario('borders (browser): card: icons on top, look, layers, notes; a version 
   ok(/versions in time · 2/i.test(await card.innerText()) && (await card.locator('[data-vlist] [aria-current]').count()) === 1, 'Versions in time lists both, one marked');
   ok(/no dates/.test(await card.locator('[data-vlist]').innerText()), 'a version without dates says "no dates"');
   ok((await card.locator('[data-swatches] .ahm-sw:not(.ahm-pick)').count()) >= 6 && (await card.locator('#shLabel').count()) === 1 && (await card.locator('#shOp').count()) === 1, 'LOOK has swatches, opacity and the name toggle');
-  ok(/in layers/i.test(await card.innerText()) && /notes/i.test(await card.innerText()) && (await card.locator('[data-shact=addnote]').count()) === 1, 'In layers and Notes (with Add note)');
+  ok(/layers/i.test(await card.innerText()) && /notes/i.test(await card.innerText()) && (await card.locator('[data-shact=addnote]').count()) === 1, 'In layers and Notes (with Add note)');
   await shot(pg, 's074-card');
   ok((await pg.locator('#shTypes .ex-chip').count()) > 0 && (await pg.locator('#shTypes').isVisible()) && (await pg.locator('.bd-countline').isVisible()) && (await pg.locator('.bd-intro').isHidden()), 'with a card open the type chips and the count stay under the search; only the intro folds (v4 22)');
   await card.locator('[data-vlist] [data-shact=version]').click();
@@ -522,7 +522,7 @@ scenario('borders (browser): "also called" shows only for an old name found by t
 scenario('borders (browser): the pinned bar has its top line in the list, add and form views, and reaches the panel edges (v4 16)', async (pg, S) => {
   await open(pg, S);
   const bar = () => pg.evaluate(() => {
-    const p = document.querySelector('#shAdd .bd-pin, #bdPanel .bd-pin'),
+    const p = document.querySelector('#shAdd .ahm-pin, #bdPanel .ahm-pin'),
       b = document.querySelector('.body').getBoundingClientRect(),
       r = p.getBoundingClientRect();
     return { line: getComputedStyle(p).borderTopWidth, left: r.left - b.left, right: b.right - r.right, shown: p.offsetParent !== null };

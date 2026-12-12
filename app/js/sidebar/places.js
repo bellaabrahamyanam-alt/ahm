@@ -435,22 +435,14 @@ function exBuild(p, mode) {
   // layers (chips with a colour dot and x) and the "Add to a layer" menu
   const mine = layers.filter((x) => lyMembers[x.id].has(p.id)),
     others = layers.filter((x) => !lyMembers[x.id].has(p.id));
-  card.querySelector("[data-lychips]").append(
-    ...mine.map((x) => {
-      const c = kit.tpl("t-ex-lychip");
-      kit.fill(c, { label: lyName(x, l) });
-      c.dataset.lid = x.id;
-      c.querySelector("[data-dot]").style.setProperty("--c", x.color || "var(--ahm-muted)");
-      c.querySelector("[data-can]").hidden = !can;
-      return c;
-    }),
+  const secs = fields.layerSection(
+    mine.map((x) => ({ id: x.id, name: lyName(x, l), color: x.color })),
+    others.map((x) => ({ id: x.id, name: lyName(x, l), color: x.color || "var(--ahm-muted)" })),
+    { can, onOpen: (lid) => (closeDetail(), lyOpen(lid)), onLeave: (lid) => exLayerChange({ id: lid, op: "remove" }), onAdd: (lid) => exLayerChange({ id: lid, op: "add" }) },
   );
-  kit.show(card.querySelector("[data-nolayer]"), !mine.length);
-  // "Add to a layer": the shared button; the icon of the tool row opens the same menu
-  const add = fields.addToLayer(others.map((x) => ({ id: x.id, name: lyName(x, l), color: x.color || "var(--ahm-muted)" })), (lid) => exLayerChange({ id: lid, op: "add" }));
-  add.addEventListener("toggle", () => card.querySelectorAll('[data-ex="lytoggle"]').forEach((b) => b.setAttribute("aria-expanded", String(add.open))));
-  card.querySelector("[data-addto]").replaceChildren(add);
-  card.querySelector("[data-lychips]").append(card.querySelector(".ex-add")); // the dashed chip sits in the row of the layer chips (s3)
+  card.querySelector("[data-layers]").replaceChildren(secs);
+  const add = secs.querySelector("[data-addto] details");
+  if (add) add.addEventListener("toggle", () => card.querySelectorAll('[data-ex="lytoggle"]').forEach((b) => b.setAttribute("aria-expanded", String(add.open))));
   // routes through the place, and the two route shortcuts
   const through = typeof shapes !== "undefined" ? routesThrough(shapes.filter(isRoute), p.id) : [];
   card.querySelector("[data-rtchips]").append(
@@ -640,11 +632,7 @@ $("#side").addEventListener("click", (e) => {
   else if (a === "editnote") openDlg("note", cur, notes.find((n) => n.id === b.dataset.id));
   else if (a === "delnote") exDeleteNote(notes.find((n) => n.id === b.dataset.id));
   else if (a === "lytoggle") exLayerList();
-  else if (a === "leave") exLayerChange({ id, op: "remove" });
-  else if (a === "golayer") {
-    closeDetail();
-    lyOpen(id);
-  } else if (a === "openroute") rtOpen(b.dataset.rid, true);
+  else if (a === "openroute") rtOpen(b.dataset.rid, true);
   else if (a === "startroute") {
     tab("routes");
     rtStartDraw({ mode: "new", startPlace: cur.id });

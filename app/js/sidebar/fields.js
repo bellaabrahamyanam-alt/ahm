@@ -38,6 +38,47 @@ const DF_FORMAT_GROUPS = [
 ];
 let fieldsSwatchSeq = 0;
 const fields = {
+  // ---------- the layers of an item, one for every tab (the Explore card) ----------
+  /** items / free = [{ id, name, color }] the item is in / could join; o = { can, label, onOpen, onLeave, onAdd }. */
+  layerSection(items, free, o) {
+    const n = kit.tpl('t-lysec'),
+      chips = n.querySelector('[data-lychips]');
+    kit.fill(n, { label: o.label || 'Layers' });
+    for (const ly of items) {
+      const c = kit.tpl('t-ex-lychip');
+      kit.fill(c, { label: ly.name });
+      c.dataset.lid = ly.id;
+      c.querySelector('[data-dot]').style.setProperty('--c', ly.color || 'var(--ahm-muted)');
+      c.querySelector('[data-ex="golayer"]').addEventListener('click', () => o.onOpen(ly.id));
+      const x = c.querySelector('[data-ex="leave"]');
+      x.hidden = !o.can;
+      x.addEventListener('click', () => o.onLeave(ly.id));
+      chips.append(c);
+    }
+    n.querySelector('[data-nolayer]').hidden = items.length > 0;
+    const add = n.querySelector('[data-addto]');
+    add.hidden = !o.can; // with no other layer the menu says so
+    if (!add.hidden) add.replaceChildren(fields.addToLayer(free, o.onAdd));
+    return n;
+  },
+  // ---------- the visibility control of Layers, one for every tab: Show | Only | Hide (Only where it means something) ----------
+  /** o = { name, value, only (offer "Only"), id (put on every radio as data-vis), labels } */
+  tri(o) {
+    const defs = { show: ['#ly-eye', 'Show on the map'], only: ['#ly-only', 'Only: show on the map only this'], hide: ['#ly-hide', 'Hide: do not show on the map'] },
+      host = kit.tpl('t-tri');
+    host.setAttribute('aria-label', o.label || 'Show on the map');
+    for (const v of o.only ? ['show', 'only', 'hide'] : ['show', 'hide']) {
+      const seg = kit.tpl('t-tri-seg'),
+        r = seg.querySelector('input');
+      Object.assign(r, { name: o.name, value: v, checked: v === o.value });
+      r.setAttribute('aria-label', defs[v][1]);
+      if (o.id !== undefined) r.dataset.vis = o.id;
+      seg.title = (o.titles && o.titles[v]) || defs[v][1];
+      seg.querySelector('use').setAttribute('href', defs[v][0]);
+      host.append(seg);
+    }
+    return host;
+  },
   // ---------- colour and look, one for every tab (the Routes editor) ----------
   /** Swatch radios into host. o = { color, colors, name, custom (id of a "custom colour" input), disabled }. */
   swatches(host, o = {}) {
