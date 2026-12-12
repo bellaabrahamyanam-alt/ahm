@@ -242,3 +242,6 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 
 ## 2026-12-11 T-085 refactor: one names editor look and one Add another name button in every form
 - The names editor and its pills are one block in shell.css (Explore, Borders, Routes, Rivers, Layers, dialogs); Routes, More and Layers use the same Add another name / Add a description button; the cross-tab test now compares them. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-086 Old classes deleted
+- Checked the source for the old Add note, Add to a layer, bar, eye and date classes: none are left (only unused icon symbols).

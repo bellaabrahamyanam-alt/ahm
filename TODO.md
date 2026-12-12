@@ -215,6 +215,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-086 Old classes deleted (2026-12-11)
+  Checked the source for the old Add note, Add to a layer, bar, eye and date classes: none are left (only unused icon symbols).
 - [x] T-085 refactor: one names editor look and one Add another name button in every form (2026-12-11)
   The names editor and its pills are one block in shell.css (Explore, Borders, Routes, Rivers, Layers, dialogs); Routes, More and Layers use the same Add another name / Add a description button; the cross-tab test now compares them. Verify: node tests/js/run.js.
 - [x] T-084 refactor: one layers section (the Explore one) in Explore, Routes, Borders and Rivers (2026-12-11)
