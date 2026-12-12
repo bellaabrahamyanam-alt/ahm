@@ -247,7 +247,7 @@ scenario('ui-explore: the open card is the list item - one box, one left edge, a
   ok(Math.abs(g.row - 56) < 1, 'row is 56px high, was ' + g.row);
   eq(32, g.tile, 'marker tile 32px');
   ok(g.tools.every((w) => w === 32), 'tool buttons are 32px');
-  eq(['#ex-edit', '#ex-nav', '#ex-stack', '#ex-locate', '#ex-fit'], g.icons, 'tools: edit, directions, add to a layer, locate, enlarge');
+  eq(['#mr-pencil', '#ex-nav', '#ex-stack', '#ex-locate', '#ex-fit'], g.icons, 'tools: edit, directions, add to a layer, locate, enlarge');
 });
 
 for (const W of [320, 400, 460]) {

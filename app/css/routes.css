@@ -6,8 +6,8 @@
 #side #rtMain, #side .rt-view { display: flex; flex-direction: column; flex: 1 0 auto; }
 #side #rtAdd { display: contents; }
 /* a reset, not a style: zero specificity, so the menus of the shared components keep their own padding */
-:where(#side #tab-routes ul, #side #tab-routes ol) { margin: 0; padding: 0; list-style: none; }
-:where(#side #tab-routes li) { margin: 0; padding: 0; border: 0; background: none; }
+#side :where(#tab-routes ul, #tab-routes ol) { margin: 0; padding: 0; list-style: none; }
+#side :where(#tab-routes li) { margin: 0; padding: 0; border: 0; background: none; }
 #side #tab-routes label.input > input { border: 0; background: none; box-shadow: none; padding: 0; min-height: 0; width: 100%; height: auto; outline: 0; font-size: 13px; }
 #side #tab-routes .btn { box-shadow: none; }
 

@@ -123,7 +123,7 @@
 /* ---- the sheet: type editor, overlay editor (s020, s040, s042-s044) ---- */
 #side #mr-sheet { padding-top: 12px; }
 #side #mr-sheet .ahm-form { position: relative; display: flex; flex-direction: column; gap: 4px; }
-#side #mr-sheet .ahm-title { padding-right: 36px; font-size: 18px; font-weight: 600; color: var(--color-base-content); }
+#side #mr-sheet .ahm-title { padding-right: 36px; }
 #side #mr-sheet .mr-del { position: absolute; top: -6px; right: -8px; }
 #side .mr-names, #side .mr-namelist { display: flex; flex-direction: column; gap: 8px; }
 #side .mr-names .btn-dash { align-self: flex-start; }

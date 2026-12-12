@@ -512,7 +512,7 @@
       <details class="dropdown ahm-more" hidden><summary class="btn btn-sm btn-neutral btn-soft rounded-full" data-bind="more"></summary><div class="dropdown-content bg-base-200 rounded-box ahm-menu"><ul class="menu" data-menu></ul><div class="ahm-row ahm-between"><button type="button" class="btn btn-ghost btn-sm" data-act="clear">Clear</button><button type="button" class="btn btn-primary btn-sm" data-act="done">Done</button></div></div></details></div></template>
     <template id="t-name"><div class="ahm-name card bg-base-200 border border-base-300"><div class="card-body ahm-card-body">
       <div data-lang></div>
-      <div class="ahm-row"><input type="text" class="input input-sm ahm-grow" data-value="name" placeholder="name" aria-label="Name" /><button type="button" class="ex-ib" data-act="up" title="Move up: the first name of a language is the one shown on the map" aria-label="Move up">↑</button><button type="button" class="ex-ib ex-danger" data-act="del" title="Remove this name" aria-label="Remove this name">✕</button></div>
+      <div class="ahm-row"><input type="text" class="input input-sm ahm-grow" data-value="name" placeholder="name" aria-label="Name" /><button type="button" class="ex-ib" data-act="up" title="Move up: the first name of a language is the one shown on the map" aria-label="Move up">↑</button><button type="button" class="ex-ib" data-act="del" title="Remove this name" aria-label="Remove this name">✕</button></div>
       <div class="ahm-period" data-period><div class="ahm-row"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="ahm-grow">Period: <b data-bind="period">unknown</b></span><button type="button" class="btn btn-ghost btn-xs" data-act="period" data-bind="periodBtn">Set</button></div><div class="ahm-period-body" data-period-body hidden></div></div></div></div></template>
     <template id="t-style"><div class="ahm-style" data-kind="point">
       <div class="ahm-row"><span class="ahm-grow">Colour</span><span class="ahm-row" data-swatches></span><input type="color" class="ahm-color" data-st="color" aria-label="Custom colour" /></div>
@@ -598,6 +598,7 @@
         <div class="ex-lk" data-lock data-in="inline full" hidden><svg class="ex-i" aria-hidden="true"><use href="#ex-lock"/></svg><span data-lockmsg></span></div>
       </div></div></template>
     <template id="t-ex-name"><span class="ex-name"><span data-bind="name"></span><em data-bind="lang"></em></span></template>
+    <template id="t-editcard"><div class="ahm-editcard"><div class="bd-head"><span class="mr-tile" data-icon></span><div class="bd-ht"><b class="bd-title" data-bind="title"></b><span class="bd-sub" data-bind="sub"></span></div><svg class="mr-i bd-chev" aria-hidden="true"><use href="#mr-chev"/></svg></div><div class="ahm-editcard-body" data-slot></div></div></template>
     <template id="t-sw"><label class="ahm-sw"><input type="radio"></label></template>
     <template id="t-sw-custom"><label class="ahm-sw ahm-pick" title="Custom colour"><input type="color" aria-label="Custom colour"></label></template>
     <template id="t-look"><div class="ahm-look"><h4 class="mr-cap">Look</h4>

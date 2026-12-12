@@ -254,6 +254,8 @@ function editPlace(p) {
     };
     const bar = f.querySelector(".ahm-pin");
     if (card) {
+      card.dataset.editing = "1"; // the header is the one of a list card (chevron), as the Borders edit view
+      card.querySelector(".ex-ch").hidden = false;
       card.querySelector(".ex-b").replaceChildren(f);
       $("#detail").append(bar); // the Save / Cancel bar sits under the card, at the bottom of the panel (s7)
     } else $("#detail").replaceChildren(f);
