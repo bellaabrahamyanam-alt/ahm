@@ -175,7 +175,7 @@ scenario('borders (browser): list: intro with More, search, type chips with coun
   await row.locator('.bd-eye').click();
   eq(0, await pg.evaluate(() => sh.hidden.size), 'the eye shows it again');
   ok(/Kingdom|Territory|Province|Country|·/.test(await row.locator('.bd-sub').first().innerText()), 'the sub line has type, kind and dates');
-  eq('sticky', await pg.locator('#shAdd .bd-pin').evaluate((e) => getComputedStyle(e).position), 'Add border is pinned');
+  eq('sticky', await pg.locator('#shAdd .ahm-pin').evaluate((e) => getComputedStyle(e).position), 'Add border is pinned');
   await pg.locator('#shList li[data-sid] .bd-ht').first().focus();
   await pg.keyboard.press('Enter');
   eq('true', await pg.locator('#shList li[data-sid] .bd-ht').first().getAttribute('aria-expanded'), 'Enter on a row opens its card (keyboard)');
@@ -522,7 +522,7 @@ scenario('borders (browser): "also called" shows only for an old name found by t
 scenario('borders (browser): the pinned bar has its top line in the list, add and form views, and reaches the panel edges (v4 16)', async (pg, S) => {
   await open(pg, S);
   const bar = () => pg.evaluate(() => {
-    const p = document.querySelector('#shAdd .bd-pin, #bdPanel .bd-pin'),
+    const p = document.querySelector('#shAdd .ahm-pin, #bdPanel .ahm-pin'),
       b = document.querySelector('.body').getBoundingClientRect(),
       r = p.getBoundingClientRect();
     return { line: getComputedStyle(p).borderTopWidth, left: r.left - b.left, right: b.right - r.right, shown: p.offsetParent !== null };

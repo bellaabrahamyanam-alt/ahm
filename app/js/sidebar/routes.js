@@ -555,7 +555,7 @@ function rtOpenForm(f) {
     form = fields.form(title, { save: f.id ? 'Save' : prev ? 'Save version' : 'Save route', cancel: pend ? 'Discard' : 'Cancel' }),
     body = kit.tpl('t-rt-fields'),
     q = (a) => body.querySelector(`[data-${a}]`),
-    bar = form.querySelector('.ahm-bar'),
+    bar = form.querySelector('.ahm-pin'),
     save = bar.querySelector('[data-act="save"]'),
     cancel = bar.querySelector('[data-act="cancel"]');
   form.id = 'rtForm';
@@ -564,7 +564,7 @@ function rtOpenForm(f) {
   save.dataset.rtact = 'save';
   cancel.dataset.rtact = 'cancel';
   if (pend) cancel.before(kit.tpl('t-rt-back'));
-  bar.classList.toggle('rt-three', !!pend);
+  bar.classList.toggle('ahm-pin-three', !!pend);
   kit.fill(body, {
     title,
     sub: pend ? `${km} · ${pend.coords.length} points. Places are matched from the ends.` : km,

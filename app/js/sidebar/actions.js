@@ -252,7 +252,7 @@ function editPlace(p) {
       ex.mode = "inline";
       show(cur.id);
     };
-    const bar = f.querySelector(".ahm-bar");
+    const bar = f.querySelector(".ahm-pin");
     if (card) {
       card.querySelector(".ex-b").replaceChildren(f);
       $("#detail").append(bar); // the Save / Cancel bar sits under the card, at the bottom of the panel (s7)
@@ -287,7 +287,7 @@ function newPlace(p) {
   f.querySelector("[data-body]").after(err);
   f.querySelector('[data-act="save"]').onclick = saveNewPlace;
   f.querySelector('[data-act="cancel"]').onclick = endNewPlace;
-  const bar = f.querySelector(".ahm-bar");
+  const bar = f.querySelector(".ahm-pin");
   $("#detail").replaceChildren(f);
   $("#detail").append(bar);
   $("#dock").hidden = $("#detail").hidden = false;

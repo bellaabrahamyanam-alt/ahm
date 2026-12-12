@@ -188,10 +188,6 @@
 #side .bd-headcard p { margin: 0; font-size: 12px; color: var(--ahm-muted); }
 #side .bd-seg > .btn:first-child { background: var(--color-base-100); }
 #side .bd-keys { margin: 0; font-size: 13px; line-height: 22px; color: var(--ahm-muted); }
-#side .bd-pin { position: sticky; bottom: -16px; z-index: 1; display: flex; gap: 8px; margin: auto -5px -16px -16px; padding: 12px 5px 14px 16px; border-top: 1px solid var(--bd-line); background: var(--color-base-100); }
-#side .bd-pin > .btn { flex: 1; height: 44px; min-height: 0; border-radius: 12px; border: 0; font-weight: 600; box-shadow: none; }
-#side .bd-pin > .btn:disabled { background: var(--bd-disabled); color: var(--bd-disabled-text); opacity: 1; }
-#side .bd-pin > [data-shadd="closeadd"] { height: 36px; justify-content: flex-start; padding-left: 0; background: transparent; color: var(--color-primary); font-weight: 700; }
 #side .bd-addname { align-self: flex-start; }
 /* the frames of this tab show the pinned bar (Add border / Save / Cancel / Finish) in place of the Period footer */
 .pane:has(#tab-shapes:not([hidden])) #foot { display: none; }
@@ -225,7 +221,6 @@
 #side .bd-plus { color: var(--color-primary); }
 #side .bd-seg { display: flex; padding: 3px; border-radius: 12px; background: var(--bd-track); gap: 2px; margin: 0; }
 #side .bd-seg > .btn { flex: none; height: 30px; min-height: 0; border: 0; background: transparent; box-shadow: none; color: var(--color-primary); width: 36px; padding: 0; border-radius: 8px; }
-#side .bd-view > .bd-pin { margin-top: auto; }
 #bdPanel:not([hidden]) { display: flex; flex-direction: column; min-height: 100%; flex: 1; }
 #side .bd-find .btn { height: 38px; min-height: 0; padding: 0 16px; border-radius: 8px; font-weight: 600; }
 /* drawing (s076, s077) */
@@ -237,7 +232,6 @@
 #side .bd-tab .checkbox { --radius-selector: 4px; --size: 1.05rem; }
 #side .bd-view .mr-row > .input { height: 38px; padding: 0 12px; border: 1px solid var(--bd-field-line); border-radius: 8px; background: var(--color-base-300); box-shadow: none; font-size: 14px; }
 #side .bd-view .mr-row > .btn.btn-neutral { height: 30px; min-height: 0; padding: 0 12px; border-radius: 8px; }
-#shAdd:has(> .bd-pin) { display: contents; }
 #side .bd-ht:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
 /* type pills (Foundation) get the tile picture: white on the selected pill */
 #side .bd-tab .btn-primary > img.ti { filter: brightness(0) invert(1); }
@@ -262,8 +256,6 @@
 #side .bd-form .ahm-form { flex: 1 1 auto; gap: 4px; }
 #side .bd-form .ahm-form-body { overflow: visible; }
 #side .mr-err:empty { display: none; }
-#side .bd-pin .mr-bar2 { display: flex; gap: 8px; width: 100%; margin: 0; padding: 0; }
-#side .bd-pin .mr-bar2 > .btn { flex: 1; height: 44px; min-height: 0; border-radius: 12px; font-weight: 600; }
 #side .bd-form .mr-row[data-closeprev] { margin-top: 10px; }
 
 /* ---- s033 sizes: chips, name field, date rows (Foundation parts, sized for this form) ---- */
@@ -274,7 +266,6 @@
 #side .bd-form .ahm-name input[data-value="name"] { height: 36px; border-radius: 8px; font-size: 14px; }
 #side .bd-form .ahm-name input[data-value="name"]:focus { outline: 0; border-color: var(--color-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 30%, transparent); }
 
-#side .bd-pin .mr-bar2 > .btn:disabled { background: var(--bd-disabled); color: var(--bd-disabled-text); border: 0; opacity: 1; }
 /* search results are not borders yet: the tile is the neutral hexagon (s075) */
 #side .bd-geo .mr-tile img { filter: grayscale(1); opacity: 0.8; }
 #side .bd-geo { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
@@ -304,8 +295,6 @@
 #side #tab-shapes.rv-on .bd-open .bd-sub { margin-top: 3px; }
 
 /* ---- the pinned footers ---- */
-#side #tab-shapes .rv-pin > .btn { flex: 1; height: 44px; min-height: 0; border-radius: 8px; font-size: 14px; font-weight: 600; }
-#side #tab-shapes .rv-pin > .btn-neutral { color: var(--color-primary); }
 #side #tab-shapes .rv-cbar { align-items: center; gap: 12px; background: var(--rv-err-bg); border-top: 1px solid var(--rv-err-line); font-size: 12px; line-height: 16.8px; color: var(--color-base-content); }
 #side #tab-shapes .rv-cbar > span { flex: 1; }
 #side #tab-shapes .rv-cbar > .rv-del { flex: none; height: 34px; padding: 0 16px; font-size: 13px; }

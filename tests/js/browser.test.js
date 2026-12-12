@@ -568,7 +568,7 @@ scenario('browser: the date block, its format menu and the +N picker look the sa
       title: cs('.ahm-fmt .ahm-menu li.menu-title', ['fontSize', 'textTransform', 'letterSpacing']),
       input: cs('.ahm-date-g input[type="number"]', ['height', 'backgroundColor', 'borderRadius']),
       era: cs('.ahm-date-g .ahm-seg', ['height', 'backgroundColor']),
-      menuOnTop: (() => { const m = d.querySelector('.ahm-fmt .ahm-menu').getBoundingClientRect(), c = document.elementFromPoint(m.left + 20, m.top + 20); return !!c && d.querySelector('.ahm-menu').contains(c); })(),
+      menuOnTop: (() => { d.querySelector('.ahm-fmt .ahm-menu').scrollIntoView({ block: 'center' }); const m = d.querySelector('.ahm-fmt .ahm-menu').getBoundingClientRect(), c = document.elementFromPoint(m.left + 20, m.top + 20); return !!c && d.querySelector('.ahm-menu').contains(c); })(),
     };
   }, root);
   const openDate = async (root) => {
@@ -588,4 +588,21 @@ scenario('browser: the date block, its format menu and the +N picker look the sa
   await openDate('#ly-form-view'); seen.layer = await probe('#ly-form-view');
   for (const k of ['border', 'layer']) for (const p of Object.keys(seen.place)) eq(seen.place[p], seen[k][p], `${k}: ${p} is the same as in the place form`);
   ok(seen.place.menuOnTop && seen.border.menuOnTop && seen.layer.menuOnTop, 'the open format menu is drawn on top of the form');
+});
+
+scenario('browser: the pinned bottom button ("Add border", "Add route", "Add river", "Add layer") looks the same in every tab', null, async (pg, S) => {
+  await pg.setViewportSize({ width: 420, height: 900 });
+  await pg.goto(S.base + '/'); await pg.waitForTimeout(1200);
+  const seen = {};
+  for (const tab of ['shapes', 'routes', 'rivers', 'layers']) {
+    await pg.click(`[data-tab="${tab}"]`); await pg.waitForTimeout(500);
+    seen[tab] = await pg.evaluate((tab) => {
+      const b = [...document.querySelectorAll(`#tab-${tab === 'rivers' ? 'shapes' : tab} .ahm-pin:not([hidden]) > .btn-primary`)].find((e) => e.offsetParent);
+      if (!b) return 'no pinned button';
+      const c = getComputedStyle(b), p = getComputedStyle(b.parentElement);
+      return [c.height, c.borderRadius, c.fontSize, c.fontWeight, c.backgroundColor, p.position, p.borderTopWidth].join('|');
+    }, tab);
+  }
+  for (const t of ['routes', 'rivers', 'layers']) eq(seen.shapes, seen[t], `${t}: the pinned button is the same as in Borders`);
+  ok(!/no pinned/.test(seen.shapes), 'Borders has one: ' + seen.shapes);
 });

@@ -352,8 +352,8 @@
 <div class="alert alert-error alert-soft rt-alert" role="alert" id="rtNoRoad" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtRoadMsg">No road between these two points: a straight line was used.</span></div>
 <div><button type="button" class="btn btn-neutral rt-sm" data-rtadd="undo"><svg class="mr-i" aria-hidden="true"><use href="#rt-undo"/></svg>Undo</button></div>
 </div>
-<div class="rt-pin" id="rtPinAdd" hidden><button type="button" class="btn btn-primary" data-rtadd="new"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add route</button></div>
-<div class="rt-pin" id="rtPinDraw" hidden><button type="button" class="btn btn-primary" id="rtFinish" data-rtadd="finish">Finish</button><button type="button" class="btn btn-neutral" data-rtadd="canceldraw">Cancel</button></div>
+<div class="ahm-pin" id="rtPinAdd" hidden><button type="button" class="btn btn-primary" data-rtadd="new"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add route</button></div>
+<div class="ahm-pin" id="rtPinDraw" hidden><button type="button" class="btn btn-primary" id="rtFinish" data-rtadd="finish">Finish</button><button type="button" class="btn btn-neutral" data-rtadd="canceldraw">Cancel</button></div>
 </div>
 <div id="rtFormView" class="rt-view bd-form" hidden></div>
         </section>
@@ -375,7 +375,7 @@
 <p id="lyCountLine" class="ly-count"><b id="lyCountN"></b> <span id="lyCountT"></span></p>
 <ul id="lyList" class="ly-cards"></ul>
 <p id="lyEmpty" class="mr-empty" hidden><span id="lyEmptyT"></span></p>
-<div id="ly-add" class="ly-pin" hidden><button type="button" id="lyNew" class="btn btn-primary"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add layer</span></button></div>
+<div id="ly-add" class="ahm-pin" hidden><button type="button" id="lyNew" class="btn btn-primary"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span>Add layer</span></button></div>
 </div>
 <div id="ly-pick-view" class="ly-view" hidden>
 <div class="ly-banner" role="note"><b>Choose the places and borders of this layer</b><p>Click places or borders on the map, or tick them below. Everything stays on the main map.</p></div>
@@ -386,7 +386,7 @@
 <ul id="lyPickShapes" class="ly-picks"></ul>
 <p id="lyPickEmpty" class="mr-empty" hidden><span>Nothing matches.</span></p>
 <p id="lyErr" class="mr-err" role="alert"></p>
-<div class="ly-pin"><div class="mr-bar2"><button type="button" class="btn btn-primary" data-lyact="saveplaces">Save places</button><button type="button" class="btn btn-neutral" data-lyact="cancelplaces">Cancel</button></div></div>
+<div class="ahm-pin"><div class="mr-bar2"><button type="button" class="btn btn-primary" data-lyact="saveplaces">Save places</button><button type="button" class="btn btn-neutral" data-lyact="cancelplaces">Cancel</button></div></div>
 </div>
 <div id="ly-form-view" class="ly-view" hidden></div>
         </section>
@@ -451,18 +451,18 @@
       <div id="nDate"></div>
       <input id="nTitle" placeholder="title" />
       <textarea id="nText" rows="5" placeholder="text"></textarea>
-      <div class="row">
-        <button id="dSave" class="primary">Save</button>
-        <button id="dCancel">Cancel</button>
+      <div class="ahm-pin ahm-pin-flat">
+        <button id="dSave" type="button" class="btn btn-primary">Save</button>
+        <button id="dCancel" type="button" class="btn btn-neutral">Cancel</button>
       </div>
       <div id="dErr" class="sn"></div>
     </dialog>
     <dialog id="lyDlg">
       <b id="lyTitle"></b>
       <div id="lyForm" class="pf"></div>
-      <div class="row">
-        <button id="lySave" class="primary">Save</button>
-        <button id="lyCancel">Cancel</button>
+      <div class="ahm-pin ahm-pin-flat">
+        <button id="lySave" type="button" class="btn btn-primary">Save</button>
+        <button id="lyCancel" type="button" class="btn btn-neutral">Cancel</button>
       </div>
       <div id="lyErr2" class="sn"></div>
     </dialog>
@@ -525,7 +525,7 @@
       <label class="ahm-row" data-sec="arrow"><span class="ahm-grow">Arrow shows the direction</span><input type="checkbox" class="toggle toggle-primary" data-st="arrow" /></label></div></template>
     <template id="t-sym"><button type="button" class="btn btn-square btn-sm ahm-sym" data-symbol><span data-bind="name"></span></button></template>
     <template id="t-pattern"><input type="radio" class="btn btn-sm join-item" name="pat" /></template>
-    <template id="t-form"><form class="ahm-form" novalidate><h3 class="ahm-title" data-bind="title"></h3><div class="ahm-form-body" data-body></div><div class="ahm-bar"><button type="button" class="btn btn-primary" data-act="save" data-bind="save"></button><button type="button" class="btn btn-neutral btn-soft" data-act="cancel" data-bind="cancel"></button></div></form></template>
+    <template id="t-form"><form class="ahm-form" novalidate><h3 class="ahm-title" data-bind="title"></h3><div class="ahm-form-body" data-body></div><div class="ahm-pin"><button type="button" class="btn btn-primary" data-act="save" data-bind="save"></button><button type="button" class="btn btn-neutral btn-soft" data-act="cancel" data-bind="cancel"></button></div></form></template>
     <template id="t-ex-noteact"><span class="ex-noteact"><button type="button" class="ex-ib" data-can data-ex="editnote" title="Edit note" aria-label="Edit note"><svg class="ex-i" aria-hidden="true"><use href="#ex-edit"/></svg></button><button type="button" class="ex-ib ex-danger" data-can data-ex="delnote" title="Delete note" aria-label="Delete note"><svg class="ex-i" aria-hidden="true"><use href="#ex-trash"/></svg></button></span></template>
     <template id="t-note"><div class="ex-note" data-note><div class="ex-nh"><h4 data-bind="title"></h4><span data-actions></span></div>
       <div class="ex-nm2"><span class="ex-lg" data-bind="lang"></span><span class="ex-dot" data-sep aria-hidden="true">·</span><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-clock"/></svg><span data-bind="when"></span></div>
@@ -634,10 +634,9 @@
     <template id="t-bd-notebtn"><button type="button" class="ex-ib" data-shact="editnote" title="Edit note" aria-label="Edit note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></template>
     <template id="t-bd-srcopt"><label class="mr-row"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span data-bind="title"></span></label></template>
     <template id="t-bd-edithead"><h3 class="bd-edittitle" data-bind="title"></h3></template>
-    <template id="t-bd-addbtn"><div class="bd-pin"><button type="button" class="btn btn-primary" data-shadd="open"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg> Add border</button></div></template>
+    <template id="t-bd-addbtn"><div class="ahm-pin"><button type="button" class="btn btn-primary" data-shadd="open"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg> Add border</button></div></template>
     <template id="t-bd-formview"><div class="bd-view bd-form"></div></template>
     <template id="t-bd-banner"><div class="bd-headcard"><h3 data-bind="title"></h3><p class="mr-hint" data-bind="sub"></p></div></template>
-    <template id="t-bd-pin"><div class="bd-pin"><div class="mr-bar2"></div></div></template>
     <template id="t-bd-form"><div class="bd-fields">
       <h4 class="mr-cap">Type</h4><div data-type></div>
       <h4 class="mr-cap">Began</h4><div data-from></div>
@@ -661,7 +660,7 @@
       <p class="mr-hint">Draw an area, a line, or import a GeoJSON file.</p>
       <p class="mr-hint">Outlines from OpenStreetMap are © OpenStreetMap contributors (ODbL) and are marked as such. Big outlines are simplified. A file can hold up to 100 shapes.</p>
       <p id="shAddMsg" class="mr-err" role="alert"></p>
-      <div class="bd-pin"><button type="button" class="btn btn-ghost text-primary" data-shadd="closeadd">Close</button></div></div></template>
+      <div class="ahm-pin"><button type="button" class="btn btn-ghost text-primary" data-shadd="closeadd">Close</button></div></div></template>
     <template id="t-bd-geo"><div class="bd-geo" data-i><span class="mr-tile" data-icon></span><div class="bd-ht"><b class="bd-title" data-bind="title"></b><span class="bd-sub" data-bind="sub"></span></div>
       <button type="button" class="btn btn-ghost btn-sm btn-square bd-plus" data-shadd="geoadd" title="Add this border" aria-label="Add this border"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg></button></div></template>
     <template id="t-bd-draw"><div class="bd-view">
@@ -673,7 +672,7 @@
       <div id="shDrawErr" class="alert alert-error alert-soft bd-alert" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span data-bind="err"></span></div>
       <div><button type="button" class="btn btn-neutral btn-sm" data-shadd="undo"><svg class="mr-i" aria-hidden="true"><use href="#bd-undo"/></svg> Undo</button></div>
       <p id="shAddMsg" class="mr-err" role="alert"></p>
-      <div class="bd-pin"><div class="mr-bar2"><button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish" disabled></button><button type="button" class="btn btn-neutral" data-shadd="canceldraw">Cancel</button></div></div></div></template>
+      <div class="ahm-pin"><div class="mr-bar2"><button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish" disabled></button><button type="button" class="btn btn-neutral" data-shadd="canceldraw">Cancel</button></div></div></div></template>
     <!-- /ahm:region tpl-borders -->
     <!-- ahm:region tpl-routes -->
     <template id="t-rt-opt"><option></option></template>
@@ -715,9 +714,9 @@
     <template id="t-rt-pchip"><button type="button" class="chip" data-rtopen><span data-bind="label"></span></button></template>
     <!-- /ahm:region tpl-routes -->
     <!-- ahm:region tpl-rivers -->
-    <template id="t-rv-addbtn"><div class="bd-pin rv-pin"><button type="button" class="btn btn-primary" data-shadd="open"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span data-bind="label"></span></button></div></template>
-    <template id="t-rv-selfoot"><div class="bd-pin rv-pin"><button type="button" class="btn btn-primary" data-rvact="addsel" data-can><output data-bind="label"></output></button><button type="button" class="btn btn-neutral" data-rvact="selcancel">Cancel</button></div></template>
-    <template id="t-rv-delbar"><div class="bd-pin rv-cbar" role="alertdialog" aria-label="Delete this river?"><span><b>Delete this river?</b> <span data-bind="body"></span></span><button type="button" class="btn btn-error rv-del" data-rvact="dodelete">Delete</button><button type="button" class="rv-lnk" data-rvact="keep">Cancel</button></div></template>
+    <template id="t-rv-addbtn"><div class="ahm-pin"><button type="button" class="btn btn-primary" data-shadd="open"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span data-bind="label"></span></button></div></template>
+    <template id="t-rv-selfoot"><div class="ahm-pin"><button type="button" class="btn btn-primary" data-rvact="addsel" data-can><output data-bind="label"></output></button><button type="button" class="btn btn-neutral" data-rvact="selcancel">Cancel</button></div></template>
+    <template id="t-rv-delbar"><div class="ahm-pin rv-cbar" role="alertdialog" aria-label="Delete this river?"><span><b>Delete this river?</b> <span data-bind="body"></span></span><button type="button" class="btn btn-error rv-del" data-rvact="dodelete">Delete</button><button type="button" class="rv-lnk" data-rvact="keep">Cancel</button></div></template>
     <template id="t-rv-add"><div class="bd-view rv-view rv-addview">
       <div class="rv-banner rv-findbox"><h3>Add a river</h3><p class="rv-hint" id="rvAddHint">Search OpenStreetMap by name. A found river is shown in blue; draw the part you need to save it.</p>
         <form class="rv-find" id="rvFindForm"><label class="rv-search"><svg class="mr-i" aria-hidden="true"><use href="#rv-search"/></svg><input type="search" id="shRvQ" required placeholder="River name, e.g. Araks" aria-label="River name" autocomplete="off"></label><button type="submit" class="btn btn-primary">Find</button></form></div>
@@ -731,7 +730,7 @@
       <div id="rvOr" data-can hidden><h4 class="rv-sec">Or</h4><div class="rv-two"><button type="button" class="btn btn-neutral" data-rvact="freehand"><svg class="mr-i" aria-hidden="true"><use href="#rv-pen"/></svg>Draw freehand</button><button type="button" class="btn btn-neutral" data-shadd="import" title="Import a GeoJSON file"><svg class="mr-i" aria-hidden="true"><use href="#mr-upload"/></svg>Import file</button></div><input type="file" id="shFile" accept=".geojson,.json" hidden></div>
       <p id="rvViewOnly" class="rv-lock" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-lock"/></svg>Rivers are only shown here. Log in to change rivers.</p>
       <p id="shAddMsg" class="rv-hint" role="status"></p>
-      <div class="bd-pin rv-pin"><button type="button" class="btn btn-neutral" data-rvact="close">Close</button></div></div></template>
+      <div class="ahm-pin"><button type="button" class="btn btn-neutral" data-rvact="close">Close</button></div></div></template>
     <template id="t-rv-res"><li data-i><span class="rv-tile"><svg class="mr-i" aria-hidden="true"><use href="#mr-drop"/></svg></span><div class="rv-tx"><b data-bind="name"></b><span data-bind="sub"></span></div><button type="button" class="btn btn-ghost btn-sm btn-square rv-ib" data-rvact="show" title="Show this river" aria-label="Show this river"><svg class="mr-i" aria-hidden="true"><use href="#bd-eye"/></svg></button></li></template>
     <template id="t-rv-shown"><li data-i><span class="rv-tile rv-blue"><svg class="mr-i" aria-hidden="true"><use href="#rv-line"/></svg></span><div class="rv-tx"><b data-bind="name"></b></div><span class="rv-tag">not saved</span><button type="button" class="btn btn-ghost btn-sm btn-square rv-ib" data-rvact="unshow" title="Remove from the map" aria-label="Remove from the map"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></li></template>
     <template id="t-rv-selrow"><li data-sid><span class="rv-tile rv-blue"><svg class="mr-i" aria-hidden="true"><use href="#rv-line"/></svg></span><div class="rv-tx"><b data-bind="name"></b><span>River · line</span></div><span class="rv-tag" data-base>base map</span><button type="button" class="btn btn-ghost btn-sm btn-square rv-ib" data-rvdel title="Remove from the selection" aria-label="Remove from the selection"><svg class="mr-i" aria-hidden="true"><use href="#mr-x"/></svg></button></li></template>
@@ -743,7 +742,7 @@
       <div id="rvDrawErr" class="rv-errb" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#bd-info"/></svg><span data-bind="err"></span></div>
       <p id="shRiverMsg" class="ahm-sr" role="status"></p>
       <div class="rv-row"><button type="button" class="btn btn-neutral rv-sm" data-shadd="undo"><svg class="mr-i" aria-hidden="true"><use href="#bd-undo"/></svg>Undo</button><button type="button" class="btn btn-neutral rv-sm" data-rvact="restart">Start again</button></div>
-      <div class="bd-pin rv-pin"><button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish">Finish</button><button type="button" class="btn btn-neutral" data-shadd="canceldraw">Cancel</button></div></div></template>
+      <div class="ahm-pin"><button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish">Finish</button><button type="button" class="btn btn-neutral" data-shadd="canceldraw">Cancel</button></div></div></template>
     <template id="t-rv-name"><span class="rv-name"><span data-bind="name"></span><em data-bind="lang"></em></span></template>
     <template id="t-rv-notedel"><button type="button" class="ex-ib ex-danger" data-rvact="delnote" title="Delete note" aria-label="Delete note"><svg class="mr-i" aria-hidden="true"><use href="#mr-trash"/></svg></button></template>
     <template id="t-rv-credit"><p class="rv-hint rv-credit">River course © <a class="link link-primary" data-osmlink target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL).</p></template>

@@ -88,11 +88,6 @@
 #side #tab-layers .btn-neutral.btn-soft { background: var(--color-neutral); color: var(--color-neutral-content); border-color: var(--color-neutral); }
 
 /* ---- the pinned bar: Add layer (s085), Save places / Cancel (s087); the form bar is the Foundation sticky bar ---- */
-#side .ly-pin { position: sticky; bottom: 0; margin: auto -2px 0; padding: 12px 2px 14px; background: var(--color-base-100); }
-#side .ly-pin > .btn { width: 100%; height: 44px; }
-#side .ly-pin .mr-bar2 { margin-top: 0; }
-#side .ly-pin .mr-bar2 .btn { height: 44px; }
-#side #ly-form-view .ahm-bar { padding-bottom: 14px; }
 
 /* the field: "Unknown | Exact" track and the format pill on one row, then the value and CE | BCE */
 /* the pop-ups: grey panel, rows without lines, titles in small capitals, example next to the format, tick at the right */

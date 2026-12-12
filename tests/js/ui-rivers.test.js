@@ -183,7 +183,7 @@ scenario('rivers (browser): list: intro with More, search, count + fit, rows wit
   eq('block', await off(), 'and shows the off-eye');
   await row.locator('.bd-eye').click();
   eq(0, await pg.evaluate(() => sh.hidden.size), 'the eye shows it again');
-  eq('sticky', await pg.locator('#shAdd .bd-pin').evaluate((e) => getComputedStyle(e).position), 'Add river is pinned');
+  eq('sticky', await pg.locator('#shAdd .ahm-pin').evaluate((e) => getComputedStyle(e).position), 'Add river is pinned');
   ok(/Add river/.test(await pg.locator('#shAdd').innerText()), 'the pinned button reads Add river');
   eq(true, await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.body').scrollWidth <= document.querySelector('.body').clientWidth + 1), 'no sideways scroll at 400px');
   await pg.evaluate(() => tab('shapes'));

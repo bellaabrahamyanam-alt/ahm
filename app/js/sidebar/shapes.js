@@ -599,14 +599,13 @@ function shOpenForm(f) {
   }
   kit.fill(namesBox, { codeNote: prev ? '' : LANG_HINT });
   frame.querySelector('[data-body]').append(namesBox, rest);
-  // Save | Cancel of the frame go into the pinned bar (kit mr-bar2); the grey Cancel is the plain kit button
-  const pin = kit.tpl('t-bd-pin');
-  frame.querySelectorAll('.ahm-bar > button').forEach((x) => {
+  // the frame's Save | Cancel is the shared pinned bar; this tab reads them through data-shact
+  frame.querySelectorAll('.ahm-pin > button').forEach((x) => {
     x.dataset.shact = x.dataset.act;
     x.classList.remove('btn-soft');
-    pin.querySelector('.mr-bar2').append(x);
   });
-  frame.querySelector('.ahm-bar').remove();
+  const pin = frame.querySelector('.ahm-pin'); // it goes under the frame, or into the pinned slot of Add border
+  pin.remove();
   fields.nameList(q('[data-names]'), languages.map((x) => ({ code: x.code, name: langName(x.code) })), names);
   const cur = f.type || shTypeList()[0] || 'territory';
   sh.formRefs = {
