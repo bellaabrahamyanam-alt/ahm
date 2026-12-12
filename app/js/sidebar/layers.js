@@ -155,10 +155,7 @@ function lyFillCard(li, ly, l, open) {
   li.dataset.state = state;
   li.toggleAttribute('data-open', open); // not the class "on": sidebar.css draws its own accent bar on li.on
   ly.color ? li.style.setProperty('--ly-c', ly.color) : li.style.removeProperty('--ly-c');
-  li.querySelectorAll('.ly-tri input').forEach((r) => {
-    r.name = 'lyst-' + ly.id;
-    r.checked = r.value === state;
-  });
+  li.querySelector('[data-tri]').replaceChildren(fields.tri({ name: 'lyst-' + ly.id, value: state, only: true, label: 'Show this layer on the map', titles: { show: 'Show: the layer does not change the map', only: 'Only: show on the map only the places of this layer', hide: 'Hide: hide the places of this layer' } }));
   li.querySelector('.ly-title').setAttribute('aria-expanded', String(open));
   kit.show(li.querySelector('[data-detail]'), open);
   if (open) lyFillDetail(li, ly, l);

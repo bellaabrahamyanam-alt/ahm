@@ -58,11 +58,6 @@
 #side .rt-ht:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 #side .rt-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 15px/18px var(--font-serif); color: var(--color-base-content); }
 #side .rt-dt { margin-top: 3px; font-size: 12px; line-height: 17.4px; color: #5c6a72; }
-#side .rt-eye { position: relative; display: inline-flex; padding: 6px; color: var(--color-primary); cursor: pointer; }
-#side .rt-eye > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; appearance: none; cursor: pointer; }
-#side .rt-eye:has(input:focus-visible) { outline: 2px solid var(--color-primary); border-radius: 6px; }
-#side .rt-eye .rt-off, #side .rt-eye:has(input:not(:checked)) .rt-on { display: none; }
-#side .rt-eye:has(input:not(:checked)) .rt-off { display: block; color: var(--ahm-muted); }
 #side .rt-chev { display: none; color: var(--ahm-muted); rotate: 180deg; }
 #side #rtMain:has(.rt-open) .rt-list { margin-top: 8px; }
 #side #tab-routes .rt-open { border: 1px solid var(--rt-line); border-left: 3px solid var(--color-primary); border-radius: 12px; background: var(--color-base-200); margin-bottom: 8px; }
@@ -70,7 +65,6 @@
 #side .rt-open .rt-mk { background: var(--color-base-100); }
 #side #tab-routes .rt-open .rt-mk { background: var(--color-base-100); }
 #side .rt-open .rt-name { color: var(--color-primary); }
-#side .rt-open .rt-eye { display: none; }
 #side .rt-open .rt-chev { display: block; }
 #side .rt-body { margin: 0 14px 0 11px; padding: 8px 0 14px; border-top: 1px solid var(--rt-line); font-size: 13px; }
 #side .rt-card > div > .mr-cap { margin: 16px 0 8px; line-height: 11px; }

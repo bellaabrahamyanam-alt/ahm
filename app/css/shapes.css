@@ -152,16 +152,10 @@
 #side .bd-ht { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 #side .bd-title { font-size: 15px; font-weight: 600; line-height: 20px; color: var(--color-base-content); }
 #side .bd-sub { font-size: 12px; line-height: 16px; color: var(--ahm-muted); }
-#side .bd-eye { position: relative; display: inline-flex; padding: 4px; color: var(--color-primary); cursor: pointer; }
-#side .bd-eye > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; appearance: none; }
-#side .bd-eye .bd-off { display: none; }
-#side .bd-eye:has(input:not(:checked)) .bd-on { display: none; }
-#side .bd-eye:has(input:not(:checked)) .bd-off { display: block; color: var(--ahm-muted); }
 #side .bd-chev { display: none; color: var(--ahm-muted); }
 #side .bd-open { background: var(--color-base-200); border-color: var(--bd-line); border-left: 3px solid var(--color-primary); }
 #side .bd-open .bd-head { padding-left: 8px; }
 #side .bd-open .bd-title { color: var(--color-primary); }
-#side .bd-open .bd-eye { display: none; }
 #side .bd-open .bd-chev { display: block; rotate: 180deg; }
 #side .bd-body { margin: 0 12px 0 10px; padding: 0 0 12px; border-top: 1px solid var(--bd-line); font-size: 13px; }
 #side .bd-in { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; }
@@ -291,7 +285,6 @@
 #side #tab-shapes.rv-on .bd-title { font-family: var(--rv-serif); line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #side #tab-shapes.rv-on .bd-sub { margin-top: 3px; line-height: 17px; }
 #side #tab-shapes.rv-on .bd-sub + .bd-sub { margin-top: 0; }
-#side #tab-shapes.rv-on .bd-eye:has(input:not(:checked)) .bd-off { color: var(--color-primary); }
 #side #tab-shapes.rv-on .bd-open .bd-sub { margin-top: 3px; }
 
 /* ---- the pinned footers ---- */

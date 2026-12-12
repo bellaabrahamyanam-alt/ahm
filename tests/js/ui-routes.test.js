@@ -218,7 +218,7 @@ scenario('ui-routes browser: list, search, type chips, eye, intro More, no resul
   await pg.click('#rtTypes [data-t="military"]');
   eq(1, await rows.count());
   await pg.click('#rtTypes [data-t="military"]');
-  await pg.locator('#rtList [data-vis="mt"]').locator('..').click();
+  await pg.locator('#rtList li[data-sid="mt"] .ahm-tri label').nth(1).click();
   ok(await pg.evaluate(() => rts.hidden.has('mt') && !rts.open), 'the eye hides the route and does not open it');
   await pg.fill('#rtQ', 'Silk');
   ok((await shown(pg, '#rtNoMatch')) && /^0 of 7/.test(await text(pg, '#rtCount')), 'no results');

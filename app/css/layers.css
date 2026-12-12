@@ -31,13 +31,6 @@
 #side .ly-catname:empty { display: none; }
 #side .ly-meta { font-size: 12px; color: #5c6a72; }
 #side .ly-card[data-state="hide"] .ly-title { opacity: 0.55; }
-#side .ly-tri { flex: none; gap: 2px; padding: 3px; border-radius: 10px; background: var(--color-neutral); }
-#side .ly-tri .btn { width: 34px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--ahm-muted); }
-#side .ly-tri .btn { transition: background-color 0.12s, color 0.12s; cursor: pointer; }
-#side .ly-tri .btn:hover { background: color-mix(in srgb, var(--color-base-100) 60%, transparent); color: var(--color-base-content); }
-#side .ly-tri .btn:active { background: color-mix(in srgb, var(--color-base-100) 85%, transparent); }
-#side .ly-tri .btn:has(input:checked) { background: var(--color-base-100); color: var(--color-primary); box-shadow: 0 1px 2px rgb(0 0 0 / 0.1); }
-#side .ly-tri .btn:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 
 /* ---- the open card (s086) ---- */
 #side .ly-detail { margin-top: 10px; padding-top: 8px; border-top: 1px solid #ebe7ce; font-size: 13px; }

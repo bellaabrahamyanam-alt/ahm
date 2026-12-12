@@ -149,15 +149,13 @@ function rtFillRow(li, s, l, open) {
   li.style.setProperty('--c', s.color);
   kit.fill(li.querySelector('.rt-row'), { name: shapeName(s, l), sub: [t.label, !open && !s.twoway ? 'one way' : '', km, ends, shapeWhen(s)].filter(Boolean).join(' · ') });
   li.querySelector('.rt-ht').setAttribute('aria-expanded', String(open));
-  const vis = li.querySelector('[data-vis]');
-  vis.dataset.vis = s.id;
-  vis.checked = !rts.hidden.has(s.id);
+  li.querySelector('[data-tri]').replaceChildren(fields.tri({ name: 'vis-' + s.id, value: rts.hidden.has(s.id) ? 'hide' : 'show', id: s.id }));
   kit.show(body, open);
   body.replaceChildren(...(open ? [rtCardNode(s, l)] : []));
 }
 // the rows (click opens, double click also moves the map), the eye, the type chips, search, fit, reset
 rtOn('#rtList', 'click', (e) => {
-  if (e.target.closest('.rt-eye') || e.target.closest('.rt-body')) return;
+  if (e.target.closest('.ahm-tri') || e.target.closest('.rt-body')) return;
   const row = e.target.closest('.rt-row');
   if (!row || e.detail > 1) return;
   const id = row.parentElement.dataset.sid;
@@ -171,12 +169,12 @@ rtOn('#rtList', 'keydown', (e) => {
 });
 rtOn('#rtList', 'dblclick', (e) => {
   const row = e.target.closest('.rt-row');
-  if (row && !e.target.closest('.rt-eye')) rtOpen(row.parentElement.dataset.sid, true);
+  if (row && !e.target.closest('.ahm-tri')) rtOpen(row.parentElement.dataset.sid, true);
 });
 rtOn('#rtList', 'change', (e) => {
   const id = e.target.dataset.vis;
   if (!id) return;
-  e.target.checked ? rts.hidden.delete(id) : rts.hidden.add(id);
+  e.target.value === 'show' ? rts.hidden.delete(id) : rts.hidden.add(id);
   shPush();
 });
 rtOn('#rtTypes', 'click', (e) => {

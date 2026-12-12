@@ -167,12 +167,12 @@ scenario('borders (browser): list: intro with More, search, type chips with coun
   ok(/No borders match/.test(await pg.locator('#shList').innerText()), 'no match shows the empty state');
   await pg.fill('#shQ', '');
   const row = pg.locator('#shList li[data-sid]').first();
-  const eyeOn = () => row.locator('.bd-off').evaluate((e) => getComputedStyle(e).display);
-  eq('none', await eyeOn(), 'a visible border shows the open eye');
-  await row.locator('.bd-eye').click();
+  const eyeOn = () => row.locator('.ahm-tri input:checked').getAttribute('value');
+  eq('show', await eyeOn(), 'a visible border has Show selected');
+  await row.locator('.ahm-tri label').nth(1).click();
   eq(1, await pg.evaluate(() => sh.hidden.size), 'the eye hides the border on the map');
-  eq('block', await eyeOn(), 'a hidden border shows the off-eye state');
-  await row.locator('.bd-eye').click();
+  eq('hide', await eyeOn(), 'a hidden border has Hide selected');
+  await row.locator('.ahm-tri label').nth(0).click();
   eq(0, await pg.evaluate(() => sh.hidden.size), 'the eye shows it again');
   ok(/Kingdom|Territory|Province|Country|·/.test(await row.locator('.bd-sub').first().innerText()), 'the sub line has type, kind and dates');
   eq('sticky', await pg.locator('#shAdd .ahm-pin').evaluate((e) => getComputedStyle(e).position), 'Add border is pinned');

@@ -234,3 +234,13 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 #dlg .ahm-pin-flat > .btn.btn-neutral { background: var(--color-neutral); color: var(--color-primary); }
 /* the date block is a size container (its own stacking level): while its menu is open it must be above the pinned bar */
 :is(#side, #dlg) .ahm-date:has(> .ahm-fmt[open]), :is(#side, #dlg) .ahm-pills:has(.ahm-more[open]) { position: relative; z-index: 10; }
+
+/* The visibility control (fields.tri): Show | Only | Hide in Layers, Show | Hide in the rows of Borders, Rivers and Routes. */
+#side .ahm-tri { flex: none; gap: 2px; padding: 3px; border-radius: 10px; background: var(--color-neutral); }
+#side .ahm-tri .btn { width: 34px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--ahm-muted); transition: background-color 0.12s, color 0.12s; cursor: pointer; }
+#side .ahm-tri .btn:hover { background: color-mix(in srgb, var(--color-base-100) 60%, transparent); color: var(--color-base-content); }
+#side .ahm-tri .btn:active { background: color-mix(in srgb, var(--color-base-100) 85%, transparent); }
+#side .ahm-tri .btn:has(input:checked) { background: var(--color-base-100); color: var(--color-primary); box-shadow: 0 1px 2px rgb(0 0 0 / 0.1); }
+#side .ahm-tri .btn:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+#side .ahm-trihost { display: inline-flex; }
+#side :is(.bd-open, .rt-open) > * > .ahm-trihost, #side :is(.bd-open, .rt-open) .ahm-trihost { display: none; }

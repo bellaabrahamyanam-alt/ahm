@@ -164,23 +164,23 @@ scenario('ui-layers: list (s085): three cards sorted by name, colour edge, categ
   ok(/places?/.test(await pg.locator(card('B') + ' .ly-meta').innerText()) && /1 border/.test(await pg.locator(card('B') + ' .ly-meta').innerText()), 'meta: places and borders');
   eq('STATE OR KINGDOM', (await pg.locator(card('B') + ' .ly-catname').innerText()).toUpperCase());
   ok(await E(pg, () => document.querySelector('#lyList li[data-lid="B"]').style.getPropertyValue('--ly-c') === '#b3261e'), 'the colour edge comes from the layer colour');
-  eq(3, await pg.locator(card('B') + ' .ly-tri input[type=radio]').count(), 'show, only, hide');
-  eq('show', await pg.locator(card('B') + ' .ly-tri input:checked').getAttribute('value'));
+  eq(3, await pg.locator(card('B') + ' .ahm-tri input[type=radio]').count(), 'show, only, hide');
+  eq('show', await pg.locator(card('B') + ' .ahm-tri input:checked').getAttribute('value'));
   ok(await pg.locator('#lyNew').isVisible(), 'Add layer is shown to an editor');
   eq([], await overflow(pg), 'no element sticks out of the 400 px panel');
 });
 
 scenario('ui-layers: show / only / hide: the three-state join changes the filters, the look follows, a hidden layer is greyed, the Explore chip appears', async (pg) => {
-  await pg.click(card('B') + ' .ly-tri label:nth-child(2)');
+  await pg.click(card('B') + ' .ahm-tri label:nth-child(2)');
   eq(['B'], await E(pg, () => [...lyState.only]));
-  eq('only', await pg.locator(card('B') + ' .ly-tri input:checked').getAttribute('value'));
-  await pg.click(card('B') + ' .ly-tri label:nth-child(3)');
+  eq('only', await pg.locator(card('B') + ' .ahm-tri input:checked').getAttribute('value'));
+  await pg.click(card('B') + ' .ahm-tri label:nth-child(3)');
   eq([[], ['B']], await E(pg, () => [[...lyState.only], [...lyState.hide]]), 'hide replaces only');
   eq('hide', await E(pg, () => document.querySelector('#lyList li[data-lid="B"]').dataset.state));
   ok(Number(await pg.locator(card('B') + ' .ly-title').evaluate((e) => getComputedStyle(e).opacity)) < 1, 'the hidden layer is greyed');
   eq(1, await pg.locator('#lyActive .ly-fchip').count(), 'the filter shows in Explore as one chip');
   ok(/not in/.test(await pg.locator('#lyActive .ly-fchip').innerText()));
-  await pg.click(card('B') + ' .ly-tri label:nth-child(1)');
+  await pg.click(card('B') + ' .ahm-tri label:nth-child(1)');
   eq([[], []], await E(pg, () => [[...lyState.only], [...lyState.hide]]), 'show removes the filter');
   eq(0, await pg.locator('#lyActive .ly-fchip').count());
 });
@@ -340,7 +340,7 @@ scenario('ui-layers: visitor: no Add layer, no edit tools, the login line is sho
   ok(await pg.locator(card('A') + ' [data-lyact=fit]').isVisible(), 'Fit map stays');
   ok(await pg.locator(card('A') + ' [data-places] [data-lyact=leave]').first().isHidden(), 'no x on places');
   eq('Log in to change layers.', (await pg.locator(card('A') + ' [data-login]').innerText()).trim());
-  await pg.click(card('A') + ' .ly-tri label:nth-child(2)');
+  await pg.click(card('A') + ' .ahm-tri label:nth-child(2)');
   eq(['A'], await E(pg, () => [...lyState.only]));
 });
 
@@ -376,9 +376,9 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   eq(1, await pg.locator(lis).count(), 'the sample layer is listed');
   ok((await pg.locator('#more-cat').count()) === 1 && (await pg.locator('#tab-layers #catList').count()) === 0, 'categories are in the More tab, not in Layers');
   const total = await E(pg, () => run(searchOptions()).length);
-  await pg.click(lis + ' .ly-tri label:nth-child(2)');
+  await pg.click(lis + ' .ahm-tri label:nth-child(2)');
   eq(3, await E(pg, () => run(searchOptions()).length), 'Only: 3 places of ' + total);
-  await pg.click(lis + ' .ly-tri label:nth-child(3)');
+  await pg.click(lis + ' .ahm-tri label:nth-child(3)');
   eq(total - 3, await E(pg, () => run(searchOptions()).length), 'Hide: NOT IN');
   await pg.click('[data-tab=explore]');
   await pg.click('#lyActive .ly-fchip');
@@ -451,7 +451,7 @@ scenario('ui-layers: hover: the join and the rows react, the card itself keeps i
   const card0 = await bg(card('B'));
   await hov(card('B') + ' .ly-meta');
   eq(card0, await bg(card('B')), 'hovering a card does not repaint the whole card');
-  const j = card('B') + ' .ly-tri label:nth-child(2)';
+  const j = card('B') + ' .ahm-tri label:nth-child(2)';
   const before = await bg(j);
   await hov(j);
   ok((await bg(j)) !== before, 'the hovered join button changes colour');

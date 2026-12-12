@@ -176,12 +176,12 @@ scenario('rivers (browser): list: intro with More, search, count + fit, rows wit
   eq(1, await rows(pg).count(), 'search narrows the list');
   await pg.fill('#shQ', '');
   const row = rows(pg).first();
-  const off = () => row.locator('.bd-off').evaluate((e) => getComputedStyle(e).display);
-  eq('none', await off(), 'a visible river shows the open eye');
-  await row.locator('.bd-eye').click();
+  const off = () => row.locator('.ahm-tri input:checked').getAttribute('value');
+  eq('show', await off(), 'a visible river has Show selected');
+  await row.locator('.ahm-tri label').nth(1).click();
   eq(1, await pg.evaluate(() => sh.hidden.size), 'the eye hides the river on the map');
-  eq('block', await off(), 'and shows the off-eye');
-  await row.locator('.bd-eye').click();
+  eq('hide', await off(), 'and Hide when hidden');
+  await row.locator('.ahm-tri label').nth(0).click();
   eq(0, await pg.evaluate(() => sh.hidden.size), 'the eye shows it again');
   eq('sticky', await pg.locator('#shAdd .ahm-pin').evaluate((e) => getComputedStyle(e).position), 'Add river is pinned');
   ok(/Add river/.test(await pg.locator('#shAdd').innerText()), 'the pinned button reads Add river');

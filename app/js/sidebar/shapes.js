@@ -222,8 +222,7 @@ function shRenderList() {
       const t = shapeType(s.type),
         when = shapeWhen(s),
         also = nameMatch(s, typed, l), // an old name found by the search (T-043)
-        li = kit.tpl('t-bd-row'),
-        eye = li.querySelector('[data-vis]');
+        li = kit.tpl('t-bd-row');
       li.dataset.sid = s.id;
       li.querySelector('[data-icon]').append(shIconNode(s.type, shapeKind(s.geometry) === 'area' ? 'area' : 'line'));
       li.querySelector('[data-icon]').title = t.label;
@@ -231,8 +230,7 @@ function shRenderList() {
         nv = isRiver(s) && open ? shapeVersions(s).length : 0;
       kit.fill(li, { title: shapeName(s, l), sub: `${t.label} · ${shapeKind(s.geometry) === 'area' ? 'area' : 'line'}${nv ? ' · ' + (nv + 1) + ' versions' : when ? ' · ' + when : ''}`, alias: also ? 'also called ' + also : '' });
       li.querySelector('[data-bind="alias"]').hidden = !also;
-      eye.dataset.vis = s.id;
-      eye.checked = !sh.hidden.has(s.id);
+      li.querySelector('[data-tri]').replaceChildren(fields.tri({ name: 'vis-' + s.id, value: sh.hidden.has(s.id) ? 'hide' : 'show', id: s.id }));
       li.querySelector('.bd-ht').setAttribute('aria-expanded', String(sh.open === s.id && shOnTab() && !sh.form));
       if (sh.open === s.id && shOnTab() && !sh.form) shExpand(li, s);
       else if (sh.form && sh.formNode && sh.form.id === s.id) shFormInRow(li);
@@ -241,7 +239,7 @@ function shRenderList() {
   );
 }
 $('#shList').addEventListener('click', (e) => {
-  if (e.target.closest('.bd-eye') || e.target.closest('.bd-body')) return;
+  if (e.target.closest('.ahm-tri') || e.target.closest('.bd-body')) return;
   const li = e.target.closest('li[data-sid]');
   if (!li || e.detail > 1) return;
   sh.open === li.dataset.sid && !sh.form ? shClose() : shOpen(li.dataset.sid);
@@ -255,12 +253,12 @@ $('#shList').addEventListener('keydown', (e) => {
 });
 $('#shList').addEventListener('dblclick', (e) => {
   const li = e.target.closest('li[data-sid]');
-  if (li && !e.target.closest('.bd-eye') && !e.target.closest('.bd-body')) shOpen(li.dataset.sid, true);
+  if (li && !e.target.closest('.ahm-tri') && !e.target.closest('.bd-body')) shOpen(li.dataset.sid, true);
 });
 $('#shList').addEventListener('change', (e) => {
   const id = e.target.dataset.vis;
   if (!id) return;
-  e.target.checked ? sh.hidden.delete(id) : sh.hidden.add(id);
+  e.target.value === 'show' ? sh.hidden.delete(id) : sh.hidden.add(id);
   shPush();
 });
 $('#shTypes').addEventListener('click', (e) => {

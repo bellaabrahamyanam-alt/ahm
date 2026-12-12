@@ -38,6 +38,24 @@ const DF_FORMAT_GROUPS = [
 ];
 let fieldsSwatchSeq = 0;
 const fields = {
+  // ---------- the visibility control of Layers, one for every tab: Show | Only | Hide (Only where it means something) ----------
+  /** o = { name, value, only (offer "Only"), id (put on every radio as data-vis), labels } */
+  tri(o) {
+    const defs = { show: ['#ly-eye', 'Show on the map'], only: ['#ly-only', 'Only: show on the map only this'], hide: ['#ly-hide', 'Hide: do not show on the map'] },
+      host = kit.tpl('t-tri');
+    host.setAttribute('aria-label', o.label || 'Show on the map');
+    for (const v of o.only ? ['show', 'only', 'hide'] : ['show', 'hide']) {
+      const seg = kit.tpl('t-tri-seg'),
+        r = seg.querySelector('input');
+      Object.assign(r, { name: o.name, value: v, checked: v === o.value });
+      r.setAttribute('aria-label', defs[v][1]);
+      if (o.id !== undefined) r.dataset.vis = o.id;
+      seg.title = (o.titles && o.titles[v]) || defs[v][1];
+      seg.querySelector('use').setAttribute('href', defs[v][0]);
+      host.append(seg);
+    }
+    return host;
+  },
   // ---------- colour and look, one for every tab (the Routes editor) ----------
   /** Swatch radios into host. o = { color, colors, name, custom (id of a "custom colour" input), disabled }. */
   swatches(host, o = {}) {

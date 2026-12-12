@@ -215,6 +215,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-083 refactor: one visibility control (the Layers one) in Layers, Borders, Rivers and Routes (2026-12-11)
+  fields.tri replaces the Layers radio group and the bd-eye / rt-eye checkboxes; Borders, Rivers and Routes offer Show | Hide (no Only: there is nothing for it to mean there). Verify: node tests/js/run.js.
 - [x] T-082 refactor: one pinned bar for Save | Cancel and Add buttons in every tab (2026-12-11)
   One .ahm-pin (shell.css) replaces bd-pin, ly-pin, rt-pin, rv-pin and the three .ahm-bar rules; dialogs use it flat; Borders no longer moves buttons out of the form bar. Cross-tab test compares the bottom button. Verify: node tests/js/run.js.
 - [x] T-081 refactor: one look for the date format menu and the +N picker in every tab (2026-12-11)
