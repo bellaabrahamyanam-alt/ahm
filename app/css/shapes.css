@@ -190,13 +190,8 @@
 #side .bd-check { cursor: pointer; }
 #side .bd-check > span { flex: 1; }
 #bdMain:has(.bd-open) > .bd-intro { display: none; }
-#bdMain:has(.bd-open) > .field { margin-top: 12px; }
-/* the search field: the shared .field, dressed as in s073 (cream, hairline, magnifier on the left) */
-#bdMain > .field { flex: none; } /* the shared .field is flex:1: in this column it would take all the free height (a blank box under the input) */
 /* the open card is an li: sidebar.css recolours every <b> in a hovered li (the blinking "unknown"); here hovering changes nothing */
 #side .bd-item { --a-hover: var(--a); --row-hover-bg: transparent; }
-#bdMain > .field input { height: 38px; padding: 0 28px 0 36px; border: 1px solid var(--bd-field-line); border-radius: 10px; background: var(--color-base-200) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7378' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 12px 50% / 16px; }
-#bdMain > .field input:focus { outline: 2px solid var(--color-primary); outline-offset: -1px; }
 /* notes inside the card (the Foundation note template, restyled for this tab only) */
 #side .bd-notes .ahm-hint { margin: 4px 0 0; font-size: 12px; color: var(--ahm-muted); }
 #side .bd-notes .badge { height: 18px; border: 0; background: var(--color-base-300); color: var(--color-base-content); font-size: 11px; }
@@ -204,7 +199,6 @@
 #side .bd-in .bd-vlist .btn.rounded-full { padding: 0 12px; font-size: 12px; }
 /* add a border (s075) */
 #side .bd-find { display: flex; gap: 8px; margin-top: 8px; }
-#side .bd-find .field { flex: 1; min-width: 0; }
 #side .bd-results { display: flex; flex-direction: column; gap: 2px; }
 #side .bd-geo .bd-title { font-size: 15px; }
 #side .bd-plus { color: var(--color-primary); }
@@ -348,11 +342,6 @@
 #side #tab-shapes .rv-banner.rv-small { padding: 12px 14px 12px 12px; }
 #side #tab-shapes .rv-small h3 { font-size: 14px; }
 #side #tab-shapes .rv-find { display: flex; gap: 8px; margin-top: 12px; }
-#side #tab-shapes .rv-search { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; height: 36px; padding: 0 11px; border: 1px solid var(--rv-field-line); border-radius: 8px; background: var(--color-base-300); }
-#side #tab-shapes .rv-search:has(input:user-invalid) { border-color: var(--color-error); }
-#side #tab-shapes .rv-search:focus-within { outline: 2px solid var(--color-primary); outline-offset: -1px; }
-#side #tab-shapes .rv-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; font-size: 13px; color: var(--color-base-content); }
-#side #tab-shapes .rv-search .mr-i { flex: none; width: 15px; height: 15px; }
 #side #tab-shapes .rv-find > .btn { height: 36px; min-height: 0; padding: 0 16px; border-radius: 8px; font-size: 13px; font-weight: 600; }
 #side #tab-shapes .rv-sec { margin: 16px 0 8px; font-size: 11px; font-weight: 600; line-height: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ahm-muted); }
 #side #tab-shapes .rv-wide { width: 100%; height: 40px; min-height: 0; margin-top: 12px; gap: 8px; border-radius: 8px; font-size: 13px; font-weight: 600; }

@@ -284,3 +284,8 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 #side .ex-card[data-editing] :is([data-ex="size"], [data-ex="close"]) { display: none; }
 #side .ex-card[data-editing] .ex-ch { display: grid; }
 #side .ex-card[data-editing] .ex-chev { rotate: 180deg; }
+/* the search field: Explore's box, in every tab (searchfield.js). In a form it turns red when empty and required. */
+#side .ex-search:has(input:user-invalid) { outline: 1px solid var(--color-error); }
+#side .ex-search { flex: 1 1 auto; }
+#side :is(#bdMain, #rtMain, #lyMain) > .ex-search { flex: none; }
+#side :is(.bd-find, .rv-find) > .btn { height: 38px; }

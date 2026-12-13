@@ -83,7 +83,7 @@
           <symbol id="ex-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
         </defs></svg>
           <div class="ex-srow">
-            <div class="ex-search"><svg class="ex-i" aria-hidden="true"><use href="#ex-search"/></svg><div data-searchfield="q" data-placeholder="Search places, names, notes…"></div></div>
+            <div data-searchfield="q" data-placeholder="Search places, names, notes…"></div>
             <button type="button" id="fbtn" class="ex-ib ex-fbtn" aria-expanded="false" aria-controls="fpanel" title="Filters" aria-label="Filters"><svg class="ex-i" aria-hidden="true"><use href="#ex-filter"/></svg><span id="fcount" class="ex-badge" hidden></span></button>
           </div>
           <div id="activeBar" class="ex-chips ex-actbar" hidden><span id="fActive"></span><span id="lyActive"></span><button type="button" class="ex-chip ex-clear" data-clear="all">Clear all</button></div>
@@ -333,7 +333,7 @@
 <p class="mr-hint" id="rtWayCount" hidden></p>
 <ul id="rtFound" class="rt-ways"></ul>
 </div></details>
-<label class="input rt-search"><svg class="mr-i" aria-hidden="true"><use href="#rt-search"/></svg><input id="rtQ" type="search" placeholder="Search routes…" aria-label="Search routes" autocomplete="off"></label>
+<div data-searchfield="rtQ" data-placeholder="Search routes…" data-label="Search routes"></div>
 <div id="rtTypes" class="ex-chips"></div>
 <div class="rt-countline"><output id="rtCount"><b data-bind="n"></b> <span data-bind="rest"></span></output><button type="button" class="ex-ib" title="Zoom the map to the routes in the list" aria-label="Zoom the map to the routes in the list" id="rtFit"><svg class="ex-i" aria-hidden="true"><use href="#mr-fit"/></svg></button></div>
 <div id="rtLoading" class="rt-loading" role="status" aria-label="Loading routes" hidden><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
@@ -370,7 +370,7 @@
 </defs></svg>
 <div id="ly-list-view" class="ly-view">
 <div id="lyInfo" class="alert alert-soft ly-info" role="note"><svg class="mr-i" aria-hidden="true"><use href="#ly-info"/></svg><span>A layer is a subset of the main map, for example one campaign. Places stay on the main map; use <b>Only</b> to isolate a layer or <b>Hide</b> to remove it.</span></div>
-<div class="ly-find"><label class="input ly-q"><svg class="mr-i" aria-hidden="true"><use href="#ly-search"/></svg><input id="lyQ" type="search" placeholder="Search layers…" autocomplete="off" aria-label="Search layers"></label><select id="lyCat" class="select ly-cat" aria-label="Category"></select></div>
+<div class="ly-find"><div data-searchfield="lyQ" data-placeholder="Search layers…" data-label="Search layers"></div><select id="lyCat" class="select ly-cat" aria-label="Category"></select></div>
 <div data-state></div>
 <p id="lyCountLine" class="ly-count"><b id="lyCountN"></b> <span id="lyCountT"></span></p>
 <ul id="lyList" class="ly-cards"></ul>
@@ -380,7 +380,7 @@
 <div id="ly-pick-view" class="ly-view" hidden>
 <div class="ly-banner" role="note"><b>Choose the places and borders of this layer</b><p>Click places or borders on the map, or tick them below. Everything stays on the main map.</p></div>
 <div id="lyDelta" class="ly-chips"><output id="lyAdd" class="badge badge-primary" aria-label="Places and borders added">+0</output><output id="lyRem" class="badge badge-outline" aria-label="Places and borders removed">−0</output><span class="mr-hint">no changes yet when both are 0</span></div>
-<label class="input ly-q"><svg class="mr-i" aria-hidden="true"><use href="#ly-search"/></svg><input id="lyPickQ" type="search" placeholder="Find a place or border…" autocomplete="off" aria-label="Find a place or border"></label>
+<div data-searchfield="lyPickQ" data-placeholder="Find a place or border…"></div>
 <ul id="lyPick" class="ly-picks"></ul>
 <h4 id="lyPickShCap" class="mr-cap" hidden>Borders</h4>
 <ul id="lyPickShapes" class="ly-picks"></ul>
@@ -533,6 +533,7 @@
     <template id="t-row"><li class="list-row ahm-listrow"><div class="ahm-ico" data-icon></div><div class="ahm-grow"><div class="ahm-rt" data-bind="title"></div><div class="ahm-hint" data-bind="sub"></div></div><span class="ahm-hint" data-bind="count"></span></li></template>
     <!-- /ahm:region templates -->
     <!-- ahm:region tpl-explore -->
+    <template id="t-search"><div class="ex-search"><svg class="ex-i" aria-hidden="true"><use href="#ex-search"/></svg></div></template>
     <template id="t-ex-searchfield"><div class="field"><input type="search" autocomplete="off"><button type="button" class="clear" title="Clear" aria-label="Clear" hidden><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-x"/></svg></button></div></template>
     <template id="t-ex-tchip"><button type="button" class="ex-chip" aria-pressed="false"><span class="ex-tm" data-mark hidden></span><span data-bind="label"></span><small data-bind="count"></small></button></template>
     <template id="t-ex-fchip"><span class="ex-chip ex-act"><span data-bind="label"></span><button type="button" class="ex-x" data-clear title="Remove this filter" aria-label="Remove this filter"><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-x"/></svg></button></span></template>
@@ -655,7 +656,7 @@
       <p id="shErr" class="mr-err" role="alert"></p></div></template>
     <template id="t-bd-add"><div class="bd-view">
       <div class="bd-headcard"><h3>Add a border</h3><p class="mr-hint">Find it on OpenStreetMap, draw it, or import a file.</p>
-        <div class="bd-find"><div class="field"><input id="shGeoQ" type="search" placeholder="Country, region, district…" autocomplete="off" aria-label="Search OpenStreetMap"><button type="button" class="clear" data-clearfor="shGeoQ" title="Clear" aria-label="Clear" hidden>✕</button></div><button type="button" class="btn btn-primary" data-shadd="search">Search</button></div></div>
+        <div class="bd-find"><div data-searchfield="shGeoQ" data-placeholder="Country, region, district…" data-label="Search OpenStreetMap"></div><button type="button" class="btn btn-primary" data-shadd="search">Search</button></div></div>
       <h4 class="mr-cap">Results</h4><div id="shGeoRes" class="bd-results"></div>
       <h4 class="mr-cap">Or draw it</h4>
       <div class="bd-seg" role="group" aria-label="Draw it"><button type="button" class="btn" data-shadd="drawarea" title="Draw an area" aria-label="Draw an area"><svg class="mr-i" aria-hidden="true"><use href="#mr-hex"/></svg></button><button type="button" class="ex-ib" data-shadd="drawline" title="Draw a line" aria-label="Draw a line"><svg class="ex-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button><button type="button" class="btn" data-shadd="import" title="Import a GeoJSON file" aria-label="Import a GeoJSON file"><svg class="mr-i" aria-hidden="true"><use href="#mr-upload"/></svg></button></div>
@@ -721,7 +722,7 @@
     <template id="t-rv-delbar"><div class="ahm-pin rv-cbar" role="alertdialog" aria-label="Delete this river?"><span><b>Delete this river?</b> <span data-bind="body"></span></span><button type="button" class="btn btn-error rv-del" data-rvact="dodelete">Delete</button><button type="button" class="rv-lnk" data-rvact="keep">Cancel</button></div></template>
     <template id="t-rv-add"><div class="bd-view rv-view rv-addview">
       <div class="rv-banner rv-findbox"><h3>Add a river</h3><p class="rv-hint" id="rvAddHint">Search OpenStreetMap by name. A found river is shown in blue; draw the part you need to save it.</p>
-        <form class="rv-find" id="rvFindForm"><label class="rv-search"><svg class="mr-i" aria-hidden="true"><use href="#rv-search"/></svg><input type="search" id="shRvQ" required placeholder="River name, e.g. Araks" aria-label="River name" autocomplete="off"></label><button type="submit" class="btn btn-primary">Find</button></form></div>
+        <form class="rv-find" id="rvFindForm"><div data-searchfield="shRvQ" data-placeholder="River name, e.g. Araks" data-label="River name" data-required></div><button type="submit" class="btn btn-primary">Find</button></form></div>
       <div id="rvBusy" role="status" hidden><p class="rv-stl"><span class="loading loading-spinner loading-xs text-primary" aria-hidden="true"></span>Searching OpenStreetMap…</p><div class="rv-skelr" aria-hidden="true"><i class="skeleton"></i><div><i class="skeleton"></i><i class="skeleton"></i></div></div><div class="rv-skelr" aria-hidden="true"><i class="skeleton"></i><div><i class="skeleton"></i><i class="skeleton"></i></div></div></div>
       <div id="rvNothing" class="rv-nf" role="status" hidden><span class="rv-tile"><svg class="mr-i" aria-hidden="true"><use href="#mr-drop"/></svg></span><b>No river line found</b><span>Try another spelling, or draw the river yourself.</span></div>
       <div id="rvDown" class="rv-errb" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#bd-info"/></svg><span>The search service did not answer.</span><button type="button" class="rv-retry" data-rvact="retry">Try again</button></div>

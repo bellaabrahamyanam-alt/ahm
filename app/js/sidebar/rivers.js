@@ -176,7 +176,7 @@ function rvRenderAdd(box) {
   if (sh.adding) {
     box.textContent = '';
     rvOpenSel(false);
-    shView(kit.tpl('t-rv-add'));
+    shView(searchFieldsIn(kit.tpl('t-rv-add')));
     $('#shRvQ').value = sh.river.q;
     return rvRenderFind();
   }

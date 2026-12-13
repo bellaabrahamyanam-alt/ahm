@@ -194,3 +194,12 @@ test('one look: every "Add note" button is the Explore one, "Add to a layer" has
   const css = ['explore', 'borders', 'shapes', 'routes', 'layers'].filter((f) => fs.existsSync(path.join(__dirname, `../../app/css/${f}.css`))).map((f) => fs.readFileSync(path.join(__dirname, `../../app/css/${f}.css`), 'utf8')).join('\n');
   ok(!/\.ahm-period\s+\.btn/.test(css), 'no rule restyles the buttons of the date block through the name period');
 });
+
+test('one look: every search input is the shared search field (searchfield.js), none is written by hand', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, '../../app/index.html'), 'utf8');
+  const inputs = html.match(/<input[^>]*type="search"[^>]*>/g) || [];
+  eq(1, inputs.length, 'only the template of the shared field has a search input: ' + inputs.length);
+  ok(/<template id="t-ex-searchfield">/.test(html), 'the template of the shared field exists');
+  ok(!/class="[^"]*\b(rt-search|ly-q|rv-search|bd-search)\b/.test(html), 'no tab has its own search box class');
+});

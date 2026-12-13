@@ -108,7 +108,7 @@ function rtLayout(rows, all) {
   kit.show($('#rtFormView'), view === 'form');
   kit.show($('#rtIntro'), !open && !result);
   kit.show($('#rtFinder'), ready && !!all && !open);
-  kit.show($('.rt-search'), !none && !result && (ready || loading));
+  kit.show($('#rtQ').closest('.ex-search'), !none && !result && (ready || loading));
   kit.show($('#rtTypes'), ready && !!all && !open && !result);
   kit.show($('.rt-countline'), ready && !!all && !open && !result);
   kit.show($('#rtList'), ready && !result);
