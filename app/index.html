@@ -346,7 +346,7 @@
 <div id="rtDrawView" class="rt-view" hidden>
 <div class="rt-banner"><h3 id="rtDrawTitle">Drawing the route</h3><p class="mr-hint" id="rtDrawSub" hidden>The path you started from is not changed. Move the points to the path for the other time, then press Next to give its dates.</p></div>
 <div class="rt-live"><output id="rtDrawInfo" aria-live="polite"></output></div>
-<label class="rt-check"><input type="checkbox" id="rtRoads" class="checkbox checkbox-primary checkbox-sm"><span>Follow modern roads between the points I click</span></label>
+<label class="ahm-check"><input type="checkbox" id="rtRoads" class="checkbox checkbox-primary checkbox-sm"><span>Follow modern roads between the points I click</span></label>
 <div class="rt-steps"><p><kbd>Click</kbd><span>a place to make it a stop (green), or anywhere else for a free point.</span></p><p><kbd>Drag</kbd><span>a point to move it; drop it on a place to make it a stop. Drag the small handle in a segment to insert a point.</span></p><p><kbd>Right-click</kbd><span>a point to remove it. Backspace undoes.</span></p><p><kbd>Enter</kbd><span>or a double click finishes. Esc cancels.</span></p></div>
 <div class="alert alert-error alert-soft rt-alert" role="alert" id="rtNeed" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtAddMsg">A route needs a start and at least one more point.</span></div>
 <div class="alert alert-error alert-soft rt-alert" role="alert" id="rtNoRoad" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtRoadMsg">No road between these two points: a straight line was used.</span></div>
@@ -710,7 +710,7 @@
       <div><h4 class="mr-cap">Type</h4><div data-type></div><label class="mr-row mr-tog rt-two-way"><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#rt-swap"/></svg></span><span class="mr-grow">Usable both ways</span><input type="checkbox" id="rtTwo" class="toggle toggle-primary mr-tg"></label></div>
       <div><h4 class="mr-cap">Began</h4><div data-from></div></div>
       <div><h4 class="mr-cap">Ended</h4><div data-to></div><p class="mr-hint">Dates are optional. Routes with dates follow the period filter.</p></div>
-      <label class="rt-check" data-closeprev hidden><input type="checkbox" id="rtClosePrev" class="checkbox checkbox-primary checkbox-sm" checked><span>End the previous version the day before</span></label>
+      <label class="ahm-check" data-closeprev hidden><input type="checkbox" id="rtClosePrev" class="checkbox checkbox-primary checkbox-sm" checked><span>End the previous version the day before</span></label>
       <div class="alert alert-error alert-soft rt-alert" role="alert"  hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtErr"></span></div></div></template>
     <template id="t-rt-back"><button type="button" class="btn btn-neutral" data-rtact="back">Back to the map</button></template>
     <template id="t-rt-place"><div class="rt-place"><div class="label">Routes</div><div class="chips" data-through><span class="sn" data-nothrough hidden>No route passes here.</span><button type="button" class="chip" data-rtfrom title="Open “Find a path” with this place as the start">Find a path from here…</button><button type="button" class="chip" data-rtstart title="Start drawing a route at this place" hidden>Start a route here</button></div></div></template>

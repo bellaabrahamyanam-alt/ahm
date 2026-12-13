@@ -306,7 +306,7 @@ function shClose() {
   if (sh.mode === 'rivers' && typeof rvResetFoot === 'function') rvResetFoot();
   shRenderList();
   shRenderView();
-  history.replaceState(null, '', location.pathname + location.search);
+  kit.clearHash();
 }
 /** The tab shows the list (null) or one full view (add, drawing, form) in #bdPanel. */
 function shView(node) {
@@ -444,22 +444,26 @@ function shMarkColour(s) {
   const c = $('#shColor');
   if (c) ((c.value = s.color), c.parentElement.classList.toggle('ahm-on', !radios.some((r) => r.checked)));
 }
-async function shStyle(s, patch) {
+/** Applies a look change (colour, opacity, width, label...) of a border or route at once, saves it, and puts it back if the server refuses.
+ *  o = { body(s), err(msg), view(), pre?(), done?(patch) } of the tab. */
+async function shapeStyle(s, patch, o) {
   const old = Object.fromEntries(Object.keys(patch).map((k) => [k, s[k]]));
   Object.assign(s, patch);
   shPush();
+  if (o.pre) o.pre();
   setTimeout(() => AHM.map.previewShape(s.id, null), 500);
   try {
-    await postJSON(shUrl().shapeSave, shBody(s));
-    shErr('');
-    if ('color' in patch) shMarkColour(s);
+    await postJSON(shUrl().shapeSave, o.body(s));
+    o.err('');
+    if (o.done) o.done(patch);
   } catch (e) {
     Object.assign(s, old);
     shPush();
-    shRenderView();
-    shErr(e.message);
+    o.view();
+    o.err(e.message);
   }
 }
+const shStyle = (s, patch) => shapeStyle(s, patch, { body: shBody, err: shErr, view: shRenderView, done: (p) => 'color' in p && shMarkColour(s) });
 const shCur = () => sh.open && shapeById(sh.open);
 $('#tab-shapes').addEventListener('input', (e) => {
   const s = shCur();
@@ -482,8 +486,7 @@ $('#tab-shapes').addEventListener('change', async (e) => {
 /** Puts the shown border into a layer, or takes it out (op = add | remove). */
 async function shLayerChange(s, lid, op) {
   try {
-    await postJSON(shUrl().layerSave, { layer_members: { id: lid, [op]: [s.id] } });
-    await lyReload();
+    await lyMembersChange(lid, op, s.id);
     shRenderList();
     shRenderView();
   } catch (err) {
@@ -511,7 +514,7 @@ $('#tab-shapes').addEventListener('click', async (e) => {
     try {
       await postJSON(shUrl().shapeDelete, { id: s.id });
       sh.open = null;
-      history.replaceState(null, '', location.pathname + location.search);
+      kit.clearHash();
       await shReload();
       await lyReload();
     } catch (err) {

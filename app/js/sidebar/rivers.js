@@ -363,19 +363,8 @@ async function rvDeleteRiver() {
   }
 }
 async function rvDeleteNote(id) {
-  const s = shCur(),
-    note = layerNotes.find((n) => n.id === id);
-  if (!s || !note) return;
-  dialogs.texts['delete-river-note'] ||= { title: (v) => `Delete the note “${v.name}”?`, body: () => 'It is removed from this river. A copy is archived.', ok: 'Delete', danger: true };
-  if (!(await dialogs.confirm('delete-river-note', { name: note.title }))) return;
-  try {
-    await postJSON(shUrl().layerSave, { layer_note_delete: { layer_id: s.id, id } });
-    await lyReload();
-    shRenderList();
-    shRenderView();
-  } catch (e) {
-    shErr(e.message);
-  }
+  const s = shCur();
+  if (s && (await lyDeleteLayerNote(s, layerNotes.find((n) => n.id === id), 'river', shErr))) (shRenderList(), shRenderView());
 }
 
 // ---- events ----

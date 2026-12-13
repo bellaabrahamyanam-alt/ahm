@@ -32,6 +32,11 @@ function lySet(ls, ln, cs) {
   lyFillCats();
   lyRender();
 }
+/** Puts an item (place, border, route, river) into a layer or takes it out (op = add | remove), then reloads the layers. Throws on a server error. */
+async function lyMembersChange(lid, op, id) {
+  await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: lid, [op]: [id] } });
+  await lyReload();
+}
 async function lyReload() {
   const [a, b, c] = await Promise.all([loadLayers(), loadLayerNotes(), loadCategories()]);
   lySet(a, b, c);
@@ -298,7 +303,7 @@ function lyClose() {
   lyState.open = null;
   lyState.noteAll = false;
   lyRenderDetail();
-  history.replaceState(null, '', location.pathname + location.search);
+  kit.clearHash();
 }
 /** The list and the view switch after the open layer or the editing state changed. */
 function lyRenderDetail() {
@@ -348,17 +353,21 @@ async function lySavePlaces() {
   }
 }
 /** Delete one note of the open layer, after the confirm modal (the text is added here, like overlays.js does for delete-overlay). */
-async function lyDeleteNote(ly, note) {
-  if (!note) return;
-  dialogs.texts['delete-layer-note'] ||= { title: (v) => `Delete the note “${v.name}”?`, body: () => 'It is removed from this layer. A copy is archived.', ok: 'Delete', danger: true };
-  if (!(await dialogs.confirm('delete-layer-note', { name: note.title }))) return;
+/** Asks, then deletes a note of a layer or a river (kind = 'layer' | 'river'); true when it is deleted, false when refused or failed (onError gets the message). */
+async function lyDeleteLayerNote(owner, note, kind, onError) {
+  if (!note) return false;
+  dialogs.texts['delete-' + kind + '-note'] ||= { title: (v) => `Delete the note “${v.name}”?`, body: () => `It is removed from this ${kind}. A copy is archived.`, ok: 'Delete', danger: true };
+  if (!(await dialogs.confirm('delete-' + kind + '-note', { name: note.title }))) return false;
   try {
-    await postJSON(AHM_CONFIG.url.layerSave, { layer_note_delete: { layer_id: ly.id, id: note.id } });
+    await postJSON(AHM_CONFIG.url.layerSave, { layer_note_delete: { layer_id: owner.id, id: note.id } });
     await lyReload();
+    return true;
   } catch (e) {
-    lyShowErr(e.message);
+    onError(e.message);
+    return false;
   }
 }
+const lyDeleteNote = (ly, note) => lyDeleteLayerNote(ly, note, 'layer', lyShowErr);
 function lyFit() {
   const ly = lyById(lyState.open),
     ps = ly ? places.filter((p) => lyMembers[ly.id].has(p.id)) : [],

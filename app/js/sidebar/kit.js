@@ -2,6 +2,8 @@
 // Markup lives in <template> elements of index.html; these functions clone them and fill them with text, values and attributes.
 // Nothing here builds HTML from strings.
 const kit = {
+  /** Forgets the #hash of an open item: the address of the tab. */
+  clearHash: () => history.replaceState(null, '', location.pathname + location.search),
   /** A clone of the first element of <template id="id">. */
   tpl(id) {
     const t = document.getElementById(id);

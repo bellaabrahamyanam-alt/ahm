@@ -1,7 +1,7 @@
 /* Explore tab (owner: explore; frames s1-s3, s70, s71, s97, s98). Own prefix ex-; every rule starts with #side. Values are those of the prototype (docs/prototype, read with tools/ui.js protocss).
    Parts of the panel kit (mr-*) and daisyUI are used where they fit; nothing here is a daisyUI class name. */
 #side .ex-sprite, #side #tab-explore .mr-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
-#side .ex-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#side :is(.ex-i, .mr-i) { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 #side .ex-i.ex-s { width: 12px; height: 12px; }
 #side #tab-explore [hidden], #side .ex-card [hidden], #side #list [hidden] { display: none !important; }
 

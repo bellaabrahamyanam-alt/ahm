@@ -254,3 +254,6 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 
 ## 2026-12-11 T-089 refactor: one search field (the Explore box) in every tab
 - Routes, Layers (two), Rivers and the Borders OSM search use searchField(): magnifier, input, clear button; ids, handlers and the required state are kept. A test fails if a search input is written by hand. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-090 refactor: merge the functions and CSS rules that were copied between tabs
+- One lyMembersChange (layer membership of places, borders, routes, rivers), one lyDeleteLayerNote (layer and river notes), one shapeStyle (border and route look), kit.clearHash; rt-check, mr-i, the second .sr and the unused .ahm-clamp removed. Verify: node tools/ci.sh.

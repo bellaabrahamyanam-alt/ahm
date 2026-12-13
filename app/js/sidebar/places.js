@@ -592,8 +592,7 @@ if (typeof ResizeObserver !== "undefined") {
 }
 async function exLayerChange(body) {
   try {
-    await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: body.id, [body.op]: [cur.id] } });
-    await lyReload();
+    await lyMembersChange(body.id, body.op, cur.id);
     show(cur.id);
   } catch (x) {
     dialogs.toast(x.message, "error");

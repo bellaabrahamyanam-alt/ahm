@@ -122,7 +122,7 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 .ahm-form { display: flex; flex-direction: column; min-height: 0; }
 .ahm-form-body { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 0.75rem; padding-bottom: 0.5rem; }
 .ahm-text { margin: 0.25rem 0 0; white-space: pre-wrap; }
-.ahm-clamp { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#side .ex-note p.ex-clamp { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .ahm-listrow { cursor: pointer; }
 .ahm-ico { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: 0.5rem; background: #f8f5e4; border: 1px solid #edeada; }
 .ahm-rt { font-weight: 600; }
@@ -182,7 +182,6 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 #side .ex-lg { background: #e9e9e9; color: var(--content-color); border-radius: 10px; padding: 1px 8px; font: 600 11px var(--font-ui); }
 #side .ex-dot { color: #b4bac0; }
 #side .ex-note p { margin: 6px 0 0; color: var(--content-color); font-size: 13px; line-height: 1.5; white-space: pre-line; }
-#side .ex-note p.ex-clamp { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 #side .ex-more { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 0; padding: 0; border: 0; background: none; color: var(--color-primary); font: 600 12px var(--font-ui); cursor: pointer; min-height: 0; }
 #side .ex-more .ex-i { width: 14px; height: 14px; }
 #side .ex-noteact, #side .ex-nh [data-actions] { display: flex; }

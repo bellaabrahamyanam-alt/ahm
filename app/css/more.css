@@ -2,7 +2,6 @@
    Every rule starts with #side so that it wins over the older global rules of sidebar.css. */
 #tab-more { padding: 0 2px 16px; }
 #side .mr-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
-#side .mr-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 #side .mr-cards { display: flex; flex-direction: column; gap: 10px; padding-top: 0; }
 #side .mr-hide { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 

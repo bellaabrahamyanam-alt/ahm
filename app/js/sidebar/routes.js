@@ -322,7 +322,7 @@ function rtClose() {
   rtCancelForm();
   rts.open = null;
   rtRenderView();
-  history.replaceState(null, '', location.pathname + location.search);
+  kit.clearHash();
 }
 /** Called by tab() and after every change: the highlight on the map and the whole tab. */
 function rtRenderView() {
@@ -423,8 +423,7 @@ const rtNative = () => !!window.HTMLButtonElement && 'commandForElement' in wind
 /** Puts the shown route into a layer, or takes it out (op = add | remove). */
 async function rtLayerChange(s, lid, op) {
   try {
-    await postJSON(shUrl().layerSave, { layer_members: { id: lid, [op]: [s.id] } });
-    await lyReload();
+    await lyMembersChange(lid, op, s.id);
     rtRenderView();
   } catch (err) {
     rtErr(err.message);
@@ -432,23 +431,8 @@ async function rtLayerChange(s, lid, op) {
 }
 
 /** Saves a change at once (the map is already showing it). */
-async function rtStyle(s, patch) {
-  const old = Object.fromEntries(Object.keys(patch).map((k) => [k, s[k]]));
-  Object.assign(s, patch);
-  shPush();
-  rtFillRanges();
-  setTimeout(() => AHM.map.previewShape(s.id, null), 500);
-  try {
-    await postJSON(shUrl().shapeSave, rtBody(s));
-    rtErr('');
-    if ('twoway' in patch) (rtRenderList(), rtRenderView());
-  } catch (e) {
-    Object.assign(s, old);
-    shPush();
-    rtRenderView();
-    rtErr(e.message);
-  }
-}
+const rtStyle = (s, patch) =>
+  shapeStyle(s, patch, { pre: rtFillRanges, body: rtBody, err: rtErr, view: rtRenderView, done: (p) => 'twoway' in p && (rtRenderList(), rtRenderView()) });
 rtOn('#rtList', 'input', (e) => {
   const s = rtCur();
   if (!s) return;
@@ -500,7 +484,7 @@ async function rtCardClick(b) {
     try {
       await postJSON(shUrl().shapeDelete, { id: s.id });
       rts.open = null;
-      history.replaceState(null, '', location.pathname + location.search);
+      kit.clearHash();
       await rtReload();
       await lyReload();
     } catch (err) {
