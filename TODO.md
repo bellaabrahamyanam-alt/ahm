@@ -215,6 +215,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-089 refactor: one search field (the Explore box) in every tab (2026-12-11)
+  Routes, Layers (two), Rivers and the Borders OSM search use searchField(): magnifier, input, clear button; ids, handlers and the required state are kept. A test fails if a search input is written by hand. Verify: node tests/js/run.js.
 - [x] T-088 refactor: one edit view (the Borders one) for places, routes, layers and borders (2026-12-11)
   Routes and Layers edit an existing item inside a card with the list-row header and a blue Edit title (t-editcard); Explore keeps its card but with the same header and title; all edit titles share one style; name-row remove buttons are one colour. Verify: node tests/js/run.js.
 - [x] T-087 One pencil, one trash, one icon button, one accent line (2026-12-11)

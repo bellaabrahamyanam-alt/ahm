@@ -57,7 +57,7 @@ test('borders (node): the templates and the static regions exist; the tab keeps 
   ok(/id="bdPanel"/.test(tab), 'the panel container');
   // both search fields are the shared field with its clear button (AGENTS.md: every search field is the shared one)
   ok(tab.includes('data-searchfield="shQ"'), 'the list search is the shared field');
-  ok(html.includes('data-clearfor="shGeoQ"') && !html.includes('bd-search'), 'the add view search is the shared field, no own copy');
+  ok(html.includes('data-searchfield="shGeoQ"') && !html.includes('bd-search'), 'the add view search is the shared field, no own copy');
 });
 test('borders (node): shapes.css defines no class that daisyUI owns in the new (bd-) rules', () => {
   const css = read('app/css/shapes.css').slice(read('app/css/shapes.css').indexOf('Borders tab (bd-*)'));
@@ -403,7 +403,7 @@ const openFirstCard = async (pg) => {
 scenario('borders (browser): one Year dropdown everywhere: the one in a name\'s Period editor closes by its button, outside and Escape; hovering "Period: unknown" changes nothing; the search field does not stretch (v4 23, 24, 25)', async (pg, S) => {
   await open(pg, S);
   await pg.setViewportSize({ width: 400, height: 1100 });
-  eq('0', await pg.locator('#bdMain > .field').evaluate((e) => getComputedStyle(e).flexGrow), 'the search field does not grow in the column (no blank box under it)');
+  eq('0', await pg.locator('#bdMain > .ex-search').evaluate((e) => getComputedStyle(e).flexGrow), 'the search field does not grow in the column (no blank box under it)');
   await pg.evaluate(() => { const s = shapes.find((x) => x.type === 'kingdom'); shOpen(s.id); });
   // 26: the pointer over the open card (or a closed row) changes nothing: the card keeps its cream background
   const bg = () => pg.locator('#shList .bd-item').evaluateAll((l) => l.map((e) => getComputedStyle(e).backgroundColor + '|' + getComputedStyle(e).borderTopColor));

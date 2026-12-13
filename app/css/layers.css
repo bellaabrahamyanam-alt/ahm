@@ -11,7 +11,6 @@
 #side .ly-info .mr-i { margin-top: 2px; color: var(--color-primary); }
 #side .ly-info b { font-weight: 700; }
 #side .ly-find { display: flex; gap: 8px; }
-#side .ly-q { flex: 1 1 auto; min-width: 0; }
 #side .ly-cat { flex: none; width: 11.5rem; background: var(--color-neutral); border-color: transparent; color: var(--color-base-content); box-shadow: none; }
 #side #tab-layers label.input > input { border: 0; background: none; box-shadow: none; padding: 0; min-height: 0; width: 100%; height: auto; outline: 0; }
 #side #tab-layers :is(.input, .textarea) { background: var(--color-base-300); border-color: #e3dfc6; color: var(--color-base-content); box-shadow: none; }

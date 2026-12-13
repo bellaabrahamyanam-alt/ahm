@@ -875,7 +875,7 @@ function shRenderAdd() {
     shRenderRiversAdd(box);
   } else if (sh.adding) {
     box.textContent = '';
-    shView(kit.tpl('t-bd-add'));
+    shView(searchFieldsIn(kit.tpl('t-bd-add')));
     $('#shGeoQ').value = sh.geoQ;
     searchFieldSync();
     shRenderGeo();
