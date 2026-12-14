@@ -621,3 +621,35 @@ scenario('browser: the pinned bottom button ("Add border", "Add route", "Add riv
   for (const t of ['routes', 'rivers', 'layers']) eq(seen.shapes, seen[t], `${t}: the pinned button is the same as in Borders`);
   ok(!/no pinned/.test(seen.shapes), 'Borders has one: ' + seen.shapes);
 });
+
+scenario('browser: forms keep Save | Cancel at the bottom of the panel, the timeline is not in Layers, rows of chips have room', null, async (pg, S) => {
+  await pg.setViewportSize({ width: 420, height: 700 });
+  await pg.goto(S.base + '/'); await pg.waitForTimeout(1200);
+  await pg.click('[data-tab="layers"]'); await pg.waitForTimeout(400);
+  eq('none', await pg.evaluate(() => getComputedStyle(document.querySelector('#foot')).display), 'no timeline in Layers');
+  await pg.click('#lyNew'); await pg.waitForTimeout(500);
+  const at = (scrolled) => pg.evaluate((scrolled) => {
+    const bar = document.querySelector('#lyFormBox .ahm-pin'), pane = document.querySelector('.pane').getBoundingClientRect();
+    if (scrolled) document.querySelector('#lyFormBox').scrollIntoView({ block: 'end' });
+    const b = bar.getBoundingClientRect(), last = [...document.querySelectorAll('#lyFormBox [data-from], #lyFormBox [data-to]')].pop().getBoundingClientRect();
+    return { bottomGap: Math.round(pane.bottom - b.bottom), lastAboveBar: last.bottom <= b.top + 1 };
+  }, scrolled);
+  eq(0, (await at(false)).bottomGap, 'the bar sits on the bottom edge of the panel');
+  const body = pg.locator('.body').first();
+  await body.evaluate((e) => (e.scrollTop = e.scrollHeight));
+  await pg.waitForTimeout(200);
+  const end = await at(false);
+  eq(0, end.bottomGap, 'and stays there while the form is scrolled');
+  ok(end.lastAboveBar, 'the last field can be scrolled clear of the bar');
+  const gaps = await pg.evaluate(() => {
+    const box = document.createElement('div'); // the real elements are in other tabs: measure the same classes in a scratch box inside the panel
+    box.innerHTML = '<div class="bd-vlist" data-vlist></div><div class="ex-chips"></div><p class="ex-hint" hidden></p><div class="ex-add"></div>';
+    document.querySelector('#side').append(box);
+    const r = { vlist: parseFloat(getComputedStyle(box.querySelector('[data-vlist]')).rowGap), addTop: parseFloat(getComputedStyle(box.querySelector('.ex-add')).marginTop) };
+    box.remove();
+    return r;
+  });
+  ok(gaps.vlist >= 6, 'wrapped version chips have a row gap: ' + gaps.vlist);
+  ok(gaps.addTop >= 8, 'the Add to a layer button is not glued to the chips: ' + gaps.addTop);
+});
+

@@ -456,9 +456,9 @@ scenario('ui-explore: with the anchor-positioning rules removed the format menu 
       it = m.querySelector('[data-fmt]').getBoundingClientRect(),
       top = document.elementFromPoint(it.left + it.width / 2, it.top + Math.min(it.height, 10) / 2),
       panel = document.getElementById('side').getBoundingClientRect();
-    return { below: r.top >= s.bottom - 1 && r.top - s.bottom < 40, x: r.left > 0 && r.top > 0, inPanel: r.left >= panel.left - 1 && r.right <= panel.right + 1, topmost: m.contains(top), popover: m.hasAttribute('popover'), pos: getComputedStyle(m).position };
+    return { below: (r.top >= s.bottom - 1 && r.top - s.bottom < 40) || (r.bottom <= s.top + 1 && s.top - r.bottom < 40), x: r.left > 0 && r.top > 0, inPanel: r.left >= panel.left - 1 && r.right <= panel.right + 1, topmost: m.contains(top), popover: m.hasAttribute('popover'), pos: getComputedStyle(m).position };
   });
-  ok(g.below && g.x, 'right under the chip, not at the window corner: ' + JSON.stringify(g));
+  ok(g.below && g.x, 'right next to the chip (under it, or above when it does not fit), not at the window corner: ' + JSON.stringify(g));
   ok(g.inPanel, 'inside the panel width');
   ok(g.topmost, 'the first item is the topmost element at its centre');
   ok(!g.popover && g.pos === 'absolute', 'not a top-layer popover; absolute: ' + g.pos);
@@ -640,7 +640,8 @@ for (const W of [400, 500]) {
               t = document.elementFromPoint(lr.left + 14, lr.top + lr.height / 2);
             return lr.left >= r.left - 1 && lr.right <= r.right + 1 && d.contains(t);
           });
-        return { under: r.top >= a.bottom - 1 && r.top - a.bottom < 24, inside: r.left >= side.left - 1 && r.right <= side.right + 1 && r.left >= row.left - 1 && r.right <= row.right + 1 && r.right <= card.right - 1, items: items.length, seen, w: Math.round(r.width) };
+        // next to its own chip: under it, or above it when it does not fit under it (the pinned bar would hide it)
+      return { under: (r.top >= a.bottom - 1 && r.top - a.bottom < 24) || (r.bottom <= a.top + 1 && a.top - r.bottom < 24), a: [a.top, a.bottom], r: [r.top, r.bottom], inside: r.left >= side.left - 1 && r.right <= side.right + 1 && r.left >= row.left - 1 && r.right <= row.right + 1 && r.right <= card.right - 1, items: items.length, seen, w: Math.round(r.width) };
       }, i);
       ok(g.under && g.inside && g.w > 100 && g.w <= 340, 'picker ' + i + ' is under its own pill and inside its row, the panel and the card: ' + JSON.stringify(g));
       ok(g.items >= 1 && g.seen, 'every item of picker ' + i + ' is fully inside the list and on top (radio and text visible)');
@@ -651,14 +652,16 @@ for (const W of [400, 500]) {
     const n = await chips.count();
     ok(n >= 2, 'two date fields (began, ended)');
     await chips.nth(1).evaluate((e) => (e.scrollIntoView({ block: 'center' }), e.click()));
+    await pg.waitForTimeout(300); // the menu may flip above its chip after it opens (kit.js fitMenu)
     const f = await E(pg, () => {
       const d = document.querySelectorAll('#detail .ex-pf .ahm-date > .ahm-fmt')[1],
         a = d.querySelector('summary').getBoundingClientRect(),
         r = d.querySelector('.ahm-menu').getBoundingClientRect(),
         side = document.getElementById('side').getBoundingClientRect();
-      return { under: r.top >= a.bottom - 1 && r.top - a.bottom < 24, inside: r.left >= side.left - 1 && r.right <= side.right + 1 };
+      // next to its own chip: under it, or above it when it does not fit under it (the pinned bar would hide it)
+      return { under: (r.top >= a.bottom - 1 && r.top - a.bottom < 24) || (r.bottom <= a.top + 1 && a.top - r.bottom < 24), inside: r.left >= side.left - 1 && r.right <= side.right + 1 };
     });
-    ok(f.under && f.inside, 'the format menu of the second field is under its chip: ' + JSON.stringify(f));
+    ok(f.under && f.inside, 'the format menu of the second field is next to its chip (under, or above when it does not fit): ' + JSON.stringify(f));
     await pg.keyboard.press('Escape');
     // nothing of the form is cut: the card is as tall as its form, and the panel scrolls to the last field above the Save bar
     const sc = await E(pg, async () => {

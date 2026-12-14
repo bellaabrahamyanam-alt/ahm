@@ -89,3 +89,18 @@ const closeMenus = (except) => {
 };
 document.addEventListener('click', (e) => closeMenus(e.target.closest ? e.target.closest('details.dropdown') : null), true);
 document.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenus() && e.stopImmediatePropagation(), true);
+
+/** A dropdown that would be cut at the bottom of its panel opens upward when there is room above, or scrolls into view. */
+const fitMenu = (d) => {
+  const m = d.querySelector('.ahm-menu');
+  if (!m) return;
+  d.classList.remove('ahm-up');
+  const bar = [...document.querySelectorAll('#side .ahm-pin')].find((b) => b.offsetParent), // the pinned bar of the tab, wherever the tab keeps it
+    limit = Math.min(window.innerHeight, bar ? bar.getBoundingClientRect().top : window.innerHeight) - 8,
+    r = m.getBoundingClientRect(),
+    room = d.getBoundingClientRect().top - 60;
+  if (r.bottom <= limit) return;
+  if (room >= r.height) d.classList.add('ahm-up');
+  else m.scrollIntoView({ block: 'nearest' });
+};
+document.addEventListener('toggle', (e) => e.target.matches && e.target.matches('details.dropdown[open]') && fitMenu(e.target), true);
