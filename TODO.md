@@ -215,6 +215,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-091 fix: Save | Cancel always at the bottom, no timeline in Layers, menus never cut, room between chips (2026-12-11)
+  The form bar is pinned to the bottom of the panel (absolute against .pane) in every tab; the timeline is hidden in Layers and while a form is open; the accent line is an inset shadow so menus are not clipped by cards; a dropdown opens upward when it would be cut (kit.js fitMenu); gaps between wrapped chips and under chips. A browser test covers bar position, timeline and gaps. Verify: node tests/js/run.js.
 - [x] T-089 refactor: one search field (the Explore box) in every tab (2026-12-11)
   Routes, Layers (two), Rivers and the Borders OSM search use searchField(): magnifier, input, clear button; ids, handlers and the required state are kept. A test fails if a search input is written by hand. Verify: node tests/js/run.js.
 - [x] T-088 refactor: one edit view (the Borders one) for places, routes, layers and borders (2026-12-11)

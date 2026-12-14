@@ -154,7 +154,7 @@ const card = (id) => `#lyList li[data-lid="${id}"]`;
 const overflow = (pg) =>
   E(pg, () => {
     const box = document.querySelector('#tab-layers').getBoundingClientRect();
-    return [...document.querySelectorAll('#tab-layers *')].filter((e) => e.offsetParent && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > box.right + 1).map((e) => e.id || e.className).slice(0, 5);
+    return [...document.querySelectorAll('#tab-layers *')].filter((e) => e.offsetParent && !e.closest('.ahm-pin') && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > box.right + 1).map((e) => e.id || e.className).slice(0, 5);
   });
 
 scenario('ui-layers: list (s085): three cards sorted by name, colour edge, category in capitals, counts, one join per card, Add layer pinned; nothing sticks out of 400 px', async (pg) => {
@@ -218,9 +218,9 @@ scenario('ui-layers: card (s086): opens in place, three places then "+ 4 more", 
   const look = await E(pg, () => {
     const li = document.querySelector('#lyList li[data-lid="A"]'),
       name = li.querySelector('.ly-name');
-    return { bar: getComputedStyle(li, '::before').content, onClass: li.classList.contains('on'), nameColor: getComputedStyle(name).color, cardColor: getComputedStyle(li).color };
+    return { bar: /3px 0px 0px 0px inset/.test(getComputedStyle(li).boxShadow) ? 'inset' : getComputedStyle(li).boxShadow, onClass: li.classList.contains('on'), nameColor: getComputedStyle(name).color, cardColor: getComputedStyle(li).color };
   });
-  eq({ bar: '""', onClass: false }, { bar: look.bar, onClass: look.onClass }, 'the colour edge is the straight bar of the shared card look (no second bar, no leaked li.on rule)');
+  eq({ bar: 'inset', onClass: false }, { bar: look.bar, onClass: look.onClass }, 'the colour edge is the straight inset line of the shared card look (no second bar, no leaked li.on rule)');
   eq(look.cardColor, look.nameColor, 'the layer name is not drawn in the link colour');
   await pg.click(card('A') + ' .ly-title');
   eq(3, await pg.locator('#lyList > li').count(), 'the list is back');

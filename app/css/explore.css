@@ -63,7 +63,7 @@
 #side .ex-dash { border-style: dashed; border-color: #b4bac0; background: transparent; color: var(--color-primary); }
 #side .ex-dash:hover { background: #f6f8e4; border-color: var(--base-fg-hover); }
 #side .ex-dash .ex-i { width: 14px; height: 14px; }
-#side .ex-add { margin: 0; display: contents; }
+#side .ex-add { margin: 0; }
 #side .ex-nhead { display: flex; align-items: center; }
 #side .ex-nhead .ex-sec { flex: 1; }
 #side .ex-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #e9e9e9; color: var(--color-primary); font: 600 13px var(--font-ui); cursor: pointer; min-height: 0; transition: background .12s; }

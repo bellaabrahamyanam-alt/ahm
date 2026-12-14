@@ -284,7 +284,7 @@ scenario('borders (browser): a new version: the form has the banner, names, type
   ok(await began.locator('.ahm-seg input').nth(1).isChecked(), 'BCE stays chosen after typing the year');
   await began.locator('.ahm-fmt > summary').click();
   ok(await began.locator('.ahm-fmt').evaluate((e) => e.open), 'the Year menu opens');
-  await pg.click('#shForm h4.mr-cap >> nth=0');
+  await pg.click('#side .ahm-brand'); // outside the form: an open menu may cover the headings
   ok(!(await began.locator('.ahm-fmt').evaluate((e) => e.open)), 'a click outside closes the Year menu');
   await began.locator('.ahm-fmt > summary').click();
   await pg.keyboard.press('Escape');
@@ -434,7 +434,7 @@ scenario('borders (browser): one Year dropdown everywhere: the one in a name\'s 
   await dd.locator('> summary').click();
   ok(!(await isOpen()), 'a second click on its button closes it');
   await dd.locator('> summary').click();
-  await pg.click('#shForm h3, #shForm h4 >> nth=0');
+  await pg.click('#side .ahm-brand'); // outside the form: the open menu may cover the headings
   ok(!(await isOpen()), 'a click outside closes it');
   await dd.locator('> summary').click();
   await pg.keyboard.press('Escape');
