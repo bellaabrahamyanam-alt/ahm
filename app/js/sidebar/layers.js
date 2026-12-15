@@ -406,7 +406,7 @@ function lyOpenForm(ly) {
     q = (s) => rest.querySelector(s);
   kit.fill(names, { codeNote: 'Language missing? Ask an administrator (More › Languages).' });
   body.append(names, rest);
-  fields.nameList(names.querySelector('[data-names]'), languages, ly ? ly.names : [{ lang: l, name: '' }]);
+  fields.nameList(names.querySelector('[data-names]'), languages, ly ? ly.names : [{ lang: l, name: '' }], { period: false });
   lyPillNames(names);
   const addDesc = (d) => {
     const r = kit.tpl('t-ly-descrow');

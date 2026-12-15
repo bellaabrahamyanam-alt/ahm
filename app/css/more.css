@@ -9,12 +9,13 @@
 /* ---- the accordion card (s019) ---- */
 #side .mr-card { background: var(--color-base-200); border: 1px solid #ebe7ce; border-radius: 12px; color: var(--color-base-content); overflow: visible; }
 #side .mr-card[open] { }
-#side .mr-head { display: flex; align-items: center; gap: 12px; padding: 12px 40px 12px 12px; min-height: 0; font: inherit; color: inherit; cursor: pointer; }
+#side .mr-head { display: flex; align-items: center; gap: 12px; padding: 9px 40px 9px 10px; min-height: 0; font: inherit; color: inherit; cursor: pointer; }
 #side .mr-card[open] .mr-head { padding-left: 10px; }
 #side .mr-tile { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none; border: 1px solid #e6e0bf; border-radius: 8px; background: var(--color-base-100); color: var(--color-primary); }
-#side .mr-ht { display: flex; flex-direction: column; min-width: 0; }
-#side .mr-title { font-size: 15px; font-weight: 500; line-height: 18px; color: var(--color-base-content); }
-#side .mr-sub { font-size: 12px; line-height: 14px; color: var(--ahm-muted); }
+#side .mr-ht { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+#side .mr-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; line-height: 20px; color: var(--color-base-content); }
+#side .mr-card[open] > .mr-head .mr-title { color: var(--color-primary); }
+#side .mr-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--ahm-muted); }
 #side .mr-body { margin: 0 12px; padding: 12px 0 14px; border-top: 1px solid #ebe7ce; font-size: 13px; }
 #side .mr-card[open] .mr-body { margin-left: 10px; }
 #side .mr-cap { margin: 14px 0 6px; font: 600 11px/1.3 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ahm-muted); }
@@ -111,7 +112,7 @@
 /* ---- historical maps (s021, s091) ---- */
 #side .mr-ov { margin: 0 0 8px; padding: 10px 12px; border: 1px solid #ebe7ce; border-radius: 10px; background: var(--color-base-300); }
 #side .mr-ovhead { display: flex; align-items: center; gap: 8px; }
-#side .mr-ovtitle { flex: 1; font-size: 14px; color: var(--color-base-content); }
+#side .mr-ovtitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--color-base-content); }
 #side .mr-ovop { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 13px; color: var(--ahm-muted); }
 #side .mr-ovop .range { flex: 1; }
 #side .mr-upbox { padding: 10px 12px; border: 1px solid #ebe7ce; border-radius: 10px; background: var(--color-base-300); }

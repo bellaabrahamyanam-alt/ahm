@@ -218,9 +218,9 @@ scenario('ui-layers: card (s086): opens in place, three places then "+ 4 more", 
   const look = await E(pg, () => {
     const li = document.querySelector('#lyList li[data-lid="A"]'),
       name = li.querySelector('.ly-name');
-    return { bar: /3px 0px 0px 0px inset/.test(getComputedStyle(li).boxShadow) ? 'inset' : getComputedStyle(li).boxShadow, onClass: li.classList.contains('on'), nameColor: getComputedStyle(name).color, cardColor: getComputedStyle(li).color };
+    return { bar: getComputedStyle(li, '::before').content === '""' ? 'bar' : getComputedStyle(li, '::before').content, onClass: li.classList.contains('on'), nameColor: getComputedStyle(name).color, cardColor: getComputedStyle(li).color };
   });
-  eq({ bar: 'inset', onClass: false }, { bar: look.bar, onClass: look.onClass }, 'the colour edge is the straight inset line of the shared card look (no second bar, no leaked li.on rule)');
+  eq({ bar: 'bar', onClass: false }, { bar: look.bar, onClass: look.onClass }, 'the colour edge is the straight bar of the shared card look (no leaked li.on rule)');
   eq(look.cardColor, look.nameColor, 'the layer name is not drawn in the link colour');
   await pg.click(card('A') + ' .ly-title');
   eq(3, await pg.locator('#lyList > li').count(), 'the list is back');
@@ -450,7 +450,8 @@ scenario('ui-layers: hover: the join and the rows react, the card itself keeps i
   const bg = (sel) => pg.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundColor);
   const card0 = await bg(card('B'));
   await hov(card('B') + ' .ly-meta');
-  eq(card0, await bg(card('B')), 'hovering a card does not repaint the whole card');
+  eq('rgb(246, 248, 228)', await bg(card('B')), 'hovering a card gives it the hover colour every list item has (Explore, Borders, Routes, Layers)');
+  ok(card0 !== 'rgb(246, 248, 228)', 'and it was another colour before');
   const j = card('B') + ' .ahm-tri label:nth-child(2)';
   const before = await bg(j);
   await hov(j);
