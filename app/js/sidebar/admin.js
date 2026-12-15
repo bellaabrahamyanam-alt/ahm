@@ -264,7 +264,7 @@ function tyOpenEditor(t, geo) {
   // names
   const names = kit.tpl("t-mr-names"),
     list = names.querySelector("[data-names]");
-  fields.nameList(list, languages, t && t.names.length ? t.names : [{ lang: "en", name: "" }]);
+  fields.nameList(list, languages, t && t.names.length ? t.names : [{ lang: "en", name: "" }], { period: false });
   names.querySelector('[data-act="addname"]').addEventListener("click", () => {
     fields.nameAdd(list);
     tyRefresh();
@@ -426,7 +426,7 @@ function catFill(c) {
   const f = kit.tpl("t-mr-catform");
   kit.fill(f, { caption: c ? "Rename · " + catName(c, $("#lang").value) : "New category" });
   $("#catAdmin").replaceChildren(f);
-  fields.nameList($("#catForm"), languages, c ? c.names : [{ lang: $("#lang").value || "en", name: "" }]);
+  fields.nameList($("#catForm"), languages, c ? c.names : [{ lang: $("#lang").value || "en", name: "" }], { period: false });
   catValidate();
   renderCats();
 }

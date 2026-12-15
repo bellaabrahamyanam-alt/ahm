@@ -138,8 +138,7 @@ const fields = {
         dot = b.querySelector('[data-dot]');
       kit.fill(b, { label: ly.name });
       b.dataset.lid = ly.id;
-      if (ly.color) dot.style.setProperty('--c', ly.color);
-      else dot.hidden = true;
+      dot.style.setProperty('--c', ly.color || 'var(--ahm-muted)'); // a layer without a colour has the grey dot
       b.addEventListener('click', (e) => {
         e.stopPropagation(); // the card's own click handlers must not act on it
         d.open = false;
@@ -420,10 +419,12 @@ const fields = {
 
   // ---------- name editor (s007, s028) ----------
   /** langs [{code,name}], names [{lang,name,date_from,date_to}]; fills `root` with one name card per name. */
-  nameList(root, langs, names) {
+  /** opts.period = false: names without a Period row (layers, types, categories, languages). */
+  nameList(root, langs, names, opts = {}) {
     root.replaceChildren();
     root._langs = langs;
-    for (const n of names) root.append(fields.nameRow(langs, n));
+    root._period = opts.period !== false;
+    for (const n of names) root.append(fields.nameRow(langs, n, root._period));
     if (!root._wired) {
       root._wired = true;
       kit.on(root, 'click', '[data-act]', (e, b) => {
@@ -437,18 +438,19 @@ const fields = {
   },
   /** One more empty name (the "Add another name" button). */
   nameAdd(root, lang) {
-    const r = fields.nameRow(root._langs, { lang: lang || (root._langs[0] || {}).code || '', name: '' });
+    const r = fields.nameRow(root._langs, { lang: lang || (root._langs[0] || {}).code || '', name: '' }, root._period);
     root.append(r);
     return r;
   },
-  nameRow(langs, n) {
+  nameRow(langs, n, period = true) {
     const row = kit.tpl('t-name'),
       pills = fields.pills(langs, n.lang);
+    if (!period) row.querySelector('[data-period]').remove();
     row.querySelector('[data-lang]').append(pills);
     kit.fill(row, { name: n.name || '' });
     row._pills = pills;
     const has = !!(n.date_from || n.date_to);
-    kit.fill(row, { period: has ? spanText(n.date_from || null, n.date_to || null) : 'unknown', periodBtn: has ? 'Edit' : 'Set' });
+    if (period) kit.fill(row, { period: has ? spanText(n.date_from || null, n.date_to || null) : 'unknown', periodBtn: has ? 'Edit' : 'Set' });
     row._period = { from: n.date_from || null, to: n.date_to || null };
     return row;
   },
@@ -473,7 +475,8 @@ const fields = {
   readNames(root) {
     return [...root.querySelectorAll('.ahm-name')]
       .map((r) => {
-        if (!r.querySelector('[data-period-body]').hidden) fields._periodToggle(r); // an open Period row counts as Done
+        const pb = r.querySelector('[data-period-body]');
+        if (pb && !pb.hidden) fields._periodToggle(r); // an open Period row counts as Done
         const n = { lang: r._pills.dataset.value, name: r.querySelector('[data-value="name"]').value.trim() };
         if (n.name && r._period.from) n.date_from = r._period.from;
         if (n.name && r._period.to) n.date_to = r._period.to;
@@ -494,9 +497,10 @@ const fields = {
       show = { point: ['point', 'size'], area: ['fill', 'width', 'pattern'], line: ['width', 'opacity', 'pattern', 'arrow'], river: ['width', 'opacity', 'pattern'] }[kind === 'river' ? 'river' : kind];
     node.dataset.kind = kind;
     node.querySelectorAll('[data-sec]').forEach((s) => kit.show(s, show.includes(s.dataset.sec)));
-    q('color').value = c;
     const sw = node.querySelector('[data-swatches]');
-    fields.swatches(sw, { color: c });
+    fields.swatches(sw, { color: c, custom: 'stColor' + ++fieldsSwatchSeq });
+    node.querySelector('input[type="color"]').dataset.st = 'color'; // the custom circle is the colour field of the editor
+    q('color').value = c;
     const syms = node.querySelector('[data-symbols]');
     for (const y of symbols) {
       const b = kit.tpl('t-sym');
@@ -521,14 +525,16 @@ const fields = {
     q('arrow').checked = !!st.arrow;
     const out = () => {
       node.querySelectorAll('input[type=range]').forEach((r) => (r.parentElement.querySelector('[data-out]').value = r.value + (r.dataset.st === 'width' ? ' px' : '')));
-      sw.querySelectorAll('input').forEach((r) => (r.checked = r.value === q('color').value.toLowerCase()));
+      const radios = [...sw.querySelectorAll('input[type="radio"]')];
+      radios.forEach((r) => (r.checked = r.value === q('color').value.toLowerCase()));
+      q('color').parentElement.classList.toggle('ahm-on', !radios.some((r) => r.checked));
     };
     kit.on(node, 'click', '[data-symbol]', (e, b) => {
       syms.querySelectorAll('[data-symbol]').forEach((x) => x.classList.toggle('ahm-on', x === b));
       node.dispatchEvent(new Event('change', { bubbles: true }));
     });
     node.addEventListener('input', (e) => {
-      if (sw.contains(e.target)) q('color').value = e.target.value; // a swatch writes the colour
+      if (e.target.type === 'radio' && sw.contains(e.target)) q('color').value = e.target.value; // a swatch writes the colour
       out();
     });
     out();

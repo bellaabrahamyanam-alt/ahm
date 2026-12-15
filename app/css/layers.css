@@ -63,7 +63,7 @@
 /* ---- the form (s088); the frame, names, pills and dates are the Foundation ones ---- */
 #side #ly-form-view .ahm-form { flex: 1 1 auto; gap: 4px; }
 #side #ly-form-view .ahm-form-body { overflow: visible; }
-#side #ly-form-view :is(.ahm-period, [data-act="up"]) { display: none; }
+#side #ly-form-view [data-act="up"] { display: none; }
 #side .ly-fields { display: flex; flex-direction: column; gap: 12px; }
 #side .ly-sec { display: flex; flex-direction: column; gap: 8px; }
 #side .ly-sec .btn-dash { align-self: flex-start; }

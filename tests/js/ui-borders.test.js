@@ -409,13 +409,19 @@ scenario('borders (browser): one Year dropdown everywhere: the one in a name\'s 
   const bg = () => pg.locator('#shList .bd-item').evaluateAll((l) => l.map((e) => getComputedStyle(e).backgroundColor + '|' + getComputedStyle(e).borderTopColor));
   await pg.mouse.move(395, 855);
   const still = await bg();
-  for (const sel of ['#shList .bd-open .bd-head', '#shList .bd-open .bd-actions', '#shList .bd-open .ahm-look', '#shList .bd-item:not(.bd-open) .bd-head']) {
+  for (const sel of ['#shList .bd-open .bd-head', '#shList .bd-open .bd-actions', '#shList .bd-open .ahm-look']) {
     const el = pg.locator(sel).first();
     await mid(el);
     await el.hover({ position: { x: 4, y: 4 } });
     await pg.waitForTimeout(200);
     eq(still, await bg(), 'hovering ' + sel + ' changes no row background (v4 26)');
   }
+  // a closed row reacts like the rows of Explore and Routes: the shared hover colour
+  const closed = pg.locator('#shList .bd-item:not(.bd-open)').first();
+  await mid(closed.locator('.bd-head'));
+  await closed.locator('.bd-head').hover({ position: { x: 4, y: 4 } });
+  await pg.waitForTimeout(200);
+  eq('rgb(246, 248, 228)', await closed.evaluate((e) => getComputedStyle(e).backgroundColor), 'hovering a closed row gives it the hover colour of every list item');
   await pg.click('#shList .bd-open [data-shact=edit]');
   const row = pg.locator('#shForm .ahm-name').first();
   await mid(row.locator('[data-act=period]'));

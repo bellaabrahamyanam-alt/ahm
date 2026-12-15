@@ -104,3 +104,16 @@ const fitMenu = (d) => {
   else m.scrollIntoView({ block: 'nearest' });
 };
 document.addEventListener('toggle', (e) => e.target.matches && e.target.matches('details.dropdown[open]') && fitMenu(e.target), true);
+// The pinned bar of a form is fixed to the bottom of the panel: it needs the panel's left edge, width and bottom edge.
+const side = document.getElementById('side');
+if (side && typeof ResizeObserver === 'function') {
+  const sync = () => {
+    const r = side.getBoundingClientRect(), s = document.documentElement.style;
+    s.setProperty('--side-l', r.left + 'px');
+    s.setProperty('--side-w', r.width + 'px');
+    s.setProperty('--side-b', Math.max(0, window.innerHeight - r.bottom) + 'px');
+  };
+  new ResizeObserver(sync).observe(side);
+  window.addEventListener('resize', sync);
+  sync();
+}
