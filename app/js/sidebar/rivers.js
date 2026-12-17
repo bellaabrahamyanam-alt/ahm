@@ -182,12 +182,6 @@ function rvRenderAdd(box) {
   }
   shView(null);
   const river = sh.open && shapeById(sh.open);
-  if (rvs.del && river && river.id === rvs.del) {
-    const bar = kit.tpl('t-rv-delbar'),
-      more = shapeVersions(river).length || layerNotes.some((n) => n.layer === river.id);
-    kit.fill(bar, { body: more ? 'This version is removed from the map. Other versions and note files stay on the server. Layers stay.' : 'Its saved parts, versions and notes are removed. Layers stay.' });
-    return box.replaceChildren(bar);
-  }
   if (rvCardOpen()) {
     box.replaceChildren(kit.tpl('t-rv-selfoot'));
     return rvRenderSelFoot();
@@ -408,7 +402,7 @@ $('#tab-shapes').addEventListener('submit', (e) => {
   e.preventDefault();
   shRiverFind($('#shRvQ').value);
 });
-$('#tab-shapes').addEventListener('click', (e) => {
+$('#tab-shapes').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-rvact]');
   if (!b) return;
   const a = b.dataset.rvact,
@@ -439,8 +433,13 @@ $('#tab-shapes').addEventListener('click', (e) => {
     sh.river.bad = null;
     rvRestartDraw([]);
   } else if (a === 'delete') {
-    rvs.del = sh.open;
-    shRenderAdd();
+    // a modal over the page (dialogs.js), not a bar that replaces the buttons of the card
+    const river = shapeById(sh.open),
+      more = river && (shapeVersions(river).length || layerNotes.some((n) => n.layer === river.id));
+    if (river && (await dialogs.confirm('delete-river', { name: shapeName(river, $('#lang').value), more }))) {
+      rvs.del = river.id;
+      rvDeleteRiver();
+    }
   } else if (a === 'keep') {
     rvs.del = null;
     shRenderAdd();

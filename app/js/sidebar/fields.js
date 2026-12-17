@@ -255,6 +255,44 @@ const fields = {
   /** Type pills: items [{code, name}] -> the same node as pills. */
   typePills: (items, cur) => fields.pills(items, cur, { label: (i) => i.name }),
 
+  // ---------- select as the shared gray menu ----------
+  /** Replaces the look of a native <select> by the "+N" picker menu (same rows, same gray overlay). The select stays in the page, hidden, as the
+   *  value holder: callers keep reading `.value` and listening to `change`. Options added later are picked up. */
+  selectMenu(sel) {
+    if (sel._menu) return sel._menu;
+    const node = kit.tpl('t-select-menu'),
+      more = node.querySelector('.ahm-more'),
+      menu = node.querySelector('[data-menu]'),
+      name = `sm${++fieldsSeq}`;
+    const draw = () => {
+      menu.replaceChildren();
+      [...sel.options].forEach((o) => {
+        const li = kit.tpl('t-pill-opt'),
+          r = li.querySelector('input');
+        r.name = name;
+        r.value = o.value;
+        r.checked = o.value === sel.value;
+        kit.fill(li, { name: o.textContent });
+        menu.append(li);
+      });
+      const cur = sel.options[sel.selectedIndex];
+      kit.fill(node, { label: cur ? cur.textContent : '' });
+    };
+    menu.addEventListener('change', (e) => {
+      e.stopPropagation();
+      more.open = false;
+      sel.value = e.target.value;
+      draw();
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    if (typeof MutationObserver !== 'undefined') new MutationObserver(draw).observe(sel, { childList: true });
+    sel.style.display = 'none';
+    sel.after(node);
+    sel._menu = node;
+    draw();
+    return node;
+  },
+
   // ---------- language filter (s055) ----------
   /** items [{code, name, count}], selected = array of codes. Top languages are chips, the rest are in a checkbox picker with Clear and Done. Sends `change`; node.selected() gives the codes. */
   langFilter(items, selected, top = 4) {

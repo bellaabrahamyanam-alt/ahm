@@ -360,9 +360,6 @@
 /* ---- the pinned footers ---- */
 #side #tab-shapes .rv-pin > .btn { flex: 1; height: 44px; min-height: 0; border-radius: 8px; font-size: 14px; font-weight: 600; }
 #side #tab-shapes .rv-pin > .btn-neutral { color: var(--color-primary); }
-#side #tab-shapes .rv-cbar { align-items: center; gap: 12px; background: var(--rv-err-bg); border-top: 1px solid var(--rv-err-line); font-size: 12px; line-height: 16.8px; color: var(--color-base-content); }
-#side #tab-shapes .rv-cbar > span { flex: 1; }
-#side #tab-shapes .rv-cbar > .rv-del { flex: none; height: 34px; padding: 0 16px; font-size: 13px; }
 #side #tab-shapes .rv-lnk { padding: 0; border: 0; background: none; font-size: 13px; font-weight: 600; color: var(--color-primary); cursor: pointer; }
 
 /* ---- states (s103, s108) ---- */

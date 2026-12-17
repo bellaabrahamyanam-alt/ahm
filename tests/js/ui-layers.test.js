@@ -76,6 +76,12 @@ const STUB = `(function(){
 })();`;
 const daisy = () => [process.env.AHM_DAISYUI_CSS, path.join(ROOT, 'app', 'node_modules', 'daisyui', 'daisyui.css'), '/tmp/ahm-ui/node_modules/daisyui/daisyui.css'].filter(Boolean).find((f) => fs.existsSync(f));
 
+/** The category select is the shared gray menu (fields.selectMenu): open it and pick a row by value or by label. */
+async function pickCat(pg, sel, by) {
+  await pg.click(`${sel} + .ahm-selmenu > .ahm-more > summary`);
+  const rows = pg.locator(`${sel} + .ahm-selmenu li`);
+  await (typeof by === 'string' ? rows.filter({ has: pg.locator(`input[value="${by}"]`) }) : rows.filter({ hasText: by.label })).locator('label').click();
+}
 function scenario(name, fn, raw) {
   test(name, async () => {
     const pw = playwright();
@@ -192,13 +198,14 @@ scenario('ui-layers: search (name and category name) and the category select fil
   eq(0, await pg.locator('#lyList > li').count());
   ok(await pg.locator('#lyEmpty').isVisible() && /No layers match/.test(await pg.locator('#lyEmpty').innerText()));
   await pg.fill('#lyQ', '');
-  await pg.selectOption('#lyCat', 'c1');
+  await pickCat(pg, '#lyCat', 'c1');
   eq(2, await pg.locator('#lyList > li').count(), 'the category select');
 });
 
 scenario('ui-layers: card (s086): opens in place, three places then "+ 4 more", borders, notes, tools; a second click on the title closes it', async (pg) => {
   await pg.click(card('A') + ' .ly-title');
-  eq(1, await pg.locator('#lyList > li').count(), 'only the open card is shown');
+  eq(3, await pg.locator('#lyList > li').count(), 'the other layers stay in the list, the open one is expanded in its row');
+  eq(1, await pg.locator('#lyList > li[data-open]').count(), 'one card is open');
   ok(await pg.locator(card('A') + ' [data-detail]').isVisible(), 'detail visible');
   eq(3, await pg.locator(card('A') + ' [data-places] > li').count());
   eq('+ 4 more', (await pg.locator(card('A') + ' [data-lyact=more]').innerText()).trim());
@@ -281,7 +288,7 @@ scenario('ui-layers: form (s088): name is required (inline error, nothing sent),
   ok(await pg.locator('#lyFormBox [data-ferr]').isHidden(), 'typing a name clears the error');
   await pg.click('#lyFormBox [data-act=adddesc]');
   await pg.fill('#lyFormBox .ly-descrow textarea', 'Wars of Babylon.');
-  await pg.selectOption('#lyFCat', 'c2');
+  await pickCat(pg, '#lyFCat', 'c2');
   await pg.click('#lyFormBox .ly-swatches label >> nth=2');
   ok(await pg.locator('#lyUseColor').isChecked(), 'choosing a swatch ticks "use a colour"');
   eq([], await overflow(pg));
@@ -393,7 +400,7 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   await pg.fill('#lyFormBox [data-value=name]', 'Hammurabi campaigns');
   await pg.click('#lyFormBox [data-act=adddesc]');
   await pg.fill('#lyFormBox .ly-descrow textarea', 'Wars of Babylon.');
-  await pg.selectOption('#lyFCat', { label: 'Military campaign' });
+  await pickCat(pg, '#lyFCat', { label: 'Military campaign' });
   await pg.check('#lyUseColor');
   await pg.click('#lyFormBox [data-act=save]');
   await pg.waitForTimeout(800);

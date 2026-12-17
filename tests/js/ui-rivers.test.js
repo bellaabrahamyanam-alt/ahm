@@ -47,7 +47,7 @@ test('rivers (node): the markup is static, inside the two regions; the rivers sc
   const tpl = html.slice(html.indexOf('<!-- ahm:region tpl-rivers -->'), html.indexOf('<!-- /ahm:region tpl-rivers -->'));
   ok(tabR.length > 500 && tpl.length > 500, 'both regions exist');
   for (const id of ['rvSel', 'rvCard', 'rvBox', 'rvByArea', 'rvArea', 'rvAreaRes', 'rvCount', 'rvOnly', 'rvZoom', 'rvClear', 'rvSelList', 'rvLoading', 'rvLoadErr', 'rvRetry', 'rvEmpty', 'rvNone', 'rvReset']) ok(tabR.includes(`id="${id}"`), '#' + id);
-  for (const id of ['t-rv-addbtn', 't-rv-selfoot', 't-rv-delbar', 't-rv-add', 't-rv-res', 't-rv-shown', 't-rv-selrow', 't-rv-area', 't-rv-draw', 't-rv-name', 't-rv-layers', 't-rv-lyopt', 't-rv-notedel', 't-rv-credit', 't-rv-lock']) ok(tpl.includes(`<template id="${id}">`), 'template ' + id);
+  for (const id of ['t-rv-addbtn', 't-rv-selfoot', 't-rv-add', 't-rv-res', 't-rv-shown', 't-rv-selrow', 't-rv-area', 't-rv-draw', 't-rv-name', 't-rv-layers', 't-rv-lyopt', 't-rv-notedel', 't-rv-credit', 't-rv-lock']) ok(tpl.includes(`<template id="${id}">`), 'template ' + id);
   ok(!/<section/.test(tabR + tpl), 'no <section> in a template (tab() hides it)');
   ok(html.includes('<script src="js/sidebar/rivers.js"></script>') && html.indexOf('sidebar/shapes.js') < html.indexOf('sidebar/rivers.js'), 'rivers.js is loaded after shapes.js');
   const css = read('app/css/shapes.css'),
@@ -367,15 +367,16 @@ scenario('rivers (browser): card: icons, versions, look, layers menu, notes; vis
     ok(await pg.evaluate(() => document.querySelector('#rvLyMenu').matches(':popover-open') || !document.querySelector('#rvLyMenu').hidden), 'the Add to a layer menu opens');
     await pg.keyboard.press('Escape');
   }
-  // the delete bar
+  // the delete confirmation: a modal over the page, the card keeps its content
   await card.locator('[data-rvact=delete]').first().click();
-  ok(await pg.locator('#shAdd [data-rvact=dodelete]').isVisible() && /Delete this river\?/.test(await pg.locator('#shAdd').innerText()), 'the inline bar');
+  ok((await pg.locator('#ahm-confirm[open]').count()) === 1 && /Delete the river/.test(await pg.locator('#ahm-confirm').innerText()), 'the modal dialog');
+  ok(await card.locator('[data-rvact=delete]').first().isVisible(), 'the card is not replaced by a bar');
   await shot(pg, 's107-delete');
-  await pg.click('#shAdd [data-rvact=keep]');
-  ok(await pg.locator('#shAdd [data-rvact=dodelete]').count() === 0, 'Cancel closes it');
+  await pg.click('#ahm-confirm button[value=cancel]');
+  ok((await pg.locator('#ahm-confirm[open]').count()) === 0, 'Cancel closes it');
   eq(2, await pg.evaluate(() => shapes.filter((s) => s.type === 'waterway').length), 'nothing was deleted');
   await card.locator('[data-rvact=delete]').first().click();
-  await pg.click('#shAdd [data-rvact=dodelete]');
+  await pg.click('#ahm-confirm [data-ok]');
   await pg.waitForTimeout(800);
   eq(1, await pg.evaluate(() => shapes.filter((s) => s.type === 'waterway').length), 'Delete removes the river');
 });

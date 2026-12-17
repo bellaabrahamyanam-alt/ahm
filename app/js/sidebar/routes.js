@@ -109,8 +109,8 @@ function rtLayout(rows, all) {
   kit.show($('#rtIntro'), !open && !result);
   kit.show($('#rtFinder'), ready && !!all && !open);
   kit.show($('.rt-search'), !none && !result && (ready || loading));
-  kit.show($('#rtTypes'), ready && !!all && !open && !result);
-  kit.show($('.rt-countline'), ready && !!all && !open && !result);
+  kit.show($('#rtTypes'), ready && !!all && !result);
+  kit.show($('.rt-countline'), ready && !!all && !result);
   kit.show($('#rtList'), ready && !result);
   kit.show($('#rtNone'), none);
   kit.show($('#rtNoMatch'), ready && !!all && !rows && !open && !result);
@@ -126,7 +126,7 @@ function rtRenderList() {
     visible = rtVisible(),
     all = shapes.filter(isRoute),
     open = rtCur(),
-    rows = open ? [open] : visible,
+    rows = open && !visible.includes(open) ? [open, ...visible] : visible, // the open route stays in its place in the list, like a border
     c = {};
   rtKeys();
   all.forEach((s) => (c[s.type] = (c[s.type] || 0) + 1));
@@ -138,7 +138,7 @@ function rtRenderList() {
     b.style.setProperty('--c', SHAPE_TYPES[id].color);
   });
   kit.fill($('#rtCount'), { n: visible.length, rest: 'of ' + all.length + ' routes' });
-  kit.list($('#rtList'), sh.loaded ? rows.map((s) => ({ id: s.id, s })) : [], 't-rt-row', (li, { s }) => rtFillRow(li, s, l, !!open));
+  kit.list($('#rtList'), sh.loaded ? rows.map((s) => ({ id: s.id, s })) : [], 't-rt-row', (li, { s }) => rtFillRow(li, s, l, !!open && open.id === s.id));
   if (rts.found && !open) rtFindRun(); // the period or the routes changed: the path may be another one
   rtLayout(visible.length, all.length);
   if (open) rtFillRanges();
@@ -630,6 +630,7 @@ function rtOpenForm(f) {
   form.querySelector('[data-body]').append(body);
   view.replaceChildren(form);
   fields.nameList(body.querySelector('#rtNames'), languages, names);
+  if (typeof lyPillNames === 'function') lyPillNames(body.querySelector('#rtNames')); // language code + name in the +N menu, as in the other forms
   const pills = fields.typePills(rtTypeItems(), type),
     two = body.querySelector('#rtTwo');
   pills._pills.forEach((b) => {
@@ -667,7 +668,10 @@ rtOn('#rtFormView', 'click', (e) => {
   const act = b.dataset.rtact;
   if (act === 'addname') {
     const rows = $('#rtNames').querySelectorAll('.ahm-name');
-    fields.nameAdd($('#rtNames'), rows.length ? rows[rows.length - 1]._pills.dataset.value : 'en');
+    {
+      const row = fields.nameAdd($('#rtNames'), rows.length ? rows[rows.length - 1]._pills.dataset.value : 'en');
+      if (typeof lyPillNames === 'function') lyPillNames(row);
+    }
   } else if (act === 'save') rtSaveForm();
   else if (act === 'cancel') rtDiscardForm();
   else if (act === 'back') {

@@ -246,7 +246,7 @@ scenario('ui-explore: the open card is the list item - one box, one left edge, a
   ok(Math.abs(g.row - 56) < 1, 'row is 56px high, was ' + g.row);
   eq(32, g.tile, 'marker tile 32px');
   ok(g.tools.every((w) => w === 32), 'tool buttons are 32px');
-  eq(['#ex-edit', '#ex-nav', '#ex-stack', '#ex-locate', '#ex-fit'], g.icons, 'tools: edit, directions, add to a layer, locate, enlarge');
+  eq(['#ex-edit', '#ex-nav', '#ex-locate', '#ex-fit'], g.icons, 'tools: edit, directions, locate, enlarge (no add-to-layer icon: the dashed chip does it)');
 });
 
 for (const W of [320, 400, 460]) {
@@ -292,10 +292,11 @@ scenario('ui-explore: "Add to a layer" is an in-flow list in the card, works wit
   const list = pg.locator('#list .ex-card [data-lylist]');
   ok(await list.isHidden(), 'closed at first');
   const chips0 = await pg.locator('#list .ex-card [data-lychips] .ex-chip').count();
-  for (const trigger of ['.ex-add [data-ex="lytoggle"]', '.ex-tools [data-ex="lytoggle"]']) {
+  ok((await pg.locator('#list .ex-card .ex-tools [data-ex="lytoggle"]').count()) === 0, 'one Add to a layer button only');
+  for (const trigger of ['.ex-add [data-ex="lytoggle"]']) {
     await pg.locator('#list .ex-card ' + trigger).click();
     ok(await list.isVisible(), 'opened by ' + trigger);
-    eq(2, await pg.locator('#list .ex-card [data-ex="lytoggle"][aria-expanded="true"]').count(), 'both triggers say expanded');
+    eq(1, await pg.locator('#list .ex-card [data-ex="lytoggle"][aria-expanded="true"]').count(), 'the trigger says expanded');
     const g = await E(pg, () => {
       const l = document.querySelector('#list .ex-card [data-lylist]'),
         c = document.querySelector('#list .ex-card').getBoundingClientRect(),
@@ -711,4 +712,46 @@ scenario('ui-explore: new place from the sidebar form and edit it (real dev serv
   ok((await save2).status() < 400, 'the edit saved');
   await pg.waitForFunction(() => /Testgrad II/.test(document.querySelector('.ex-card .ex-nm')?.textContent || ''));
   ok(await E(pg, () => !document.querySelector('#detail .ex-pf')), 'the form closed after saving');
+});
+
+// owner (2026-12-16): the open place stays open across the tabs; no hand over the whole card; one picker look for the language filter and the forms
+scenario('ui-explore: the open place stays open when another tab is shown, inline and in the dock; the card is hidden there, back in Explore', async (pg) => {
+  for (const mode of ['inline', 'dock']) {
+    await E(pg, async (id) => {
+      await show(id);
+    }, EREBUNI);
+    if (mode === 'dock') await pg.locator('#list .ex-card [data-ex="size"][data-in="inline"]').click();
+    await pg.waitForSelector(mode === 'inline' ? '#list .ex-card' : '#detail .ex-card');
+    for (const t of ['layers', 'shapes', 'routes', 'rivers', 'more']) {
+      await E(pg, (n) => tab(n), t);
+      eq(EREBUNI, await E(pg, () => cur && cur.id), mode + ': still open on ' + t);
+      ok(!(await pg.locator('#detail .ex-card').isVisible()), mode + ': its card is not shown on ' + t);
+    }
+    await E(pg, () => tab('explore'));
+    eq(EREBUNI, await E(pg, () => cur && cur.id), mode + ': open again in Explore');
+    ok(await pg.locator(mode === 'inline' ? '#list .ex-card' : '#detail .ex-card').isVisible(), mode + ': the card is back');
+    await E(pg, () => closeDetail());
+  }
+});
+
+scenario('ui-explore: the open card shows the default cursor except over buttons; the shared +N picker looks the same in the filter and in the form', async (pg) => {
+  await E(pg, async (id) => {
+    await show(id);
+  }, EREBUNI);
+  await pg.waitForSelector('#list .ex-card');
+  const cur = await E(pg, () => {
+    const c = (s) => { const n = document.querySelector(s); return n ? getComputedStyle(n).cursor : 'none'; };
+    return { card: c('#list .ex-card'), head: c('#list .ex-card .ex-h'), li: c('#list li.ex-open'), names: c('#list .ex-card .ex-names'), btn: c('#list .ex-card .ex-ib') };
+  });
+  eq({ card: 'default', head: 'default', li: 'default', names: 'default', btn: 'pointer' }, cur, 'cursors');
+  // the language filter picker uses the shared rules of the forms
+  await pg.click('#fbtn');
+  const m = await E(pg, () => {
+    const more = [...document.querySelectorAll('#langFilter .ahm-more')].find((e) => e.getClientRects().length);
+    if (!more) return null;
+    more.open = true;
+    const s = getComputedStyle(more.querySelector('summary')), mn = getComputedStyle(more.querySelector('.ahm-menu'));
+    return { border: s.borderTopStyle, pos: mn.position, radius: mn.borderTopLeftRadius };
+  });
+  if (m) eq({ border: 'solid', pos: 'absolute', radius: '12px' }, m, 'the language picker has the look of the form pickers');
 });

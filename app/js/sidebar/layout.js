@@ -27,7 +27,7 @@ function tab(n) {
     FOLDS.forEach((f) => ($("#more-" + f).open = f === n));
     $("#more-" + n).scrollIntoView({ block: "nearest" });
   }
-  if (cur && !editMk) closeDetail(); // a tab is navigation: leave the place sheet (but never in the middle of editing)
+  if (typeof placeDetail === "function") placeDetail(); // the open place stays open: its card is only hidden while another tab is shown
   lyRenderDetail(); // the layer sheet belongs to the Layers tab
   shSetMode(top === "rivers" ? "rivers" : "borders");
   shRenderView(); // and the border card to the Borders tab

@@ -138,9 +138,10 @@ function placeDetail() {
   if (typeof kit === "undefined") return; // the node tests run these scripts with a stand-in DOM
   const d = $("#detail");
   document.querySelectorAll("#list li.on").forEach((x) => x.classList.remove("on", "sel", "ex-open"));
-  $("#dock").classList.toggle("max", !!cur && ex.mode === "full");
-  document.body.classList.toggle("ex-full", !!cur && ex.mode === "full");
-  document.body.classList.toggle("ex-form", !!cur && ex.mode === "full" && typeof editMk !== "undefined" && !!editMk);
+  const here = typeof curTab === "undefined" || curTab === "explore"; // another tab hides the card of the place but keeps it open (it is back when Explore is)
+  $("#dock").classList.toggle("max", !!cur && here && ex.mode === "full");
+  document.body.classList.toggle("ex-full", !!cur && here && ex.mode === "full");
+  document.body.classList.toggle("ex-form", !!cur && here && ex.mode === "full" && typeof editMk !== "undefined" && !!editMk);
   if (!cur) {
     d.hidden = true;
     d.replaceChildren();
@@ -167,7 +168,7 @@ function placeDetail() {
   } else {
     li.classList.add("sel");
     if (ex.card && ex.card.parentNode !== d) d.replaceChildren(ex.card);
-    d.hidden = false;
+    d.hidden = !here;
   }
   dockSync();
   exFit();
