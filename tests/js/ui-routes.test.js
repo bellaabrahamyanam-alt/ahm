@@ -276,6 +276,17 @@ scenario(
   }
 );
 
+scenario('ui-routes browser: a route opens in its row, the other routes stay in the list (as a border does); the search and type chips stay', async (pg) => {
+  const n = await pg.locator('#rtList > li').count();
+  ok(n >= 2, 'several routes listed: ' + n);
+  await pg.locator('#rtList [data-sid="va"] .rt-name').click();
+  eq(n, await pg.locator('#rtList > li').count(), 'no row was hidden by opening one');
+  eq(1, await pg.locator('#rtList > li.rt-open').count(), 'one card is open');
+  ok(await pg.locator('#rtQ').isVisible() && await pg.locator('#rtTypes').isVisible(), 'search and type chips stay');
+  await pg.locator('#rtList [data-sid="va"] .rt-name').click();
+  eq(0, await pg.locator('#rtList > li.rt-open').count(), 'a second click closes it');
+});
+
 scenario('ui-routes browser: drawing: live hint, Finish disabled until valid, both errors, Undo, Cancel with the confirm', async (pg) => {
   await pg.click('[data-rtadd="new"]');
   eq('Drawing the route', await text(pg, '#rtDrawTitle'));
@@ -332,6 +343,8 @@ scenario('ui-routes browser: save form: banner, places, both ways, Back to the m
   await open();
   const two = await pg.isChecked('#rtTwo');
   await pg.click('#rtTwo');
+  const codes = await pg.evaluate(() => [...document.querySelectorAll('#rtNames [data-menu] li')].map((li) => !!li.querySelector('.ly-code') && li.querySelector('[data-bind=name]').textContent !== li.querySelector('input').value));
+  ok(codes.length === 0 || codes.every(Boolean), 'the +N menu rows show code and language name, as in the other forms: ' + JSON.stringify(codes));
   await pg.fill('#rtNames .ahm-name input[type="text"]', 'Salt road');
   await pg.click('#rtForm [data-rtact="save"]');
   await pg.waitForFunction(() => window.__posts.length === 1);

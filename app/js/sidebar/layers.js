@@ -125,7 +125,7 @@ function lyRenderView() {
   lyRenderState();
   if (pick) lyRenderPick();
 }
-/** The cards. A layer that is open is the only card shown (s086); its row stays in the list, so closing it brings the list back. */
+/** The cards. The open layer is expanded in its row; the other layers stay in the list. */
 function lyRenderList() {
   if (!lyHasKit() || !lyLoaded) return;
   const q = norm($('#lyQ').value),
@@ -137,8 +137,9 @@ function lyRenderList() {
       .sort((a, b) => lyName(a, l).localeCompare(lyName(b, l)));
   $('#lyCountN').textContent = rows.length;
   $('#lyCountT').textContent = rows.length === layers.length ? (rows.length === 1 ? 'layer' : 'layers') : 'of ' + layers.length + ' layers';
-  kit.list($('#lyList'), (open ? [open] : rows).map((ly) => ({ id: ly.id, ly })), 't-ly-card', (li, { ly }) => lyFillCard(li, ly, l, !!open));
-  kit.show($('#lyEmpty'), !open && !rows.length);
+  const shown = open && !rows.includes(open) ? [open, ...rows] : rows; // the open layer stays in its place in the list, like a border
+  kit.list($('#lyList'), shown.map((ly) => ({ id: ly.id, ly })), 't-ly-card', (li, { ly }) => lyFillCard(li, ly, l, !!open && open.id === ly.id));
+  kit.show($('#lyEmpty'), !shown.length);
   $('#lyEmptyT').textContent = layers.length ? 'No layers match.' : 'No layers yet.';
 }
 function lyFillCard(li, ly, l, open) {
@@ -242,6 +243,7 @@ function lyFillCats() {
       .map((c) => opt(c.id, catName(c, l)))
   );
   sel.value = categories.some((c) => c.id === v) ? v : '';
+  fields.selectMenu(sel); // the shared gray menu instead of the native list
 }
 /** An error line: in the pick view under the list, otherwise in the open card. */
 function lyShowErr(msg) {
@@ -426,6 +428,7 @@ function lyOpenForm(ly) {
     };
   cat.replaceChildren(opt('', '— none —'), ...categories.map((c) => opt(c.id, catName(c, l))));
   cat.value = ly && ly.category ? ly.category : '';
+  fields.selectMenu(cat);
   // dates: Unknown | Exact as in the frame; a stored approximate or range date keeps all four modes so nothing is lost
   const dopts = (d) => (d && (d.mode === 'approx' || d.mode === 'range') ? {} : { modes: ['none', 'exact'] });
   f._from = fields.date(ly && ly.date_from, dopts(ly && ly.date_from));

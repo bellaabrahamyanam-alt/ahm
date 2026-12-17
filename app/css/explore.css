@@ -30,7 +30,7 @@
 #side .ex-card { position: relative; background: var(--bg2-bg-color); border: 1px solid #e3dec4; border-radius: 12px; overflow: hidden; margin: 0 0 8px; color: var(--html-body-color); font-size: 13px; line-height: 1.45; }
 #side .ex-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--color-primary); z-index: 2; }
 #side .ex-h { display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: var(--content-color); font-size: 14px; cursor: default; }
-#side .ex-card[data-mode="inline"] .ex-h { cursor: pointer; }
+#side .ex-card .ex-h, #side .ex-card { cursor: default; }
 #side .ex-card[data-mode="inline"] .ex-h:hover { background: #f6f8e4; border-radius: 12px 12px 0 0; }
 #side .ex-card .ex-nm { color: var(--color-primary); white-space: normal; }
 #side .ex-ch { color: var(--ahm-muted); display: grid; place-items: center; }
@@ -163,15 +163,6 @@ body.ex-form #foot { display: none; }
 #side .ex-chips .ex-chip .ti { width: 12px; height: 12px; }
 #side #langFilter .ahm-pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 /* the "+N" picker: a dashed pill with a chevron, and a menu under it (anchored to the pill; absolute without anchor positioning) */
-#side #langFilter .ahm-more { margin-left: auto; }
-#side #langFilter .ahm-more > summary { height: 28px; min-height: 28px; padding: 0 22px 0 10px; border: 1px dashed #b4bac0; border-radius: 14px; background: none; color: var(--color-primary); font: 600 12px/1 var(--font-ui); box-shadow: none; list-style: none; position: relative; }
-#side #langFilter .ahm-more > summary::-webkit-details-marker { display: none; }
-#side #langFilter .ahm-more > summary::after { content: ""; position: absolute; right: 8px; top: 10px; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; transition: rotate 150ms ease-out, translate 150ms ease-out; }
-#side #langFilter .ahm-more[open] > summary::after { rotate: 225deg; translate: 0 3px; }
-#side #langFilter .ahm-more[open] > summary { background: #e9e9e9; }
-#side #langFilter .ahm-more .dropdown-content { width: 330px; max-width: calc(100vw - 28px); padding: 4px; border: 1px solid #dadada; border-radius: 8px; background: #e9e9e9; box-shadow: 0 8px 24px rgb(0 0 0 / .14); z-index: 60; max-height: min(60vh, 440px); overflow: auto; }
-#side #langFilter .ahm-more .menu li > label { display: flex; align-items: center; gap: 10px; min-height: 33px; padding: 0 8px; font-size: 13px; }
-#side #langFilter .ahm-more .menu .badge { margin-left: auto; background: none; border: 0; color: var(--ahm-muted); font-size: 12px; }
 /* Period: caption left, the format chip right; below, two rows icon + input + CE|BCE. The fields are fields.date (shell.css). */
 #side .ex-per { position: relative; display: grid; grid-template-columns: 20px 1fr auto; column-gap: 8px; align-items: center; }
 #side .ex-per .ex-persec { grid-column: 1 / 3; grid-row: 1; margin: 16px 0 8px; height: 28px; display: flex; align-items: center; }
@@ -284,11 +275,8 @@ body.ex-form #foot { display: none; }
 
 /* the language picker opens under its pill, as wide as the filter box at most (absolute: no anchor positioning needed) */
 #side #langFilter { position: relative; }
-#side #langFilter .ahm-more { position: static; }
-#side #langFilter .ahm-more .dropdown-content { position: absolute; inset: calc(100% + 6px) 0 auto auto; width: min(330px, 100%); max-width: 100%; box-sizing: border-box; }
 /* name-card language pills: when the font is wider than the width the fit of fields.js measured, the pills wrap instead of running under the "+N" pill */
 /* numbers of s2 / s55 (protocss) */
-#side #langFilter .ahm-more .menu li > label { padding: 7px 10px; border-radius: 6px; }
 #side .ex-search input, #side #q { font-size: 13px; }
 
 /* the date format menu opens under its own chip */
@@ -297,3 +285,10 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 /* the "+N" picker of the place form: the same rules as the borders form (shapes.css, "#side .bd-form"), scoped to the place form.
    They belong in the Foundation CSS (request in the report). */
 #side .ex-pf { --bd-line: #e3dec4; --bd-menu-line: #dcdcdc; }
+
+/* the open card is not a button: the hand shows only over real controls */
+#side .ex-card :is(.ex-lylist, .ex-names, .ex-notes, p, .ex-sec, .ex-chips) { cursor: default; }
+#side #list > li.ex-open { cursor: default; }
+#side #langFilter .ahm-menu li > label { gap: 10px; }
+#side #langFilter .ahm-menu .checkbox { --size: 1.25rem; flex: none; }
+#side #langFilter .ahm-menu .badge { margin-left: auto; background: none; border: 0; color: var(--ahm-muted); font-size: 12px; }
