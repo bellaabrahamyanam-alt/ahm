@@ -156,10 +156,7 @@ function lyFillCard(li, ly, l, open) {
   li.dataset.state = state;
   li.toggleAttribute('data-open', open); // not the class "on": sidebar.css draws its own accent bar on li.on
   ly.color ? li.style.setProperty('--ly-c', ly.color) : li.style.removeProperty('--ly-c');
-  li.querySelectorAll('.ly-tri input').forEach((r) => {
-    r.name = 'lyst-' + ly.id;
-    r.checked = r.value === state;
-  });
+  li.querySelector('[data-tri]').replaceChildren(fields.tri({ name: 'lyst-' + ly.id, value: state, only: true, label: 'Show this layer on the map', titles: { show: 'Show: the layer does not change the map', only: 'Only: show on the map only the places of this layer', hide: 'Hide: hide the places of this layer' } }));
   li.querySelector('.ly-title').setAttribute('aria-expanded', String(open));
   kit.show(li.querySelector('[data-detail]'), open);
   if (open) lyFillDetail(li, ly, l);
@@ -388,20 +385,6 @@ function lyPillNames(root) {
   });
 }
 
-/** fields.date treats every click inside the field as "a format was chosen" (its root carries data-fmt), which rebuilds the body (CE/BCE
- *  jumps back) and re-opens the format menu. Only a click on a menu item may reach it. A request for the Foundation is in the report. */
-function lyGuardDate(node) {
-  node.addEventListener('click', (e) => { if (!e.target.closest('.ahm-menu [data-fmt]')) e.stopPropagation(); }, true);
-}
-/** One listener for all pop-ups of the form: an outside click or Escape closes them. */
-function lyWireMenus() {
-  if (lyWireMenus.done) return;
-  lyWireMenus.done = true;
-  const shut = (except) => document.querySelectorAll('#ly-form-view details.dropdown[open]').forEach((d) => d !== except && (d.open = false));
-  document.addEventListener('click', (e) => shut(e.target.closest ? e.target.closest('#ly-form-view details.dropdown') : null));
-  document.addEventListener('keydown', (e) => e.key === 'Escape' && shut(null));
-}
-
 function lyOpenForm(ly) {
   lyForm = ly || null;
   lyFormOpen = true;
@@ -410,7 +393,14 @@ function lyOpenForm(ly) {
     host = $('#ly-form-view');
   f.id = 'lyFormBox';
   f.addEventListener('submit', (e) => e.preventDefault());
-  host.replaceChildren(f); // in the page first: the language pills measure their row
+  if (ly) {
+    const card = kit.tpl('t-editcard');
+    kit.fill(card, { title: lyName(ly, l), sub: ly.category ? catName(catById(ly.category), l) : '' });
+    card.querySelector('[data-icon]').style.setProperty('--c', ly.color || '#cfc9a6');
+    card.querySelector('[data-icon]').classList.add('ahm-dot-tile');
+    card.querySelector('[data-slot]').append(f);
+    host.replaceChildren(card);
+  } else host.replaceChildren(f); // in the page first: the language pills measure their row
   lyRenderView();
   const body = f.querySelector('[data-body]'),
     names = kit.tpl('t-mr-names'),
@@ -418,7 +408,7 @@ function lyOpenForm(ly) {
     q = (s) => rest.querySelector(s);
   kit.fill(names, { codeNote: 'Language missing? Ask an administrator (More › Languages).' });
   body.append(names, rest);
-  fields.nameList(names.querySelector('[data-names]'), languages, ly ? ly.names : [{ lang: l, name: '' }]);
+  fields.nameList(names.querySelector('[data-names]'), languages, ly ? ly.names : [{ lang: l, name: '' }], { period: false });
   lyPillNames(names);
   const addDesc = (d) => {
     const r = kit.tpl('t-ly-descrow');
@@ -443,9 +433,6 @@ function lyOpenForm(ly) {
   const dopts = (d) => (d && (d.mode === 'approx' || d.mode === 'range') ? {} : { modes: ['none', 'exact'] });
   f._from = fields.date(ly && ly.date_from, dopts(ly && ly.date_from));
   f._to = fields.date(ly && ly.date_to, dopts(ly && ly.date_to));
-  lyGuardDate(f._from);
-  lyGuardDate(f._to);
-  lyWireMenus();
   q('[data-from]').append(f._from);
   q('[data-to]').append(f._to);
   // colour: the seven swatches of the style editor; a stored colour that is not one of them is added
@@ -454,15 +441,7 @@ function lyOpenForm(ly) {
     stored = ly && ly.color ? ly.color : '',
     all = UI_SWATCHES.slice();
   if (stored && !all.some((c) => c.toLowerCase() === stored.toLowerCase())) all.push(stored);
-  for (const c of all) {
-    const s = kit.tpl('t-ly-sw'),
-      r = s.querySelector('input');
-    s.style.setProperty('--c', c);
-    r.value = c;
-    r.setAttribute('aria-label', 'Colour ' + c);
-    r.checked = !!stored && c.toLowerCase() === stored.toLowerCase();
-    box.append(s);
-  }
+  fields.swatches(box, { color: stored, colors: all, name: 'lycol' });
   use.checked = !!stored;
   box.addEventListener('change', () => (use.checked = true));
   use.addEventListener('change', () => {
@@ -635,29 +614,6 @@ lyRenderView();
 // ahm:legacy-start
 // Helpers that the Explore, Borders and Routes tabs still call, and that still return or write markup strings (their owners rewrite the callers;
 // then this block is deleted). tests/js/ui-layers.test.js checks that nothing outside this block builds markup.
-const lySwatch = (c) => `<span class="swatch"${c ? ` style="background:${esc(c)}"` : ' data-none'}></span>`;
-const lyPara = (t) =>
-  t
-    .split(/\n\s*\n/)
-    .map((x) => '<p>' + esc(x) + '</p>')
-    .join('');
-/** The notes of a border or a route, as a block of its card. `attr` = the data attribute of its buttons (`shact` or `rtact`). */
-function lyOwnerNotesHTML(id, l, attr) {
-  const can = AHM_CONFIG.canEdit,
-    ns = layerNotes
-      .filter((n) => n.layer === id && (!l || n.lang === l))
-      .sort((a, b) => dateKey(a.date) - dateKey(b.date) || a.title.localeCompare(b.title));
-  return (
-    '<div class="label">Notes</div>' +
-    (ns
-      .map(
-        (n) =>
-          `<div class="ly-note"><div class="note-head"><div class="note-meta"><b>${esc(n.title)}</b> <span class="sn">${n.date ? esc(dateText(n.date)) + ' · ' : ''}${esc(langName(n.lang))}</span></div>${can ? `<button type="button" class="icon-btn sm" data-${attr}="editnote" data-id="${n.id}" title="Edit note" aria-label="Edit note">${AHM.icons.svg('pencil', 16)}</button>` : ''}</div>${lyPara(n.text)}</div>`
-      )
-      .join('') || '<p class="sn">No notes yet.</p>') +
-    (can ? `<button type="button" data-${attr}="addnote">Add note</button>` : '')
-  );
-}
 /** Opens the note dialog for a layer, or for a border or route (`what` = 'layer' | 'border' | 'route'; the owner is any object with `id` and `names`). */
 function lyOpenNoteDlg(ly, note, what = 'layer') {
   dlg = { mode: 'lnote', p: null, note, layer: ly };
@@ -667,25 +623,13 @@ function lyOpenNoteDlg(ly, note, what = 'layer') {
   $('#dLayersNote').innerHTML = '';
   $('#dTitle').textContent = (note ? 'Edit note' : 'New note') + ' · ' + lyName(ly, $('#lang').value);
   $('#dNoteHead').textContent = 'Note about the ' + what;
-  $('#nLang').innerHTML = langOptions(note ? note.lang : $('#lang').value || 'en');
-  $('#nDate').innerHTML = dfHTML('n-date', note ? note.date : null);
-  $('#nTitle').value = note ? note.title : '';
-  $('#nText').value = note ? note.text : '';
+  noteFill(note);
   $('#dlg').showModal();
 }
 /** Called by the Save button of the note dialog when the note belongs to a layer. */
 async function lyDlgSave() {
   try {
-    const title = $('#nTitle').value.trim(),
-      text = $('#nText').value.trim();
-    if (!title) throw Error('A note needs a title.');
-    if (!text) throw Error('Write the note text.');
-    await postJSON(AHM_CONFIG.url.layerSave, {
-      layer_note: {
-        layer_id: dlg.layer.id,
-        note: { id: dlg.note && dlg.note.id, lang: $('#nLang').value, title, date: dfRead($('#nDate .df'), 'Note date'), text },
-      },
-    });
+    await postJSON(AHM_CONFIG.url.layerSave, { layer_note: { layer_id: dlg.layer.id, note: noteRead(dlg.note) } });
     await lyReload();
     if (typeof shRenderView === 'function') shRenderView(); // the card of a border or a route shows its notes
     if (typeof rtRenderView === 'function') rtRenderView();
@@ -719,37 +663,4 @@ function lyDlgLayers(mode, p, note) {
   );
 }
 const lyDlgChecked = () => [...document.querySelectorAll('#dLayersPlace input:checked, #dLayersNote input:checked')].map((i) => i.value);
-/** The layers of one place (place details). */
-function lyPlaceHTML(p) {
-  const l = $('#lang').value,
-    mine = layers.filter((x) => lyMembers[x.id].has(p.id)),
-    others = layers.filter((x) => !lyMembers[x.id].has(p.id)),
-    can = AHM_CONFIG.canEdit;
-  return (
-    '<div class="label">Layers</div><div class="chips">' +
-    (mine
-      .map(
-        (x) =>
-          `<span class="chip ly-chip"><a href="#layer-${x.id}" data-lyact="goto" data-lid="${x.id}">${lySwatch(x.color)}${esc(lyName(x, l))}</a>` +
-          (can ? `<button data-lyact="leave" data-lid="${x.id}" title="Take this place out of the layer (it stays on the main map)">✕</button>` : '') +
-          '</span>'
-      )
-      .join('') || '<span class="sn">Not in any layer.</span>') +
-    '</div>' +
-    (can && others.length
-      ? '<select id="lyJoin" aria-label="Add to a layer"><option value="">Add to a layer…</option>' +
-        others.map((x) => `<option value="${x.id}">${esc(lyName(x, l))}</option>`).join('') +
-        '</select>'
-      : '')
-  );
-}
-/** The line above the notes of a place when only some notes are shown. */
-function lyScopeHTML(scope, shown, total) {
-  if (!scope) return '';
-  const l = $('#lang').value;
-  return (
-    `<div class="sn ly-scope">Notes of the layer${scope.length > 1 ? 's' : ''} ${scope.map((id) => esc(lyName(lyById(id), l))).join(', ')} (${shown} of ${total}). ` +
-    '<a href="#" data-lyact="noteall">Show all notes</a></div>'
-  );
-}
 // ahm:legacy-end

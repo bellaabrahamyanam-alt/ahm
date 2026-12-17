@@ -1,19 +1,5 @@
 // Sidebar administration (More tab): the dictionaries of languages and of place/line/area/river types (only administrators change them).
 // Markup is static in app/index.html (regions tab-more and tpl-more); this file clones templates, fills them and handles events.
-// ---- the sheet: a full-width editor that replaces the cards (type editor, overlay editor; frames s020, s040) ----
-const mrSheet = {
-  open(node) {
-    $("#mr-cards").hidden = true;
-    $("#mr-sheet").hidden = false;
-    $("#mr-sheet").replaceChildren(node);
-    $("#tab-more").scrollTop = 0;
-  },
-  close() {
-    $("#mr-sheet").replaceChildren();
-    $("#mr-sheet").hidden = true;
-    $("#mr-cards").hidden = false;
-  },
-};
 /** The loading / error block of a card (kit.state); kind null clears it. */
 function mrState(cardId, kind, text, retry) {
   const slot = $("#" + cardId + " [data-state]");
@@ -278,7 +264,7 @@ function tyOpenEditor(t, geo) {
   // names
   const names = kit.tpl("t-mr-names"),
     list = names.querySelector("[data-names]");
-  fields.nameList(list, languages, t && t.names.length ? t.names : [{ lang: "en", name: "" }]);
+  fields.nameList(list, languages, t && t.names.length ? t.names : [{ lang: "en", name: "" }], { period: false });
   names.querySelector('[data-act="addname"]').addEventListener("click", () => {
     fields.nameAdd(list);
     tyRefresh();
@@ -440,7 +426,7 @@ function catFill(c) {
   const f = kit.tpl("t-mr-catform");
   kit.fill(f, { caption: c ? "Rename · " + catName(c, $("#lang").value) : "New category" });
   $("#catAdmin").replaceChildren(f);
-  fields.nameList($("#catForm"), languages, c ? c.names : [{ lang: $("#lang").value || "en", name: "" }]);
+  fields.nameList($("#catForm"), languages, c ? c.names : [{ lang: $("#lang").value || "en", name: "" }], { period: false });
   catValidate();
   renderCats();
 }

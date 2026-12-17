@@ -1,6 +1,6 @@
 const { test, ok, eq, J } = require('./lib/harness');
 const { load, UI_STANDINS } = require('./lib/ctx');
-const page = () => load(['config.js', 'dates.js', 'data.js', 'datefield.js', 'search.js', 'placeform.js']);
+const page = () => load(['config.js', 'dates.js', 'data.js', 'search.js', 'placeform.js']);
 
 test('data: esc() escapes the four dangerous characters and norm() folds case and accents', () => {
   const p = page();

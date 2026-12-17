@@ -176,27 +176,6 @@ hr {
 }
 
 /* ---- date field (unknown / exact / approximate / range, in a chosen format) ---- */
-.df {
-  margin: 2px 0 6px;
-}
-.df-g {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--gap);
-}
-.df-g input {
-  flex: 1 1 52px;
-  min-width: 48px;
-}
-.df-g select {
-  flex: 1 1 70px;
-  min-width: 0;
-}
-.df.bad input,
-.df.bad select {
-  border-color: var(--error-color);
-}
 /* prototype s48: segmented mode control, format chip, CE | BCE toggle, From / To labels, preview line */
 .sr {
   position: absolute;
@@ -207,82 +186,6 @@ hr {
   overflow: hidden;
   clip: rect(0 0 0 0);
   border: 0;
-}
-.df {
-  position: relative;
-}
-.df-modes {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  background: var(--bg1-bg-color);
-  border-radius: var(--r-ctl);
-}
-.df-modes button {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 4px;
-  border: 0;
-  border-radius: calc(var(--r-ctl) - 2px);
-  background: transparent;
-  color: var(--html-body-color);
-  font: 500 12px var(--font-ui);
-}
-.df-modes button.on {
-  background: var(--bg2-bg-color);
-  color: var(--a);
-  box-shadow: var(--shadow-card);
-}
-.df .row {
-  margin: 6px 0 4px;
-}
-.df-fmt {
-  flex: 0 0 auto;
-  width: auto;
-  max-width: 100%;
-  border-radius: var(--radius-pill);
-  padding: 4px 10px;
-  background: var(--bg1-bg-color);
-  color: var(--a);
-}
-.df-lbl {
-  margin: 8px 0 2px;
-  font: 600 11px var(--font-ui);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted-color);
-}
-.df-eraT {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 2px;
-  padding: 3px;
-  background: var(--bg1-bg-color);
-  border-radius: var(--r-ctl);
-}
-.df-eraT button {
-  padding: 5px 10px;
-  border: 0;
-  border-radius: calc(var(--r-ctl) - 2px);
-  background: transparent;
-  color: var(--muted-color);
-  font: 600 12px var(--font-ui);
-}
-.df-eraT button.on {
-  background: var(--a);
-  color: var(--inputbox-bg);
-}
-.df-prev {
-  margin-top: 4px;
-  min-height: 1.4em;
-  text-align: right;
-  font: 600 15px var(--font-serif);
-  color: var(--content-color);
-}
-.df-prev.err {
-  font: 12px var(--font-ui);
-  text-align: left;
-  color: var(--error-color);
 }
 .pf-sub {
   margin: 6px 0 0;
@@ -1529,103 +1432,6 @@ select {
 }
 
 /* the date field in the layout of the prototype: modes, then the format chip with the preview on its right, then the inputs (s47, s48) */
-.df {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-}
-.df-modes {
-  order: 1;
-  flex: 1 0 100%;
-}
-.df > .row {
-  order: 2;
-  margin: 0;
-  flex: 0 0 auto;
-}
-.df-prev {
-  order: 3;
-  flex: 1;
-  margin: 0;
-  text-align: right;
-  font-family: var(--font-serif);
-  font-weight: 700;
-  color: var(--content-color);
-}
-.df-prev.err {
-  color: var(--error-color);
-  font-family: var(--font-ui);
-  font-weight: 400;
-}
-.df-body {
-  order: 4;
-  flex: 1 0 100%;
-}
-.df-fmtw {
-  position: relative;
-}
-.df-fmtbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 0;
-  padding: 0.35rem 0.8rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--select-bg);
-  color: var(--content-color);
-  cursor: pointer;
-}
-.df-menu {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 4px);
-  left: 0;
-  min-width: 16rem;
-  max-height: 70vh;
-  overflow: auto;
-  padding: 0.4rem;
-  background: var(--select-bg);
-  border: 1px solid var(--li-row-border-bottom-color);
-  border-radius: var(--r-card);
-  box-shadow: var(--dropdown-shadow);
-}
-.df-menu[hidden] {
-  display: none;
-}
-.df-mg {
-  padding: 0.5rem 0.6rem 0.2rem;
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted-color);
-}
-.df-menu [data-fmt] {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100%;
-  min-height: 0;
-  padding: 0.45rem 0.6rem;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--content-color);
-  text-align: left;
-  cursor: pointer;
-}
-.df-menu [data-fmt] small {
-  color: var(--muted-color);
-}
-.df-menu [data-fmt].on {
-  background: var(--bg1-bg-color);
-  color: var(--base-href-color);
-}
-.df-menu [data-fmt].on::after {
-  content: '✓';
-}
 
 /* daisyUI (CDN) owns the class names .label, .tabs, .badge and .sm; the app used them first. daisyUI rules live in a cascade layer, so
    these unlayered lines win; each resets what daisyUI sets and the app rule above does not. */
@@ -1641,12 +1447,6 @@ select {
   justify-content: normal;
   background-image: none;
   vertical-align: baseline;
-}
-.df-menu [data-fmt] b {
-  font-weight: 400;
-}
-.df-menu [data-fmt].on b {
-  font-weight: 700;
 }
 
 /* list row, note, form frame, confirm, toast (F3; prefix ui- because daisyUI owns .list, .toast, .card) */

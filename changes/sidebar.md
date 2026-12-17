@@ -197,3 +197,66 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 - **Files:** `app/js/sidebar/datefield.js`, `app/js/sidebar/components.js` (format groups now come from datefield.js), `app/css/sidebar.css`, `app/dist/`, `graph/`, `tests/js/sidebar.test.js` (5 tests, "foundation F4").
 - **How to verify:** `node tests/js/run.js "foundation F4"`; open any place form beside `docs/prototype/png/s48.png`.
 - **Not done / known:** the format menu is a native grouped select, not the popup of s47; switching to Range shows the red "must be a whole number" line at once, before the second date is typed. Checked by Chrome screenshot and clicks on a demo of three fields, not on every screen that uses the field.
+
+## 2026-12-10 T-070 Green baseline: fix the 7 failing JS tests
+- All 7 failures were stale tests of removed markup; no app code changed. Also fixed lint errors that only CI showed (eslint). Files: tests/js/{browser,ui-layers,sidebar,search}.test.js. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-071 Delete dead sidebar code
+- Removed functions with no caller, the unused ui* helpers of components.js, the second offline/online toast listeners, and their tests. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-072 One date block, with the look of the Explore PERIOD filter
+- Filters and note dialogs now use fields.date; datefield.js and the per-tab date CSS are deleted; one look from the Explore PERIOD filter. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-073 One helper for opening and closing menus
+- The three outside-click/Escape closers are one (closeMenus in kit.js). Kept <details> dropdowns instead of rewriting to popover: less change. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-074 Type filter chips: reuse the Explore ones
+- One chip (exChip) for Explore, Borders and Routes. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-078 One note form
+- Both note openers and savers share noteFill and noteRead; no redesign. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-075 "Add to layer": reuse the Routes button
+- One "Add to a layer" button (fields.addToLayer, the Routes look) in Explore, Borders, Rivers and Routes; layer chips unchanged. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-076 Colour and look editor: reuse the Routes one
+- One swatch row and one Look block (fields.swatches, fields.look), the Routes look, in Routes, Borders, Rivers, Layers and the More style editor; extra fields kept. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-077 Note display: reuse the Explore one
+- One note component (fields.note) with the Explore look in Explore, Layers, Borders, Routes and Rivers; each tab keeps its own note tools. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-080 Same component, same look
+- "Add to a layer" button no longer takes daisyUI colour classes; one "Add note" button (Explore look); the name-period date block is no longer compacted by the period row rules. Files: index.html, shell.css, explore.css, layers.css, shapes.css, sidebar.test.js.
+
+## 2026-12-11 T-081 refactor: one look for the date format menu and the +N picker in every tab
+- The three copies of the menu CSS (Explore, Borders, Layers) are one block in shell.css; a browser test compares the date block, its menu and inputs across the place, border and layer forms. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-082 refactor: one pinned bar for Save | Cancel and Add buttons in every tab
+- One .ahm-pin (shell.css) replaces bd-pin, ly-pin, rt-pin, rv-pin and the three .ahm-bar rules; dialogs use it flat; Borders no longer moves buttons out of the form bar. Cross-tab test compares the bottom button. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-083 refactor: one visibility control (the Layers one) in Layers, Borders, Rivers and Routes
+- fields.tri replaces the Layers radio group and the bd-eye / rt-eye checkboxes; Borders, Rivers and Routes offer Show | Hide (no Only: there is nothing for it to mean there). Verify: node tests/js/run.js.
+
+## 2026-12-11 T-084 refactor: one layers section (the Explore one) in Explore, Routes, Borders and Rivers
+- fields.layerSection: title, chips with x, Not in any layer, dashed Add to a layer. Routes, Borders and Rivers can now also take an item out of a layer. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-085 refactor: one names editor look and one Add another name button in every form
+- The names editor and its pills are one block in shell.css (Explore, Borders, Routes, Rivers, Layers, dialogs); Routes, More and Layers use the same Add another name / Add a description button; the cross-tab test now compares them. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-086 Old classes deleted
+- Checked the source for the old Add note, Add to a layer, bar, eye and date classes: none are left (only unused icon symbols).
+
+## 2026-12-11 T-087 One pencil, one trash, one icon button, one accent line
+- Every pencil and trash is the Routes pencil / Explore trash in an Explore icon button (Borders edit-shape uses the Routes path icon); open cards use the straight Explore accent line; Routes list reset no longer strips the padding of the shared menus. Cross-tab test now includes the Routes form. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-088 refactor: one edit view (the Borders one) for places, routes, layers and borders
+- Routes and Layers edit an existing item inside a card with the list-row header and a blue Edit title (t-editcard); Explore keeps its card but with the same header and title; all edit titles share one style; name-row remove buttons are one colour. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-089 refactor: one search field (the Explore box) in every tab
+- Routes, Layers (two), Rivers and the Borders OSM search use searchField(): magnifier, input, clear button; ids, handlers and the required state are kept. A test fails if a search input is written by hand. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-091 fix: Save | Cancel always at the bottom, no timeline in Layers, menus never cut, room between chips
+- The form bar is pinned to the bottom of the panel (absolute against .pane) in every tab; the timeline is hidden in Layers and while a form is open; the accent line is an inset shadow so menus are not clipped by cards; a dropdown opens upward when it would be cut (kit.js fitMenu); gaps between wrapped chips and under chips. A browser test covers bar position, timeline and gaps. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-092 fix: one item hover, one layers menu, straight accent line, names without Period where none exists, shared look rows in More
+- Every list item (Explore, Borders, Rivers, Routes, Layers) has the same hover; one Add to a layer menu (own item class, grey dot for a layer without colour); the accent line is a straight bar again (a clipped stripe, no overflow hidden) and the form bar is fixed to the panel; layers, types and categories have no Period row on names; Collapse all is a text link; the More style editor and overlay rows reuse the Look rows and the colour circle; Find a path and More cards use the item header; More add buttons use the dashed button. Verify: node tests/js/run.js.

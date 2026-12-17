@@ -176,7 +176,7 @@ function rvRenderAdd(box) {
   if (sh.adding) {
     box.textContent = '';
     rvOpenSel(false);
-    shView(kit.tpl('t-rv-add'));
+    shView(searchFieldsIn(kit.tpl('t-rv-add')));
     $('#shRvQ').value = sh.river.q;
     return rvRenderFind();
   }
@@ -318,19 +318,8 @@ function rvCard(c, s, { free, notes, osm }) {
   kit.show(q('[data-names]'), true);
   c.querySelectorAll('[data-vlist] button').forEach((b) => b.textContent === 'no dates' && (b.textContent = 'whole period'));
   if (!can) {
-    q('.bd-look').hidden = true;
-    q('[data-layers]').closest('div:not(.bd-lyrow)').hidden = true;
-  }
-  const add = q('[data-addlayer]');
-  if (!add.hidden) {
-    const menu = kit.tpl('t-rv-layers');
-    free.forEach((ly) => {
-      const o = kit.tpl('t-rv-lyopt');
-      kit.fill(o, { label: lyName(ly, l) });
-      o.querySelector('button').dataset.lid = ly.id;
-      menu.querySelector('#rvLyMenu').append(o);
-    });
-    add.replaceWith(menu);
+    q('[data-look]').hidden = true;
+    q('[data-layers]').hidden = true;
   }
   if (can)
     c.querySelectorAll('[data-notes] [data-actions]').forEach((a, i) => {
@@ -363,19 +352,6 @@ async function rvDeleteRiver() {
     shClose();
     await shReload();
     await lyReload();
-  } catch (e) {
-    shErr(e.message);
-  }
-}
-async function rvAddToLayer(lid) {
-  const s = shCur(),
-    ly = lyById(lid);
-  if (!s || !ly) return;
-  try {
-    await postJSON(shUrl().layerSave, { layer_members: { id: ly.id, add: [{ shape: s.id }], remove: [] } });
-    await lyReload();
-    shRenderList();
-    shRenderView();
   } catch (e) {
     shErr(e.message);
   }
@@ -444,6 +420,5 @@ $('#tab-shapes').addEventListener('click', async (e) => {
     rvs.del = null;
     shRenderAdd();
   } else if (a === 'dodelete') rvDeleteRiver();
-  else if (a === 'addlayer') rvAddToLayer(b.dataset.lid);
   else if (a === 'delnote') rvDeleteNote(b.dataset.id);
 });

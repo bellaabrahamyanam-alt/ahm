@@ -61,7 +61,12 @@ function exLangBuild() {
 function exLangSync() {
   if (exLangNode && (exLangNode.selected()[0] || "") !== $("#lang").value) exLangBuild();
 }
-/** One chip of Filters: label, count, optional symbol; on = selected (s2). */
+/** One type filter chip, used by Explore, Borders and Routes: label, count, optional mark (a point type code or a node); on = selected. */
+function exSqMark(color) {
+  const i = kit.tpl("t-sqmark");
+  i.style.setProperty("--c", color);
+  return i;
+}
 function exChip(label, count, on, key, val, type) {
   const b = kit.tpl("t-ex-tchip");
   kit.fill(b, { label, count });
@@ -71,7 +76,7 @@ function exChip(label, count, on, key, val, type) {
   if (type !== undefined) {
     const m = b.querySelector("[data-mark]");
     m.hidden = false;
-    m.append(exIcon(type));
+    m.append(typeof type === "string" ? exIcon(type) : type);
   }
   return b;
 }
@@ -207,13 +212,12 @@ function exHeader(n, nf) {
 }
 /** "800 – 500 BCE", "from 335" or "until 1236" for the period fields. */
 function exPeriodText() {
-  const a = dfSafe($("#fFrom .df")),
-    b = dfSafe($("#fTo .df"));
+  const a = fields.dateSafe(periodNode("from")),
+    b = fields.dateSafe(periodNode("to"));
   return spanText(a && !a.error ? a : null, b && !b.error ? b : null);
 }
 function update() {
   exLangSync();
-  exPeriodExact(); // a reset of the footer brings back "Any"
   const r = run(searchOptions()),
     l = $("#lang").value,
     q = $("#q").value.trim();
@@ -250,7 +254,7 @@ $("#activeBar").addEventListener("click", (e) => {
   else if (k.startsWith("cert:")) state.certainty.delete(k.slice(5));
   else if (k.startsWith("src:")) state.sources.delete(k.slice(4));
   else if (k === "lang") $("#lang").value = "";
-  else if (k === "period") (initPeriod(), exPeriodExact());
+  else if (k === "period") initPeriod();
   else if (k === "time") return tbOff();
   fillTypes();
   update();
@@ -274,44 +278,17 @@ $("#fbtn").addEventListener("click", () => {
 ["q", "lang", "sort"].forEach((i) =>
   $("#" + i).addEventListener("input", update),
 );
-/** An empty field means "no limit" (s2): the Period fields always show their inputs, so "Any" becomes "Exact" with nothing typed. */
-function exPeriodExact() {
-  ["#fFrom", "#fTo"].forEach((id) => {
-    const m = $(id + " .df-mode");
-    if (m && m.value === "none") {
-      m.value = "exact";
-      m.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-  });
-}
-// one format chip for both fields: the first field's format is copied to the second
-$("#fFrom").addEventListener("change", (e) => {
-  const to = $("#fTo .df-fmt");
-  if (e.target.matches(".df-fmt") && to && to.value !== e.target.value) {
-    to.value = e.target.value;
-    to.dispatchEvent(new Event("change", { bubbles: true }));
-  }
-});
-// Escape and a click outside close the open pickers (the language "+N", the date format); Escape then does nothing else
-const exOpenMenus = () => [...document.querySelectorAll("#side details.ahm-more[open], #side details.ahm-fmt[open]")];
-document.addEventListener(
-  "keydown",
-  (e) => {
-    const o = exOpenMenus();
-    if (e.key !== "Escape" || !o.length) return;
-    o.forEach((d) => (d.open = false));
-    e.stopImmediatePropagation();
-  },
-  true,
+// one format for both fields: a format chosen in one is copied to the other
+["from", "to"].forEach((which) =>
+  $(which === "from" ? "#fFrom" : "#fTo").addEventListener("change", () => {
+    const a = periodNode(which),
+      b = periodNode(which === "from" ? "to" : "from");
+    if (a && b && a.dataset.fmt !== b.dataset.fmt) fields.dateSetFmt(b, a.dataset.fmt);
+  }),
 );
-document.addEventListener("click", (e) => exOpenMenus().forEach((d) => d.contains(e.target) || (d.open = false)));
-// the period filter: two date fields (dfWire first, so a changed format is redrawn before the list is refiltered)
+// the period filter: two date fields
 initPeriod();
-["#fFrom", "#fTo"].forEach((s) => {
-  dfWire($(s));
-  ["input", "change"].forEach((ev) => $(s).addEventListener(ev, update));
-});
-exPeriodExact();
+["#fFrom", "#fTo"].forEach((id) => ["input", "change"].forEach((ev) => $(id).addEventListener(ev, update)));
 $("#typeChips").addEventListener("click", (e) => {
   const t = e.target.closest("[data-t]");
   if (!t) return;
@@ -339,7 +316,6 @@ $("#srcChips").addEventListener("click", (e) => {
 function exReset() {
   ["q", "lang"].forEach((i) => ($("#" + i).value = ""));
   initPeriod();
-  exPeriodExact();
   state.types.clear();
   state.certainty.clear();
   state.sources.clear();
@@ -460,31 +436,14 @@ function exBuild(p, mode) {
   // layers (chips with a colour dot and x) and the "Add to a layer" menu
   const mine = layers.filter((x) => lyMembers[x.id].has(p.id)),
     others = layers.filter((x) => !lyMembers[x.id].has(p.id));
-  card.querySelector("[data-lychips]").append(
-    ...mine.map((x) => {
-      const c = kit.tpl("t-ex-lychip");
-      kit.fill(c, { label: lyName(x, l) });
-      c.dataset.lid = x.id;
-      c.querySelector("[data-dot]").style.setProperty("--c", x.color || "var(--ahm-muted)");
-      c.querySelector("[data-can]").hidden = !can;
-      return c;
-    }),
+  const secs = fields.layerSection(
+    mine.map((x) => ({ id: x.id, name: lyName(x, l), color: x.color })),
+    others.map((x) => ({ id: x.id, name: lyName(x, l), color: x.color || "var(--ahm-muted)" })),
+    { can, onOpen: (lid) => (closeDetail(), lyOpen(lid)), onLeave: (lid) => exLayerChange({ id: lid, op: "remove" }), onAdd: (lid) => exLayerChange({ id: lid, op: "add" }) },
   );
-  kit.show(card.querySelector("[data-nolayer]"), !mine.length);
-  // "Add to a layer": one in-flow list inside the card (no top-layer popover, so it needs no anchor positioning)
-  const list = card.querySelector("[data-lylist]");
-  list.append(
-    ...(others.length
-      ? others.map((x) => {
-          const b = kit.tpl("t-ex-menuitem");
-          kit.fill(b, { label: lyName(x, l) });
-          b.dataset.lid = x.id;
-          b.querySelector("[data-dot]").style.setProperty("--c", x.color || "var(--ahm-muted)");
-          return b;
-        })
-      : [kit.tpl("t-ex-lyempty")]),
-  );
-  card.querySelector("[data-lychips]").append(card.querySelector(".ex-add")); // the dashed chip sits in the row of the layer chips (s3)
+  card.querySelector("[data-layers]").replaceChildren(secs);
+  const add = secs.querySelector("[data-addto] details");
+  if (add) add.addEventListener("toggle", () => card.querySelectorAll('[data-ex="lytoggle"]').forEach((b) => b.setAttribute("aria-expanded", String(add.open))));
   // routes through the place, and the two route shortcuts
   const through = typeof shapes !== "undefined" ? routesThrough(shapes.filter(isRoute), p.id) : [];
   card.querySelector("[data-rtchips]").append(
@@ -502,13 +461,14 @@ function exBuild(p, mode) {
   if (scope) kit.fill(scopeEl, { scope: `Notes of the layer${scope.length > 1 ? "s" : ""} ${scope.map((id) => lyName(lyById(id), l)).join(", ")} (${ns.length} of ${inLang.length}) ·` });
   card.querySelector("[data-notes]").append(
     ...ns.map((n) => {
-      const a = kit.tpl("t-ex-note");
+      const a = fields.note({ title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : "", text: String(noteText[n.id] ?? n.text).trim() }, { managed: true });
       a.dataset.nid = n.id;
       a.lang = n.lang;
-      kit.fill(a, { title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : "No date", text: String(noteText[n.id] ?? n.text).trim() });
-      a.querySelector("[data-ex=editnote]").dataset.id = n.id;
-      a.querySelector("[data-ex=delnote]").dataset.id = n.id;
-      a.querySelectorAll("[data-can]").forEach((x) => (x.hidden = !can));
+      a.querySelector("[data-more]").dataset.ex = "more";
+      const tools = kit.tpl("t-ex-noteact");
+      tools.querySelectorAll("button").forEach((x) => (x.dataset.id = n.id));
+      tools.querySelectorAll("[data-can]").forEach((x) => (x.hidden = !can));
+      a.querySelector("[data-actions]").append(tools);
       return a;
     }),
   );
@@ -608,14 +568,8 @@ function exFit() {
   let longs = 0,
     folded = 0;
   root.querySelectorAll(".ex-note").forEach((note) => {
-    const text = note.querySelector("p"),
-      btn = note.querySelector("[data-ex=more]"),
-      open = noteOpen.has(note.dataset.nid);
-    text.classList.toggle("ex-clamp", !open);
-    const long = open || text.scrollHeight > text.clientHeight + 1; // folded text that does not fit its 3 lines
-    btn.hidden = !long;
-    btn.querySelector("[data-bind=morelabel]").textContent = open ? "Show less" : "Show more";
-    btn.setAttribute("aria-expanded", String(open));
+    const open = noteOpen.has(note.dataset.nid),
+      long = fields.noteFit(note, open);
     if (long) longs++;
     if (long && !open) folded++;
   });
@@ -646,18 +600,14 @@ async function exLayerChange(body) {
     dialogs.toast(x.message, "error");
   }
 }
-// open or close the one "Add to a layer" list of the card; both the tools icon and the dashed button drive it
-function exLayerList(open) {
-  const list = ex.card && ex.card.querySelector("[data-lylist]");
-  if (!list) return;
-  const on = open === undefined ? list.hidden : open;
-  list.hidden = !on;
-  ex.card.querySelectorAll('[data-ex="lytoggle"]').forEach((b) => b.setAttribute("aria-expanded", String(on)));
-  if (on) {
-    list.scrollIntoView({ block: "nearest" });
-    const first = list.querySelector("button");
-    if (first) first.focus();
-  }
+// the icon of the tool row opens the "Add to a layer" menu of the card
+function exLayerList() {
+  const d = ex.card && ex.card.querySelector("[data-addto] details");
+  if (!d) return;
+  d.open = true;
+  d.scrollIntoView({ block: "nearest" });
+  const first = d.querySelector("[data-addly]");
+  if (first) first.focus();
 }
 const exPoint = () => ({ lon: cur.lon, lat: cur.lat, name: label(cur, $("#lang").value) });
 // one delegated handler for every button of the card, in whichever place it sits
@@ -683,12 +633,7 @@ $("#side").addEventListener("click", (e) => {
   else if (a === "editnote") openDlg("note", cur, notes.find((n) => n.id === b.dataset.id));
   else if (a === "delnote") exDeleteNote(notes.find((n) => n.id === b.dataset.id));
   else if (a === "lytoggle") exLayerList();
-  else if (a === "joinlayer") exLayerChange({ id, op: "add" });
-  else if (a === "leave") exLayerChange({ id, op: "remove" });
-  else if (a === "golayer") {
-    closeDetail();
-    lyOpen(id);
-  } else if (a === "openroute") rtOpen(b.dataset.rid, true);
+  else if (a === "openroute") rtOpen(b.dataset.rid, true);
   else if (a === "startroute") {
     tab("routes");
     rtStartDraw({ mode: "new", startPlace: cur.id });

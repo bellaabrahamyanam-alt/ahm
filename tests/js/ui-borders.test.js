@@ -14,7 +14,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 // ---- node: the rule (no markup built in JS in the borders code) and the markup is where it belongs ----
 // The functions of shapes.js that belong to the borders tab are checked by NAME. The two below are other workers' code (still strings) and are the only exceptions.
-const MARKUP_ALLOWED = new Set(['shVersionChips', 'shRenderRiversAdd']);
+const MARKUP_ALLOWED = new Set(['shRenderRiversAdd']);
 function fnBodies(src) {
   const out = {};
   for (const m of src.matchAll(/^(?:async )?function (\w+)\s*\([^\n]*\{(?:\n|[^\n]*\}$)/gm)) {
@@ -51,13 +51,13 @@ test('borders (node): no borders function builds markup from strings (list, card
 });
 test('borders (node): the templates and the static regions exist; the tab keeps its ids', () => {
   const html = read('app/index.html');
-  for (const id of ['t-bd-card', 't-bd-type', 't-bd-row', 't-bd-chip', 't-bd-src', 't-bd-notebtn', 't-bd-srcopt', 't-bd-lychip', 't-bd-name', 't-bd-formview', 't-bd-addbtn', 't-bd-add', 't-bd-geo', 't-bd-draw']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
+  for (const id of ['t-bd-card', 't-sqmark', 't-bd-row', 't-bd-chip', 't-bd-src', 't-bd-notebtn', 't-bd-srcopt', 't-bd-name', 't-bd-formview', 't-bd-addbtn', 't-bd-add', 't-bd-geo', 't-bd-draw']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
   const tab = html.slice(html.indexOf('<!-- ahm:region tab-borders -->'), html.indexOf('<!-- /ahm:region tab-borders -->'));
   for (const id of ['shIntro', 'shTypes', 'shCount', 'shFit', 'shList', 'shAdd', 'rvSel']) ok(tab.includes(`id="${id}"`), '#' + id);
   ok(/id="bdPanel"/.test(tab), 'the panel container');
   // both search fields are the shared field with its clear button (AGENTS.md: every search field is the shared one)
   ok(tab.includes('data-searchfield="shQ"'), 'the list search is the shared field');
-  ok(html.includes('data-clearfor="shGeoQ"') && !html.includes('bd-search'), 'the add view search is the shared field, no own copy');
+  ok(html.includes('data-searchfield="shGeoQ"') && !html.includes('bd-search'), 'the add view search is the shared field, no own copy');
 });
 test('borders (node): shapes.css defines no class that daisyUI owns in the new (bd-) rules', () => {
   const css = read('app/css/shapes.css').slice(read('app/css/shapes.css').indexOf('Borders tab (bd-*)'));
@@ -157,25 +157,25 @@ scenario('borders (browser): list: intro with More, search, type chips with coun
   const folded = await pg.locator('#shIntro [data-more]').evaluate((e) => e.hidden);
   await pg.click('#shMore');
   ok(folded && !(await pg.locator('#shIntro [data-more]').evaluate((e) => e.hidden)), 'More unfolds the intro');
-  const chips = await pg.locator('#shTypes [data-t]').evaluateAll((els) => els.map((e) => ({ t: e.dataset.t, n: +e.querySelector('.bd-n').textContent })));
+  const chips = await pg.locator('#shTypes [data-t]').evaluateAll((els) => els.map((e) => ({ t: e.dataset.t, n: +e.querySelector('small').textContent })));
   ok(chips.length > 0 && chips.reduce((a, c) => a + c.n, 0) === n, 'the type chips count every border once: ' + JSON.stringify(chips));
   await pg.click('#shTypes [data-t]');
-  ok(await pg.locator('#shTypes [data-t].btn-primary').count() === 1, 'a clicked type chip is on');
+  ok(await pg.locator('#shTypes [data-t].on').count() === 1, 'a clicked type chip is on');
   eq(chips[0].n, await pg.locator('#shList li[data-sid]').count(), 'and filters the list');
-  await pg.click('#shTypes [data-t].btn-primary');
+  await pg.click('#shTypes [data-t].on');
   await pg.fill('#shQ', 'zzzzqq');
   ok(/No borders match/.test(await pg.locator('#shList').innerText()), 'no match shows the empty state');
   await pg.fill('#shQ', '');
   const row = pg.locator('#shList li[data-sid]').first();
-  const eyeOn = () => row.locator('.bd-off').evaluate((e) => getComputedStyle(e).display);
-  eq('none', await eyeOn(), 'a visible border shows the open eye');
-  await row.locator('.bd-eye').click();
+  const eyeOn = () => row.locator('.ahm-tri input:checked').getAttribute('value');
+  eq('show', await eyeOn(), 'a visible border has Show selected');
+  await row.locator('.ahm-tri label').nth(1).click();
   eq(1, await pg.evaluate(() => sh.hidden.size), 'the eye hides the border on the map');
-  eq('block', await eyeOn(), 'a hidden border shows the off-eye state');
-  await row.locator('.bd-eye').click();
+  eq('hide', await eyeOn(), 'a hidden border has Hide selected');
+  await row.locator('.ahm-tri label').nth(0).click();
   eq(0, await pg.evaluate(() => sh.hidden.size), 'the eye shows it again');
   ok(/Kingdom|Territory|Province|Country|·/.test(await row.locator('.bd-sub').first().innerText()), 'the sub line has type, kind and dates');
-  eq('sticky', await pg.locator('#shAdd .bd-pin').evaluate((e) => getComputedStyle(e).position), 'Add border is pinned');
+  eq('sticky', await pg.locator('#shAdd .ahm-pin').evaluate((e) => getComputedStyle(e).position), 'Add border is pinned');
   await pg.locator('#shList li[data-sid] .bd-ht').first().focus();
   await pg.keyboard.press('Enter');
   eq('true', await pg.locator('#shList li[data-sid] .bd-ht').first().getAttribute('aria-expanded'), 'Enter on a row opens its card (keyboard)');
@@ -200,20 +200,20 @@ scenario('borders (browser): card: icons on top, look, layers, notes; a version 
   let card = pg.locator('#shList .bd-open');
   eq(1, await card.count(), 'the open row unfolds into the card');
   for (const a of ['edit', 'editshape', 'addversion', 'fit', 'delete']) ok((await card.locator(`[data-shact=${a}]`).count()) === 1, 'icon action ' + a);
-  ok(await card.locator('[data-shact=delete]').evaluate((e) => e.classList.contains('text-error')), 'delete is red');
+  ok(await card.locator('[data-shact=delete]').evaluate((e) => e.classList.contains('ex-danger')), 'delete is red');
   ok(/versions in time · 2/i.test(await card.innerText()) && (await card.locator('[data-vlist] [aria-current]').count()) === 1, 'Versions in time lists both, one marked');
   ok(/no dates/.test(await card.locator('[data-vlist]').innerText()), 'a version without dates says "no dates"');
-  ok((await card.locator('[data-swatches] .ahm-swatch').count()) >= 6 && (await card.locator('#shLabel').count()) === 1 && (await card.locator('#shOp').count()) === 1, 'LOOK has swatches, opacity and the name toggle');
-  ok(/in layers/i.test(await card.innerText()) && /notes/i.test(await card.innerText()) && (await card.locator('[data-shact=addnote]').count()) === 1, 'In layers and Notes (with Add note)');
+  ok((await card.locator('[data-swatches] .ahm-sw:not(.ahm-pick)').count()) >= 6 && (await card.locator('#shLabel').count()) === 1 && (await card.locator('#shOp').count()) === 1, 'LOOK has swatches, opacity and the name toggle');
+  ok(/layers/i.test(await card.innerText()) && /notes/i.test(await card.innerText()) && (await card.locator('[data-shact=addnote]').count()) === 1, 'In layers and Notes (with Add note)');
   await shot(pg, 's074-card');
-  ok((await pg.locator('#shTypes .bd-chip').count()) > 0 && (await pg.locator('#shTypes').isVisible()) && (await pg.locator('.bd-countline').isVisible()) && (await pg.locator('.bd-intro').isHidden()), 'with a card open the type chips and the count stay under the search; only the intro folds (v4 22)');
+  ok((await pg.locator('#shTypes .ex-chip').count()) > 0 && (await pg.locator('#shTypes').isVisible()) && (await pg.locator('.bd-countline').isVisible()) && (await pg.locator('.bd-intro').isHidden()), 'with a card open the type chips and the count stay under the search; only the intro folds (v4 22)');
   await card.locator('[data-vlist] [data-shact=version]').click();
   card = pg.locator('#shList .bd-open');
   eq(ids.b, await pg.evaluate(() => sh.open), 'a version chip opens the other version');
   const col = await pg.evaluate(() => shapeById(sh.open).color);
-  await card.locator('[data-swatches] .ahm-swatch').nth(2).click();
+  await card.locator('[data-swatches] .ahm-sw:not(.ahm-pick)').nth(2).click();
   await pg.waitForTimeout(300);
-  ok((await pg.evaluate(() => shapeById(sh.open).color)) !== undefined && (await card.locator('[data-swatches] .ahm-swatch.ahm-on').count()) <= 1, 'a swatch saves the colour at once (was ' + col + ')');
+  ok((await pg.evaluate(() => shapeById(sh.open).color)) !== undefined && (await card.locator('[data-swatches] input:checked').count()) <= 1, 'a swatch saves the colour at once (was ' + col + ')');
   await card.locator('[data-shact=delete]').click();
   ok(await pg.locator('#ahm-confirm').isVisible(), 'delete asks the shared confirm');
   ok(/Delete “/.test(await pg.locator('#ahm-confirm h3').innerText()), 'with the s068 title');
@@ -284,7 +284,7 @@ scenario('borders (browser): a new version: the form has the banner, names, type
   ok(await began.locator('.ahm-seg input').nth(1).isChecked(), 'BCE stays chosen after typing the year');
   await began.locator('.ahm-fmt > summary').click();
   ok(await began.locator('.ahm-fmt').evaluate((e) => e.open), 'the Year menu opens');
-  await pg.click('#shForm h4.mr-cap >> nth=0');
+  await pg.click('#side .ahm-brand'); // outside the form: an open menu may cover the headings
   ok(!(await began.locator('.ahm-fmt').evaluate((e) => e.open)), 'a click outside closes the Year menu');
   await began.locator('.ahm-fmt > summary').click();
   await pg.keyboard.press('Escape');
@@ -403,19 +403,25 @@ const openFirstCard = async (pg) => {
 scenario('borders (browser): one Year dropdown everywhere: the one in a name\'s Period editor closes by its button, outside and Escape; hovering "Period: unknown" changes nothing; the search field does not stretch (v4 23, 24, 25)', async (pg, S) => {
   await open(pg, S);
   await pg.setViewportSize({ width: 400, height: 1100 });
-  eq('0', await pg.locator('#bdMain > .field').evaluate((e) => getComputedStyle(e).flexGrow), 'the search field does not grow in the column (no blank box under it)');
+  eq('0', await pg.locator('#bdMain > .ex-search').evaluate((e) => getComputedStyle(e).flexGrow), 'the search field does not grow in the column (no blank box under it)');
   await pg.evaluate(() => { const s = shapes.find((x) => x.type === 'kingdom'); shOpen(s.id); });
   // 26: the pointer over the open card (or a closed row) changes nothing: the card keeps its cream background
   const bg = () => pg.locator('#shList .bd-item').evaluateAll((l) => l.map((e) => getComputedStyle(e).backgroundColor + '|' + getComputedStyle(e).borderTopColor));
   await pg.mouse.move(395, 855);
   const still = await bg();
-  for (const sel of ['#shList .bd-open .bd-head', '#shList .bd-open .bd-actions', '#shList .bd-open .bd-look', '#shList .bd-item:not(.bd-open) .bd-head']) {
+  for (const sel of ['#shList .bd-open .bd-head', '#shList .bd-open .bd-actions', '#shList .bd-open .ahm-look']) {
     const el = pg.locator(sel).first();
     await mid(el);
     await el.hover({ position: { x: 4, y: 4 } });
     await pg.waitForTimeout(200);
     eq(still, await bg(), 'hovering ' + sel + ' changes no row background (v4 26)');
   }
+  // a closed row reacts like the rows of Explore and Routes: the shared hover colour
+  const closed = pg.locator('#shList .bd-item:not(.bd-open)').first();
+  await mid(closed.locator('.bd-head'));
+  await closed.locator('.bd-head').hover({ position: { x: 4, y: 4 } });
+  await pg.waitForTimeout(200);
+  eq('rgb(246, 248, 228)', await closed.evaluate((e) => getComputedStyle(e).backgroundColor), 'hovering a closed row gives it the hover colour of every list item');
   await pg.click('#shList .bd-open [data-shact=edit]');
   const row = pg.locator('#shForm .ahm-name').first();
   await mid(row.locator('[data-act=period]'));
@@ -434,7 +440,7 @@ scenario('borders (browser): one Year dropdown everywhere: the one in a name\'s 
   await dd.locator('> summary').click();
   ok(!(await isOpen()), 'a second click on its button closes it');
   await dd.locator('> summary').click();
-  await pg.click('#shForm h3, #shForm h4 >> nth=0');
+  await pg.click('#side .ahm-brand'); // outside the form: the open menu may cover the headings
   ok(!(await isOpen()), 'a click outside closes it');
   await dd.locator('> summary').click();
   await pg.keyboard.press('Escape');
@@ -443,14 +449,14 @@ scenario('borders (browser): one Year dropdown everywhere: the one in a name\'s 
 scenario('borders (browser): a colour change shows at once: the ring moves with the swatch; a colour outside the swatches rings the custom circle (v4 17)', async (pg, S) => {
   await open(pg, S);
   await openFirstCard(pg);
-  const sw = pg.locator('#shList .bd-swatches .ahm-swatch');
-  const state = () => pg.evaluate(() => ({ on: [...document.querySelectorAll('#shList .bd-swatches .ahm-swatch')].map((x, i) => (x.classList.contains('ahm-on') ? i : -1)).filter((i) => i >= 0), val: document.querySelector('#shColor').value, custom: document.querySelector('#shColor').classList.contains('bd-on'), color: shCur().color }));
+  const sw = pg.locator('#shList [data-swatches] .ahm-sw:not(.ahm-pick)');
+  const state = () => pg.evaluate(() => ({ on: [...document.querySelectorAll('#shList [data-swatches] .ahm-sw:not(.ahm-pick)')].map((x, i) => (x.querySelector('input').checked ? i : -1)).filter((i) => i >= 0), val: document.querySelector('#shColor').value, custom: document.querySelector('#shColor').parentElement.classList.contains('ahm-on'), color: shCur().color }));
   const posts = [];
   pg.on('request', (r) => r.method() === 'POST' && /shape/i.test(r.url()) && posts.push(r.url()));
   for (const i of [3, 5]) {
     await sw.nth(i).click();
     await pg.waitForTimeout(300);
-    const col = await sw.nth(i).getAttribute('data-color'),
+    const col = await sw.nth(i).locator('input').inputValue(),
       a = await state();
     eq([i], a.on, 'swatch ' + i + ' has the ring');
     eq(col, a.color, 'swatch ' + i + ' is the saved colour');
@@ -467,9 +473,9 @@ scenario('borders (browser): a colour change shows at once: the ring moves with 
   const b = await state();
   eq([], b.on, 'no swatch has the ring for a custom colour');
   ok(b.custom && b.color === '#123456', 'the custom circle has it: ' + JSON.stringify(b));
-  eq('2px', await pg.locator('#shColor').evaluate((e) => getComputedStyle(e).outlineWidth), 'the ring on the circle is drawn');
-  // swatch fill comes from --bd-c, not an inline background
-  ok(await sw.first().evaluate((e) => !e.style.background && !!e.style.getPropertyValue('--bd-c')), 'swatches colour through --bd-c');
+  ok(/0px 0px 0px 2px/.test(await pg.locator('#shColor').evaluate((e) => getComputedStyle(e.parentElement).boxShadow)), 'the ring on the circle is drawn');
+  // swatch fill comes from --c, not an inline background
+  ok(await sw.first().evaluate((e) => !e.style.background && !!e.style.getPropertyValue('--c')), 'swatches colour through --c');
 });
 scenario('borders (browser): both search fields are the shared field: typing shows the clear button, clicking it empties and refilters (v4 9)', async (pg, S) => {
   await open(pg, S);
@@ -522,7 +528,7 @@ scenario('borders (browser): "also called" shows only for an old name found by t
 scenario('borders (browser): the pinned bar has its top line in the list, add and form views, and reaches the panel edges (v4 16)', async (pg, S) => {
   await open(pg, S);
   const bar = () => pg.evaluate(() => {
-    const p = document.querySelector('#shAdd .bd-pin, #bdPanel .bd-pin'),
+    const p = document.querySelector('#shAdd .ahm-pin, #bdPanel .ahm-pin'),
       b = document.querySelector('.body').getBoundingClientRect(),
       r = p.getBoundingClientRect();
     return { line: getComputedStyle(p).borderTopWidth, left: r.left - b.left, right: b.right - r.right, shown: p.offsetParent !== null };
@@ -595,24 +601,4 @@ scenario('borders (browser): form: "+N" is an outlined pill; the date message ne
   await pg.waitForTimeout(250);
   eq(await look(0), idle, 'hovering the unchecked segment changes nothing');
   ok(!/\.ahm-(modes|seg)[^{]*:hover/.test(require('fs').readFileSync(require('path').join(__dirname, '../../app/css/shapes.css'), 'utf8')), 'shapes.css has no :hover rule on the mode track');
-});
-scenario('borders (browser): Add to a layer is one pill with an invisible select on top (v4 21)', async (pg, S) => {
-  await open(pg, S);
-  await openFirstCard(pg);
-  const r = await pg.evaluate(() => {
-    const l = document.querySelector('#shList .bd-addlayer');
-    l.hidden = false; // shown only when a free layer exists; this test is about its drawing
-    // the select fills the padding box: the border and the unstyled select's min height allow a few px
-    const sel = l.querySelector('select'),
-      c = getComputedStyle(sel),
-      a = l.getBoundingClientRect(),
-      b = sel.getBoundingClientRect();
-    return { op: c.opacity, pos: c.position, nowrap: getComputedStyle(l).whiteSpace, inside: b.left + b.width / 2 > a.left && b.left + b.width / 2 < a.right && b.top + b.height / 2 > a.top && b.top + b.height / 2 < a.bottom, covers: Math.abs(b.width - a.width) <= 4 && Math.abs(b.height - a.height) <= 6, radius: parseFloat(getComputedStyle(l).borderTopLeftRadius), h: a.height };
-  });
-  eq('0', r.op, 'the select is invisible');
-  eq('absolute', r.pos, 'and sits on top of the pill');
-  ok(r.inside && r.covers, 'it covers exactly the pill: ' + JSON.stringify(r));
-  eq('nowrap', r.nowrap, 'the label stays on one line');
-  ok(r.radius >= 14, 'the pill is round');
-  if (geometry('add-layer height')) ok(r.h <= 34, 'one line high: ' + r.h);
 });

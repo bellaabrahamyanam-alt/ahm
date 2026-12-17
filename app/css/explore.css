@@ -63,30 +63,17 @@
 #side .ex-dash { border-style: dashed; border-color: #b4bac0; background: transparent; color: var(--color-primary); }
 #side .ex-dash:hover { background: #f6f8e4; border-color: var(--base-fg-hover); }
 #side .ex-dash .ex-i { width: 14px; height: 14px; }
-#side .ex-add { margin: 0; display: contents; }
-#side .ex-mi { display: block; width: 100%; text-align: left; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--content-color); font: 13px var(--font-ui); cursor: pointer; min-height: 0; }
-#side .ex-mi:hover { background: var(--bg1-bg-color); }
+#side .ex-add { margin: 0; }
 #side .ex-nhead { display: flex; align-items: center; }
 #side .ex-nhead .ex-sec { flex: 1; }
 #side .ex-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #e9e9e9; color: var(--color-primary); font: 600 13px var(--font-ui); cursor: pointer; min-height: 0; transition: background .12s; }
 #side .ex-btn:hover { background: #dcdcdc; }
 #side .ex-btn.ex-primary { background: var(--color-primary); color: #fff; }
 #side .ex-btn.ex-primary:hover { background: var(--base-fg-hover); }
-#side .ex-btn .ex-i { width: 14px; height: 14px; }
+#side .ex-btn svg { width: 14px; height: 14px; flex: none; }
+#side .ex-btn.ex-primary { align-self: flex-start; }
 #side .ex-notes { margin-top: 10px; }
 #side .ex-notes:empty { margin: 0; }
-#side .ex-note { position: relative; padding: 0 0 14px 18px; border-left: 1px solid #e3dec4; margin-left: 4px; }
-#side .ex-note::before { box-sizing: content-box; content: ""; position: absolute; left: -5px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--base-bg); border: 2px solid var(--color-primary); }
-#side .ex-nh { display: flex; align-items: center; }
-#side .ex-nh .ex-ib { margin-top: -4px; }
-#side .ex-note h4 { margin: 0; font: 600 14px/1.25 var(--font-serif); color: var(--content-color); flex: 1; }
-#side .ex-nm2 { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ahm-muted); }
-#side .ex-lg { background: #e9e9e9; color: var(--content-color); border-radius: 10px; padding: 1px 8px; font: 600 11px var(--font-ui); }
-#side .ex-dot { color: #b4bac0; }
-#side .ex-note p { margin: 6px 0 0; color: var(--content-color); font-size: 13px; line-height: 1.5; white-space: pre-line; }
-#side .ex-note p.ex-clamp { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-#side .ex-more { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 0; padding: 0; border: 0; background: none; color: var(--color-primary); font: 600 12px var(--font-ui); cursor: pointer; min-height: 0; }
-#side .ex-more .ex-i { width: 14px; height: 14px; }
 #side .ex-lk { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; font-size: 12px; line-height: 17px; color: var(--ahm-muted); }
 #side .ex-lk .ex-i { width: 14px; height: 14px; margin-top: 2px; }
 #side .ex-card .ex-primary { margin-top: 2px; }
@@ -115,6 +102,7 @@ body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
 #side .ex-x { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 #side .ex-chip small { color: var(--ahm-muted); font-size: 11px; }
 #side .ex-tm { display: inline-grid; }
+#side .ex-sq { display: block; width: 9px; height: 9px; border-radius: 2px; background: var(--c); }
 #side .ex-rbar { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; }
 #side .ex-cnt { flex: 1; font-size: 12px; line-height: 17.4px; color: var(--ahm-muted); }
 #side .ex-cnt b { color: var(--content-color); }
@@ -125,22 +113,17 @@ body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
 #side .ex-bigmk .ex-i { width: 26px; height: 26px; }
 #side .ex-emp b { color: var(--content-color); }
 /* the "Add to a layer" list is in flow, inside the card: nothing here depends on anchor positioning */
-#side .ex-lylist { display: grid; gap: 2px; margin: 8px 0 0; padding: 6px; max-height: 240px; overflow: auto; border: 1px solid #e3dec4; border-radius: 10px; background: var(--bg2-bg-color); }
-#side .ex-lylist[hidden] { display: none; }
-#side .ex-lylist .ex-mi { display: flex; align-items: center; gap: 8px; }
-#side .ex-lylist .ex-hint { margin: 0; padding: 6px 10px; }
 #side .ex-ldot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--ahm-muted)); }
 
 /* ---- stage 3: the place form (s64, s65, s66) ---- */
 #side .ex-pf { display: grid; gap: 8px; }
-#side .ex-pin { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg2-bg-color); border: 1px solid #e3dec4; border-left: 3px solid var(--color-primary); font-size: 13px; color: var(--ahm-muted); }
+#side .ex-pin { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg2-bg-color); border: 1px solid #e3dec4; font-size: 13px; color: var(--ahm-muted); }
 
 #side .ex-pfnames { display: grid; gap: 8px; }
-#side .ex-addname { justify-self: start; border-style: dashed; }
 #side .ex-srcrow { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; cursor: pointer; }
 #side .ex-srcrow span { display: grid; }
 #side .ex-srcrow small { color: var(--ahm-muted); }
-#side .ex-newsrc { display: grid; gap: 8px; padding: 12px; border: 1px solid #e3dec4; border-left: 3px solid var(--color-primary); border-radius: 10px; background: var(--bg2-bg-color); }
+#side .ex-newsrc { display: grid; gap: 8px; padding: 12px; border: 1px solid #e3dec4; border-radius: 10px; background: var(--bg2-bg-color); }
 #side .ex-newsrc > summary { font: 600 14px var(--font-ui); cursor: pointer; }
 #side .ex-newsrc[open] > summary { margin-bottom: 4px; }
 #side .ex-pos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -154,17 +137,10 @@ body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
 /* the form takes the whole panel (s64-s66): no list, no period footer, the bar sticks to the bottom */
 body.ex-form #foot { display: none; }
 #side #detail .ahm-form { display: flex; flex-direction: column; min-height: 100%; }
-#side #detail .ahm-title { margin: 8px 0 12px; font: 700 20px var(--font-serif); color: var(--content-color); }
 #side #detail .ahm-form-body { flex: 1; overflow: visible; }
-#side #detail .ahm-bar { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 12px 0 14px; background: var(--bg-color, #f8f5e4); }
-#side #detail .ahm-bar .btn { flex: 1; height: 44px; border-radius: 8px; font-weight: 600; }
-#side #detail .ahm-bar .btn-neutral { background: #e9e9e9; border-color: #e9e9e9; color: var(--color-primary); }
 #side #detail .ahm-name { background: var(--bg2-bg-color); border-color: #e3dec4; border-radius: 12px; }
 /* type pills wrap and are all shown: no "+N" picker for types (s064) */
-#side .ex-pf [data-type] .ahm-pill-row { flex-wrap: wrap; }
-#side .ex-pf [data-type] .ahm-pill[hidden] { display: inline-flex; }
 #side .ex-pf [data-type] .ahm-more { display: none; }
-#side .ex-pf [data-type] .ahm-pill { gap: 6px; }
 
 /* the open card IS the list item: sidebar.css li.on would add a second background and a second left bar around it */
 #side #list > li.ex-open.on, #side #list > li.ex-open.on:hover { background: none; position: static; }
@@ -181,85 +157,39 @@ body.ex-form #foot { display: none; }
 #side .ex-act { background: #e4ecf6; border-color: #c9d8ea; color: var(--color-primary); }
 #side .ex-clear { background: none; border: 0; color: var(--color-primary); }
 #side .ex-fpanel { margin: 0 0 8px; padding: 0; }
-#side .ex-fpanel .ex-chip, #side #langFilter .ahm-pill { height: 28px; min-height: 28px; padding: 0 10px; gap: 6px; border: 1px solid #e3dec4; border-radius: 14px; background: var(--bg2-bg-color); color: #333c43; font: 400 12px/1 var(--font-ui); box-shadow: none; }
-#side .ex-fpanel .ex-chip.on, #side #langFilter .ahm-pill.btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
-#side .ex-fpanel .ex-chip small { font-size: 11px; color: inherit; opacity: .8; }
-#side .ex-fpanel .ex-chip .ti { width: 12px; height: 12px; }
+#side .ex-chips .ex-chip, #side #langFilter .ahm-pill { height: 28px; min-height: 28px; padding: 0 10px; gap: 6px; border: 1px solid #e3dec4; border-radius: 14px; background: var(--bg2-bg-color); color: #333c43; font: 400 12px/1 var(--font-ui); box-shadow: none; }
+#side .ex-chips .ex-chip.on, #side #langFilter .ahm-pill.btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+#side .ex-chips .ex-chip small { font-size: 11px; color: inherit; opacity: .8; }
+#side .ex-chips .ex-chip .ti { width: 12px; height: 12px; }
 #side #langFilter .ahm-pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 /* the "+N" picker: a dashed pill with a chevron, and a menu under it (anchored to the pill; absolute without anchor positioning) */
-/* Period: caption left, the format chip right; below, two rows icon + input + CE|BCE. The v1 date field (period.js, datefield.js) is reshaped here, not edited. */
+/* Period: caption left, the format chip right; below, two rows icon + input + CE|BCE. The fields are fields.date (shell.css). */
 #side .ex-per { position: relative; display: grid; grid-template-columns: 20px 1fr auto; column-gap: 8px; align-items: center; }
 #side .ex-per .ex-persec { grid-column: 1 / 3; grid-row: 1; margin: 16px 0 8px; height: 28px; display: flex; align-items: center; }
-#side .ex-per .ex-pr, #side .ex-per .ex-pr > div, #side .ex-per .df { display: contents; }
+#side .ex-per .ex-pr, #side .ex-per .ex-pr > div, #side .ex-per .ahm-date { display: contents; }
 #side .ex-per .ex-pr > .ex-i { grid-column: 1; width: 18px; height: 18px; color: var(--color-primary); }
-#side .ex-pr-from > .ex-i, #side .ex-pr-from .df-body { grid-row: 2; }
-#side .ex-pr-to > .ex-i, #side .ex-pr-to .df-body { grid-row: 3; }
-#side .ex-per .df-body { grid-column: 2 / 4; margin: 0 0 6px; }
-#side .ex-per .df-modes, #side .ex-per .df-prev, #side .ex-pr-to .row { display: none; }
-#side .ex-pr-from .row { grid-column: 3; grid-row: 1; margin: 16px 0 8px; display: flex; }
-#side .ex-per .df-fmtw { position: static; }
-#side .ex-per .df-fmtbtn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 14px; background: #e9e9e9; color: #333c43; font: 500 12px/1 var(--font-ui); }
-#side .ex-per .df-menu { position: absolute; left: 0; right: 0; top: 52px; z-index: 30; max-height: min(60vh, 420px); overflow: auto; }
-#side .ex-per .df-g { display: flex; gap: 8px; align-items: center; }
-#side .ex-per .df-g input, #side .ex-per .df-g select { flex: 1; min-width: 0; height: 36px; box-sizing: border-box; padding: 0 11px; border: 1px solid #d6d2ba; border-radius: 8px; background: #edeada; color: #333c43; font: 13px var(--font-ui); appearance: textfield; }
-#side .ex-per .df.bad input, #side .ex-per .df.bad select { border-color: #d6d2ba; }
-#side .ex-per .df-g input:user-invalid { border-color: #bc2a4d; }
-#side .ex-per .df-g input::-webkit-inner-spin-button, #side .ex-per .df-g input::-webkit-outer-spin-button { appearance: none; margin: 0; }
-#side .ex-per .df-eraT { display: inline-flex; flex: none; height: 36px; box-sizing: border-box; padding: 2px; border: 1px solid #dadada; border-radius: 8px; background: #e9e9e9; }
-#side .ex-per .df-eraT button { height: 30px; padding: 0 9px; border: 0; border-radius: 6px; background: none; color: #5c6a72; font: 600 12px/1 var(--font-ui); }
-#side .ex-per .df-eraT button.on { background: var(--color-primary); color: #fff; }
+#side .ex-pr-from > .ex-i, #side .ex-per .ex-pr-from .ahm-date-body { grid-row: 2; }
+#side .ex-pr-to > .ex-i, #side .ex-per .ex-pr-to .ahm-date-body { grid-row: 3; }
+#side .ex-per .ahm-date > .ahm-date-body { grid-column: 2 / 4; margin: 0 0 6px; }
+#side .ex-per .ahm-date > .ahm-modes, #side .ex-per .ahm-date > .ahm-hint, #side .ex-per .ex-pr-to .ahm-fmt { display: none; }
+#side .ex-per .ex-pr-from .ahm-date > .ahm-fmt { grid-column: 3; grid-row: 1; margin: 16px 0 8px; position: static; }
+#side .ex-per .ex-pr-from .ahm-date > .ahm-fmt .ahm-menu { position: absolute; inset: 52px 0 auto 0; width: auto; max-width: none; }
 #side .ex-per .ex-hint { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 18px; color: var(--ahm-muted); }
 
 /* ---- shared checkboxes: 18px squares, not the round theme default ---- */
 #side :is(#langFilter, .ex-pf) .checkbox { --radius-selector: 4px; --size: 18px; flex: none; }
 
-/* ---- the Foundation date field inside the place form (s47, s48): mode track, then format chip + preview, then the inputs.
-   sidebar.css styles every plain li and button and shell.css gives .ahm-menu a fixed width: both are overridden here for the form (request: the same in the Foundation CSS) ---- */
-#side .ex-pf .ahm-date { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; container-type: inline-size; min-width: 0; }
-#side .ex-pf .ahm-date > .ahm-modes { grid-column: 1 / -1; display: flex; width: 100%; padding: 3px; }
-#side .ex-pf .ahm-date > .ahm-modes input { flex: 1 1 0; width: auto; min-width: 0; height: 34px; min-height: 0; border-radius: 8px; font-size: 14px; }
-#side .ex-pf .ahm-date > .ahm-fmt { grid-column: 1; grid-row: 2; justify-self: start; position: relative; }
-#side .ex-pf .ahm-date > .ahm-hint { grid-column: 2; grid-row: 2; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: 700 15px/1.2 var(--font-serif); color: var(--content-color); }
-#side .ex-pf .ahm-date > .ahm-hint:empty { display: none; }
-#side .ex-pf .ahm-date > .ahm-date-body { grid-column: 1 / -1; grid-row: 3; }
-#side .ex-pf .ahm-fmt > summary { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; min-height: 0; padding: 0 10px; border: 0; border-radius: 14px; background: #e9e9e9; color: #333c43; font: 500 12px/1 var(--font-ui); box-shadow: none; list-style: none; }
-#side .ex-pf .ahm-fmt > summary > svg { width: 14px; height: 14px; color: var(--color-primary); }
-#side .ex-pf .ahm-fmt > summary > span[aria-hidden] { flex: none; width: 6px; height: 6px; margin: -3px 0 0 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; font-size: 0; rotate: 45deg; transition: rotate 150ms ease-out, translate 150ms ease-out; }
-#side .ex-pf .ahm-fmt[open] > summary > span[aria-hidden] { rotate: 225deg; translate: 0 3px; }
 /* the preview slot of fields.js also carries the error text (class text-error): here it moves under the field group, small, normal weight, wrapping */
-#side .ex-pf .ahm-date > .ahm-hint.text-error { grid-column: 1 / -1; grid-row: 4; margin: 4px 0 0; overflow: visible; white-space: normal; text-align: left; text-overflow: clip; font: 400 12px/1.4 var(--font-ui); color: var(--color-error); overflow-wrap: anywhere; }
-#side .ex-pf .ahm-date-g { min-width: 0; }
 /* one line of day, month, year, era; the pieces keep a width that shows their value, and wrap to a new line instead of being cut */
-#side .ex-pf .ahm-date-g .ahm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
-#side .ex-pf .ahm-date-g .ahm-row > [data-f="d"], #side .ex-pf .ahm-date-g .ahm-row > [data-f="m"] { flex: 0 0 56px; }
-#side .ex-pf .ahm-date-g .ahm-row > [data-f="n"] { flex: 0 0 72px; }
-#side .ex-pf .ahm-date-g .ahm-row > [data-f="mname"] { flex: 1 1 130px; min-width: 96px; height: 36px; padding: 0 8px; border: 1px solid #d6d2ba; border-radius: 8px; background-color: #edeada; font: 13px var(--font-ui); }
-#side .ex-pf .ahm-date-g .ahm-row > [data-f="y"] { flex: 0 0 80px; }
-#side .ex-pf .ahm-date-g .ahm-row > [hidden] { display: none; }
-@container (max-width: 420px) { #side .ex-pf .ahm-date-g .ahm-row > .ahm-seg { flex: 1 0 100%; } #side .ex-pf .ahm-date-g .ahm-row > .ahm-seg input { flex: 1 1 0; } }
-#side .ex-pf .ahm-date-g input[type="number"], #side .ex-pf input[type="number"] { flex: 1 1 auto; width: auto; min-width: 0; height: 36px; padding: 0 11px; border: 1px solid #d6d2ba; border-radius: 8px; background: #edeada; font: 13px var(--font-ui); appearance: textfield; }
+#side .ex-pf input[type="number"] { flex: 1 1 auto; width: auto; min-width: 0; height: 36px; padding: 0 11px; border: 1px solid #d6d2ba; border-radius: 8px; background: #edeada; font: 13px var(--font-ui); appearance: textfield; }
 #side .ex-pf input[type="number"]::-webkit-inner-spin-button, #side .ex-pf input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
-#side .ex-pf .ahm-date-g .ahm-seg { flex: none; padding: 2px; background: #e9e9e9; border: 1px solid #dadada; border-radius: 8px; }
-#side .ex-pf .ahm-date-g .ahm-seg input { width: auto; min-width: 2.4rem; height: 30px; min-height: 0; border-radius: 6px; font: 600 12px/1 var(--font-ui); color: #5c6a72; }
-#side .ex-pf .ahm-date-g .ahm-seg input:checked { background: var(--color-primary); color: #fff; box-shadow: none; }
 /* the pop-ups: a grey panel above the form, anchored to its button, rows without lines, titles in small capitals, example next to the format, tick at the right */
-#side .ex-pf .ahm-menu { position: absolute; position-area: none; inset: calc(100% + 4px) auto auto 0; z-index: 60; width: 300px; max-width: calc(100vw - 28px); min-width: 0; max-height: min(60vh, 440px); overflow: auto; padding: 4px; border: 1px solid #dadada; border-radius: 8px; background: #e9e9e9; color: #333c43; box-shadow: 0 8px 24px rgb(0 0 0 / .14); }
-#side .ex-pf .ahm-menu li { padding: 0; border: 0; background: none; cursor: default; }
-#side .ex-pf .ahm-menu li:first-child { border: 0; }
-#side .ex-pf .ahm-menu li.menu-title { padding: 10px 12px 4px; font: 600 11px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ahm-muted); }
-#side .ex-pf .ahm-menu li > :is(button, label) { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: #333c43; font: 400 14px/1.2 var(--font-ui); text-align: left; white-space: normal; cursor: pointer; }
-#side .ex-pf .ahm-menu li > button b { color: inherit; font-weight: 400; }
-#side .ex-pf .ahm-menu li > button small { margin: 0; opacity: 1; font-size: 12px; color: var(--ahm-muted); }
-#side .ex-pf .ahm-menu li > :is(button, label):hover { background: #dedede; }
-#side .ex-pf .ahm-menu li > button.menu-active, #side .ex-pf .ahm-menu li > label:has(input:checked) { background: #dedede; color: var(--color-primary); }
-#side .ex-pf .ahm-menu li > button.menu-active b { font-weight: 600; }
-#side .ex-pf .ahm-menu li > button.menu-active::after { content: "✓"; margin-left: auto; font-weight: 600; }
 
 /* ---- sources, new source, position (s65) ---- */
 #side .ex-srcrow input { margin-top: 1px; }
 #side .ex-srcrow b { font: 600 14px/1.3 var(--font-ui); }
 #side .ex-newsrc { padding: 0; border: 1px solid #e3dec4; border-radius: 10px; background: var(--bg2-bg-color); }
-#side .ex-newsrc[open] { border-left: 3px solid var(--color-primary); }
+#side .ex-newsrc[open] { }
 #side .ex-newsrc > summary { display: flex; align-items: center; justify-content: space-between; padding: 12px; list-style: none; cursor: pointer; }
 #side .ex-newsrc > summary::-webkit-details-marker, #side .ex-newsrc > summary::marker { display: none; content: ""; }
 #side .ex-newsrc > summary::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform .15s; }
@@ -276,13 +206,8 @@ body.ex-form #foot { display: none; }
 #side .ex-newsrc > summary { color: var(--content-color); font: 600 14px var(--font-ui); }
 
 /* ---- form frame numbers (protocss s64): title 17px Georgia 600, banner pad 12 14 r12, name card pad 10 r12, pills 28px #e9e9e9, inputs 36px ---- */
-#side #detail .ahm-title { font: 600 17px/normal var(--font-serif); margin: 0; }
-#side .ex-pin { display: block; font-size: 13px; margin-top: 6px; padding: 12px 14px; border: 1px solid #e3dec4; border-left: 3px solid var(--color-primary); border-radius: 12px; background: var(--bg2-bg-color); color: #7b858b; }
+#side .ex-pin { display: block; font-size: 13px; margin-top: 6px; padding: 12px 14px; border: 1px solid #e3dec4; border-radius: 12px; background: var(--bg2-bg-color); color: #7b858b; }
 #side .ex-pin > span { font: 12px/18px var(--font-ui); }
-#side .ex-pf .ahm-name { padding: 10px; margin: 0; border: 1px solid #e3dec4; border-radius: 12px; background: var(--bg2-bg-color); }
-#side .ex-pf .ahm-pill { border: 0; border-radius: 14px; background: #e9e9e9; height: 28px; min-height: 28px; padding: 0 11px; font: 500 12px/28px var(--font-ui); color: #333c43; }
-#side .ex-pf .ahm-pill.btn-primary { background: var(--color-primary); color: #fff; }
-#side .ex-pf .ahm-name [data-value="name"] { height: 36px; box-sizing: border-box; padding: 0 11px; border: 1px solid #d6d2ba; border-radius: 8px; background: #edeada; font: 13px var(--font-ui); color: #333c43; }
 #side .ex-pf .ex-unit { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 11px; border: 1px solid #d6d2ba; border-radius: 8px; background: #edeada; }
 #side .ex-pf .ex-unit input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; box-shadow: none; font: 13px var(--font-ui); appearance: textfield; }
 #side .ex-pf .ex-unit span { color: var(--ahm-muted); font-size: 13px; }
@@ -290,19 +215,8 @@ body.ex-form #foot { display: none; }
 #side .ex-pf > .ex-sec { margin: 16px 0 8px; }
 #side .ex-pin .ex-i { display: block; width: 14px; height: 14px; }
 #side .ex-pf .ahm-hint { margin: 6px 0 0; }
-#side .ex-pf .ex-addname { margin: 0; }
-#side .ex-pf .ahm-name { margin: 0 0 8px; }
-#side .ex-pf .ahm-name > * + * { margin-top: 10px; }
-#side .ex-pf .ahm-name > .card-body { padding: 0; gap: 10px; }
-#side .ex-pf .ahm-name { box-shadow: none; }
 /* name card spacing (protocss s7): pills 28, input row +8, period row +9 at 12/17.4, padding 10 */
-#side .ex-pf .ahm-name > .card-body { gap: 0; }
-#side .ex-pf .ahm-name .ahm-card-body > .ahm-row { margin-top: 8px; }
-#side .ex-pf .ahm-name .ahm-period { margin-top: 9px; padding: 0; min-height: 0; border: 0; font: 12px/17.4px var(--font-ui); align-items: center; gap: 8px; }
-#side .ex-pf .ahm-name .ahm-period .btn { min-height: 0; height: auto; padding: 0 4px; font-size: 12px; }
 /* name card buttons (s7): blue, the "up" arrow only from the second name on */
-#side .ex-pf .ahm-name .ahm-row .btn { color: var(--color-primary); }
-#side .ex-pf .ahm-name:first-child [data-act="up"] { display: none; }
 
 /* one chevron icon (pointing down), turned up while its control is open */
 #side .ex-chev { transition: rotate 150ms ease-out; }
@@ -310,7 +224,7 @@ body.ex-form #foot { display: none; }
 #side .ex-xall { display: inline-flex; align-items: center; gap: 4px; }
 #side .ex-xall .ex-i { width: 14px; height: 14px; }
 @media (prefers-reduced-motion: reduce) {
-  #side .ex-chev, #side .ex-pf .ahm-fmt > summary > span[aria-hidden], #side .ahm-more > summary::after { transition: none; }
+  #side .ex-chev, :is(#side, #dlg) .ahm-fmt > summary > span[aria-hidden], #side .ahm-more > summary::after { transition: none; }
 }
 
 /* the inline card opens and folds by its height (interpolate-size); without support it simply appears and goes at once */
@@ -322,15 +236,6 @@ body.ex-form #foot { display: none; }
 @media (prefers-reduced-motion: reduce) { #side .ex-card[data-mode] .ex-b { transition: none; } }
 
 /* ---- numbers of frames s28, s47, s65 (protocss) ---- */
-#side .ex-pf .ahm-menu { font-size: 13px; }
-#side .ex-pf .ahm-menu li.menu-title { padding: 6px 10px 2px; line-height: 14px; }
-#side .ex-pf .ahm-menu li > :is(button, label) { min-height: 33px; padding: 7px 10px; font-size: 13px; }
-#side .ex-pf .ahm-menu li > button.menu-active { background: #dcdfe1; font-weight: 600; }
-#side .ex-pf .ahm-date-g .ahm-seg { height: 32px; padding: 2px; border: 0; background: #edeada; }
-#side .ex-pf .ahm-date-g .ahm-seg input { height: 28px; }
-#side .ex-pf .ahm-name .ahm-period b { font-weight: 600; }
-#side .ex-pf .ahm-name .ahm-period > .ahm-row { min-height: 0; height: 17.4px; }
-#side .ex-pf .ahm-name .ahm-period .btn { height: 17.4px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-primary); font: 600 12px/17.4px var(--font-ui); }
 #side .ex-srcrow { padding: 5px 0; font-size: 13px; }
 #side .ex-srcrow b { font: 600 13px/1.4 var(--font-ui); }
 #side .ex-srcrow small { font: 12px/17.4px var(--font-ui); }
@@ -375,12 +280,11 @@ body.ex-form #foot { display: none; }
 #side .ex-search input, #side #q { font-size: 13px; }
 
 /* the date format menu opens under its own chip */
-#side .ex-pf .ahm-date > .ahm-fmt { position: relative; }
-#side .ex-pf .ahm-fmt .ahm-menu { position: absolute; inset: calc(100% + 4px) auto auto 0; width: min(340px, 100cqw); max-width: 100cqw; }
 /* the edit form: the card keeps the height of its form and the panel scrolls (it was squeezed to the panel height and cut its content) */
 body.ex-form #side #detail > .ex-card { flex: none; }
 /* the "+N" picker of the place form: the same rules as the borders form (shapes.css, "#side .bd-form"), scoped to the place form.
    They belong in the Foundation CSS (request in the report). */
+#side .ex-pf { --bd-line: #e3dec4; --bd-menu-line: #dcdcdc; }
 
 /* the open card is not a button: the hand shows only over real controls */
 #side .ex-card :is(.ex-lylist, .ex-names, .ex-notes, p, .ex-sec, .ex-chips) { cursor: default; }

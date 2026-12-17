@@ -78,3 +78,42 @@ const kit = {
     form.querySelectorAll('[data-field-error]').forEach((n) => n.remove());
   },
 };
+
+// Every dropdown (<details class="dropdown">: year format, "+N" pickers) closes on a click outside it and on Escape; an
+// Escape that closed one does nothing else. Capture phase, so a handler that stops a click cannot keep a menu open.
+/** Closes the open dropdowns except `except`; returns how many it closed. */
+const closeMenus = (except) => {
+  const open = [...document.querySelectorAll('details.dropdown[open]')].filter((d) => d !== except);
+  open.forEach((d) => (d.open = false));
+  return open.length;
+};
+document.addEventListener('click', (e) => closeMenus(e.target.closest ? e.target.closest('details.dropdown') : null), true);
+document.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenus() && e.stopImmediatePropagation(), true);
+
+/** A dropdown that would be cut at the bottom of its panel opens upward when there is room above, or scrolls into view. */
+const fitMenu = (d) => {
+  const m = d.querySelector('.ahm-menu');
+  if (!m) return;
+  d.classList.remove('ahm-up');
+  const bar = [...document.querySelectorAll('#side .ahm-pin')].find((b) => b.offsetParent), // the pinned bar of the tab, wherever the tab keeps it
+    limit = Math.min(window.innerHeight, bar ? bar.getBoundingClientRect().top : window.innerHeight) - 8,
+    r = m.getBoundingClientRect(),
+    room = d.getBoundingClientRect().top - 60;
+  if (r.bottom <= limit) return;
+  if (room >= r.height) d.classList.add('ahm-up');
+  else m.scrollIntoView({ block: 'nearest' });
+};
+document.addEventListener('toggle', (e) => e.target.matches && e.target.matches('details.dropdown[open]') && fitMenu(e.target), true);
+// The pinned bar of a form is fixed to the bottom of the panel: it needs the panel's left edge, width and bottom edge.
+const side = document.getElementById('side');
+if (side && typeof ResizeObserver === 'function') {
+  const sync = () => {
+    const r = side.getBoundingClientRect(), s = document.documentElement.style;
+    s.setProperty('--side-l', r.left + 'px');
+    s.setProperty('--side-w', r.width + 'px');
+    s.setProperty('--side-b', Math.max(0, window.innerHeight - r.bottom) + 'px');
+  };
+  new ResizeObserver(sync).observe(side);
+  window.addEventListener('resize', sync);
+  sync();
+}

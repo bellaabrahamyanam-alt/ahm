@@ -93,3 +93,4 @@ Design scale (from the author, v11): icon button 32 · item tile 32 · field 36 
 4. Delete layer: modal (s69) vs inline bar (s85/s86); delete river is an inline bar (s107) [modal for border, route, layer, type; the river bar as drawn in s107 until the owner says one pattern].
 5. No frame for: hover popup and point card of a place on the map, GeoJSON import result, loading states of More, desktop-wide panel [extend the same states as s60, s109-s111].
 6. Frame numbers skip (s004-s006, ...): not missing frames.
+7. Owner decision 2026-12-09: the place card has no expand / collapse / larger-panel buttons; frames s97 (dock) and s98 (whole panel) are not built as switchable states (the dock card opened from the map keeps only a close button). Explore is built from s3, s71, s70 (inline card) and the dock card without size controls.

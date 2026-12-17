@@ -1,3 +1,4 @@
+/* global AHM_CONFIG, closeDetail, cur, document, getComputedStyle, languages, layerNotes, layers, lyById, lyFail, lyLoaded, lyMembers, lyOpen, lyRender, lyRenderState, lySet, lyStartEdit, lyState, notes, openDlg, places, run, searchOptions, shapes, tab, update, window */ // page globals, used inside pg.evaluate
 // Layers tab (tasks/layers.md): the rule test runs in node; the screens run in a real browser (Chromium via Playwright, MapLibre stubbed),
 // the same pattern as ui-more.test.js. Data is put into the page with lySet(), so the tests do not depend on the sample layers of the dev server.
 const { test, ok, eq } = require('./lib/harness');
@@ -25,7 +26,7 @@ test('ui-layers: layers.js builds no markup outside the marked legacy block; the
   const css = read('app/css/layers.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const loose = css.split('\n').filter((l) => /^[^\s}@]/.test(l) && !/^#side\b/.test(l));
   ok(loose.length === 0, 'every rule of layers.css starts with #side: ' + loose.slice(0, 2).join(' | '));
-  for (const id of ['t-ly-card', 't-ly-desc', 't-ly-prow', 't-ly-noteact', 't-ly-pick', 't-ly-chip', 't-ly-form', 't-ly-descrow', 't-ly-sw']) ok(html.includes(`<template id="${id}">`), id + ' exists');
+  for (const id of ['t-ly-card', 't-ly-desc', 't-ly-prow', 't-ly-noteact', 't-ly-pick', 't-ly-chip', 't-ly-form', 't-ly-descrow', 't-sw']) ok(html.includes(`<template id="${id}">`), id + ' exists');
 });
 
 test('ui-layers: dev server: layer_note_delete archives ONE note, updates the index, refuses an unknown or malformed note', async () => {
@@ -159,7 +160,7 @@ const card = (id) => `#lyList li[data-lid="${id}"]`;
 const overflow = (pg) =>
   E(pg, () => {
     const box = document.querySelector('#tab-layers').getBoundingClientRect();
-    return [...document.querySelectorAll('#tab-layers *')].filter((e) => e.offsetParent && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > box.right + 1).map((e) => e.id || e.className).slice(0, 5);
+    return [...document.querySelectorAll('#tab-layers *')].filter((e) => e.offsetParent && !e.closest('.ahm-pin') && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > box.right + 1).map((e) => e.id || e.className).slice(0, 5);
   });
 
 scenario('ui-layers: list (s085): three cards sorted by name, colour edge, category in capitals, counts, one join per card, Add layer pinned; nothing sticks out of 400 px', async (pg) => {
@@ -169,23 +170,23 @@ scenario('ui-layers: list (s085): three cards sorted by name, colour edge, categ
   ok(/places?/.test(await pg.locator(card('B') + ' .ly-meta').innerText()) && /1 border/.test(await pg.locator(card('B') + ' .ly-meta').innerText()), 'meta: places and borders');
   eq('STATE OR KINGDOM', (await pg.locator(card('B') + ' .ly-catname').innerText()).toUpperCase());
   ok(await E(pg, () => document.querySelector('#lyList li[data-lid="B"]').style.getPropertyValue('--ly-c') === '#b3261e'), 'the colour edge comes from the layer colour');
-  eq(3, await pg.locator(card('B') + ' .ly-tri input[type=radio]').count(), 'show, only, hide');
-  eq('show', await pg.locator(card('B') + ' .ly-tri input:checked').getAttribute('value'));
+  eq(3, await pg.locator(card('B') + ' .ahm-tri input[type=radio]').count(), 'show, only, hide');
+  eq('show', await pg.locator(card('B') + ' .ahm-tri input:checked').getAttribute('value'));
   ok(await pg.locator('#lyNew').isVisible(), 'Add layer is shown to an editor');
   eq([], await overflow(pg), 'no element sticks out of the 400 px panel');
 });
 
 scenario('ui-layers: show / only / hide: the three-state join changes the filters, the look follows, a hidden layer is greyed, the Explore chip appears', async (pg) => {
-  await pg.click(card('B') + ' .ly-tri label:nth-child(2)');
+  await pg.click(card('B') + ' .ahm-tri label:nth-child(2)');
   eq(['B'], await E(pg, () => [...lyState.only]));
-  eq('only', await pg.locator(card('B') + ' .ly-tri input:checked').getAttribute('value'));
-  await pg.click(card('B') + ' .ly-tri label:nth-child(3)');
+  eq('only', await pg.locator(card('B') + ' .ahm-tri input:checked').getAttribute('value'));
+  await pg.click(card('B') + ' .ahm-tri label:nth-child(3)');
   eq([[], ['B']], await E(pg, () => [[...lyState.only], [...lyState.hide]]), 'hide replaces only');
   eq('hide', await E(pg, () => document.querySelector('#lyList li[data-lid="B"]').dataset.state));
   ok(Number(await pg.locator(card('B') + ' .ly-title').evaluate((e) => getComputedStyle(e).opacity)) < 1, 'the hidden layer is greyed');
   eq(1, await pg.locator('#lyActive .ly-fchip').count(), 'the filter shows in Explore as one chip');
   ok(/not in/.test(await pg.locator('#lyActive .ly-fchip').innerText()));
-  await pg.click(card('B') + ' .ly-tri label:nth-child(1)');
+  await pg.click(card('B') + ' .ahm-tri label:nth-child(1)');
   eq([[], []], await E(pg, () => [[...lyState.only], [...lyState.hide]]), 'show removes the filter');
   eq(0, await pg.locator('#lyActive .ly-fchip').count());
 });
@@ -215,7 +216,7 @@ scenario('ui-layers: card (s086): opens in place, three places then "+ 4 more", 
   eq(2, await pg.locator(card('A') + ' [data-shapes] > li').count(), 'borders and routes');
   eq(0, await pg.locator(card('A') + ' [data-shapes] [data-lyact=leave]:visible').count(), 'no x on borders');
   ok(/Tigranes the Great/.test(await pg.locator(card('A') + ' .ly-descs').innerText()), 'description shown');
-  eq(1, await pg.locator(card('A') + ' [data-notes] article').count(), 'the note is the Foundation note');
+  eq(1, await pg.locator(card('A') + ' [data-notes] .ex-note').count(), 'the note is the Foundation note');
   eq('Sources', (await pg.locator(card('A') + ' [data-notes] h4').innerText()).trim());
   for (const a of ['editlayer', 'editplaces', 'fit', 'delete', 'addnote']) ok(await pg.locator(card('A') + ` [data-lyact=${a}]`).isVisible(), a + ' is there for an administrator');
   ok(await pg.locator(card('A') + ' [data-login]').isHidden(), 'no login line for an editor');
@@ -224,9 +225,9 @@ scenario('ui-layers: card (s086): opens in place, three places then "+ 4 more", 
   const look = await E(pg, () => {
     const li = document.querySelector('#lyList li[data-lid="A"]'),
       name = li.querySelector('.ly-name');
-    return { bar: getComputedStyle(li, '::before').content, onClass: li.classList.contains('on'), nameColor: getComputedStyle(name).color, cardColor: getComputedStyle(li).color };
+    return { bar: getComputedStyle(li, '::before').content === '""' ? 'bar' : getComputedStyle(li, '::before').content, onClass: li.classList.contains('on'), nameColor: getComputedStyle(name).color, cardColor: getComputedStyle(li).color };
   });
-  eq({ bar: 'none', onClass: false }, { bar: look.bar, onClass: look.onClass }, 'no accent bar on top of the colour edge');
+  eq({ bar: 'bar', onClass: false }, { bar: look.bar, onClass: look.onClass }, 'the colour edge is the straight bar of the shared card look (no leaked li.on rule)');
   eq(look.cardColor, look.nameColor, 'the layer name is not drawn in the link colour');
   await pg.click(card('A') + ' .ly-title');
   eq(3, await pg.locator('#lyList > li').count(), 'the list is back');
@@ -289,7 +290,7 @@ scenario('ui-layers: form (s088): name is required (inline error, nothing sent),
   await pg.click('#lyFormBox [data-act=adddesc]');
   await pg.fill('#lyFormBox .ly-descrow textarea', 'Wars of Babylon.');
   await pickCat(pg, '#lyFCat', 'c2');
-  await pg.click('#lyFormBox .ly-swatches label >> nth=2');
+  await pg.click('#lyFormBox [data-swatches] label >> nth=2');
   ok(await pg.locator('#lyUseColor').isChecked(), 'choosing a swatch ticks "use a colour"');
   eq([], await overflow(pg));
   await pg.click('#lyFormBox [data-act=save]');
@@ -314,7 +315,7 @@ scenario('ui-layers: form edit: the layer fills the fields; Cancel closes withou
   eq('Tigranes the Great’s campaigns into Syria and Cappadocia, 83–69 BCE.', await pg.locator('#lyFormBox .ly-descrow textarea').inputValue());
   eq('c2', await pg.locator('#lyFCat').inputValue());
   ok(await pg.locator('#lyUseColor').isChecked());
-  eq('#2c6291', await pg.locator('#lyFormBox .ly-swatches input:checked').inputValue(), 'a stored colour is kept even when it is not one of the swatches');
+  eq('#2c6291', await pg.locator('#lyFormBox [data-swatches] input:checked').inputValue(), 'a stored colour is kept even when it is not one of the swatches');
   await pg.click('#lyFormBox [data-act=cancel]');
   ok(await pg.locator('#ly-form-view').isHidden() && (await pg.locator('#ly-list-view').isVisible()));
   eq(0, (await E(pg, () => window.__posts)).length);
@@ -346,7 +347,7 @@ scenario('ui-layers: visitor: no Add layer, no edit tools, the login line is sho
   ok(await pg.locator(card('A') + ' [data-lyact=fit]').isVisible(), 'Fit map stays');
   ok(await pg.locator(card('A') + ' [data-places] [data-lyact=leave]').first().isHidden(), 'no x on places');
   eq('Log in to change layers.', (await pg.locator(card('A') + ' [data-login]').innerText()).trim());
-  await pg.click(card('A') + ' .ly-tri label:nth-child(2)');
+  await pg.click(card('A') + ' .ahm-tri label:nth-child(2)');
   eq(['A'], await E(pg, () => [...lyState.only]));
 });
 
@@ -382,9 +383,9 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   eq(1, await pg.locator(lis).count(), 'the sample layer is listed');
   ok((await pg.locator('#more-cat').count()) === 1 && (await pg.locator('#tab-layers #catList').count()) === 0, 'categories are in the More tab, not in Layers');
   const total = await E(pg, () => run(searchOptions()).length);
-  await pg.click(lis + ' .ly-tri label:nth-child(2)');
+  await pg.click(lis + ' .ahm-tri label:nth-child(2)');
   eq(3, await E(pg, () => run(searchOptions()).length), 'Only: 3 places of ' + total);
-  await pg.click(lis + ' .ly-tri label:nth-child(3)');
+  await pg.click(lis + ' .ahm-tri label:nth-child(3)');
   eq(total - 3, await E(pg, () => run(searchOptions()).length), 'Hide: NOT IN');
   await pg.click('[data-tab=explore]');
   await pg.click('#lyActive .ly-fchip');
@@ -438,8 +439,8 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   await pg.click('#dSave');
   await pg.waitForTimeout(900);
   ok(await E(pg, () => { const p = places.find((p) => p.names.some((n) => n.name === 'Newtown')); return lyMembers[lyState.open].has(p.id) && notes.find((n) => n.place === p.id).layers.includes(lyState.open); }), 'joined the layer, note tagged');
-  eq(1, await pg.locator('#detail .ly-chip').count(), 'place details list the layer');
-  await pg.click('#detail [data-lyact=leave]');
+  eq(1, await pg.locator('#list .ex-card .ex-chip [data-ex="golayer"]').count(), 'place details list the layer');
+  await pg.click('#list .ex-card [data-ex="leave"]');
   await pg.waitForTimeout(800);
   ok((await E(pg, () => places.some((p) => p.names.some((n) => n.name === 'Newtown')))) && (await pg.locator('#detail .ly-chip').count()) === 0, 'removed from the layer, the place stays');
   // delete through the modal
@@ -456,8 +457,9 @@ scenario('ui-layers: hover: the join and the rows react, the card itself keeps i
   const bg = (sel) => pg.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundColor);
   const card0 = await bg(card('B'));
   await hov(card('B') + ' .ly-meta');
-  eq(card0, await bg(card('B')), 'hovering a card does not repaint the whole card');
-  const j = card('B') + ' .ly-tri label:nth-child(2)';
+  eq('rgb(246, 248, 228)', await bg(card('B')), 'hovering a card gives it the hover colour every list item has (Explore, Borders, Routes, Layers)');
+  ok(card0 !== 'rgb(246, 248, 228)', 'and it was another colour before');
+  const j = card('B') + ' .ahm-tri label:nth-child(2)';
   const before = await bg(j);
   await hov(j);
   ok((await bg(j)) !== before, 'the hovered join button changes colour');
@@ -481,10 +483,10 @@ scenario('ui-layers: hover: the join and the rows react, the card itself keeps i
 
 scenario('ui-layers: a note of the layer (s086): pencil and red trash; Delete asks first, then sends layer_note_delete; Cancel sends nothing; a visitor has neither', async (pg) => {
   await pg.click(card('A') + ' .ly-title');
-  const n = card('A') + ' [data-notes] article';
+  const n = card('A') + ' [data-notes] .ex-note';
   eq(1, await pg.locator(n + ' [data-lyact=editnote]').count());
   ok(await pg.locator(n + ' [data-lyact=deletenote]').isVisible(), 'the trash icon is there');
-  ok(/error/.test(await pg.locator(n + ' [data-lyact=deletenote]').getAttribute('class')), 'and red');
+  ok(/ex-danger/.test(await pg.locator(n + ' [data-lyact=deletenote]').getAttribute('class')), 'and red');
   await pg.click(n + ' [data-lyact=deletenote]');
   ok(/Delete the note “Sources”\?/.test(await pg.locator('#ahm-confirm .ahm-title').innerText()));
   await pg.click('#ahm-confirm form.modal-action button[value=cancel]');
@@ -503,8 +505,8 @@ scenario('ui-layers: form (s088): the date field is one row "Unknown | Exact" + 
   await pg.locator(from + 'input[value=exact]').check();
   const box = (sel) => pg.locator(sel).first().boundingBox();
   const track = await box(from + '.ahm-modes'), pill = await box(from + '.ahm-fmt > summary'), val = await box(from + '.ahm-date-g input[data-f=y]'), era = await box(from + '.ahm-date-g .ahm-seg');
-  ok(Math.abs(track.y - pill.y) < 12, 'track and format pill share a row: ' + track.y + ' / ' + pill.y);
-  ok(val.y > track.y + track.height - 2, 'the value row is below');
+  ok(pill.y > track.y + track.height - 2, 'the shared date block: modes first, the format pill below: ' + track.y + ' / ' + pill.y);
+  ok(val.y > pill.y + pill.height - 2, 'the value row is below');
   ok(Math.abs(val.y - era.y) < 12 && era.x > val.x + val.width - 2, 'the value and CE | BCE share a row');
   ok(val.width > 120, 'the value field takes the free width: ' + val.width);
   eq('999px', await pg.locator(from + '.ahm-fmt > summary').evaluate((e) => getComputedStyle(e).borderTopRightRadius.replace(/^[\d.]+px$/, '999px')), 'a pill, no frame');
@@ -520,10 +522,10 @@ scenario('ui-layers: form (s088): the date field is one row "Unknown | Exact" + 
   ok(/start/.test(parts.justify) && !/between/.test(parts.justify), 'the example follows the format, it is not pushed to the far right: ' + parts.justify);
   await pg.keyboard.press('Escape');
   // colour block
-  const use = await box('#lyUseColor'), sw = await box('#lyFormBox .ly-sw');
+  const use = await box('#lyUseColor'), sw = await box('#lyFormBox .ahm-sw');
   if (daisy()) ok(use.width >= 20 && use.width <= 26, 'checkbox about 22 px: ' + use.width); // the size comes from daisyUI: without its CSS the browser draws a 13 px box
-  ok(sw.width >= 30 && sw.height >= 30, 'swatch with its ring about 32 px: ' + sw.width);
-  eq(7, await pg.locator('#lyFormBox .ly-sw').count(), 'seven swatches');
+  ok(sw.width >= 20 && sw.height >= 20, 'the shared swatch of Routes, 22 px: ' + sw.width);
+  eq(7, await pg.locator('#lyFormBox .ahm-sw').count(), 'seven swatches');
 });
 
 scenario('ui-layers: form: the "+N" language picker opens under its pill row, inside the panel', async (pg) => {
@@ -532,6 +534,7 @@ scenario('ui-layers: form: the "+N" language picker opens under its pill row, in
   });
   await pg.click('#lyNew');
   const more = '#lyFormBox .ahm-name .ahm-more';
+  await pg.locator(more).first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {}); // the row is fitted by a ResizeObserver, after the form opens
   ok(await pg.locator(more).first().isVisible(), 'a +N button appears when the languages do not fit');
   await pg.click(more + ' > summary');
   const menu = more + ' .ahm-menu';

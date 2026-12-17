@@ -90,7 +90,7 @@ const CORE = [
 ];
 
 test('contract I-3: the core functions of INTERFACES.md exist with the same names', () => {
-  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'datefield.js', 'layer-rules.js', 'search.js', 'searchfield.js', 'period.js']);
+  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'search.js', 'searchfield.js', 'period.js']);
   for (const k of CORE) ok(typeof p.X(k) === 'function', k + ' is missing from the core (or sidebar/period.js for periodActive)');
   ok(p.X('DATE_FORMATS') !== undefined, 'DATE_FORMATS');
 });
@@ -99,7 +99,7 @@ test('contract I-3: the core functions of INTERFACES.md exist with the same name
 const NEW_CORE = ['loadTypes', 'typeLabel', 'loadShapes', 'layerAllowsShape'];
 
 test('contract I-3 [1.5]: the new core names are not required yet, but a name that exists is a function', () => {
-  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'datefield.js', 'layer-rules.js', 'search.js', 'searchfield.js', 'period.js']);
+  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'search.js', 'searchfield.js', 'period.js']);
   for (const k of NEW_CORE) ok(['undefined', 'function'].includes(p.X(`typeof ${k}`)), k + ' must be a function when it exists');
 });
 

@@ -151,7 +151,23 @@ $("#geo").addEventListener("keydown", (e) => {
   }
 });
 // ---- add place / add note / edit place ----
-dfWire($("#nDate"));
+
+// ---- the note fields of the dialog, one for notes of places, layers, borders and routes ----
+function noteFill(note) {
+  $("#nLang").innerHTML = langOptions(note ? note.lang : $("#lang").value || "en");
+  $("#nDate").replaceChildren(fields.date(note ? note.date : null));
+  $("#nTitle").value = note ? note.title : "";
+  $("#nText").value = note ? (noteText[note.id] || note.text).trim() : "";
+}
+/** What was typed, as the note to save; throws when the title or the text is missing. */
+function noteRead(note) {
+  const title = $("#nTitle").value.trim(),
+    text = $("#nText").value.trim();
+  if (!title) throw Error("A note needs a title.");
+  if (!text) throw Error("Write the note text.");
+  const date = fields.dateRead($("#nDate .ahm-date"), "Note date"); // optional: null when the date is unknown
+  return { id: note && note.id, lang: $("#nLang").value, title, date, text };
+}
 
 function openDlg(mode, p, note) {
   dlg = { mode, p, note };
@@ -177,10 +193,7 @@ function openDlg(mode, p, note) {
       ),
     );
   lyDlgLayers(mode, p, note);
-  $("#nLang").innerHTML = langOptions(note ? note.lang : $("#lang").value || "en");
-  $("#nDate").innerHTML = dfHTML("n-date", note ? note.date : null);
-  $("#nTitle").value = note ? note.title : "";
-  $("#nText").value = note ? (noteText[note.id] || note.text).trim() : "";
+  noteFill(note);
   $("#dlg").showModal();
 }
 $("#dCancel").onclick = () => $("#dlg").close();
@@ -202,24 +215,16 @@ async function saveAndShow(body) {
 $("#dSave").onclick = async () => {
   if (dlg.mode === "lnote") return lyDlgSave(); // a note of a layer
   const body = {},
-    text = $("#nText").value.trim(),
     tagged = lyDlgChecked();
   try {
     if (dlg.mode === "place") {
       body.place = readPlaceForm($("#dPlaceForm"));
       if (tagged.length) body.layer_ids = tagged;
     } else body.place_id = dlg.p.id;
-    if (text) {
-      if (!$("#nTitle").value.trim()) throw Error("A note needs a title.");
-      body.note = {
-        id: dlg.note && dlg.note.id,
-        lang: $("#nLang").value,
-        title: $("#nTitle").value.trim(),
-        date: dfRead($("#nDate .df"), "Note date"), // optional: null when the date is unknown
-        text,
-      };
+    if (dlg.mode === "note" || $("#nText").value.trim()) { // a new place may come without a note
+      body.note = noteRead(dlg.note);
       if (tagged.length || dlg.mode === "note") body.note.layers = tagged;
-    } else if (dlg.mode === "note") throw Error("Write the note text.");
+    }
     await saveAndShow(body);
     $("#dlg").close();
     AHM.map.setPick(null);
@@ -247,8 +252,10 @@ function editPlace(p) {
       ex.mode = "inline";
       show(cur.id);
     };
-    const bar = f.querySelector(".ahm-bar");
+    const bar = f.querySelector(".ahm-pin");
     if (card) {
+      card.dataset.editing = "1"; // the header is the one of a list card (chevron), as the Borders edit view
+      card.querySelector(".ex-ch").hidden = false;
       card.querySelector(".ex-b").replaceChildren(f);
       $("#detail").append(bar); // the Save / Cancel bar sits under the card, at the bottom of the panel (s7)
     } else $("#detail").replaceChildren(f);
@@ -282,7 +289,7 @@ function newPlace(p) {
   f.querySelector("[data-body]").after(err);
   f.querySelector('[data-act="save"]').onclick = saveNewPlace;
   f.querySelector('[data-act="cancel"]').onclick = endNewPlace;
-  const bar = f.querySelector(".ahm-bar");
+  const bar = f.querySelector(".ahm-pin");
   $("#detail").replaceChildren(f);
   $("#detail").append(bar);
   $("#dock").hidden = $("#detail").hidden = false;

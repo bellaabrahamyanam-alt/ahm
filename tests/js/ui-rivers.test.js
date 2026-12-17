@@ -47,7 +47,7 @@ test('rivers (node): the markup is static, inside the two regions; the rivers sc
   const tpl = html.slice(html.indexOf('<!-- ahm:region tpl-rivers -->'), html.indexOf('<!-- /ahm:region tpl-rivers -->'));
   ok(tabR.length > 500 && tpl.length > 500, 'both regions exist');
   for (const id of ['rvSel', 'rvCard', 'rvBox', 'rvByArea', 'rvArea', 'rvAreaRes', 'rvCount', 'rvOnly', 'rvZoom', 'rvClear', 'rvSelList', 'rvLoading', 'rvLoadErr', 'rvRetry', 'rvEmpty', 'rvNone', 'rvReset']) ok(tabR.includes(`id="${id}"`), '#' + id);
-  for (const id of ['t-rv-addbtn', 't-rv-selfoot', 't-rv-add', 't-rv-res', 't-rv-shown', 't-rv-selrow', 't-rv-area', 't-rv-draw', 't-rv-name', 't-rv-layers', 't-rv-lyopt', 't-rv-notedel', 't-rv-credit', 't-rv-lock']) ok(tpl.includes(`<template id="${id}">`), 'template ' + id);
+  for (const id of ['t-rv-addbtn', 't-rv-selfoot', 't-rv-add', 't-rv-res', 't-rv-shown', 't-rv-selrow', 't-rv-area', 't-rv-draw', 't-rv-name', 't-rv-notedel', 't-rv-credit', 't-rv-lock']) ok(tpl.includes(`<template id="${id}">`), 'template ' + id);
   ok(!/<section/.test(tabR + tpl), 'no <section> in a template (tab() hides it)');
   ok(html.includes('<script src="js/sidebar/rivers.js"></script>') && html.indexOf('sidebar/shapes.js') < html.indexOf('sidebar/rivers.js'), 'rivers.js is loaded after shapes.js');
   const css = read('app/css/shapes.css'),
@@ -176,14 +176,14 @@ scenario('rivers (browser): list: intro with More, search, count + fit, rows wit
   eq(1, await rows(pg).count(), 'search narrows the list');
   await pg.fill('#shQ', '');
   const row = rows(pg).first();
-  const off = () => row.locator('.bd-off').evaluate((e) => getComputedStyle(e).display);
-  eq('none', await off(), 'a visible river shows the open eye');
-  await row.locator('.bd-eye').click();
+  const off = () => row.locator('.ahm-tri input:checked').getAttribute('value');
+  eq('show', await off(), 'a visible river has Show selected');
+  await row.locator('.ahm-tri label').nth(1).click();
   eq(1, await pg.evaluate(() => sh.hidden.size), 'the eye hides the river on the map');
-  eq('block', await off(), 'and shows the off-eye');
-  await row.locator('.bd-eye').click();
+  eq('hide', await off(), 'and Hide when hidden');
+  await row.locator('.ahm-tri label').nth(0).click();
   eq(0, await pg.evaluate(() => sh.hidden.size), 'the eye shows it again');
-  eq('sticky', await pg.locator('#shAdd .bd-pin').evaluate((e) => getComputedStyle(e).position), 'Add river is pinned');
+  eq('sticky', await pg.locator('#shAdd .ahm-pin').evaluate((e) => getComputedStyle(e).position), 'Add river is pinned');
   ok(/Add river/.test(await pg.locator('#shAdd').innerText()), 'the pinned button reads Add river');
   eq(true, await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.body').scrollWidth <= document.querySelector('.body').clientWidth + 1), 'no sideways scroll at 400px');
   await pg.evaluate(() => tab('shapes'));
@@ -360,12 +360,13 @@ scenario('rivers (browser): card: icons, versions, look, layers menu, notes; vis
   await card.locator('#shWidth').evaluate((e) => { e.value = '7'; e.dispatchEvent(new globalThis.Event('input', { bubbles: true })); e.dispatchEvent(new globalThis.Event('change', { bubbles: true })); });
   await pg.waitForTimeout(500);
   ok((await pg.evaluate((i) => shapes.find((s) => s.id === i).width, id)) !== w0 || w0 === 7, 'the width slider changes the river');
-  // layers menu: a popover
-  const btn = card.locator('#rvLyBtn');
+  // layers menu: the shared "Add to a layer" button
+  const btn = card.locator('.ahm-addly summary');
   if (await btn.count()) {
     await btn.click();
-    ok(await pg.evaluate(() => document.querySelector('#rvLyMenu').matches(':popover-open') || !document.querySelector('#rvLyMenu').hidden), 'the Add to a layer menu opens');
+    ok(await card.locator('.ahm-addly-menu').isVisible(), 'the Add to a layer menu opens');
     await pg.keyboard.press('Escape');
+    ok(await card.locator('.ahm-addly-menu').isHidden(), 'Escape closes it');
   }
   // the delete confirmation: a modal over the page, the card keeps its content
   await card.locator('[data-rvact=delete]').first().click();
@@ -409,10 +410,10 @@ scenario('rivers (browser): modern CSS: support check, and the screen works with
   ok(!(await pg.evaluate(() => 'commandForElement' in globalThis.HTMLButtonElement.prototype)), 'invoker commands are off in this scenario');
   await pg.evaluate(() => { shOpen(shapes.find((x) => x.type === 'waterway').id); });
   const card = pg.locator('#shList .bd-open');
-  await card.locator('#rvLyBtn').click();
-  ok(await pg.evaluate(() => document.querySelector('#rvLyMenu').matches(':popover-open')), 'the Add to a layer menu opens without invoker commands');
+  await card.locator('.ahm-addly summary').click();
+  ok(await card.locator('.ahm-addly-menu').isVisible(), 'the Add to a layer menu opens without invoker commands');
   await pg.keyboard.press('Escape');
-  ok(!(await pg.evaluate(() => document.querySelector('#rvLyMenu').matches(':popover-open'))), 'and closes with Escape');
+  ok(await card.locator('.ahm-addly-menu').isHidden(), 'and closes with Escape');
   // rows are separated whether the gap rule or the border fallback is used
   const sep = await rows(pg).nth(1).evaluate((e) => getComputedStyle(e).borderTopWidth + ' ' + getComputedStyle(e.parentElement).getPropertyValue('row-rule-width'));
   ok(/[1-9]/.test(sep), 'a divider is drawn between rows: ' + sep);

@@ -76,10 +76,34 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 
 /* ---- shared fields ---- */
 .ahm-wrap { flex-wrap: wrap; }
+/* The date block (fields.date), one look everywhere: the one of the Explore PERIOD filter. */
 .ahm-date { display: flex; flex-direction: column; gap: 0.5rem; }
-.ahm-date-g .ahm-row { flex-wrap: wrap; }
-.ahm-date-g input[type="number"], .ahm-date-g select { width: 4.5rem; }
-.ahm-date-g input[data-f="y"] { width: 5.5rem; }
+:is(#side, #dlg) .ahm-date { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; container-type: inline-size; min-width: 0; }
+:is(#side, #dlg) .ahm-date > .ahm-modes { grid-column: 1 / -1; display: flex; width: 100%; padding: 3px; }
+:is(#side, #dlg) .ahm-date > .ahm-modes input { flex: 1 1 0; width: auto; min-width: 0; height: 34px; min-height: 0; border-radius: 8px; font-size: 14px; }
+:is(#side, #dlg) .ahm-date > .ahm-fmt { grid-column: 1; grid-row: 2; justify-self: start; position: relative; }
+:is(#side, #dlg) .ahm-date > .ahm-hint { grid-column: 2; grid-row: 2; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: 700 15px/1.2 var(--font-serif); color: var(--content-color); }
+:is(#side, #dlg) .ahm-date > .ahm-hint:empty { display: none; }
+:is(#side, #dlg) .ahm-date > .ahm-date-body { grid-column: 1 / -1; grid-row: 3; }
+:is(#side, #dlg) .ahm-fmt > summary { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; min-height: 0; padding: 0 10px; border: 0; border-radius: 14px; background: #e9e9e9; color: #333c43; font: 500 12px/1 var(--font-ui); box-shadow: none; list-style: none; }
+:is(#side, #dlg) .ahm-fmt > summary > svg { width: 14px; height: 14px; color: var(--color-primary); }
+:is(#side, #dlg) .ahm-fmt > summary > span[aria-hidden] { flex: none; width: 6px; height: 6px; margin: -3px 0 0 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; font-size: 0; rotate: 45deg; transition: rotate 150ms ease-out, translate 150ms ease-out; }
+:is(#side, #dlg) .ahm-fmt[open] > summary > span[aria-hidden] { rotate: 225deg; translate: 0 3px; }
+:is(#side, #dlg) .ahm-date > .ahm-hint.text-error { grid-column: 1 / -1; grid-row: 4; margin: 4px 0 0; overflow: visible; white-space: normal; text-align: left; text-overflow: clip; font: 400 12px/1.4 var(--font-ui); color: var(--color-error); overflow-wrap: anywhere; }
+:is(#side, #dlg) .ahm-date-g { min-width: 0; }
+:is(#side, #dlg) .ahm-date-g .ahm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+:is(#side, #dlg) .ahm-date-g .ahm-row > [data-f="d"], :is(#side, #dlg) .ahm-date-g .ahm-row > [data-f="m"] { flex: 0 0 56px; }
+:is(#side, #dlg) .ahm-date-g .ahm-row > [data-f="n"] { flex: 0 0 72px; }
+:is(#side, #dlg) .ahm-date-g .ahm-row > [data-f="mname"] { flex: 1 1 130px; min-width: 96px; height: 36px; padding: 0 8px; border: 1px solid #d6d2ba; border-radius: 8px; background-color: #edeada; font: 13px var(--font-ui); }
+:is(#side, #dlg) .ahm-date-g .ahm-row > [data-f="y"] { flex: 1 1 80px; }
+:is(#side, #dlg) .ahm-date-g .ahm-row > [hidden] { display: none; }
+:is(#side, #dlg) .ahm-date-g input[type="number"] { flex: 1 1 auto; width: auto; min-width: 0; height: 36px; padding: 0 11px; border: 1px solid #d6d2ba; border-radius: 8px; background: #edeada; font: 13px var(--font-ui); appearance: textfield; }
+:is(#side, #dlg) .ahm-date-g .ahm-seg { flex: none; padding: 2px; background: #e9e9e9; border: 1px solid #dadada; border-radius: 8px; }
+:is(#side, #dlg) .ahm-date-g .ahm-seg input { width: auto; min-width: 2.4rem; height: 30px; min-height: 0; border-radius: 6px; font: 600 12px/1 var(--font-ui); color: #5c6a72; }
+:is(#side, #dlg) .ahm-date-g .ahm-seg input:checked { background: var(--color-primary); color: #fff; box-shadow: none; }
+:is(#side, #dlg) .ahm-date-g .ahm-seg { height: 32px; padding: 2px; border: 0; background: #edeada; }
+:is(#side, #dlg) .ahm-date-g .ahm-seg input { height: 28px; }
+:is(#side, #dlg) .ahm-date > .ahm-fmt { position: relative; }
 .ahm-date.ahm-bad .ahm-hint { color: var(--error-color); }
 .ahm-menu { display: flex; flex-direction: column; flex-wrap: nowrap; max-height: 18rem; overflow: auto; z-index: 20; width: min(21rem, 86vw); box-shadow: var(--dropdown-shadow); }
 .ahm-menu li { width: 100%; }
@@ -93,16 +117,10 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 .ahm-period { border-top: 1px dashed var(--border-color); padding-top: 0.5rem; }
 .ahm-period-body { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
 .ahm-style { display: flex; flex-direction: column; gap: 0.6rem; }
-.ahm-swatch { width: 1.4rem; height: 1.4rem; min-height: 0; padding: 0; border: 2px solid transparent; }
-.ahm-swatch.ahm-on { border-color: #fff; outline: 2px solid #115098; }
 .ahm-color { width: 1.8rem; height: 1.8rem; padding: 0; border: 0; background: none; }
 .ahm-syms { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.25rem; }
 .ahm-form { display: flex; flex-direction: column; min-height: 0; }
 .ahm-form-body { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 0.75rem; padding-bottom: 0.5rem; }
-.ahm-bar { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; padding: 0.75rem 0; background: var(--base-bg); }
-.ahm-note { position: relative; padding-left: 1.25rem; border-left: 2px solid var(--border-color); margin-bottom: 0.75rem; }
-.ahm-dot { position: absolute; left: -0.4rem; top: 0.3rem; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #115098; }
-.ahm-note h4 { margin: 0; font-size: 0.95rem; }
 .ahm-text { margin: 0.25rem 0 0; white-space: pre-wrap; }
 .ahm-clamp { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .ahm-listrow { cursor: pointer; }
@@ -126,23 +144,172 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 .ahm-logo { width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; }
 #collapse { color: var(--base-href-color); }
 
-/* the "+N" picker of every form (names, certainty, language filter): one component, one look; the rules of the borders form, made general */
-#side .ahm-pills { --bd-line: #e3dec4; --bd-menu-line: #dcdcdc; }
+/* "Add to a layer" (fields.addToLayer): the dashed pill of Routes and its menu, in every tab. */
+#side .ahm-addly { position: relative; display: inline-block; }
+#side .ahm-addly-btn { display: inline-flex; align-items: center; height: 28px; gap: 6px; padding: 0 12px; border: 1px dashed #b4bac0; border-radius: 999px; background: transparent; color: var(--color-primary); font-size: 13px; font-weight: 600; list-style: none; cursor: pointer; }
+#side .ahm-addly-btn::-webkit-details-marker { display: none; }
+#side .ahm-addly-btn .mr-i { width: 14px; height: 14px; }
+#side .ahm-addly-menu { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; display: flex; flex-direction: column; gap: 2px; width: max-content; min-width: 12rem; max-width: min(20rem, calc(100vw - 48px)); max-height: 15rem; overflow: auto; margin: 0; padding: 6px; border: 1px solid #e3dec4; border-radius: 10px; background: var(--color-base-100); box-shadow: 0 6px 18px rgb(0 0 0 / 0.12); }
+#side .ahm-addly-item { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: var(--color-base-content); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+#side .ahm-addly-item:hover, #side .ahm-addly-item:focus-visible { background: #e9e9e9; outline: none; }
+#side .ahm-addly-menu .ahm-hint { margin: 0; padding: 6px 10px; }
+#side .ahm-ldot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+#side .ahm-ldot[hidden] { display: none; }
+
+/* Colour swatches and the Look block (fields.swatches / fields.look): the Routes editor, in every tab. */
+#side .ahm-colours { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#side .ahm-sw { position: relative; width: 22px; height: 22px; border: 2px solid var(--color-base-200); border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px #e3dec4; cursor: pointer; }
+#side .ahm-sw > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; appearance: none; cursor: pointer; }
+#side .ahm-sw:has(input:checked), #side .ahm-sw.ahm-on { box-shadow: 0 0 0 2px var(--color-primary); }
+#side .ahm-sw:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+#side .ahm-pick { background: conic-gradient(#b3261e, #c9a227, #587535, #2c6291, #7b1fa2, #b3261e); }
+#side [data-swatches]:not(.ahm-colours) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#side :is(.ahm-look, .ahm-style, .mr-ov) > .ahm-lookrow { display: grid; grid-template-columns: 96px minmax(0, 1fr) 44px; align-items: center; gap: 10px; margin: 0 0 10px; padding: 0; font-size: 13px; color: #5c6a72; }
+#side :is(.ahm-look, .ahm-style, .mr-ov) > .ahm-lookrow > span:first-child { font-size: 13px; color: #5c6a72; }
+#side :is(.ahm-look, .ahm-style, .mr-ov) > .ahm-lookrow[hidden] { display: none; }
+#side :is(.ahm-look, .ahm-style, .mr-ov) input.range { width: 100%; }
+#side :is(.ahm-look, .ahm-style, .mr-ov) input.range::-webkit-slider-thumb { position: static; top: 0; transform: none; }
+#side :is(.ahm-look, .ahm-style, .mr-ov) output { text-align: right; font-size: 12px; }
+#side .ahm-check { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; font-size: 13px; line-height: 18px; color: var(--color-base-content); cursor: pointer; }
+@container (max-width: 340px) { #side :is(.ahm-look, .ahm-style, .mr-ov) > .ahm-lookrow { grid-template-columns: 64px minmax(0, 1fr) 40px; } }
+
+/* One note (fields.note), the look of the Explore card, in every tab. */
+#side .ex-note { position: relative; padding: 0 0 14px 18px; border-left: 1px solid #e3dec4; margin-left: 4px; }
+#side .ex-note::before { box-sizing: content-box; content: ""; position: absolute; left: -5px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--base-bg); border: 2px solid var(--color-primary); }
+#side .ex-nh { display: flex; align-items: center; }
+#side .ex-nh .ex-ib { margin-top: -4px; }
+#side .ex-note h4 { margin: 0; font: 600 14px/1.25 var(--font-serif); color: var(--content-color); flex: 1; }
+#side .ex-nm2 { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ahm-muted); }
+#side .ex-lg { background: #e9e9e9; color: var(--content-color); border-radius: 10px; padding: 1px 8px; font: 600 11px var(--font-ui); }
+#side .ex-dot { color: #b4bac0; }
+#side .ex-note p { margin: 6px 0 0; color: var(--content-color); font-size: 13px; line-height: 1.5; white-space: pre-line; }
+#side .ex-note p.ex-clamp { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#side .ex-more { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 0; padding: 0; border: 0; background: none; color: var(--color-primary); font: 600 12px var(--font-ui); cursor: pointer; min-height: 0; }
+#side .ex-more .ex-i { width: 14px; height: 14px; }
+#side .ex-noteact, #side .ex-nh [data-actions] { display: flex; }
+
+/* The pop-ups of the forms, one look in every tab (Explore, Borders, Routes, Rivers, Layers, the dialogs). */
+/* the date format menu: a grey panel under its chip, rows without lines, titles in small capitals, example next to the format, tick at the right */
+:is(#side, #dlg) .ahm-fmt .ahm-menu { position: absolute; position-area: none; inset: calc(100% + 4px) auto auto 0; z-index: 60; width: 300px; max-width: calc(100vw - 28px); min-width: 0; max-height: min(60vh, 440px); overflow: auto; padding: 4px; border: 1px solid #dadada; border-radius: 8px; background: #e9e9e9; color: #333c43; box-shadow: 0 8px 24px rgb(0 0 0 / .14); }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li { padding: 0; border: 0; background: none; cursor: default; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li:first-child { border: 0; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li.menu-title { padding: 10px 12px 4px; font: 600 11px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ahm-muted); }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > :is(button, label) { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: #333c43; font: 400 14px/1.2 var(--font-ui); text-align: left; white-space: normal; cursor: pointer; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > button b { color: inherit; font-weight: 400; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > button small { margin: 0; opacity: 1; font-size: 12px; color: var(--ahm-muted); }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > :is(button, label):hover { background: #dedede; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > button.menu-active, :is(#side, #dlg) .ahm-fmt .ahm-menu li > label:has(input:checked) { background: #dedede; color: var(--color-primary); }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > button.menu-active b { font-weight: 600; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > button.menu-active::after { content: "✓"; margin-left: auto; font-weight: 600; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu { font-size: 13px; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li.menu-title { padding: 6px 10px 2px; line-height: 14px; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > :is(button, label) { min-height: 33px; padding: 7px 10px; font-size: 13px; }
+:is(#side, #dlg) .ahm-fmt .ahm-menu li > button.menu-active { background: #dcdfe1; font-weight: 600; }
+/* the "+N" picker of the name and type pills: the chip, and a panel under it */
 #side .ahm-pills .ahm-more { position: static; }
-#side .ahm-pills .ahm-more > summary { display: inline-flex; align-items: center; gap: 6px; height: 28px; min-height: 0; padding: 0 12px; border: 1px solid var(--bd-line); border-radius: 9999px; background: var(--color-base-200); color: var(--color-primary); font-size: 12px; font-weight: 500; box-shadow: none; transition: background-color 0.12s, border-color 0.12s; }
+#side .ahm-pills .ahm-more > summary { display: inline-flex; align-items: center; gap: 6px; height: 28px; min-height: 0; padding: 0 12px; border: 1px solid #e3dec4; border-radius: 9999px; background: var(--color-base-200); color: var(--color-primary); font-size: 12px; font-weight: 500; box-shadow: none; transition: background-color 0.12s, border-color 0.12s; }
 #side .ahm-pills .ahm-more > summary:hover { background: color-mix(in srgb, var(--color-base-200) 88%, var(--color-primary)); }
 #side .ahm-pills .ahm-more[open] > summary { border-color: var(--color-primary); }
-#side .ahm-pills .ahm-menu { position: absolute; position-area: none; inset: calc(100% + 6px) 0 auto auto; width: max-content; min-width: 14rem; max-width: min(21rem, 100%); max-height: min(26rem, 70vh); padding: 6px; border: 1px solid var(--bd-menu-line); border-radius: 12px; background: var(--color-neutral); color: var(--color-base-content); box-shadow: 0 6px 18px rgb(0 0 0 / 0.14); }
+#side .ahm-pills .ahm-menu { position: absolute; position-area: none; inset: calc(100% + 6px) 0 auto auto; width: max-content; min-width: 14rem; max-width: min(21rem, 100%); max-height: min(26rem, 70vh); padding: 6px; border: 1px solid #dcdcdc; border-radius: 12px; background: var(--color-neutral); color: var(--color-base-content); box-shadow: 0 6px 18px rgb(0 0 0 / 0.14); }
 #side .ahm-pills .ahm-menu li { padding: 0; border: 0; background: none; cursor: default; }
 #side .ahm-pills .ahm-menu li > label { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 0; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--color-base-content); font: 15px/1.3 var(--font-ui); font-weight: 400; text-align: left; white-space: normal; cursor: pointer; transition: background-color 0.12s; }
 #side .ahm-pills .ahm-menu li > label:hover, #side .ahm-pills .ahm-menu li > label:focus-visible { background: color-mix(in srgb, var(--color-neutral) 90%, var(--color-base-content)); }
 #side .ahm-pills .ahm-menu li > label:has(input:checked) { background: color-mix(in srgb, var(--color-neutral) 86%, var(--color-primary)); color: var(--color-primary); font-weight: 700; }
 #side .ahm-pills .ahm-menu .radio { --size: 1.25rem; flex: none; }
 #side .ahm-pills .ahm-menu .ly-code { flex: none; min-width: 2.2rem; font: 600 13px/1.3 var(--font-ui); text-transform: uppercase; color: var(--ahm-muted); }
+
+/* The pinned bar of every tab (fields.form: Save | Cancel; Add border / Add route / Add river / Add layer; Finish | Cancel; the dialogs).
+   It bleeds to the edges of its panel: a tab with another padding sets --bleed-l / --bleed-r / --bleed-b on its container. */
+#side { --bleed-l: 16px; --bleed-r: 5px; --bleed-b: 16px; }
+#side #tab-layers { --bleed-l: 2px; --bleed-r: 2px; --bleed-b: 0px; }
+#side #detail { --bleed-l: 0px; --bleed-r: 0px; --bleed-b: 0px; }
+#side .ahm-pin { position: sticky; bottom: calc(var(--bleed-b) * -1); z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; margin: auto calc(var(--bleed-r) * -1) calc(var(--bleed-b) * -1) calc(var(--bleed-l) * -1); padding: 12px var(--bleed-r) 14px var(--bleed-l); border-top: 1px solid #e3dec4; background: var(--color-base-100); }
+#side .ahm-pin > .btn { flex: 1 1 0; height: 44px; min-height: 0; gap: 8px; border: 0; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: none; }
+#side .ahm-pin > .btn.btn-neutral { background: var(--color-neutral); color: var(--color-primary); }
+#side .ahm-pin > .btn:disabled { background: var(--bd-disabled, #c9ccc4); color: var(--bd-disabled-text, #f4f0d9); opacity: 1; }
+#side .ahm-pin .mr-bar2 { display: contents; }
+#side .ahm-pin.ahm-pin-three > .btn-primary { flex: 1 1 100%; }
+#side .ahm-pin > [data-shadd="closeadd"] { height: 36px; justify-content: flex-start; padding-left: 0; background: transparent; color: var(--color-primary); font-weight: 700; }
+#dlg .ahm-pin-flat { position: static; margin: 12px 0 0; padding: 0; border: 0; background: none; }
+#dlg .ahm-pin-flat > .btn { height: 40px; border: 0; border-radius: 12px; font-size: 14px; font-weight: 600; }
+#dlg .ahm-pin-flat > .btn.btn-neutral { background: var(--color-neutral); color: var(--color-primary); }
+/* the date block is a size container (its own stacking level): while its menu is open it must be above the pinned bar */
+:is(#side, #dlg) .ahm-date:has(> .ahm-fmt[open]), :is(#side, #dlg) .ahm-pills:has(.ahm-more[open]) { position: relative; z-index: 10; }
+
+/* The visibility control (fields.tri): Show | Only | Hide in Layers, Show | Hide in the rows of Borders, Rivers and Routes. */
+#side .ahm-tri { flex: none; gap: 2px; padding: 3px; border-radius: 10px; background: var(--color-neutral); }
+#side .ahm-tri .btn { width: 34px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--ahm-muted); transition: background-color 0.12s, color 0.12s; cursor: pointer; }
+#side .ahm-tri .btn:hover { background: color-mix(in srgb, var(--color-base-100) 60%, transparent); color: var(--color-base-content); }
+#side .ahm-tri .btn:active { background: color-mix(in srgb, var(--color-base-100) 85%, transparent); }
+#side .ahm-tri .btn:has(input:checked) { background: var(--color-base-100); color: var(--color-primary); box-shadow: 0 1px 2px rgb(0 0 0 / 0.1); }
+#side .ahm-tri .btn:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+#side .ahm-trihost { display: inline-flex; }
+#side :is(.bd-open, .rt-open) > * > .ahm-trihost, #side :is(.bd-open, .rt-open) .ahm-trihost { display: none; }
+
+/* The names editor and the type / language pills of every form (Explore, Borders, Routes, Rivers, Layers): one look. */
+:is(#side, #dlg) [data-type] .ahm-pill-row { flex-wrap: wrap; }
+:is(#side, #dlg) [data-type] .ahm-pill[hidden] { display: inline-flex; }
+:is(#side, #dlg) [data-type] .ahm-pill { gap: 6px; }
+:is(#side, #dlg) .ahm-name { padding: 10px; margin: 0; border: 1px solid #e3dec4; border-radius: 12px; background: var(--bg2-bg-color); }
+:is(#side, #dlg) .ahm-pill { border: 0; border-radius: 14px; background: #e9e9e9; height: 28px; min-height: 28px; padding: 0 11px; font: 500 12px/28px var(--font-ui); color: #333c43; }
+:is(#side, #dlg) .ahm-pill.btn-primary { background: var(--color-primary); color: #fff; }
+:is(#side, #dlg) .ahm-name [data-value="name"] { height: 36px; box-sizing: border-box; padding: 0 11px; border: 1px solid #d6d2ba; border-radius: 8px; background: #edeada; font: 13px var(--font-ui); color: #333c43; }
+:is(#side, #dlg) .ahm-name { margin: 0 0 8px; }
+:is(#side, #dlg) .ahm-name > * + * { margin-top: 10px; }
+:is(#side, #dlg) .ahm-name > .card-body { padding: 0; gap: 10px; }
+:is(#side, #dlg) .ahm-name { box-shadow: none; }
+:is(#side, #dlg) .ahm-name > .card-body { gap: 0; }
+:is(#side, #dlg) .ahm-name .ahm-card-body > .ahm-row { margin-top: 8px; }
+:is(#side, #dlg) .ahm-name .ahm-period { margin-top: 9px; padding: 0; min-height: 0; border: 0; }
+:is(#side, #dlg) .ahm-name .ahm-period > .ahm-row { font: 12px/17.4px var(--font-ui); align-items: center; gap: 8px; }
+:is(#side, #dlg) .ahm-name .ahm-row .btn { color: var(--color-primary); }
+:is(#side, #dlg) .ahm-name:first-child [data-act="up"] { display: none; }
+:is(#side, #dlg) .ahm-name .ahm-period b { font-weight: 600; }
+:is(#side, #dlg) .ahm-name .ahm-period > .ahm-row { min-height: 0; height: 17.4px; }
+:is(#side, #dlg) .ahm-name .ahm-period > .ahm-row .btn { height: 17.4px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-primary); font: 600 12px/17.4px var(--font-ui); }
+:is(#side, #dlg) .ex-addname { justify-self: start; align-self: flex-start; height: 28px; min-height: 0; margin: 0; border-style: dashed; }
+
+/* The accent line at the left of an open card / banner (the Explore one: straight, 3 px, clipped by the card): every tab. */
+#side :is(.ahm-editcard, .bd-open, .rt-open, .rv-card, .ly-card, .ly-banner, .rt-banner, .bd-headcard, .rv-banner, .ex-pin, .ex-newsrc, .mr-card[open], .mr-edit[open]) { position: relative; border-left: 1px solid #e3dec4; }
+#side :is(.ahm-editcard, .bd-open, .rt-open, .rv-card, .ly-card, .ly-banner, .rt-banner, .bd-headcard, .rv-banner, .ex-pin, .ex-newsrc, .mr-card[open], .mr-edit[open])::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; border-radius: 11px 0 0 11px; background: linear-gradient(to right, var(--accent, var(--color-primary)) 3px, transparent 3px); pointer-events: none; z-index: 2; }
+
+/* The title of every edit view (Borders is the model): blue, bold, 18 px. */
+:is(#side, #dlg) .ahm-title { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--color-primary); }
+/* The card an item is edited in: its header (as the list row), then the form. */
+#side .ahm-editcard { margin: 0 0 8px; border-radius: 12px; border: 1px solid #e3dec4; background: var(--color-base-200); }
+#side .ahm-editcard > .bd-head { cursor: default; }
+#side .ahm-editcard .bd-chev { display: block; rotate: 180deg; }
+#side .ahm-editcard-body { margin: 0 12px 0 10px; padding: 0 0 12px; border-top: 1px solid #e3dec4; font-size: 13px; }
+#side .ahm-dot-tile { background: var(--c); }
+/* Explore: a place being edited keeps the header of a list card: no size / close buttons, the chevron points up (as Borders). */
+#side .ex-card[data-editing] :is([data-ex="size"], [data-ex="close"]) { display: none; }
+#side .ex-card[data-editing] .ex-ch { display: grid; }
+#side .ex-card[data-editing] .ex-chev { rotate: 180deg; }
+/* the search field: Explore's box, in every tab (searchfield.js). In a form it turns red when empty and required. */
+#side .ex-search:has(input:user-invalid) { outline: 1px solid var(--color-error); }
+#side .ex-search { flex: 1 1 auto; }
+#side :is(#bdMain, #rtMain, #lyMain) > .ex-search { flex: none; }
+#side :is(.bd-find, .rv-find) > .btn { height: 38px; }
+
+/* The Save | Cancel bar of a form is pinned to the bottom of the panel and never scrolls away (the Explore way): it is positioned against .pane,
+   so nothing between the bar and .pane may be positioned. The timeline gives way, and the content gets room for the bar. */
+#side .ahm-form > .ahm-pin { position: fixed; left: var(--side-l, 0px); width: var(--side-w, 100%); bottom: var(--side-b, 0px); box-sizing: border-box; z-index: 6; margin: 0; padding: 12px 16px 14px; }
+.pane:has(.ahm-form > .ahm-pin) #foot, .pane:has(#tab-layers:not([hidden])) #foot { display: none; }
+#side .ahm-form:has(> .ahm-pin) { padding-bottom: 84px; }
+/* a menu that does not fit under its chip opens above it */
+:is(#side, #dlg) details.ahm-up > .ahm-menu { inset: auto auto calc(100% + 4px) 0; }
+/* breathing room between wrapped chips and the button under a row of chips */
+#side :is(.bd-vlist, [data-vlist]) { display: flex; flex-wrap: wrap; gap: 6px; }
+#side .ex-chips ~ .ex-add, #side .ex-chips ~ .ex-hint { margin-top: 10px; }
+
+/* One list item (Explore row, Borders / Rivers row, Routes row, Layers card): the same hover, press and focus. */
+#side :is(#list > li.ex-row, li.bd-item:not(.bd-open), .rt-row, .ly-card) { transition: background-color 0.12s; }
+#side :is(#list > li.ex-row, li.bd-item:not(.bd-open), li.rt-item:not(.rt-open) > .rt-row, .ly-card:not([data-open])):hover { background: #f6f8e4; }
+#side :is(#list > li.ex-row, li.bd-item:not(.bd-open), .rt-row):active { background: var(--bg1-bg-color); }
+#side :is(li.bd-item:not(.bd-open), .rt-row, .ly-card):focus-visible { outline: 2px solid var(--base-fg-hover); outline-offset: 2px; }
 #side .ahm-selmenu { display: block; }
 #side .ahm-selmenu .ahm-more { display: block; }
 #side .ahm-selmenu .ahm-more > summary { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 40px; padding: 0 14px; font-size: 14px; font-weight: 400; color: var(--color-base-content); }
 #side .ahm-selmenu .mr-i { width: 14px; height: 14px; flex: none; }
 #side .ahm-selmenu .ahm-menu { min-width: max(14rem, 100%); }
 #side .ly-find .ahm-selmenu { flex: 0 0 46%; min-width: 0; }
-#side .body { scroll-padding-block-end: 96px; } /* a card scrolled into view clears the pinned Save / Add bar */

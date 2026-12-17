@@ -1,3 +1,4 @@
+/* global AHM, AHM_CONFIG, CSS, HTMLButtonElement, UI_SWATCHES, dateToTs, document, isRoute, label, lySet, places, rtClose, rtFail, rtFinishDraw, rtNative, rtOpen, rtRenderList, rtRenderView, rtRoad, rtStartDraw, rts, sh, shapes, tab, update, window */ // page globals, used inside pg.evaluate
 // Routes tab (tasks/routes.md): the markup rule runs in node, the screens run in a real browser (Chromium via Playwright, MapLibre stubbed),
 // the same pattern as ui-layers.test.js. The records of the frames are put into the page by seed(), never into data files.
 const { test, ok, eq } = require('./lib/harness');
@@ -217,7 +218,7 @@ scenario('ui-routes browser: list, search, type chips, eye, intro More, no resul
   await pg.click('#rtTypes [data-t="military"]');
   eq(1, await rows.count());
   await pg.click('#rtTypes [data-t="military"]');
-  await pg.locator('#rtList [data-vis="mt"]').locator('..').click();
+  await pg.locator('#rtList li[data-sid="mt"] .ahm-tri label').nth(1).click();
   ok(await pg.evaluate(() => rts.hidden.has('mt') && !rts.open), 'the eye hides the route and does not open it');
   await pg.fill('#rtQ', 'Silk');
   ok((await shown(pg, '#rtNoMatch')) && /^0 of 7/.test(await text(pg, '#rtCount')), 'no results');
@@ -232,10 +233,10 @@ async function cardActions(pg) {
   const t = await card.innerText();
   ok(/Versions in time · 2/i.test(t) && /Places on the way/i.test(t) && /4 free waypoints/.test(t) && /OSRM/.test(t), t);
   eq('Artaxiad capitals', (await card.locator('[data-layers] button').first().innerText()).trim());
-  ok(!(await shown(pg, '#rtLyMenu')), 'menu closed');
-  await pg.click('#rtLyBtn');
-  ok(await shown(pg, '#rtLyMenu'), 'menu opens');
-  await pg.locator('#rtLyMenu [data-rtact="addlayer"]').first().click();
+  ok(!(await shown(pg, '#rtList li.rt-open .ahm-addly-menu')), 'menu closed');
+  await pg.click('#rtList li.rt-open .ahm-addly summary');
+  ok(await shown(pg, '#rtList li.rt-open .ahm-addly-menu'), 'menu opens');
+  await pg.locator('#rtList li.rt-open [data-addly]').first().click();
   await pg.waitForFunction(() => window.__posts.length === 1);
   eq({ id: 'L2', add: ['va'] }, (await posts(pg))[0].body.layer_members);
   await pg.locator('#rtList li.rt-open input[name="rtSw"][value="' + (await pg.evaluate(() => UI_SWATCHES[0])) + '"]').check({ force: true });
@@ -281,7 +282,7 @@ scenario('ui-routes browser: a route opens in its row, the other routes stay in 
   await pg.locator('#rtList [data-sid="va"] .rt-name').click();
   eq(n, await pg.locator('#rtList > li').count(), 'no row was hidden by opening one');
   eq(1, await pg.locator('#rtList > li.rt-open').count(), 'one card is open');
-  ok(await pg.locator('.rt-search').isVisible() && await pg.locator('#rtTypes').isVisible(), 'search and type chips stay');
+  ok(await pg.locator('#rtQ').isVisible() && await pg.locator('#rtTypes').isVisible(), 'search and type chips stay');
   await pg.locator('#rtList [data-sid="va"] .rt-name').click();
   eq(0, await pg.locator('#rtList > li.rt-open').count(), 'a second click closes it');
 });

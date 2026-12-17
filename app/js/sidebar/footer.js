@@ -71,8 +71,8 @@ function ftRender(force) {
   }
   const [lo, hi] = periodBounds(),
     any = lo === null && hi === null,
-    a = dfSafe($('#fFrom .df')),
-    b = dfSafe($('#fTo .df'));
+    a = fields.dateSafe(periodNode('from')),
+    b = fields.dateSafe(periodNode('to'));
   $('#ftRange').textContent = any ? 'Any' : spanText(a, b).replace(/^(from|until) /, '');
   $('#ftClear').disabled = any;
   if (span) {

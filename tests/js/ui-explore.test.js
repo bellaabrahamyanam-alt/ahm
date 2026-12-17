@@ -1,6 +1,7 @@
+/* global AHM, newPlace, pickPoint, window */ // page globals, used inside pg.evaluate
 // Explore tab (tasks/explore.md): the place card (inline, dock, whole panel), the list rows and the notes of a card.
 // Real browser (Chromium via Playwright, MapLibre stubbed), like ui-more.test.js.
-/* global Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, ex, noteText, exRender, document, getComputedStyle, AHM_CONFIG */
+/* global Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, ex, noteText, closeDetail, exRender, document, getComputedStyle, AHM_CONFIG */
 const { test, ok, eq } = require('./lib/harness');
 const { start } = require('./lib/devserver');
 const fs = require('fs');
@@ -246,7 +247,7 @@ scenario('ui-explore: the open card is the list item - one box, one left edge, a
   ok(Math.abs(g.row - 56) < 1, 'row is 56px high, was ' + g.row);
   eq(32, g.tile, 'marker tile 32px');
   ok(g.tools.every((w) => w === 32), 'tool buttons are 32px');
-  eq(['#ex-edit', '#ex-nav', '#ex-locate', '#ex-fit'], g.icons, 'tools: edit, directions, locate, enlarge (no add-to-layer icon: the dashed chip does it)');
+  eq(['#mr-pencil', '#ex-nav', '#ex-locate', '#ex-fit'], g.icons, 'tools: edit, directions, locate, enlarge (no add-to-layer icon: the button under the layers does it)');
 });
 
 for (const W of [320, 400, 460]) {
@@ -288,46 +289,37 @@ scenario('ui-explore: "Add to a layer" is an in-flow list in the card, works wit
   }, EREBUNI);
   await pg.waitForSelector('#list .ex-card');
   eq(0, await pg.locator('#side [popover]').count(), 'no top-layer popover in the Explore tab');
-  eq(1, await pg.locator('#list .ex-card [data-lylist]').count(), 'one list in the card');
-  const list = pg.locator('#list .ex-card [data-lylist]');
+  eq(1, await pg.locator('#list .ex-card [data-addto] .ahm-addly').count(), 'one "Add to a layer" menu in the card');
+  const list = pg.locator('#list .ex-card [data-addto] .ahm-addly-menu');
   ok(await list.isHidden(), 'closed at first');
   const chips0 = await pg.locator('#list .ex-card [data-lychips] .ex-chip').count();
-  ok((await pg.locator('#list .ex-card .ex-tools [data-ex="lytoggle"]').count()) === 0, 'one Add to a layer button only');
-  for (const trigger of ['.ex-add [data-ex="lytoggle"]']) {
-    await pg.locator('#list .ex-card ' + trigger).click();
-    ok(await list.isVisible(), 'opened by ' + trigger);
-    eq(1, await pg.locator('#list .ex-card [data-ex="lytoggle"][aria-expanded="true"]').count(), 'the trigger says expanded');
-    const g = await E(pg, () => {
-      const l = document.querySelector('#list .ex-card [data-lylist]'),
-        c = document.querySelector('#list .ex-card').getBoundingClientRect(),
-        r = l.getBoundingClientRect(),
-        first = l.querySelector('button'),
-        fr = first.getBoundingClientRect(),
-        top = document.elementFromPoint(fr.left + fr.width / 2, fr.top + fr.height / 2);
-      return { inside: r.left >= c.left - 1 && r.right <= c.right + 1 && r.top >= c.top - 1 && r.bottom <= c.bottom + 1, r: [r.x, r.y], topmost: first.contains(top), focused: document.activeElement === first };
-    });
-    ok(g.inside && g.r[0] > 0 && g.r[1] > 0, 'the list is inside the card (not at the window corner): ' + JSON.stringify(g.r));
-    ok(g.topmost, 'the first item is the topmost element at its centre');
-    ok(g.focused, 'the first item has the focus');
-    await pg.locator('#list .ex-card ' + trigger).click();
-    ok(await list.isHidden(), 'the same trigger closes it');
-  }
-  await pg.locator('#list .ex-card .ex-add [data-ex="lytoggle"]').click();
+  const button = pg.locator('#list .ex-card [data-addto] summary');
+  await button.click();
+  ok(await list.isVisible(), 'the button opens it');
+  await button.click();
+  ok(await list.isHidden(), 'and closes it');
+  ok((await pg.locator('#list .ex-card .ex-tools [data-ex="lytoggle"]').count()) === 0, 'no add-to-layer icon in the tool row: one button only');
+  await button.click();
+  ok(await list.isVisible(), 'opened again');
+  await pg.keyboard.press('Escape');
+  ok(await list.isHidden(), 'Escape closes it');
+  eq(1, await pg.locator('#list .ex-card').count(), 'and leaves the card open');
+  await button.click();
   const req = pg.waitForRequest((r) => r.method() === 'POST' && /layer_members/.test(r.postData() || ''));
-  await pg.locator('#list .ex-card [data-lylist] [data-ex="joinlayer"]').first().click();
+  await pg.locator('#list .ex-card [data-addly]').first().click();
   const sent = JSON.parse((await req).postData());
   eq([EREBUNI], sent.layer_members.add, 'the save call adds the place: {layer_members:{id, add:[place]}}');
   await pg.waitForFunction((n) => document.querySelectorAll('#list .ex-card [data-lychips] .ex-chip').length === n + 1, chips0);
   ok(await pg.locator('#list .ex-card [data-nolayer]').isHidden(), 'no "Not in any layer" hint');
-  ok(await pg.locator('#list .ex-card [data-lylist]').isHidden(), 'the list closed');
-  for (let i = 0; i < 20 && (await pg.locator('#list .ex-card [data-lylist] [data-ex="joinlayer"]').count()) !== 0; i++) {
-    await pg.locator('#list .ex-card .ex-add [data-ex="lytoggle"]').click();
+  ok(await pg.locator('#list .ex-card [data-addto] .ahm-addly-menu').isHidden(), 'the list closed');
+  for (let i = 0; i < 20 && (await pg.locator('#list .ex-card [data-addly]').count()) !== 0; i++) {
+    await pg.locator('#list .ex-card [data-addto] summary').click();
     const n = await pg.locator('#list .ex-card [data-lychips] .ex-chip').count();
-    await pg.locator('#list .ex-card [data-lylist] [data-ex="joinlayer"]').first().click();
+    await pg.locator('#list .ex-card [data-addly]').first().click();
     await pg.waitForFunction((m) => document.querySelectorAll('#list .ex-card [data-lychips] .ex-chip').length === m + 1, n);
   }
-  await pg.locator('#list .ex-card .ex-add [data-ex="lytoggle"]').click();
-  eq('No other layers.', (await pg.locator('#list .ex-card [data-lylist] [data-lyempty]').textContent()).trim(), 'empty state inside the list');
+  await pg.locator('#list .ex-card [data-addto] summary').click();
+  eq('No other layers.', (await pg.locator('#list .ex-card [data-addto] [data-none]').textContent()).trim(), 'empty state inside the list');
 });
 
 scenario('ui-explore: one chevron turns up when its control is open (header, Show more/less, Expand/Collapse all, +N, format chip); the card folds without overlapping the next row', async (pg) => {
@@ -454,7 +446,7 @@ scenario('ui-explore: with the anchor-positioning rules removed the format menu 
       }
     return n;
   });
-  ok(removed >= 2, 'the @supports anchor rules were removed: ' + removed);
+  ok(removed >= 1, 'the @supports anchor rules were removed: ' + removed);
   await pg.locator('#detail .ex-pf .ahm-fmt > summary').first().click();
   const g = await E(pg, () => {
     const d = document.querySelector('#detail .ex-pf .ahm-fmt[open]'),
@@ -464,9 +456,9 @@ scenario('ui-explore: with the anchor-positioning rules removed the format menu 
       it = m.querySelector('[data-fmt]').getBoundingClientRect(),
       top = document.elementFromPoint(it.left + it.width / 2, it.top + Math.min(it.height, 10) / 2),
       panel = document.getElementById('side').getBoundingClientRect();
-    return { below: r.top >= s.bottom - 1 && r.top - s.bottom < 40, x: r.left > 0 && r.top > 0, inPanel: r.left >= panel.left - 1 && r.right <= panel.right + 1, topmost: m.contains(top), popover: m.hasAttribute('popover'), pos: getComputedStyle(m).position };
+    return { below: (r.top >= s.bottom - 1 && r.top - s.bottom < 40) || (r.bottom <= s.top + 1 && s.top - r.bottom < 40), x: r.left > 0 && r.top > 0, inPanel: r.left >= panel.left - 1 && r.right <= panel.right + 1, topmost: m.contains(top), popover: m.hasAttribute('popover'), pos: getComputedStyle(m).position };
   });
-  ok(g.below && g.x, 'right under the chip, not at the window corner: ' + JSON.stringify(g));
+  ok(g.below && g.x, 'right next to the chip (under it, or above when it does not fit), not at the window corner: ' + JSON.stringify(g));
   ok(g.inPanel, 'inside the panel width');
   ok(g.topmost, 'the first item is the topmost element at its centre');
   ok(!g.popover && g.pos === 'absolute', 'not a top-layer popover; absolute: ' + g.pos);
@@ -648,7 +640,8 @@ for (const W of [400, 500]) {
               t = document.elementFromPoint(lr.left + 14, lr.top + lr.height / 2);
             return lr.left >= r.left - 1 && lr.right <= r.right + 1 && d.contains(t);
           });
-        return { under: r.top >= a.bottom - 1 && r.top - a.bottom < 24, inside: r.left >= side.left - 1 && r.right <= side.right + 1 && r.left >= row.left - 1 && r.right <= row.right + 1 && r.right <= card.right - 1, items: items.length, seen, w: Math.round(r.width) };
+        // next to its own chip: under it, or above it when it does not fit under it (the pinned bar would hide it)
+      return { under: (r.top >= a.bottom - 1 && r.top - a.bottom < 24) || (r.bottom <= a.top + 1 && a.top - r.bottom < 24), a: [a.top, a.bottom], r: [r.top, r.bottom], inside: r.left >= side.left - 1 && r.right <= side.right + 1 && r.left >= row.left - 1 && r.right <= row.right + 1 && r.right <= card.right - 1, items: items.length, seen, w: Math.round(r.width) };
       }, i);
       ok(g.under && g.inside && g.w > 100 && g.w <= 340, 'picker ' + i + ' is under its own pill and inside its row, the panel and the card: ' + JSON.stringify(g));
       ok(g.items >= 1 && g.seen, 'every item of picker ' + i + ' is fully inside the list and on top (radio and text visible)');
@@ -659,20 +652,22 @@ for (const W of [400, 500]) {
     const n = await chips.count();
     ok(n >= 2, 'two date fields (began, ended)');
     await chips.nth(1).evaluate((e) => (e.scrollIntoView({ block: 'center' }), e.click()));
+    await pg.waitForTimeout(300); // the menu may flip above its chip after it opens (kit.js fitMenu)
     const f = await E(pg, () => {
       const d = document.querySelectorAll('#detail .ex-pf .ahm-date > .ahm-fmt')[1],
         a = d.querySelector('summary').getBoundingClientRect(),
         r = d.querySelector('.ahm-menu').getBoundingClientRect(),
         side = document.getElementById('side').getBoundingClientRect();
-      return { under: r.top >= a.bottom - 1 && r.top - a.bottom < 24, inside: r.left >= side.left - 1 && r.right <= side.right + 1 };
+      // next to its own chip: under it, or above it when it does not fit under it (the pinned bar would hide it)
+      return { under: (r.top >= a.bottom - 1 && r.top - a.bottom < 24) || (r.bottom <= a.top + 1 && a.top - r.bottom < 24), inside: r.left >= side.left - 1 && r.right <= side.right + 1 };
     });
-    ok(f.under && f.inside, 'the format menu of the second field is under its chip: ' + JSON.stringify(f));
+    ok(f.under && f.inside, 'the format menu of the second field is next to its chip (under, or above when it does not fit): ' + JSON.stringify(f));
     await pg.keyboard.press('Escape');
     // nothing of the form is cut: the card is as tall as its form, and the panel scrolls to the last field above the Save bar
     const sc = await E(pg, async () => {
       const d = document.getElementById('detail'),
         card = d.querySelector('.ex-card'),
-        bar = d.querySelector('.ahm-bar');
+        bar = d.querySelector('.ahm-pin');
       d.scrollTop = 99999;
       await new Promise((r) => setTimeout(r, 100));
       const last = d.querySelector('.ex-pf').lastElementChild.getBoundingClientRect();

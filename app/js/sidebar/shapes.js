@@ -195,13 +195,7 @@ function shRenderTypes() {
   shTypeList()
     .filter((t) => c[t] || sh.types.has(t))
     .forEach((t) => {
-      const b = kit.tpl('t-bd-type'),
-        on = sh.types.has(t);
-      b.dataset.t = t;
-      b.classList.toggle('btn-primary', on);
-      b.setAttribute('aria-pressed', String(on));
-      b.querySelector('.bd-dot').style.setProperty('--bd-c', SHAPE_TYPES[t].color || UI_SWATCHES[0]);
-      kit.fill(b, { label: SHAPE_TYPES[t].label, count: c[t] || 0 });
+      const b = exChip(SHAPE_TYPES[t].label, c[t] || 0, sh.types.has(t), 't', t, exSqMark(SHAPE_TYPES[t].color || UI_SWATCHES[0]));
       box.append(b);
     });
 }
@@ -228,8 +222,7 @@ function shRenderList() {
       const t = shapeType(s.type),
         when = shapeWhen(s),
         also = nameMatch(s, typed, l), // an old name found by the search (T-043)
-        li = kit.tpl('t-bd-row'),
-        eye = li.querySelector('[data-vis]');
+        li = kit.tpl('t-bd-row');
       li.dataset.sid = s.id;
       li.querySelector('[data-icon]').append(shIconNode(s.type, shapeKind(s.geometry) === 'area' ? 'area' : 'line'));
       li.querySelector('[data-icon]').title = t.label;
@@ -237,8 +230,7 @@ function shRenderList() {
         nv = isRiver(s) && open ? shapeVersions(s).length : 0;
       kit.fill(li, { title: shapeName(s, l), sub: `${t.label} · ${shapeKind(s.geometry) === 'area' ? 'area' : 'line'}${nv ? ' · ' + (nv + 1) + ' versions' : when ? ' · ' + when : ''}`, alias: also ? 'also called ' + also : '' });
       li.querySelector('[data-bind="alias"]').hidden = !also;
-      eye.dataset.vis = s.id;
-      eye.checked = !sh.hidden.has(s.id);
+      li.querySelector('[data-tri]').replaceChildren(fields.tri({ name: 'vis-' + s.id, value: sh.hidden.has(s.id) ? 'hide' : 'show', id: s.id }));
       li.querySelector('.bd-ht').setAttribute('aria-expanded', String(sh.open === s.id && shOnTab() && !sh.form));
       if (sh.open === s.id && shOnTab() && !sh.form) shExpand(li, s);
       else if (sh.form && sh.formNode && sh.form.id === s.id) shFormInRow(li);
@@ -247,7 +239,7 @@ function shRenderList() {
   );
 }
 $('#shList').addEventListener('click', (e) => {
-  if (e.target.closest('.bd-eye') || e.target.closest('.bd-body')) return;
+  if (e.target.closest('.ahm-tri') || e.target.closest('.bd-body')) return;
   const li = e.target.closest('li[data-sid]');
   if (!li || e.detail > 1) return;
   sh.open === li.dataset.sid && !sh.form ? shClose() : shOpen(li.dataset.sid);
@@ -261,12 +253,12 @@ $('#shList').addEventListener('keydown', (e) => {
 });
 $('#shList').addEventListener('dblclick', (e) => {
   const li = e.target.closest('li[data-sid]');
-  if (li && !e.target.closest('.bd-eye') && !e.target.closest('.bd-body')) shOpen(li.dataset.sid, true);
+  if (li && !e.target.closest('.ahm-tri') && !e.target.closest('.bd-body')) shOpen(li.dataset.sid, true);
 });
 $('#shList').addEventListener('change', (e) => {
   const id = e.target.dataset.vis;
   if (!id) return;
-  e.target.checked ? sh.hidden.delete(id) : sh.hidden.add(id);
+  e.target.value === 'show' ? sh.hidden.delete(id) : sh.hidden.add(id);
   shPush();
 });
 $('#shTypes').addEventListener('click', (e) => {
@@ -315,10 +307,6 @@ function shClose() {
   shRenderList();
   shRenderView();
   history.replaceState(null, '', location.pathname + location.search);
-}
-function shShow(on) {
-  $('#shDetail').hidden = !on;
-  dockSync();
 }
 /** The tab shows the list (null) or one full view (add, drawing, form) in #bdPanel. */
 function shView(node) {
@@ -376,7 +364,7 @@ function shCardBody(s) {
     c = kit.tpl('t-bd-card'),
     q = (x) => c.querySelector(x),
     w = s.width || t.width;
-  kit.fill(c, { vtitle: `Versions in time · ${vs.length + 1}`, cert: cert ? 'Certainty: ' + cert : '', opLabel: kind === 'area' ? 'Fill opacity' : 'Line opacity', ntitle: `Notes · ${ns.length}` });
+  kit.fill(c, { vtitle: `Versions in time · ${vs.length + 1}`, cert: cert ? 'Certainty: ' + cert : '', ntitle: `Notes · ${ns.length}` });
   c.querySelectorAll('[data-can]').forEach((b) => (b.hidden = !can || (b.dataset.shact === 'editshape' && !geomToDraw(s.geometry))));
   const grouped = new Map();
   others.forEach((n) => grouped.set(n.name, [...(grouped.get(n.name) || []), n.lang.toUpperCase()]));
@@ -404,40 +392,17 @@ function shCardBody(s) {
     else (a.removeAttribute('href'), a.classList.remove('link', 'link-primary'));
     q('[data-srclist]').append(...(i ? [document.createTextNode(', ')] : []), a);
   });
-  UI_SWATCHES.forEach((col) => {
-    const b = kit.tpl('t-swatch'); // the Foundation swatch (fields.js)
-    b.dataset.color = col;
-    b.dataset.shact = 'swatch';
-    b.style.setProperty('--bd-c', col);
-    b.setAttribute('aria-label', 'Colour ' + col);
-    b.classList.toggle('ahm-on', col === String(s.color).toLowerCase());
-    b.disabled = !can;
-    q('[data-swatches]').append(b);
-  });
-  q('#shColor').value = s.color;
-  q('#shColor').classList.toggle('bd-on', !UI_SWATCHES.includes(String(s.color).toLowerCase()));
-  q('#shOp').value = s.opacity;
-  q('#shOpVal').textContent = Math.round(s.opacity * 100) + '%';
-  q('#shWidth').value = w;
-  q('#shWidthVal').textContent = w + ' px';
-  if (typeof mrFill !== 'undefined') (mrFill(q('#shOp')), mrFill(q('#shWidth')));
+  q('[data-look]').replaceChildren(
+    fields.look({ prefix: 'sh', color: s.color, opacity: s.opacity, opLabel: kind === 'area' ? 'Fill opacity' : 'Line opacity', minOpacity: 0, width: w, label: s.label, disabled: !can }),
+  );
   kit.show(q('[data-widthrow]'), kind === 'line');
-  q('#shLabel').checked = !!s.label;
-  [q('#shColor'), q('#shOp'), q('#shWidth'), q('#shLabel')].forEach((x) => (x.disabled = !can));
-  inLy.forEach((ly) => {
-    const b = kit.tpl('t-bd-lychip');
-    kit.fill(b, { label: lyName(ly, l) });
-    b.dataset.lid = ly.id;
-    b.querySelector('.bd-dot').style.setProperty('--bd-c', ly.color || UI_SWATCHES[0]);
-    q('[data-layers]').append(b);
-  });
-  kit.show(q('[data-addlayer]'), can && free.length > 0);
-  free.forEach((ly) => {
-    const o = document.createElement('option');
-    o.value = ly.id;
-    o.textContent = lyName(ly, l);
-    q('#shAddLayer').append(o);
-  });
+  q('[data-layers]').replaceChildren(
+    fields.layerSection(
+      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
+      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
+      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => shLayerChange(s, lid, 'remove'), onAdd: (lid) => shLayerChange(s, lid, 'add') },
+    ),
+  );
   ns.forEach((n) => {
     const a = fields.note({ title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : '', text: n.text });
     if (can) {
@@ -473,15 +438,11 @@ const shBody = (s, o = {}) => ({ id: s.id, names: s.names, type: s.type, color: 
 /** Saves a look change at once (the map is already showing it). */
 /** The card shows the saved colour at once: the ring goes on the swatch, or on the custom circle when no swatch has it. */
 function shMarkColour(s) {
-  const col = String(s.color).toLowerCase();
-  let hit = false;
-  document.querySelectorAll('#shList .bd-swatches .ahm-swatch').forEach((b) => {
-    const on = b.dataset.color === col;
-    hit = hit || on;
-    b.classList.toggle('ahm-on', on);
-  });
+  const col = String(s.color).toLowerCase(),
+    radios = [...document.querySelectorAll('#shList [name="shSw"]')];
+  radios.forEach((r) => (r.checked = r.value.toLowerCase() === col));
   const c = $('#shColor');
-  if (c) (c.value = s.color), c.classList.toggle('bd-on', !hit);
+  if (c) ((c.value = s.color), c.parentElement.classList.toggle('ahm-on', !radios.some((r) => r.checked)));
 }
 async function shStyle(s, patch) {
   const old = Object.fromEntries(Object.keys(patch).map((k) => [k, s[k]]));
@@ -513,20 +474,22 @@ $('#tab-shapes').addEventListener('input', (e) => {
 $('#tab-shapes').addEventListener('change', async (e) => {
   const s = shCur();
   if (!s || sh.form) return;
-  if (e.target.id === 'shColor') shStyle(s, { color: e.target.value });
+  if (e.target.id === 'shColor' || e.target.name === 'shSw') shStyle(s, { color: e.target.value });
   else if (e.target.id === 'shOp') shStyle(s, { opacity: +e.target.value });
   else if (e.target.id === 'shWidth') shStyle(s, { width: +e.target.value });
   else if (e.target.id === 'shLabel') shStyle(s, { label: e.target.checked });
-  else if (e.target.id === 'shAddLayer' && e.target.value) {
-    try {
-      await postJSON(shUrl().layerSave, { layer_members: { id: e.target.value, add: [s.id] } });
-      await lyReload();
-      shRenderView();
-    } catch (err) {
-      shErr(err.message);
-    }
-  }
 });
+/** Puts the shown border into a layer, or takes it out (op = add | remove). */
+async function shLayerChange(s, lid, op) {
+  try {
+    await postJSON(shUrl().layerSave, { layer_members: { id: lid, [op]: [s.id] } });
+    await lyReload();
+    shRenderList();
+    shRenderView();
+  } catch (err) {
+    shErr(err.message);
+  }
+}
 $('#tab-shapes').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-shact]');
   if (!b) return;
@@ -537,12 +500,10 @@ $('#tab-shapes').addEventListener('click', async (e) => {
   if (act === 'cancel') return shCancelForm();
   if (!s) return;
   if (act === 'fit') shFit(s.id);
-  else if (act === 'layer') lyOpen(b.dataset.lid);
   else if (act === 'addnote') lyOpenNoteDlg(s, null, 'border');
   else if (act === 'editnote') lyOpenNoteDlg(s, layerNotes.find((n) => n.id === b.dataset.id), 'border');
   else if (act === 'edit') shOpenForm({ id: s.id, kind: shapeKind(s.geometry), ...s });
   else if (act === 'editshape') shStartDraw(shapeKind(s.geometry), s);
-  else if (act === 'swatch') shStyle(s, { color: b.dataset.color });
   else if (act === 'version') shOpen(b.dataset.sid, true);
   else if (act === 'addversion') shStartVersion(s);
   else if (act === 'delete') {
@@ -570,13 +531,6 @@ $('#tab-shapes').addEventListener('click', (e) => {
 });
 $('#tab-shapes').addEventListener('submit', (e) => e.preventDefault());
 
-/** The chips of all versions of a series, the open one marked (oldest first, by the start date); `act` is the data attribute of the click (borders and rivers: shact, routes: rtact). */
-function shVersionChips(s, act = 'data-shact="version"') {
-  const all = [...shapeVersions(s), s].sort((a, b) => (dateKey(a.date_from) < dateKey(b.date_from) ? -1 : dateKey(a.date_from) > dateKey(b.date_from) ? 1 : 0));
-  return all
-    .map((v) => (v.id === s.id ? `<span class="chip on" aria-current="true">${esc(shapeWhen(v) || 'no dates')}</span>` : `<button type="button" class="chip" ${act} data-sid="${v.id}">${esc(shapeWhen(v) || 'no dates')}</button>`))
-    .join('');
-}
 /**
  * A new version of a shape for another time (T-041), in one go: the outline opens in the drawing tool, you move the points, press Next, give
  * the dates (names and type are taken over) and save. The version we start from is not changed (except that it ends the day before, if asked).
@@ -641,14 +595,13 @@ function shOpenForm(f) {
   }
   kit.fill(namesBox, { codeNote: prev ? '' : LANG_HINT });
   frame.querySelector('[data-body]').append(namesBox, rest);
-  // Save | Cancel of the frame go into the pinned bar (kit mr-bar2); the grey Cancel is the plain kit button
-  const pin = kit.tpl('t-bd-pin');
-  frame.querySelectorAll('.ahm-bar > button').forEach((x) => {
+  // the frame's Save | Cancel is the shared pinned bar; this tab reads them through data-shact
+  frame.querySelectorAll('.ahm-pin > button').forEach((x) => {
     x.dataset.shact = x.dataset.act;
     x.classList.remove('btn-soft');
-    pin.querySelector('.mr-bar2').append(x);
   });
-  frame.querySelector('.ahm-bar').remove();
+  const pin = frame.querySelector('.ahm-pin'); // it goes under the frame, or into the pinned slot of Add border
+  pin.remove();
   fields.nameList(q('[data-names]'), languages.map((x) => ({ code: x.code, name: langName(x.code) })), names);
   const cur = f.type || shTypeList()[0] || 'territory';
   sh.formRefs = {
@@ -922,7 +875,7 @@ function shRenderAdd() {
     shRenderRiversAdd(box);
   } else if (sh.adding) {
     box.textContent = '';
-    shView(kit.tpl('t-bd-add'));
+    shView(searchFieldsIn(kit.tpl('t-bd-add')));
     $('#shGeoQ').value = sh.geoQ;
     searchFieldSync();
     shRenderGeo();

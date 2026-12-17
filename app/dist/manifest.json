@@ -1,5 +1,5 @@
 {
-  "hash": "5999fc6a0d1a282fb174009aae94b22e68a3352beac47d155abcef67c77685cf",
+  "hash": "2c3b3e4b9cad486dd90f5fe6ee39413a7a23722bd1352a2a3cba09e716567a98",
   "js": [
     "js/config.js",
     "js/ahm.js",
@@ -12,10 +12,10 @@
     "js/core/routes.js",
     "js/core/search.js",
     "js/core/providers.js",
-    "js/sidebar/datefield.js",
     "js/sidebar/kit.js",
     "js/sidebar/components.js",
     "js/sidebar/searchfield.js",
+    "js/sidebar/fields.js",
     "js/sidebar/period.js",
     "js/sidebar/placeform.js",
     "js/map/typeicons.js",
@@ -29,7 +29,6 @@
     "js/sidebar/layout.js",
     "js/sidebar/places.js",
     "js/sidebar/timebar.js",
-    "js/sidebar/fields.js",
     "js/sidebar/footer.js",
     "js/sidebar/shell.js",
     "js/sidebar/actions.js",
@@ -50,7 +49,7 @@
     "css/routes.css"
   ],
   "bytes": {
-    "app.min.js": 317673,
-    "app.min.css": 161927
+    "app.min.js": 299711,
+    "app.min.css": 155869
   }
 }

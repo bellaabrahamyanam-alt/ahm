@@ -16,11 +16,11 @@ const TYPES_DICT = [
 test('types: the place form offers the point types of the dictionary, sorted by name, keeps an unknown current type', () => {
   const p = load(['config.js', 'data.js', 'placeform.js']);
   p.X('types = __0', TYPES_DICT);
-  const h = p.X('typeOptions("iron-mine", "en")');
-  ok(h.includes('<option value="iron-mine" selected>'), 'current is selected');
-  ok(!h.includes('border'), 'no line types');
-  ok(h.indexOf('value="city"') < h.indexOf('value="odd"'), 'sorted by name');
-  ok(p.X('typeOptions("gone", "en")').includes('value="gone" selected'), 'a type not in the dictionary stays visible');
+  const codes = (cur) => J(p.X(`pfTypes("${cur}", "en").map((t) => t.code)`));
+  const list = codes('iron-mine');
+  ok(list.includes('iron-mine') && !list.includes('border'), 'point types only');
+  ok(list.indexOf('city') < list.indexOf('odd'), 'sorted by name');
+  ok(codes('gone').includes('gone'), 'a type not in the dictionary stays');
 });
 
 test('types: svgToPath joins the shapes of an SVG file into one path and takes the box from the viewBox', () => {
@@ -59,7 +59,7 @@ test('types: a type name is written by administrators, so it never reaches HTML 
 
 // ---- T-040: the time bar ----
 function timePage() {
-  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'datefield.js', 'layer-rules.js', 'shapes.js', 'timebar.js'], UI_STANDINS);
+  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'timebar.js'], UI_STANDINS);
   const y = (n) => ({ fmt: 'y', ts: String(n).padStart(4, '0') + '-01-01T00:00:00Z', mode: 'exact', ts_to: null });
   p.X('places = __0; shapes = []', [{ id: 'a', date_from: y(100), date_to: y(300) }, { id: 'b', date_from: y(500), date_to: null }]);
   p.time = () => J(p.X("JSON.parse(JSON.stringify(AHM.state.get('time')))"));
@@ -136,29 +136,6 @@ test('time bar: every change of the moment refreshes the lists and the map (upda
   });
 }
 
-// ---- foundation F3/F4: shared components (tasks/foundation.md) ----
-{
-  const comp = () => load(['config.js', 'dates.js', 'data.js', 'datefield.js', 'components.js'], UI_STANDINS);
-  test('foundation F3: the format menu lists every date format of dates.js exactly once, grouped by precision', () => {
-    const p = comp();
-    const groups = p.X('uiDateFormatGroups()');
-    eq(['Full date', 'Month', 'Year and coarser'], groups.map((g) => g.title), 'group titles (prototype s47)');
-    const ids = groups.flatMap((g) => g.formats.map((f) => f.id));
-    eq(p.X('DATE_FORMATS').map((f) => f.id).sort(), ids.slice().sort(), 'every id once');
-    ok(groups[0].formats[0].example === '1500-03-21', 'carries the example of dates.js');
-  });
-  test('foundation F3: uiDateEditor.preview shows the date as the stored model says, empty for Unknown', () => {
-    const p = comp();
-    eq('', p.X('uiDateEditor.preview(null)'), 'unknown');
-    eq('c. 16th century', p.X("uiDateEditor.preview({ fmt: 'c', mode: 'approx', ts: '1501-01-01T00:00:00Z', ts_to: null })"), 'approx century');
-    eq('March 1500 – June 1502', p.X("uiDateEditor.preview({ fmt: 'mony', mode: 'range', ts: '1500-03-01T00:00:00Z', ts_to: '1502-06-01T00:00:00Z' })"), 'range');
-  });
-  test('foundation F3: uiDateEditor.html is the old date field (same markup as dfHTML)', () => {
-    const p = comp();
-    eq(p.X("dfHTML('x', null)"), p.X("uiDateEditor.html('x', null)"), 'same html');
-  });
-}
-
 // ---- foundation F2: app shell (tasks/foundation.md) ----
 {
   const fs = require('fs');
@@ -176,44 +153,10 @@ test('time bar: every change of the moment refreshes the lists and the map (upda
   });
 }
 
-// ---- foundation F4: the date field in the layout of the prototype (s47, s48) ----
-{
-  const dfp = () => load(['config.js', 'dates.js', 'data.js', 'datefield.js', 'components.js'], UI_STANDINS);
-  const RANGE = "{ fmt: 'mony', mode: 'range', ts: '1500-03-01T00:00:00Z', ts_to: '1502-06-01T00:00:00Z' }";
-  test('foundation F4: the mode is a segmented control of buttons, the select stays the value holder, the active one is marked', () => {
-    const h = dfp().X("dfHTML('x', " + RANGE + ')');
-    const btns = [...h.matchAll(/<button type="button" data-mode="(\w+)" class="(on)?">([^<]+)<\/button>/g)];
-    eq(['none:Unknown:', 'exact:Exact:', 'approx:Approx.:', 'range:Range:on'], btns.map((m) => `${m[1]}:${m[3]}:${m[2] || ''}`), 'segments');
-    ok(/<select class="df-mode sr"[^>]*>[\s\S]*<option value="range" selected>/.test(h), 'the select holds the value');
-  });
-  test('foundation F4: the period filter still offers only Any and Exact', () => {
-    const h = dfp().X("dfHTML('x', null, { modes: ['none', 'exact'], names: { none: 'Any' } })");
-    eq(['none', 'exact'], [...h.matchAll(/<button type="button" data-mode="(\w+)"/g)].map((m) => m[1]), 'segments');
-    ok(/>Any<\/button>/.test(h), 'Unknown is labelled Any');
-  });
-  test('foundation F4: the format select is grouped by precision and lists every format once', () => {
-    const p = dfp(), h = p.X("dfHTML('x', null)");
-    eq(['Full date', 'Month', 'Year and coarser'], [...h.matchAll(/<optgroup label="([^"]+)">/g)].map((m) => m[1]), 'groups');
-    const ids = [...h.matchAll(/<option value="(\w+)"(?: selected)?>[^<]+ — [^<]+<\/option>/g)].map((m) => m[1]);
-    eq(p.X('DATE_FORMATS').map((f) => f.id).sort(), ids.slice().sort(), 'every format once');
-  });
-  test('foundation F4: a range has From and To, each with its own CE | BCE toggle; the preview line shows the stored date', () => {
-    const h = dfp().X("dfHTML('x', " + RANGE + ')');
-    eq(['From', 'To'], [...h.matchAll(/<div class="df-lbl">([^<]+)<\/div>/g)].map((m) => m[1]), 'labels');
-    eq(2, (h.match(/<span class="df-eraT"/g) || []).length, 'two era toggles');
-    ok(/<div class="df-prev"[^>]*>March 1500 – June 1502<\/div>/.test(h), 'preview');
-    ok(!/df-lbl/.test(dfp().X("dfHTML('x', { fmt: 'y', mode: 'exact', ts: '1500-01-01T00:00:00Z', ts_to: null })")), 'no From / To for one date');
-  });
-  test('foundation F4: BCE is the active era of a BCE date', () => {
-    const h = dfp().X("dfHTML('x', { fmt: 'y', mode: 'exact', ts: '-000099-01-01T00:00:00Z', ts_to: null })");
-    ok(/data-era="BCE" class="on"/.test(h) && /data-era="CE" class=""/.test(h), 'BCE on, CE off');
-  });
-}
-
 // ---- foundation F5: Period / Moment footer (tasks/foundation.md) ----
 {
   const y = (n) => ({ fmt: 'y', ts: (n < 0 ? '-' + String(1 - n - 1).padStart(6, '0') : String(n).padStart(4, '0')) + '-01-01T00:00:00Z', mode: 'exact', ts_to: null });
-  const hp = () => load(['config.js', 'dates.js', 'data.js', 'datefield.js', 'components.js'], UI_STANDINS);
+  const hp = () => load(['config.js', 'dates.js', 'data.js', 'components.js'], UI_STANDINS);
   test('foundation F5: the histogram counts dated objects per step; an open end runs to the edge; undated objects are not counted', () => {
     const p = hp();
     const items = [{ date_from: y(100), date_to: y(200) }, { date_from: y(300), date_to: null }, { date_from: null, date_to: null }];
@@ -224,53 +167,6 @@ test('time bar: every change of the moment refreshes the lists and the map (upda
     const p = hp();
     eq([0, 0], p.X('uiHistogram([], 0, 100, 2)'));
     eq([0, 0], p.X('uiHistogram([{ date_from: null, date_to: null }], 100, 100, 2)'));
-  });
-}
-
-// ---- foundation F6: style editor, language and type pills ----
-{
-  const sp = () => load(['config.js', 'dates.js', 'data.js', 'datefield.js', 'components.js'], UI_STANDINS);
-  test('foundation F6: the style editor shows only the controls of its kind', () => {
-    const p = sp();
-    const h = (k, st) => p.X(`uiStyleEditor.html(${JSON.stringify(k)}, '#b3261e', __0, [{ name: 'circle', label: 'Circle' }])`, st);
-    ok(/data-st="size"/.test(h('point', { symbol: 'circle', size: 8 })) && /data-st-symbol="circle"/.test(h('point', {})), 'point: symbol and size');
-    ok(/data-st="arrow"/.test(h('line', { width: 2 })) && !/data-st="arrow"/.test(h('river', { width: 2 })), 'arrow only for a route line');
-    ok(/data-st="fill_opacity"/.test(h('area', { fill_opacity: 0.3, outline: { width: 2 } })) && !/data-st="opacity"/.test(h('area', {})), 'area: fill opacity, no line opacity');
-  });
-  test('foundation F6: the style editor html escapes a symbol name', () => {
-    const h = sp().X('uiStyleEditor.html("point", "#b3261e", {}, [{ name: \'a"><img\', label: \'x\' }])');
-    ok(!/<img/.test(h), 'no injected tag');
-  });
-}
-
-// ---- foundation F2/F3: states and small blocks ----
-{
-  const bp = () => load(['config.js', 'dates.js', 'data.js', 'datefield.js', 'components.js'], UI_STANDINS);
-  test('foundation F2: state blocks escape the message and add Retry only when asked', () => {
-    const p = bp();
-    const e = p.X('uiState.html("error", "<b>x</b>", true)');
-    ok(!/<b>x/.test(e) && /data-retry/.test(e) && /role="alert"/.test(e), 'escaped, Retry, alert role');
-    ok(!/data-retry/.test(p.X('uiState.html("empty", "No places")')), 'no Retry by default');
-  });
-  test('foundation F3: chip, add button and accordion escape their text', () => {
-    const p = bp();
-    ok(!/<i>/.test(p.X('uiChip("<i>x</i>", { count: "<i>1</i>" })')), 'chip');
-    ok(!/<i>/.test(p.X('uiAdd("<i>x</i>")')), 'add');
-    ok(!/<i>/.test(p.X('uiAccordion("a", "", "<i>t</i>", "<i>s</i>", "body", true)')), 'accordion title and subtitle');
-  });
-}
-
-// ---- foundation F3: list row, note, form frame (the confirm dialog and the toast are checked in the browser test) ----
-{
-  const rp = () => load(['config.js', 'dates.js', 'data.js', 'datefield.js', 'components.js'], UI_STANDINS);
-  test('foundation F3: row, note and form escape their text; a short note has no Show more', () => {
-    const p = rp();
-    ok(!/<i>/.test(p.X('uiRow({ title: "<i>x</i>", sub: "<i>y</i>", count: "<i>2</i>" })')), 'row');
-    const n = p.X('uiNote({ title: "<i>t</i>", lang: "en", when: "<i>w</i>", text: "short" }, { id: "a" })');
-    ok(!/<i>/.test(n) && !/data-more/.test(n), 'note escapes, short text has no Show more');
-    ok(/data-more/.test(p.X('uiNote({ title: "t", lang: "en", text: "x".repeat(200) })')), 'a long note has Show more');
-    const f = p.X('uiForm("<i>T</i>", "<p>body</p>", { save: "Save version" })');
-    ok(!/<i>T/.test(f) && /Save version/.test(f) && /data-act="cancel"/.test(f), 'form: title escaped, own save label, cancel');
   });
 }
 
@@ -285,4 +181,25 @@ test('foundation v2: pillFit leaves room for "+N" and keeps the selected pill vi
   eq({ shown: [0, 1, 5], more: 3 }, J(p.X('pillFit([40, 40, 40, 40, 40, 40], 190, 30, 5)')));
   eq({ shown: [0, 1, 2], more: 3 }, J(p.X('pillFit([40, 40, 40, 40, 40, 40], 200, 30, 2)')), 'a selected pill already shown changes nothing');
   eq({ shown: [0, 1, 3], more: 3 }, J(p.X('pillFit([40, 40, 40, 40, 40, 40], 200, 30, 3)')), 'the selected pill takes the place of the last one that fits');
+});
+
+// ---- one component, one look: the same control must not be styled differently in each tab ----
+test('one look: every "Add note" button is the Explore one, "Add to a layer" has one class, date blocks are not restyled per tab', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, '../../app/index.html'), 'utf8');
+  const notes = html.match(/<button[^>]*data-(?:ex|shact|rtact|lyact)="addnote"[^>]*>/g) || [];
+  ok(notes.length >= 4, 'the four "Add note" buttons exist: ' + notes.length);
+  for (const b of notes) ok(/class="ex-btn ex-primary"/.test(b), 'an Add note button uses the Explore look: ' + b.slice(0, 80));
+  ok(/<summary class="ahm-addly-btn">/.test(html), 'the "Add to a layer" button has its own class, not daisyUI colour classes that tab CSS can override');
+  const css = ['explore', 'borders', 'shapes', 'routes', 'layers'].filter((f) => fs.existsSync(path.join(__dirname, `../../app/css/${f}.css`))).map((f) => fs.readFileSync(path.join(__dirname, `../../app/css/${f}.css`), 'utf8')).join('\n');
+  ok(!/\.ahm-period\s+\.btn/.test(css), 'no rule restyles the buttons of the date block through the name period');
+});
+
+test('one look: every search input is the shared search field (searchfield.js), none is written by hand', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, '../../app/index.html'), 'utf8');
+  const inputs = html.match(/<input[^>]*type="search"[^>]*>/g) || [];
+  eq(1, inputs.length, 'only the template of the shared field has a search input: ' + inputs.length);
+  ok(/<template id="t-ex-searchfield">/.test(html), 'the template of the shared field exists');
+  ok(!/class="[^"]*\b(rt-search|ly-q|rv-search|bd-search)\b/.test(html), 'no tab has its own search box class');
 });

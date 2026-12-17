@@ -108,7 +108,7 @@ function rtLayout(rows, all) {
   kit.show($('#rtFormView'), view === 'form');
   kit.show($('#rtIntro'), !open && !result);
   kit.show($('#rtFinder'), ready && !!all && !open);
-  kit.show($('.rt-search'), !none && !result && (ready || loading));
+  kit.show($('#rtQ').closest('.ex-search'), !none && !result && (ready || loading));
   kit.show($('#rtTypes'), ready && !!all && !result);
   kit.show($('.rt-countline'), ready && !!all && !result);
   kit.show($('#rtList'), ready && !result);
@@ -130,13 +130,8 @@ function rtRenderList() {
     c = {};
   rtKeys();
   all.forEach((s) => (c[s.type] = (c[s.type] || 0) + 1));
-  kit.list($('#rtTypes'), ROUTE_TYPE_LIST.filter((t) => c[t] || rts.types.has(t)).map((t) => ({ id: t })), 't-rt-type', (b, { id }) => {
-    kit.fill(b, { label: SHAPE_TYPES[id].label, count: c[id] || 0 });
-    b.dataset.t = id;
-    b.classList.toggle('btn-primary', rts.types.has(id));
-    b.setAttribute('aria-pressed', String(rts.types.has(id)));
-    b.style.setProperty('--c', SHAPE_TYPES[id].color);
-  });
+  const chips = ROUTE_TYPE_LIST.filter((t) => c[t] || rts.types.has(t));
+  $('#rtTypes').replaceChildren(...chips.map((t) => exChip(SHAPE_TYPES[t].label, c[t] || 0, rts.types.has(t), 't', t, exSqMark(SHAPE_TYPES[t].color))));
   kit.fill($('#rtCount'), { n: visible.length, rest: 'of ' + all.length + ' routes' });
   kit.list($('#rtList'), sh.loaded ? rows.map((s) => ({ id: s.id, s })) : [], 't-rt-row', (li, { s }) => rtFillRow(li, s, l, !!open && open.id === s.id));
   if (rts.found && !open) rtFindRun(); // the period or the routes changed: the path may be another one
@@ -154,15 +149,13 @@ function rtFillRow(li, s, l, open) {
   li.style.setProperty('--c', s.color);
   kit.fill(li.querySelector('.rt-row'), { name: shapeName(s, l), sub: [t.label, !open && !s.twoway ? 'one way' : '', km, ends, shapeWhen(s)].filter(Boolean).join(' · ') });
   li.querySelector('.rt-ht').setAttribute('aria-expanded', String(open));
-  const vis = li.querySelector('[data-vis]');
-  vis.dataset.vis = s.id;
-  vis.checked = !rts.hidden.has(s.id);
+  li.querySelector('[data-tri]').replaceChildren(fields.tri({ name: 'vis-' + s.id, value: rts.hidden.has(s.id) ? 'hide' : 'show', id: s.id }));
   kit.show(body, open);
   body.replaceChildren(...(open ? [rtCardNode(s, l)] : []));
 }
 // the rows (click opens, double click also moves the map), the eye, the type chips, search, fit, reset
 rtOn('#rtList', 'click', (e) => {
-  if (e.target.closest('.rt-eye') || e.target.closest('.rt-body')) return;
+  if (e.target.closest('.ahm-tri') || e.target.closest('.rt-body')) return;
   const row = e.target.closest('.rt-row');
   if (!row || e.detail > 1) return;
   const id = row.parentElement.dataset.sid;
@@ -176,12 +169,12 @@ rtOn('#rtList', 'keydown', (e) => {
 });
 rtOn('#rtList', 'dblclick', (e) => {
   const row = e.target.closest('.rt-row');
-  if (row && !e.target.closest('.rt-eye')) rtOpen(row.parentElement.dataset.sid, true);
+  if (row && !e.target.closest('.ahm-tri')) rtOpen(row.parentElement.dataset.sid, true);
 });
 rtOn('#rtList', 'change', (e) => {
   const id = e.target.dataset.vis;
   if (!id) return;
-  e.target.checked ? rts.hidden.delete(id) : rts.hidden.add(id);
+  e.target.value === 'show' ? rts.hidden.delete(id) : rts.hidden.add(id);
   shPush();
 });
 rtOn('#rtTypes', 'click', (e) => {
@@ -398,54 +391,17 @@ function rtCardNode(s, l) {
   }
   q('joins').hidden = !joins.length;
   q('jlist').replaceChildren(...joins.slice(0, 12).map((r) => rtRouteChip(r, shapeName(r, l))));
-  const colour = String(s.color).toLowerCase(),
-    swatches = UI_SWATCHES.map((x) => {
-      const w = kit.tpl('t-rt-swatch'),
-        i = w.querySelector('input');
-      w.style.setProperty('--c', x);
-      i.value = x;
-      i.checked = x === colour;
-      i.disabled = !can;
-      i.setAttribute('aria-label', 'Colour ' + x);
-      return w;
-    }),
-    custom = kit.tpl('t-rt-custom'),
-    ci = custom.querySelector('input');
-  ci.value = colour;
-  ci.disabled = !can;
-  custom.classList.toggle('rt-on', !UI_SWATCHES.includes(colour));
-  q('swatches').replaceChildren(...swatches, custom);
-  const op = n.querySelector('#rtOp'),
-    wd = n.querySelector('#rtWidth');
-  op.value = s.opacity;
-  wd.value = s.width || shapeType(s.type).width;
-  op.disabled = wd.disabled = !can;
-  n.querySelector('#rtOpVal').value = Math.round(s.opacity * 100) + '%';
-  n.querySelector('#rtWidthVal').value = Number(wd.value) + ' px';
-  const lb = n.querySelector('#rtLabel');
-  lb.checked = !!s.label;
-  lb.disabled = !can;
+  q('look').replaceChildren(fields.look({ prefix: 'rt', color: s.color, opacity: s.opacity, width: s.width || shapeType(s.type).width, label: s.label, disabled: !can }));
   q('layers').replaceChildren(
-    ...inLy.map((ly) => {
-      const b = rtClone('t-rt-lychip', { label: lyName(ly, l) });
-      b.dataset.lid = ly.id;
-      if (ly.color) b.style.setProperty('--c', ly.color);
-      return b;
-    })
+    fields.layerSection(
+      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
+      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
+      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => rtLayerChange(s, lid, 'remove'), onAdd: (lid) => rtLayerChange(s, lid, 'add') },
+    ),
   );
-  q('nolayer').hidden = !!inLy.length;
-  q('addwrap').hidden = !(can && free.length);
-  q('lymenu').replaceChildren(
-    ...free.map((ly) => {
-      const b = rtClone('t-rt-lyopt', { label: lyName(ly, l) });
-      b.dataset.lid = ly.id;
-      return b;
-    })
-  );
-  rtPopoverFallback(q('lymenu'));
   q('notes').replaceChildren(
     ...notes.map((x) => {
-      const a = fields.note({ title: x.title, lang: langName(x.lang), when: x.date ? dateText(x.date) : '', text: x.text });
+      const a = fields.note({ title: x.title, lang: x.lang, when: x.date ? dateText(x.date) : '', text: x.text });
       if (can) {
         const b = kit.tpl('t-rt-noteact');
         b.dataset.id = x.id;
@@ -464,23 +420,16 @@ const rtFillRanges = () => ['#rtOp', '#rtWidth'].forEach((id) => $(id) && typeof
 // ---- platform features with a fallback: invoker commands and anchor positioning for the "Add to a layer" menu ----
 const rtNative = () => !!window.HTMLButtonElement && 'commandForElement' in window.HTMLButtonElement.prototype && !!window.CSS && window.CSS.supports('anchor-name: --a');
 /** Without them the menu is a plain block under its button (routes.css), opened by the click handler below. */
-function rtPopoverFallback(menu) {
-  if (rtNative()) return;
-  menu.removeAttribute('popover');
-  menu.hidden = true;
+/** Puts the shown route into a layer, or takes it out (op = add | remove). */
+async function rtLayerChange(s, lid, op) {
+  try {
+    await postJSON(shUrl().layerSave, { layer_members: { id: lid, [op]: [s.id] } });
+    await lyReload();
+    rtRenderView();
+  } catch (err) {
+    rtErr(err.message);
+  }
 }
-const rtMenuClose = () => {
-  const m = $('#rtLyMenu');
-  if (!m) return;
-  if (m.hasAttribute('popover')) m.matches(':popover-open') && m.hidePopover();
-  else m.hidden = true;
-};
-if (!rtNative())
-  rtOn('#rtList', 'click', (e) => {
-    const m = $('#rtLyMenu');
-    if (m && e.target.closest('#rtLyBtn')) m.hidden = !m.hidden;
-    else if (m && !e.target.closest('#rtLyMenu')) m.hidden = true;
-  });
 
 /** Saves a change at once (the map is already showing it). */
 async function rtStyle(s, patch) {
@@ -534,22 +483,12 @@ async function rtCardClick(b) {
   }
   if (!s) return;
   if (act === 'fit') AHM.map.fitTo(bboxCorners(shBox(s)));
-  else if (act === 'layer') lyOpen(b.dataset.lid);
   else if (act === 'addnote') lyOpenNoteDlg(s, null, 'route');
   else if (act === 'editnote') lyOpenNoteDlg(s, layerNotes.find((n) => n.id === b.dataset.id), 'route');
   else if (act === 'edit') rtOpenForm({ ...s });
   else if (act === 'editpath') rtStartDraw({ mode: 'edit', id: s.id });
   else if (act === 'addversion') rtStartDraw({ mode: 'version', id: s.id });
-  else if (act === 'addlayer') {
-    rtMenuClose();
-    try {
-      await postJSON(shUrl().layerSave, { layer_members: { id: b.dataset.lid, add: [s.id] } });
-      await lyReload();
-      rtRenderView();
-    } catch (err) {
-      rtErr(err.message);
-    }
-  } else if (act === 'reverse') {
+  else if (act === 'reverse') {
     try {
       await postJSON(shUrl().shapeSave, rtBody(s, { geometry: geomReverse(s.geometry), stops: (s.stops || []).slice().reverse() }));
       await rtReload();
@@ -609,16 +548,15 @@ function rtOpenForm(f) {
     form = fields.form(title, { save: f.id ? 'Save' : prev ? 'Save version' : 'Save route', cancel: pend ? 'Discard' : 'Cancel' }),
     body = kit.tpl('t-rt-fields'),
     q = (a) => body.querySelector(`[data-${a}]`),
-    bar = form.querySelector('.ahm-bar'),
+    bar = form.querySelector('.ahm-pin'),
     save = bar.querySelector('[data-act="save"]'),
     cancel = bar.querySelector('[data-act="cancel"]');
   form.id = 'rtForm';
-  kit.show(form.querySelector('.ahm-title'), false);
   cancel.classList.remove('btn-soft');
   save.dataset.rtact = 'save';
   cancel.dataset.rtact = 'cancel';
   if (pend) cancel.before(kit.tpl('t-rt-back'));
-  bar.classList.toggle('rt-three', !!pend);
+  bar.classList.toggle('ahm-pin-three', !!pend);
   kit.fill(body, {
     title,
     sub: pend ? `${km} · ${pend.coords.length} points. Places are matched from the ends.` : km,
@@ -627,8 +565,15 @@ function rtOpenForm(f) {
   q('vnote').hidden = !prev;
   rtFormChain(q('chain'), pend ? pend.ids : rtVertexIds(geomLines(f.geometry)[0] || []));
   q('stophint').hidden = !f.id;
+  body.querySelector('.rt-banner').hidden = !!f.id; // an existing route: its card header says it
   form.querySelector('[data-body]').append(body);
-  view.replaceChildren(form);
+  if (f.id) {
+    const card = kit.tpl('t-editcard');
+    kit.fill(card, { title: shapeName(f, l), sub: [shapeType(f.type).label, km].filter(Boolean).join(' · ') });
+    card.querySelector('[data-icon]').append(shIconNode(f.type, 'line'));
+    card.querySelector('[data-slot]').append(form);
+    view.replaceChildren(card);
+  } else view.replaceChildren(form);
   fields.nameList(body.querySelector('#rtNames'), languages, names);
   if (typeof lyPillNames === 'function') lyPillNames(body.querySelector('#rtNames')); // language code + name in the +N menu, as in the other forms
   const pills = fields.typePills(rtTypeItems(), type),
@@ -870,32 +815,6 @@ rtOn('#rtAdd', 'change', (e) => {
 if (rtHasKit()) rtLayout(0, 0); // until the data arrives: the loading block (the first list is drawn by update())
 
 // ---- the place card: the routes that pass the place, and a shortcut into "Find a path" ----
-function rtPlaceNode(p) {
-  const all = shapes.filter(isRoute),
-    l = $('#lang').value;
-  if (!all.length || !rtHasKit()) return null;
-  const through = routesThrough(all, p.id),
-    n = kit.tpl('t-rt-place'),
-    from = n.querySelector('[data-rtfrom]'),
-    start = n.querySelector('[data-rtstart]');
-  from.before(
-    ...through.map((r) => {
-      const b = rtClone('t-rt-pchip', { label: shapeName(r, l) });
-      b.dataset.rtopen = r.id;
-      b.prepend(shIconNode(r.type));
-      return b;
-    })
-  );
-  n.querySelector('[data-nothrough]').hidden = !!through.length;
-  from.dataset.rtfrom = start.dataset.rtstart = p.id;
-  start.hidden = !rtCan();
-  return n;
-}
-/** places.js (explore) still joins the place card as one string: this is the serialised template clone, until it appends rtPlaceNode(p) itself. */
-function rtPlaceHTML(p) {
-  const n = rtPlaceNode(p);
-  return n ? n.outerHTML : '';
-}
 $('#detail').addEventListener('click', (e) => {
   const o = e.target.closest('[data-rtopen]'),
     f = e.target.closest('[data-rtfrom]'),
