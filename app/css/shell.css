@@ -313,3 +313,10 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 #side .ahm-selmenu .mr-i { width: 14px; height: 14px; flex: none; }
 #side .ahm-selmenu .ahm-menu { min-width: max(14rem, 100%); }
 #side .ly-find .ahm-selmenu { flex: 0 0 46%; min-width: 0; }
+
+/* The confirm dialog is a daisyUI .modal (a full-screen layer with a box inside). The old unlayered rule "dialog { width: min(420px, 92vw); background; border; padding }"
+   (sidebar.css) beat daisyUI's layered rules and turned the whole layer into one opaque 420 px panel over the sidebar: it hid the content instead of floating over it. */
+dialog.modal { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; color: inherit; }
+dialog.modal[open] { background: rgb(51 60 67 / 0.45); }
+/* !important: the global "button:not([class~=btn])…" rules of sidebar.css (grey fill, hover and press greys) have a far higher specificity */
+dialog.modal > .modal-backdrop > button { width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0 !important; border-radius: 0; background: transparent !important; box-shadow: none !important; cursor: default; }

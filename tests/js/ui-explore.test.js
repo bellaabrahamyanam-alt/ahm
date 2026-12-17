@@ -1,7 +1,7 @@
 /* global AHM, newPlace, pickPoint, window */ // page globals, used inside pg.evaluate
 // Explore tab (tasks/explore.md): the place card (inline, dock, whole panel), the list rows and the notes of a card.
 // Real browser (Chromium via Playwright, MapLibre stubbed), like ui-more.test.js.
-/* global Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, ex, noteText, closeDetail, exRender, document, getComputedStyle, AHM_CONFIG */
+/* global Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, ex, noteText, dialogs, closeDetail, exRender, document, getComputedStyle, AHM_CONFIG */
 const { test, ok, eq } = require('./lib/harness');
 const { start } = require('./lib/devserver');
 const fs = require('fs');
@@ -749,4 +749,21 @@ scenario('ui-explore: the open card shows the default cursor except over buttons
     return { border: s.borderTopStyle, pos: mn.position, radius: mn.borderTopLeftRadius };
   });
   if (m) eq({ border: 'solid', pos: 'absolute', radius: '12px' }, m, 'the language picker has the look of the form pickers');
+});
+
+// owner (2026-12-17): every delete / discard asks in the confirm dialog; it must float over the page (the page stays visible, dimmed), not cover the sidebar with a grey panel
+scenario('ui-explore: the confirm dialog is a full-screen dimmed layer with a centred box; the page behind stays visible', async (pg) => {
+  const m = await E(pg, async () => {
+    dialogs.confirm('delete', { name: 'X' });
+    await new Promise((r) => setTimeout(r, 500)); // daisyUI fades the layer in
+    const d = document.getElementById('ahm-confirm'), r = d.getBoundingClientRect(), box = d.querySelector('.modal-box').getBoundingClientRect(),
+      bb = getComputedStyle(d.querySelector('.modal-backdrop > button')), cs = getComputedStyle(d), a = (c) => (c.match(/rgba?\(([^)]*)\)/)[1].split(/[ ,\/]+/).filter(Boolean)[3] ?? '1');
+    const out = { full: r.width === window.innerWidth && r.height === window.innerHeight, centred: Math.abs(box.left + box.width / 2 - window.innerWidth / 2) < 2, dim: +a(cs.backgroundColor), btn: +a(bb.backgroundColor), sideVisible: !!document.querySelector('#side').getClientRects().length };
+    d.close();
+    return out;
+  });
+  ok(m.full && m.centred, 'full-screen layer, box centred: ' + JSON.stringify(m));
+  ok(m.dim > 0 && m.dim < 0.8, 'dimmed, not opaque: ' + m.dim);
+  eq(0, m.btn, 'the backdrop button has no grey fill of its own');
+  ok(m.sideVisible, 'the sidebar is still there behind it');
 });
