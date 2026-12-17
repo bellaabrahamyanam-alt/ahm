@@ -656,7 +656,7 @@ $("#side").addEventListener("click", (e) => {
 /** The trash of a note (s68): asks first. The server has no place-note delete yet (request in the report), so a "yes" only says so. */
 async function exDeleteNote(n) {
   if (!n || typeof dialogs === "undefined") return;
-  if (await dialogs.confirm("delete", { name: n.title })) dialogs.toast("Deleting a place note is not supported by the server yet.", "error");
+  if (await dialogs.confirm("delete-note", { name: n.title })) dialogs.toast("Deleting a place note is not supported by the server yet.", "error");
 }
 function closeDetail() {
   stopEditPlace();
