@@ -134,18 +134,61 @@ const fields = {
       menu = d.querySelector('[data-menu]');
     d.querySelector('[data-none]').hidden = layers.length > 0;
     for (const ly of layers) {
-      const b = kit.tpl('t-addly-item'),
-        dot = b.querySelector('[data-dot]');
-      kit.fill(b, { label: ly.name });
+      const li = kit.tpl('t-addly-item'),
+        b = li.querySelector('button');
+      kit.fill(li, { label: ly.name });
       b.dataset.lid = ly.id;
-      dot.style.setProperty('--c', ly.color || 'var(--ahm-muted)'); // a layer without a colour has the grey dot
+      li.querySelector('[data-dot]').style.setProperty('--c', ly.color || 'var(--ahm-muted)'); // a layer without a colour has the grey dot
       b.addEventListener('click', (e) => {
         e.stopPropagation(); // the card's own click handlers must not act on it
         d.open = false;
         onPick(ly.id);
       });
-      menu.append(b);
+      menu.append(li);
     }
+    return d;
+  },
+  /** Turns a native <select> into the one dropdown of the sidebar: the select stays (value, options and "change" work as before, it is only
+   *  hidden), a button and the grey menu are drawn after it and follow it. */
+  dropdown(sel) {
+    if (sel._dd) return sel._dd;
+    const d = kit.tpl('t-select'),
+      menu = d.querySelector('[data-menu]'),
+      render = () => {
+        const cur = sel.options[sel.selectedIndex];
+        kit.fill(d, { text: cur ? cur.textContent : '' });
+        d.classList.toggle('ahm-select-placeholder', !cur || cur.value === '');
+        menu.replaceChildren(
+          ...[...sel.options].map((o) => {
+            const li = document.createElement('li'),
+              b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = o.textContent;
+            b.dataset.v = o.value;
+            b.classList.toggle('menu-active', o.selected);
+            b.disabled = o.disabled;
+            li.append(b);
+            return li;
+          }),
+        );
+        d.querySelector('summary').toggleAttribute('aria-disabled', sel.disabled);
+      };
+    kit.on(menu, 'click', 'button[data-v]', (e, b) => {
+      d.open = false;
+      if (sel.value !== b.dataset.v) {
+        sel.value = b.dataset.v;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      render();
+    });
+    new MutationObserver(render).observe(sel, { childList: true, subtree: true, attributes: true });
+    sel.addEventListener('change', render);
+    sel.classList.add('ahm-native');
+    sel.tabIndex = -1;
+    sel.setAttribute('aria-hidden', 'true');
+    sel.after(d);
+    sel._dd = d;
+    render();
     return d;
   },
   // ---------- date field (s047, s048) ----------
@@ -328,7 +371,7 @@ const fields = {
         r = li.querySelector('input');
       r.name = name;
       r.value = it.code;
-      kit.fill(li, { name: it.name });
+      kit.fill(li, { pcode: it.code, pname: it.name }); // code and name: the row of a name must not overwrite them (it fills [data-bind=name])
       menu.append(li);
     });
     const set = (code) => {
@@ -598,3 +641,15 @@ const fields = {
     return li;
   },
 };
+
+// every <select> of the side panel and the dialogs is the dropdown (the date block keeps its small native month select)
+{
+  const upgrade = (root) => {
+    const list = root.matches && root.matches('select') ? [root] : [...(root.querySelectorAll ? root.querySelectorAll('select') : [])];
+    list.filter((s) => !s.hidden && !s.dataset.f && !s._dd && s.closest('#side, #dlg')).forEach(fields.dropdown);
+  };
+  if (typeof MutationObserver === 'function') {
+    upgrade(document);
+    new MutationObserver((records) => records.forEach((r) => r.addedNodes.forEach((n) => n.nodeType === 1 && upgrade(n)))).observe(document.documentElement, { childList: true, subtree: true });
+  }
+}

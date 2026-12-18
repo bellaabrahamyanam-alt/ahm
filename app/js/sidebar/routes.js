@@ -109,8 +109,8 @@ function rtLayout(rows, all) {
   kit.show($('#rtIntro'), !open && !result);
   kit.show($('#rtFinder'), ready && !!all && !open);
   kit.show($('#rtQ').closest('.ex-search'), !none && !result && (ready || loading));
-  kit.show($('#rtTypes'), ready && !!all && !open && !result);
-  kit.show($('.rt-countline'), ready && !!all && !open && !result);
+  kit.show($('#rtTypes'), ready && !!all && !result);
+  kit.show($('.rt-countline'), ready && !!all && !result);
   kit.show($('#rtList'), ready && !result);
   kit.show($('#rtNone'), none);
   kit.show($('#rtNoMatch'), ready && !!all && !rows && !open && !result);
@@ -126,14 +126,14 @@ function rtRenderList() {
     visible = rtVisible(),
     all = shapes.filter(isRoute),
     open = rtCur(),
-    rows = open ? [open] : visible,
+    rows = open && !visible.includes(open) ? [open, ...visible] : visible,
     c = {};
   rtKeys();
   all.forEach((s) => (c[s.type] = (c[s.type] || 0) + 1));
   const chips = ROUTE_TYPE_LIST.filter((t) => c[t] || rts.types.has(t));
   $('#rtTypes').replaceChildren(...chips.map((t) => exChip(SHAPE_TYPES[t].label, c[t] || 0, rts.types.has(t), 't', t, exSqMark(SHAPE_TYPES[t].color))));
   kit.fill($('#rtCount'), { n: visible.length, rest: 'of ' + all.length + ' routes' });
-  kit.list($('#rtList'), sh.loaded ? rows.map((s) => ({ id: s.id, s })) : [], 't-rt-row', (li, { s }) => rtFillRow(li, s, l, !!open));
+  kit.list($('#rtList'), sh.loaded ? rows.map((s) => ({ id: s.id, s })) : [], 't-rt-row', (li, { s }) => rtFillRow(li, s, l, !!open && s.id === open.id));
   if (rts.found && !open) rtFindRun(); // the period or the routes changed: the path may be another one
   rtLayout(visible.length, all.length);
   if (open) rtFillRanges();

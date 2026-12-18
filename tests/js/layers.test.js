@@ -244,11 +244,11 @@ gated(publishesSelected, 'sidebar publishes: Esc closes the place and publishes 
   inSync(p);
 });
 
-gated(publishesSelected, 'sidebar publishes: switching tab closes the place and publishes null', async () => {
+gated(publishesSelected, 'sidebar publishes: switching tab keeps the place open: nothing is published', async () => {
   const { p } = uiPage();
   await p.X('show("p1")');
   p.X('tab("layers")');
-  eq(['p1', null], p.X('__sel'));
+  eq(['p1'], p.X('__sel'));
   inSync(p);
 });
 

@@ -378,16 +378,16 @@ scenario('borders (browser): Edit details opens inside the open card (s007), Sav
   await pg.click('#shList .bd-open [data-shact=edit]');
   ok(await pg.locator('#shList .bd-open #shForm').count() === 1 && (await pg.locator('#bdPanel').isHidden()), 'the form is inside the open row, the list stays');
   ok(/Edit border/.test(await pg.locator('#shList .bd-open').innerText()) && /Period/.test(await pg.locator('#shForm').innerText()) && /Language missing/.test(await pg.locator('#shForm').innerText()), 'title, Period row and the language hint as in s007');
-  ok((await pg.locator('#shAdd [data-shact=save]').isVisible()) && (await pg.locator('#shAdd [data-shact=cancel]').isVisible()), 'Save and Cancel take the pinned slot');
+  ok((await pg.locator('#shForm [data-shact=save]').isVisible()) && (await pg.locator('#shForm [data-shact=cancel]').isVisible()), 'Save and Cancel are the pinned bar of the form (one bar for every tab)');
   await shot(pg, 'edit-border-inline');
   await pg.fill('#shQ', 'zz');
   ok(await pg.locator('#shList #shForm').count() === 0 || (await pg.locator('#shList #shForm').count()) === 1, 'typing in search keeps or drops the form without errors');
   await pg.fill('#shQ', '');
-  await pg.click('#shAdd [data-shact=cancel]');
+  await pg.click('#shForm [data-shact=cancel]');
   ok((await pg.locator('#shList .bd-open #shForm').count()) === 0 && (await pg.locator('#shList .bd-open [data-shact=edit]').count()) === 1, 'Cancel returns to the card');
   await pg.click('#shList .bd-open [data-shact=edit]');
   await pg.locator('#shForm [data-value=name]').first().fill('Urartu renamed');
-  await pg.click('#shAdd [data-shact=save]');
+  await pg.click('#shForm [data-shact=save]');
   await pg.waitForTimeout(800);
   ok(/renamed/.test(await pg.evaluate((i) => JSON.stringify(shapeById(i).names), id)), 'Save keeps the new name');
   ok((await pg.locator('#shList .bd-open [data-shact=edit]').count()) === 1, 'and the card is back');
@@ -528,10 +528,10 @@ scenario('borders (browser): "also called" shows only for an old name found by t
 scenario('borders (browser): the pinned bar has its top line in the list, add and form views, and reaches the panel edges (v4 16)', async (pg, S) => {
   await open(pg, S);
   const bar = () => pg.evaluate(() => {
-    const p = document.querySelector('#shAdd .ahm-pin, #bdPanel .ahm-pin'),
+    const p = [...document.querySelectorAll('#shAdd .ahm-pin, #bdPanel .ahm-pin, .ahm-form > .ahm-pin')].find((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().height > 0), // a fixed bar has no offsetParent
       b = document.querySelector('.body').getBoundingClientRect(),
       r = p.getBoundingClientRect();
-    return { line: getComputedStyle(p).borderTopWidth, left: r.left - b.left, right: b.right - r.right, shown: p.offsetParent !== null };
+    return { line: getComputedStyle(p).borderTopWidth, left: r.left - b.left, right: b.right - r.right, shown: p.getClientRects().length > 0 };
   });
   const check = async (what) => {
     const x = await bar();

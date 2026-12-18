@@ -364,9 +364,9 @@ scenario('rivers (browser): card: icons, versions, look, layers menu, notes; vis
   const btn = card.locator('.ahm-addly summary');
   if (await btn.count()) {
     await btn.click();
-    ok(await card.locator('.ahm-addly-menu').isVisible(), 'the Add to a layer menu opens');
+    ok(await card.locator('.ahm-addly > .ahm-menu').isVisible(), 'the Add to a layer menu opens');
     await pg.keyboard.press('Escape');
-    ok(await card.locator('.ahm-addly-menu').isHidden(), 'Escape closes it');
+    ok(await card.locator('.ahm-addly > .ahm-menu').isHidden(), 'Escape closes it');
   }
   // the delete bar
   await card.locator('[data-rvact=delete]').first().click();
@@ -410,9 +410,9 @@ scenario('rivers (browser): modern CSS: support check, and the screen works with
   await pg.evaluate(() => { shOpen(shapes.find((x) => x.type === 'waterway').id); });
   const card = pg.locator('#shList .bd-open');
   await card.locator('.ahm-addly summary').click();
-  ok(await card.locator('.ahm-addly-menu').isVisible(), 'the Add to a layer menu opens without invoker commands');
+  ok(await card.locator('.ahm-addly > .ahm-menu').isVisible(), 'the Add to a layer menu opens without invoker commands');
   await pg.keyboard.press('Escape');
-  ok(await card.locator('.ahm-addly-menu').isHidden(), 'and closes with Escape');
+  ok(await card.locator('.ahm-addly > .ahm-menu').isHidden(), 'and closes with Escape');
   // rows are separated whether the gap rule or the border fallback is used
   const sep = await rows(pg).nth(1).evaluate((e) => getComputedStyle(e).borderTopWidth + ' ' + getComputedStyle(e.parentElement).getPropertyValue('row-rule-width'));
   ok(/[1-9]/.test(sep), 'a divider is drawn between rows: ' + sep);

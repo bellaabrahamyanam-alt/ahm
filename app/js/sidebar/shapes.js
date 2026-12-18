@@ -525,7 +525,6 @@ $('#tab-shapes').addEventListener('click', (e) => {
   if (!b || !sh.form) return;
   if (b.dataset.act === 'addname') {
     const row = fields.nameAdd($('#shForm [data-names]'), $('#lang').value);
-    if (typeof lyPillNames === 'function') lyPillNames(row);
   }
   else if (b.dataset.act === 'srcadd') evidenceAddSource($('#shForm')); // the shared part of the place form (placeform.js)
 });
@@ -600,8 +599,6 @@ function shOpenForm(f) {
     x.dataset.shact = x.dataset.act;
     x.classList.remove('btn-soft');
   });
-  const pin = frame.querySelector('.ahm-pin'); // it goes under the frame, or into the pinned slot of Add border
-  pin.remove();
   fields.nameList(q('[data-names]'), languages.map((x) => ({ code: x.code, name: langName(x.code) })), names);
   const cur = f.type || shTypeList()[0] || 'territory';
   sh.formRefs = {
@@ -610,7 +607,6 @@ function shOpenForm(f) {
     to: fields.date(f.date_to || null),
   };
   sh.formRefs.type._pills.forEach((b) => b.prepend(shIconNode(b.dataset.code, 'area'))); // the type marker in front of the name, as in s033
-  if (typeof lyPillNames === 'function') lyPillNames(q('[data-names]')); // the same helpers as the layers form (layers.js): language code + name in the +N menu,
   q('[data-type]').append(sh.formRefs.type);
   q('[data-from]').append(sh.formRefs.from);
   q('[data-to]').append(sh.formRefs.to);
@@ -621,10 +617,9 @@ function shOpenForm(f) {
     sh.formNode = v;
     shView(null);
     shRenderList();
-    $('#shAdd').replaceChildren(pin);
     const row = $(`#shList li[data-sid="${f.id}"]`);
     if (row) row.scrollIntoView({ block: 'start' });
-  } else (v.append(pin), shView(v));
+  } else shView(v);
   shSrcOpts(f.sources || []);
   tab(sh.mode === 'rivers' ? 'rivers' : 'shapes');
   const n = $('#shForm [data-value=\"name\"]');

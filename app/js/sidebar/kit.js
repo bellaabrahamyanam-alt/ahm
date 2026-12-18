@@ -95,7 +95,7 @@ const fitMenu = (d) => {
   const m = d.querySelector('.ahm-menu');
   if (!m) return;
   d.classList.remove('ahm-up');
-  const bar = [...document.querySelectorAll('#side .ahm-pin')].find((b) => b.offsetParent), // the pinned bar of the tab, wherever the tab keeps it
+  const bar = [...document.querySelectorAll('#side .ahm-pin')].find((b) => b.getClientRects().length > 0), // the pinned bar of the tab (it is fixed: no offsetParent)
     limit = Math.min(window.innerHeight, bar ? bar.getBoundingClientRect().top : window.innerHeight) - 8,
     r = m.getBoundingClientRect(),
     room = d.getBoundingClientRect().top - 60;
@@ -112,6 +112,7 @@ if (side && typeof ResizeObserver === 'function') {
     s.setProperty('--side-l', r.left + 'px');
     s.setProperty('--side-w', r.width + 'px');
     s.setProperty('--side-b', Math.max(0, window.innerHeight - r.bottom) + 'px');
+    side.dataset.w = r.width < 330 ? 'xs' : r.width < 440 ? 's' : 'm'; // a narrow panel: tighter tabs and header (CSS [data-w])
   };
   new ResizeObserver(sync).observe(side);
   window.addEventListener('resize', sync);
