@@ -247,7 +247,7 @@ scenario('ui-explore: the open card is the list item - one box, one left edge, a
   ok(Math.abs(g.row - 56) < 1, 'row is 56px high, was ' + g.row);
   eq(32, g.tile, 'marker tile 32px');
   ok(g.tools.every((w) => w === 32), 'tool buttons are 32px');
-  eq(['#mr-pencil', '#ex-nav', '#ex-stack', '#ex-locate', '#ex-fit'], g.icons, 'tools: edit, directions, add to a layer, locate, enlarge');
+  eq(['#mr-pencil', '#ex-nav', '#ex-locate', '#ex-fit'], g.icons, 'tools: edit, directions, locate, enlarge (add to a layer is the button of the Layers section)');
 });
 
 for (const W of [320, 400, 460]) {
@@ -290,7 +290,7 @@ scenario('ui-explore: "Add to a layer" is an in-flow list in the card, works wit
   await pg.waitForSelector('#list .ex-card');
   eq(0, await pg.locator('#side [popover]').count(), 'no top-layer popover in the Explore tab');
   eq(1, await pg.locator('#list .ex-card [data-addto] .ahm-addly').count(), 'one "Add to a layer" menu in the card');
-  const list = pg.locator('#list .ex-card [data-addto] .ahm-addly-menu');
+  const list = pg.locator('#list .ex-card [data-addto] .ahm-addly > .ahm-menu');
   ok(await list.isHidden(), 'closed at first');
   const chips0 = await pg.locator('#list .ex-card [data-lychips] .ex-chip').count();
   const button = pg.locator('#list .ex-card [data-addto] summary');
@@ -298,9 +298,8 @@ scenario('ui-explore: "Add to a layer" is an in-flow list in the card, works wit
   ok(await list.isVisible(), 'the button opens it');
   await button.click();
   ok(await list.isHidden(), 'and closes it');
-  await pg.locator('#list .ex-card .ex-tools [data-ex="lytoggle"]').click();
-  ok(await list.isVisible(), 'the icon of the tool row opens the same menu');
-  eq('true', await pg.locator('#list .ex-card .ex-tools [data-ex="lytoggle"]').getAttribute('aria-expanded'), 'the icon says expanded');
+  await button.click();
+  ok(await list.isVisible(), 'and opens it again');
   await pg.keyboard.press('Escape');
   ok(await list.isHidden(), 'Escape closes it');
   eq(1, await pg.locator('#list .ex-card').count(), 'and leaves the card open');
@@ -311,7 +310,7 @@ scenario('ui-explore: "Add to a layer" is an in-flow list in the card, works wit
   eq([EREBUNI], sent.layer_members.add, 'the save call adds the place: {layer_members:{id, add:[place]}}');
   await pg.waitForFunction((n) => document.querySelectorAll('#list .ex-card [data-lychips] .ex-chip').length === n + 1, chips0);
   ok(await pg.locator('#list .ex-card [data-nolayer]').isHidden(), 'no "Not in any layer" hint');
-  ok(await pg.locator('#list .ex-card [data-addto] .ahm-addly-menu').isHidden(), 'the list closed');
+  ok(await pg.locator('#list .ex-card [data-addto] .ahm-addly > .ahm-menu').isHidden(), 'the list closed');
   for (let i = 0; i < 20 && (await pg.locator('#list .ex-card [data-addly]').count()) !== 0; i++) {
     await pg.locator('#list .ex-card [data-addto] summary').click();
     const n = await pg.locator('#list .ex-card [data-lychips] .ex-chip').count();

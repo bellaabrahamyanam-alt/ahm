@@ -120,8 +120,8 @@ function lyRenderView() {
   kit.show($('#ly-pick-view'), pick);
   kit.show($('#ly-form-view'), form);
   kit.show($('#lyInfo'), !open);
-  kit.show($('#lyCountLine'), !open);
-  kit.show($('#ly-add'), !!AHM_CONFIG.canEdit && !open);
+  kit.show($('#lyCountLine'), true);
+  kit.show($('#ly-add'), !!AHM_CONFIG.canEdit);
   lyRenderState();
   if (pick) lyRenderPick();
 }
@@ -137,8 +137,8 @@ function lyRenderList() {
       .sort((a, b) => lyName(a, l).localeCompare(lyName(b, l)));
   $('#lyCountN').textContent = rows.length;
   $('#lyCountT').textContent = rows.length === layers.length ? (rows.length === 1 ? 'layer' : 'layers') : 'of ' + layers.length + ' layers';
-  kit.list($('#lyList'), (open ? [open] : rows).map((ly) => ({ id: ly.id, ly })), 't-ly-card', (li, { ly }) => lyFillCard(li, ly, l, !!open));
-  kit.show($('#lyEmpty'), !open && !rows.length);
+  kit.list($('#lyList'), rows.map((ly) => ({ id: ly.id, ly })), 't-ly-card', (li, { ly }) => lyFillCard(li, ly, l, !!open && ly.id === open.id));
+  kit.show($('#lyEmpty'), !rows.length);
   $('#lyEmptyT').textContent = layers.length ? 'No layers match.' : 'No layers yet.';
 }
 function lyFillCard(li, ly, l, open) {
@@ -368,20 +368,6 @@ function lyFit() {
 
 // ---- the layer form (new / change; s088): the Foundation form frame, name editor, language pills and date field ----
 let lyForm = null; // the layer being changed, or null for a new one
-/** fields.nameRow fills every [data-bind=name] in a row, which blanks the language names of the +N menu: put them back as code + name. */
-function lyPillNames(root) {
-  root.querySelectorAll('[data-menu] li').forEach((li) => {
-    const code = li.querySelector('input').value,
-      lang = languages.find((x) => x.code === code),
-      txt = li.querySelector('[data-bind="name"]');
-    if (!lang || li.querySelector('.ly-code')) return;
-    const c = document.createElement('span');
-    c.className = 'ly-code';
-    c.textContent = code;
-    txt.before(c);
-    txt.textContent = lang.name;
-  });
-}
 
 function lyOpenForm(ly) {
   lyForm = ly || null;
@@ -407,12 +393,10 @@ function lyOpenForm(ly) {
   kit.fill(names, { codeNote: 'Language missing? Ask an administrator (More › Languages).' });
   body.append(names, rest);
   fields.nameList(names.querySelector('[data-names]'), languages, ly ? ly.names : [{ lang: l, name: '' }], { period: false });
-  lyPillNames(names);
   const addDesc = (d) => {
     const r = kit.tpl('t-ly-descrow');
     r._pills = fields.pills(languages, d.lang);
     r.querySelector('[data-lang]').append(r._pills);
-    lyPillNames(r);
     kit.fill(r, { text: d.text });
     q('[data-descs]').append(r);
   };
@@ -448,7 +432,7 @@ function lyOpenForm(ly) {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act;
-    if (act === 'addname') lyPillNames(fields.nameAdd(names.querySelector('[data-names]')));
+    if (act === 'addname') fields.nameAdd(names.querySelector('[data-names]'));
     else if (act === 'adddesc') addDesc({ lang: l, text: '' });
     else if (act === 'deldesc') b.closest('.ly-descrow').remove();
     else if (act === 'cancel') lyCloseForm();

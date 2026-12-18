@@ -154,7 +154,7 @@ const card = (id) => `#lyList li[data-lid="${id}"]`;
 const overflow = (pg) =>
   E(pg, () => {
     const box = document.querySelector('#tab-layers').getBoundingClientRect();
-    return [...document.querySelectorAll('#tab-layers *')].filter((e) => e.offsetParent && !e.closest('.ahm-pin') && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > box.right + 1).map((e) => e.id || e.className).slice(0, 5);
+    return [...document.querySelectorAll('#tab-layers *')].filter((e) => e.offsetParent && !e.closest('.ahm-pin') && !e.classList.contains('ahm-native') && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > box.right + 1).map((e) => e.id || e.className).slice(0, 5);
   });
 
 scenario('ui-layers: list (s085): three cards sorted by name, colour edge, category in capitals, counts, one join per card, Add layer pinned; nothing sticks out of 400 px', async (pg) => {
@@ -199,7 +199,7 @@ scenario('ui-layers: search (name and category name) and the category select fil
 
 scenario('ui-layers: card (s086): opens in place, three places then "+ 4 more", borders, notes, tools; a second click on the title closes it', async (pg) => {
   await pg.click(card('A') + ' .ly-title');
-  eq(1, await pg.locator('#lyList > li').count(), 'only the open card is shown');
+  eq(3, await pg.locator('#lyList > li').count(), 'the other cards stay: the open one unfolds in place, as in Borders');
   ok(await pg.locator(card('A') + ' [data-detail]').isVisible(), 'detail visible');
   eq(3, await pg.locator(card('A') + ' [data-places] > li').count());
   eq('+ 4 more', (await pg.locator(card('A') + ' [data-lyact=more]').innerText()).trim());

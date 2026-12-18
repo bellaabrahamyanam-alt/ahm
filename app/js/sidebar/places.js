@@ -442,7 +442,6 @@ function exBuild(p, mode) {
   );
   card.querySelector("[data-layers]").replaceChildren(secs);
   const add = secs.querySelector("[data-addto] details");
-  if (add) add.addEventListener("toggle", () => card.querySelectorAll('[data-ex="lytoggle"]').forEach((b) => b.setAttribute("aria-expanded", String(add.open))));
   // routes through the place, and the two route shortcuts
   const through = typeof shapes !== "undefined" ? routesThrough(shapes.filter(isRoute), p.id) : [];
   card.querySelector("[data-rtchips]").append(
@@ -599,15 +598,6 @@ async function exLayerChange(body) {
     dialogs.toast(x.message, "error");
   }
 }
-// the icon of the tool row opens the "Add to a layer" menu of the card
-function exLayerList() {
-  const d = ex.card && ex.card.querySelector("[data-addto] details");
-  if (!d) return;
-  d.open = true;
-  d.scrollIntoView({ block: "nearest" });
-  const first = d.querySelector("[data-addly]");
-  if (first) first.focus();
-}
 const exPoint = () => ({ lon: cur.lon, lat: cur.lat, name: label(cur, $("#lang").value) });
 // one delegated handler for every button of the card, in whichever place it sits
 $("#side").addEventListener("click", (e) => {
@@ -631,7 +621,6 @@ $("#side").addEventListener("click", (e) => {
   else if (a === "addnote") act("note", cur);
   else if (a === "editnote") openDlg("note", cur, notes.find((n) => n.id === b.dataset.id));
   else if (a === "delnote") exDeleteNote(notes.find((n) => n.id === b.dataset.id));
-  else if (a === "lytoggle") exLayerList();
   else if (a === "openroute") rtOpen(b.dataset.rid, true);
   else if (a === "startroute") {
     tab("routes");
