@@ -311,3 +311,5 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 /* the note form sits in the page scroll, not in a scroll box of its own: no second scrollbar, the focus ring and the date menu are not clipped */
 #side form:has(.ex-nf) > .ahm-form-body { overflow: visible; }
 #side form:has(.ex-nf) { min-height: auto; }
+/* the date format menu of the note form opens over the card edge: the card does not clip while the form is open */
+#side .ex-card:has(.ex-nf) { overflow: visible; }
