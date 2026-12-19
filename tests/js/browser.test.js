@@ -137,14 +137,15 @@ scenario('browser: languages, optional dates in many formats, mountain height, n
     // mountain without height
     await pg.evaluate(()=>openDlg('place',{lon:44.8,lat:40.4,name:'Nohigh'})); await typePill(pg, 'mountain'); await pg.click('#dSave'); await pg.waitForTimeout(700);
     ok(await pg.evaluate(()=>places.some(p=>p.names.some(n=>n.name==='Nohigh')&&p.height_m===null)), 'mountain saved without height');
-    // note with language select + approx date
+    // note: the one inline note form (language pills, approx date), opened from the place card
     const pid=await pg.evaluate(()=>places.find(p=>p.names.some(n=>n.name==='Datetown')).id);
-    await pg.evaluate(id=>openDlg('note',places.find(p=>p.id===id)),pid);
-    ok((await pg.locator('#nLang option').count())===7 && await pg.locator('#nLang').evaluate(e=>e.tagName)==='SELECT', 'note language is a select');
-    const nd = '#nDate .ahm-date';
+    await pg.evaluate(id=>show(id),pid); await pg.waitForTimeout(500);
+    await pg.click('#list .ex-card [data-ex="addnote"], #detail .ex-card [data-ex="addnote"]'); await pg.waitForTimeout(300);
+    ok((await pg.locator('.ex-nf [data-lang] .ahm-pill, .ex-nf [data-lang] .ahm-plus').count())>=1 && (await pg.locator('.ex-nf select').count())===0, 'note language is the pills, not a select');
+    const nd = '.ex-nf .ahm-date';
     await dateMode(pg, nd, 'approx'); await dateFmt(pg, nd, 'm');
     await pg.fill(`${nd} [data-f="n"]`, '2'); await pg.check(`${nd} [data-era="BCE"]`);
-    await pg.fill('#nTitle','Millennium note'); await pg.fill('#nText','body'); await pg.click('#dSave'); await pg.waitForTimeout(800);
+    await pg.fill('.ex-nf [data-f="title"]','Millennium note'); await pg.fill('.ex-nf [data-f="text"]','body'); await pg.click('form:has(.ex-nf) [data-act="save"]'); await pg.waitForTimeout(800);
     ok(await pg.evaluate(()=>notes.some(n=>n.title==='Millennium note'&&n.date&&n.date.fmt==='m'&&n.date.mode==='approx')), 'note with approx millennium saved');
     // server rejects unknown language even if the UI is bypassed
     const r=await pg.evaluate(async()=>{const x=await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({place:{lat:40,lon:44,type:'village',names:[{lang:'zz',name:'Q'}]}})}); return [x.status,(await x.json()).error];});

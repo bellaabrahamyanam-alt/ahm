@@ -370,8 +370,7 @@ function rtCardNode(s, l) {
     st = rtStops(s),
     freePts = Math.max(0, geomPoints(s.geometry).length - rtVertexIds(geomLines(s.geometry)[0] || []).filter(Boolean).length), // the points that are not on a place
     allRoutes = shapes.filter(isRoute),
-    joins = [...new Set(st.flatMap((id) => routesThrough(allRoutes, id).filter((r) => r.id !== s.id).map((r) => r.id)))].map(shapeById),
-    notes = layerNotes.filter((x) => x.layer === s.id && (!l || x.lang === l)).sort((a, b) => dateKey(a.date) - dateKey(b.date) || a.title.localeCompare(b.title));
+    joins = [...new Set(st.flatMap((id) => routesThrough(allRoutes, id).filter((r) => r.id !== s.id).map((r) => r.id)))].map(shapeById);
   ['edit', 'editpath', 'addversion', 'reverse', 'delete'].forEach((a) => {
     const b = n.querySelector(`.rt-tools [data-rtact="${a}"]`);
     b.hidden = !can || ((a === 'editpath' || a === 'addversion') && !geomToDraw(s.geometry));
@@ -399,18 +398,8 @@ function rtCardNode(s, l) {
       { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => rtLayerChange(s, lid, 'remove'), onAdd: (lid) => rtLayerChange(s, lid, 'add') },
     ),
   );
-  q('notes').replaceChildren(
-    ...notes.map((x) => {
-      const a = fields.note({ title: x.title, lang: x.lang, when: x.date ? dateText(x.date) : '', text: x.text });
-      if (can) {
-        const b = kit.tpl('t-rt-noteact');
-        b.dataset.id = x.id;
-        a.querySelector('[data-actions]').append(b);
-      }
-      return a;
-    })
-  );
-  q('nonotes').hidden = !!notes.length;
+  const count = lyNotes(q('notes'), s, { can, l });
+  q('nonotes').hidden = !!count;
   q('can').hidden = !can;
   q('osm').hidden = !/^osrm:/.test(s.source || '');
   return n;
@@ -483,8 +472,7 @@ async function rtCardClick(b) {
   }
   if (!s) return;
   if (act === 'fit') AHM.map.fitTo(bboxCorners(shBox(s)));
-  else if (act === 'addnote') lyOpenNoteDlg(s, null, 'route');
-  else if (act === 'editnote') lyOpenNoteDlg(s, layerNotes.find((n) => n.id === b.dataset.id), 'route');
+  else if (act === 'addnote') lyNoteForm(s, null, lyNoteHost(b));
   else if (act === 'edit') rtOpenForm({ ...s });
   else if (act === 'editpath') rtStartDraw({ mode: 'edit', id: s.id });
   else if (act === 'addversion') rtStartDraw({ mode: 'version', id: s.id });

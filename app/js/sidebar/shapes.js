@@ -403,18 +403,10 @@ function shCardBody(s) {
       { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => shLayerChange(s, lid, 'remove'), onAdd: (lid) => shLayerChange(s, lid, 'add') },
     ),
   );
-  ns.forEach((n) => {
-    const a = fields.note({ title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : '', text: n.text });
-    if (can) {
-      const eb = kit.tpl('t-bd-notebtn');
-      eb.dataset.id = n.id;
-      a.querySelector('[data-actions]').append(eb);
-    }
-    q('[data-notes]').append(a);
-  });
+  lyNotes(q('[data-notes]'), s, { can, l });
   kit.show(q('[data-osm]'), !!osm);
   if (osm) q('[data-osmlink]').href = `https://www.openstreetmap.org/${osm[1]}/${osm[2]}`;
-  if (isRiver(s) && typeof rvCard === 'function') rvCard(c, s, { free, notes: ns, osm }); // rivers.js: what the river card does differently
+  if (isRiver(s) && typeof rvCard === 'function') rvCard(c, s, { free, osm }); // rivers.js: what the river card does differently
   return c;
 }
 /** Keeps the map and the open row in step with sh.open. */
@@ -500,8 +492,7 @@ $('#tab-shapes').addEventListener('click', async (e) => {
   if (act === 'cancel') return shCancelForm();
   if (!s) return;
   if (act === 'fit') shFit(s.id);
-  else if (act === 'addnote') lyOpenNoteDlg(s, null, 'border');
-  else if (act === 'editnote') lyOpenNoteDlg(s, layerNotes.find((n) => n.id === b.dataset.id), 'border');
+  else if (act === 'addnote') lyNoteForm(s, null, lyNoteHost(b));
   else if (act === 'edit') shOpenForm({ id: s.id, kind: shapeKind(s.geometry), ...s });
   else if (act === 'editshape') shStartDraw(shapeKind(s.geometry), s);
   else if (act === 'version') shOpen(b.dataset.sid, true);

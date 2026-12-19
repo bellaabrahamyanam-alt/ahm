@@ -203,22 +203,9 @@ function lyFillDetail(li, ly, l) {
     kit.show(row.querySelector('[data-lyact="leave"]'), false);
   });
   // notes about this layer (the Foundation note), then Add note or the visitor line
-  const ns = layerNotes
-    .filter((n) => n.layer === ly.id && (!l || n.lang === l))
-    .sort((a, b) => dateKey(a.date) - dateKey(b.date) || a.title.localeCompare(b.title));
-  q('[data-notes]').replaceChildren(
-    ...ns.map((n) => {
-      const a = fields.note({ title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : '', text: n.text });
-      if (can) {
-        const b = kit.tpl('t-ly-noteact');
-        b.querySelectorAll('button').forEach((x) => (x.dataset.id = n.id));
-        a.querySelector('[data-actions]').append(b);
-      }
-      return a;
-    })
-  );
-  kit.fill(d, { notesCap: 'Notes about this layer · ' + ns.length });
-  kit.show(q('[data-nonotes]'), !ns.length);
+  const count = lyNotes(q('[data-notes]'), ly, { can, l });
+  kit.fill(d, { notesCap: 'Notes about this layer · ' + count });
+  kit.show(q('[data-nonotes]'), !count);
   kit.show(q('[data-lyact="addnote"]'), can);
   kit.show(q('[data-login]'), !can);
   q('[data-err]').textContent = '';
@@ -342,18 +329,6 @@ async function lySavePlaces() {
     if (add.length || remove.length) await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: ly.id, add, remove } });
     lyState.editing = null;
     lyState.staged = null;
-    await lyReload();
-  } catch (e) {
-    lyShowErr(e.message);
-  }
-}
-/** Delete one note of the open layer, after the confirm modal (the text is added here, like overlays.js does for delete-overlay). */
-async function lyDeleteNote(ly, note) {
-  if (!note) return;
-  dialogs.texts['delete-layer-note'] ||= { title: (v) => `Delete the note “${v.name}”?`, body: () => 'It is removed from this layer. A copy is archived.', ok: 'Delete', danger: true };
-  if (!(await dialogs.confirm('delete-layer-note', { name: note.title }))) return;
-  try {
-    await postJSON(AHM_CONFIG.url.layerSave, { layer_note_delete: { layer_id: ly.id, id: note.id } });
     await lyReload();
   } catch (e) {
     lyShowErr(e.message);
@@ -521,9 +496,7 @@ $('#lyList').addEventListener('click', async (e) => {
   else if (act === 'editlayer') lyOpenForm(ly);
   else if (act === 'editplaces') lyStartEdit();
   else if (act === 'more') (lyMore.has(ly.id) ? lyMore.delete(ly.id) : lyMore.add(ly.id), lyRenderList());
-  else if (act === 'addnote') lyOpenNoteDlg(ly, null);
-  else if (act === 'editnote') lyOpenNoteDlg(ly, layerNotes.find((n) => n.id === a.dataset.id));
-  else if (act === 'deletenote') lyDeleteNote(ly, layerNotes.find((n) => n.id === a.dataset.id));
+  else if (act === 'addnote') lyNoteForm(ly, null, lyNoteHost(a));
   else if (act === 'leave') {
     try {
       await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: ly.id, remove: [row.dataset.pid] } });
@@ -593,55 +566,79 @@ lyRenderState();
 lyRenderView();
 
 // ahm:legacy-start
-// Helpers that the Explore, Borders and Routes tabs still call, and that still return or write markup strings (their owners rewrite the callers;
-// then this block is deleted). tests/js/ui-layers.test.js checks that nothing outside this block builds markup.
-/** Opens the note dialog for a layer, or for a border or route (`what` = 'layer' | 'border' | 'route'; the owner is any object with `id` and `names`). */
-function lyOpenNoteDlg(ly, note, what = 'layer') {
-  dlg = { mode: 'lnote', p: null, note, layer: ly };
-  $('#dErr').textContent = '';
-  $('#dPlace').style.display = 'none';
-  $('#dLayersPlace').innerHTML = '';
-  $('#dLayersNote').innerHTML = '';
-  $('#dTitle').textContent = (note ? 'Edit note' : 'New note') + ' · ' + lyName(ly, $('#lang').value);
-  $('#dNoteHead').textContent = 'Note about the ' + what;
-  noteFill(note);
-  $('#dlg').showModal();
+// ---- notes of a layer, a border, a route or a river: one list, one form (actions.js has noteList and noteForm), shared by the four tabs ----
+/** What kind of owner this is, for the texts. */
+const lyNoteWhat = (o) => (typeof isRiver === 'function' && isRiver(o) ? 'river' : typeof isRoute === 'function' && isRoute(o) ? 'route' : o.geometry ? 'border' : 'layer');
+/** Draws the notes of one owner into `host`; the caller says whether the reader can edit. Returns how many notes there are for the language. */
+function lyNotes(host, owner, { can, l }) {
+  const ns = layerNotes
+    .filter((n) => n.layer === owner.id && (!l || n.lang === l))
+    .sort((a, b) => dateKey(a.date) - dateKey(b.date) || a.title.localeCompare(b.title));
+  noteList(host, {
+    key: owner.id,
+    items: ns.map((n) => ({ id: n.id, title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : '', text: n.text })),
+    can,
+    edit: (id) => lyNoteForm(owner, layerNotes.find((n) => n.id === id), host),
+    del: (id) => lyDeleteNote(owner, layerNotes.find((n) => n.id === id)),
+  });
+  return ns.length;
 }
-/** Called by the Save button of the note dialog when the note belongs to a layer. */
-async function lyDlgSave() {
+/** Draws every view that shows notes of a layer, border, route or river again. */
+function lyNotesRedraw() {
+  lyRender();
+  update();
+  if (typeof shRenderView === 'function') shRenderView(); // the card of a border or a river shows its notes
+  if (typeof rtRenderView === 'function') rtRenderView();
+}
+/** Opens the note form (s046) in the notes list `host` of the open card: in place of the note, or at the end for a new one. */
+function lyNoteForm(owner, note, host) {
+  if (host.querySelector('form')) return noteFocus(host.querySelector('form')); // one form at a time
+  noteOpenIn(host, {
+    title: (note ? 'Edit note' : 'New note') + ' · ' + lyName(owner, $('#lang').value),
+    note,
+    save: async (n) => {
+      await postJSON(AHM_CONFIG.url.layerSave, { layer_note: { layer_id: owner.id, note: n } });
+      await lyReload();
+      lyNotesRedraw();
+    },
+    cancel: lyNotesRedraw,
+  });
+}
+/** The notes list of the card that holds the button `b` (the "Add note" button sits next to it). */
+const lyNoteHost = (b) => b.closest('[data-detail], .bd-card, .rt-card, .ex-card, li').querySelector('[data-notes]');
+/** Delete one note of a layer, border, route or river, after the confirm modal (the text is added here, like overlays.js does for delete-overlay). */
+async function lyDeleteNote(owner, note) {
+  if (!note) return;
+  const what = lyNoteWhat(owner),
+    key = 'delete-' + what + '-note';
+  dialogs.texts[key] ||= { title: (v) => `Delete the note “${v.name}”?`, body: () => `It is removed from this ${what}. A copy is archived.`, ok: 'Delete', danger: true };
+  if (!(await dialogs.confirm(key, { name: note.title }))) return;
   try {
-    await postJSON(AHM_CONFIG.url.layerSave, { layer_note: { layer_id: dlg.layer.id, note: noteRead(dlg.note) } });
+    await postJSON(AHM_CONFIG.url.layerSave, { layer_note_delete: { layer_id: owner.id, id: note.id } });
     await lyReload();
-    if (typeof shRenderView === 'function') shRenderView(); // the card of a border or a route shows its notes
-    if (typeof rtRenderView === 'function') rtRenderView();
-    $('#dlg').close();
+    lyNotesRedraw();
+    dialogs.toast('Note deleted.');
   } catch (e) {
-    $('#dErr').textContent = e.message;
+    dialogs.toast(e.message, 'error');
   }
 }
-/** Fills the "layers" tick boxes of the dialog: all layers for a new place, the layers of the place for a note. */
-function lyDlgLayers(mode, p, note) {
+/** The "add the new place to layers" boxes of the new-place dialog (the layers of the open view start ticked). */
+function lyDlgLayers() {
   const l = $('#lang').value,
     ctx = [...(lyState.open ? [lyState.open] : []), ...lyState.only],
-    box = (ids, on, head) =>
-      ids.length
-        ? `<div class="label">${head}</div>` +
-          ids
-            .map((id) => `<label class="ly-check"><input type="checkbox" value="${id}"${on.includes(id) ? ' checked' : ''}> ${esc(lyName(lyById(id), l))}</label>`)
-            .join('')
-        : '';
-  $('#dNoteHead').textContent = mode === 'place' ? 'Note (optional for a new place)' : 'Note';
-  const sorted = (ids) => ids.slice().sort((a, b) => lyName(lyById(a), l).localeCompare(lyName(lyById(b), l)));
-  $('#dLayersPlace').innerHTML =
-    mode === 'place' && layers.length
-      ? box(sorted(layers.map((x) => x.id)), ctx, 'Add the new place to layers (it stays on the main map as well; a note below is tied to the same layers)')
-      : '';
-  const mine = mode === 'note' ? sorted(layers.filter((x) => lyMembers[x.id].has(p.id)).map((x) => x.id)) : [];
-  $('#dLayersNote').innerHTML = box(
-    mine,
-    note ? note.layers || [] : ctx.filter((id) => mine.includes(id)),
-    'This note belongs to layers (it is always visible in the general layer too)'
+    box = $('#dLayersPlace'),
+    ids = layers.map((x) => x.id).sort((a, b) => lyName(lyById(a), l).localeCompare(lyName(lyById(b), l)));
+  box.hidden = !ids.length;
+  box.querySelector('[data-lylist]').replaceChildren(
+    ...ids.map((id) => {
+      const r = kit.tpl('t-ex-pflayer'),
+        i = r.querySelector('input');
+      i.value = id;
+      i.checked = ctx.includes(id);
+      kit.fill(r, { title: lyName(lyById(id), l) });
+      return r;
+    })
   );
 }
-const lyDlgChecked = () => [...document.querySelectorAll('#dLayersPlace input:checked, #dLayersNote input:checked')].map((i) => i.value);
+const lyDlgChecked = () => [...document.querySelectorAll('#dLayersPlace input:checked')].map((i) => i.value);
 // ahm:legacy-end

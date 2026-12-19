@@ -297,3 +297,14 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 /* the "+N" picker of the place form: the same rules as the borders form (shapes.css, "#side .bd-form"), scoped to the place form.
    They belong in the Foundation CSS (request in the report). */
 #side .ex-pf { --bd-line: #e3dec4; --bd-menu-line: #dcdcdc; }
+
+/* ---- notes: the toolbar (language chips, sort, fold), the pager and the note form (s045, s046, s067) ---- */
+#side .ex-ntools { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+#side .ex-ntools .ex-chips { flex: 1; }
+#side .ex-npager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 4px; }
+#side .ex-npager .join-item { min-width: 2rem; }
+#side .ex-flip { transform: scaleX(-1); }
+#side .ex-nf .ahm-hint { margin: 6px 0 0; }
+#side .ex-nf :is(.input, .textarea) { background: var(--color-base-300); border-color: #e3dfc6; color: var(--color-base-content); box-shadow: none; }
+#side .ex-nf [data-g] > .ex-sec { margin-top: 16px; }
+#side .ex-nf [data-g]:first-child > .ex-sec { margin-top: 4px; }

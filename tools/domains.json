@@ -72,6 +72,7 @@
       "tests/js/ui-routes.test.js",
       "tests/js/ui-rivers.test.js",
       "tests/js/ui-more.test.js",
+      "tests/js/ui-notes.test.js",
       "tests/js/layers.test.js",
       "tests/js/sidebar.test.js"
     ],
