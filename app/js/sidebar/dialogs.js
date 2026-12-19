@@ -1,4 +1,4 @@
-// Confirm dialog and toast (foundation v2). Markup: <dialog id="ahm-confirm"> and #ahm-toasts in the dialogs region of index.html.
+// Confirm bar and toast (foundation v2). Markup: <template id="t-confirmbar"> and #ahm-toasts in the dialogs region of index.html.
 // dialogs.confirm(kind, vars) -> Promise<boolean>; dialogs.toast(message, kind)
 const DIALOG_TEXTS = {
   // the texts of frames s068 and s069; vars = { name, count, type }
@@ -10,18 +10,30 @@ const DIALOG_TEXTS = {
 };
 const dialogs = {
   texts: DIALOG_TEXTS,
+  /** The question is a bar at the bottom of the panel (as "Delete this river?"): text, the action button and Cancel. Resolves true / false. */
   confirm(kind, vars = {}) {
     const t = DIALOG_TEXTS[kind];
     if (!t) return Promise.reject(new Error('unknown confirm kind: ' + kind));
-    const d = document.getElementById('ahm-confirm'),
-      ok = d.querySelector('[data-ok]');
-    kit.fill(d, { title: t.title(vars), body: t.body(vars), ok: t.ok });
-    ok.classList.toggle('btn-error', t.danger);
+    document.querySelectorAll('.ahm-cbar-float').forEach((o) => o._done && o._done(false)); // one question at a time
+    const bar = kit.tpl('t-confirmbar'),
+      ok = bar.querySelector('[data-ok]');
+    kit.fill(bar, { title: t.title(vars), body: t.body(vars), ok: t.ok });
+    ok.classList.toggle('btn-error', !!t.danger);
     ok.classList.toggle('btn-primary', !t.danger);
+    bar.classList.toggle('ahm-cbar-calm', !t.danger);
+    document.getElementById('side').append(bar);
     return new Promise((resolve) => {
-      d.returnValue = 'cancel';
-      d.addEventListener('close', () => resolve(d.returnValue === 'ok'), { once: true }); // Escape, backdrop and Cancel all close with 'cancel'
-      d.showModal();
+      const done = (v) => {
+        document.removeEventListener('keydown', onKey, true);
+        bar.remove();
+        resolve(v);
+      };
+      const onKey = (e) => e.key === 'Escape' && (e.stopImmediatePropagation(), done(false));
+      bar._done = done;
+      ok.addEventListener('click', () => done(true));
+      bar.querySelector('[data-cancel]').addEventListener('click', () => done(false));
+      document.addEventListener('keydown', onKey, true);
+      (t.danger ? bar.querySelector('[data-cancel]') : ok).focus(); // a destructive question starts on Cancel
     });
   },
   /** A short message that goes away by itself; kind = info | ok | error (an error stays 3 times longer). */

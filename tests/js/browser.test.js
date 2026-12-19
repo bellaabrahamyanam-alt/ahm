@@ -439,14 +439,14 @@ scenario('browser: foundation v2: confirm (five texts of s068/s069), toast, Esca
   };
   for (const [kind, [title, okText, vars]] of Object.entries(texts)) {
     await ask(kind, vars);
-    ok(await pg.locator('#ahm-confirm').isVisible(), kind + ': open');
-    eq(title, (await pg.locator('#ahm-confirm h3').innerText()).trim(), kind + ': title');
-    eq(okText, (await pg.locator('#ahm-confirm [data-ok]').innerText()).trim(), kind + ': ok button');
-    eq(kind !== 'import', await pg.locator('#ahm-confirm [data-ok]').evaluate((e) => e.classList.contains('btn-error')), kind + ': danger colour');
-    await pg.click('#ahm-confirm [data-ok]'); await pg.waitForTimeout(50);
+    ok(await pg.locator('.ahm-cbar').isVisible(), kind + ': open');
+    eq(title, (await pg.locator('.ahm-cbar b').innerText()).trim(), kind + ': title');
+    eq(okText, (await pg.locator('.ahm-cbar [data-ok]').innerText()).trim(), kind + ': ok button');
+    eq(kind !== 'import', await pg.locator('.ahm-cbar [data-ok]').evaluate((e) => e.classList.contains('btn-error')), kind + ': danger colour');
+    await pg.click('.ahm-cbar [data-ok]'); await pg.waitForTimeout(50);
     eq(true, await pg.evaluate(() => window.__r), kind + ': OK answers true');
   }
-  await ask('delete', { name: 'X' }); await pg.click('#ahm-confirm form .btn-soft'); await pg.waitForTimeout(50);
+  await ask('delete', { name: 'X' }); await pg.click('.ahm-cbar [data-cancel]'); await pg.waitForTimeout(50);
   eq(false, await pg.evaluate(() => window.__r), 'Cancel answers false');
   await ask('delete', { name: 'X' }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(50);
   eq(false, await pg.evaluate(() => window.__r), 'Escape answers false');
@@ -651,5 +651,26 @@ scenario('browser: forms keep Save | Cancel at the bottom of the panel, the time
   });
   ok(gaps.vlist >= 6, 'wrapped version chips have a row gap: ' + gaps.vlist);
   ok(gaps.addTop >= 8, 'the Add to a layer button is not glued to the chips: ' + gaps.addTop);
+});
+
+scenario('browser: the panel reopens at its width with its logo, and Borders keeps its open card when you visit Rivers', null, async (pg, S) => {
+  await pg.setViewportSize({ width: 1100, height: 700 });
+  await pg.goto(S.base + '/'); await pg.waitForTimeout(1200);
+  const width = () => pg.evaluate(() => Math.round(document.getElementById('side').getBoundingClientRect().width));
+  const open0 = await width();
+  await pg.click('#side button[aria-label*="ollapse"], #side button[title*="ollapse"], #collapse'); await pg.waitForTimeout(400);
+  eq(60, await width(), 'collapsed: the 60 px rail');
+  const logo = await pg.evaluate(() => { const r = document.querySelector('#side .ahm-logo, #side #ahmLogo').getBoundingClientRect(); return r.width > 20 && r.left >= 0 && r.right <= 60; });
+  ok(logo, 'the logo is inside the rail');
+  await pg.click('#side .ahm-logo, #side #ahmLogo, #side button[aria-label*="xpand"], #side button[aria-label*="pen"]'); await pg.waitForTimeout(400);
+  eq(open0, await width(), 'reopened at the width it had');
+  eq('', await pg.evaluate(() => document.documentElement.style.getPropertyValue('--side-w')), 'the pinned-bar code does not touch the width variable of the layout');
+  // each tab keeps its own open card
+  await pg.click('[data-tab="shapes"]'); await pg.waitForTimeout(300);
+  const id = await pg.evaluate(() => shapes.find((x) => x.type === 'kingdom').id);
+  await pg.evaluate((id) => shOpen(id), id); await pg.waitForTimeout(300);
+  await pg.click('[data-tab="rivers"]'); await pg.waitForTimeout(300);
+  await pg.click('[data-tab="shapes"]'); await pg.waitForTimeout(300);
+  eq(id, await pg.evaluate(() => sh.open), 'the open border is still open after a visit to Rivers');
 });
 

@@ -215,10 +215,10 @@ scenario('borders (browser): card: icons on top, look, layers, notes; a version 
   await pg.waitForTimeout(300);
   ok((await pg.evaluate(() => shapeById(sh.open).color)) !== undefined && (await card.locator('[data-swatches] input:checked').count()) <= 1, 'a swatch saves the colour at once (was ' + col + ')');
   await card.locator('[data-shact=delete]').click();
-  ok(await pg.locator('#ahm-confirm').isVisible(), 'delete asks the shared confirm');
-  ok(/Delete “/.test(await pg.locator('#ahm-confirm h3').innerText()), 'with the s068 title');
+  ok(await pg.locator('.ahm-cbar').isVisible(), 'delete asks the shared confirm');
+  ok(/Delete “/.test(await pg.locator('.ahm-cbar b').innerText()), 'with the s068 title');
   await shot(pg, 's068-confirm-delete', true);
-  await pg.click('#ahm-confirm [data-ok]');
+  await pg.click('.ahm-cbar [data-ok]');
   await pg.waitForTimeout(700);
   eq(ids.n - 1, await pg.evaluate(() => shapes.length), 'confirming deletes the border');
 });
@@ -243,11 +243,11 @@ scenario('borders (browser): drawing an area: point count, error under 3 points,
   await pg.click('[data-shadd=undo]');
   eq('2 points so far.', await pg.locator('#bdPts').innerText(), 'Undo removes a point');
   await pg.click('[data-shadd=canceldraw]');
-  ok(await pg.locator('#ahm-confirm').isVisible() && /Discard this drawing/.test(await pg.locator('#ahm-confirm h3').innerText()), 'Cancel with points asks to discard');
-  await pg.click('#ahm-confirm form .btn-soft');
+  ok(await pg.locator('.ahm-cbar').isVisible() && /Discard this drawing/.test(await pg.locator('.ahm-cbar b').innerText()), 'Cancel with points asks to discard');
+  await pg.click('.ahm-cbar [data-cancel]');
   ok(await pg.evaluate(() => !!sh.draw), 'declining keeps the drawing');
   await pg.click('[data-shadd=canceldraw]');
-  await pg.click('#ahm-confirm [data-ok]');
+  await pg.click('.ahm-cbar [data-ok]');
   await pg.waitForTimeout(100);
   ok(await pg.evaluate(() => !sh.draw), 'confirming discards it');
   // a line: follow a river block
@@ -354,11 +354,11 @@ scenario('borders (browser): add a border: OSM search (results, none, service do
   await pg.waitForFunction(() => /Import failed/.test($('#shAddMsg').textContent));
   ok(true, 'a broken file says Import failed');
   await pg.setInputFiles('#shFile', { name: 'three.geojson', mimeType: 'application/json', buffer: Buffer.from(fc(3)) });
-  await pg.waitForSelector('#ahm-confirm[open]');
-  eq('Import 3 shapes as borders?', (await pg.locator('#ahm-confirm h3').innerText()).trim(), 'the import confirm (s069)');
+  await pg.waitForSelector('.ahm-cbar');
+  eq('Import 3 shapes as borders?', (await pg.locator('.ahm-cbar b').innerText()).trim(), 'the import confirm (s069)');
   await shot(pg, 's069-confirm-import', true);
   const n1 = await pg.evaluate(() => shapes.length);
-  await pg.click('#ahm-confirm form .btn-soft');
+  await pg.click('.ahm-cbar [data-cancel]');
   await pg.waitForTimeout(300);
   eq(n1, await pg.evaluate(() => shapes.length), 'Cancel imports nothing');
 });

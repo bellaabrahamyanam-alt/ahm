@@ -109,9 +109,9 @@ const side = document.getElementById('side');
 if (side && typeof ResizeObserver === 'function') {
   const sync = () => {
     const r = side.getBoundingClientRect(), s = document.documentElement.style;
-    s.setProperty('--side-l', r.left + 'px');
-    s.setProperty('--side-w', r.width + 'px');
-    s.setProperty('--side-b', Math.max(0, window.innerHeight - r.bottom) + 'px');
+    s.setProperty('--pin-l', r.left + 'px');
+    s.setProperty('--pin-w', r.width + 'px'); // not --side-w: layout.js owns that one (the width the panel asks for)
+    s.setProperty('--pin-b', Math.max(0, window.innerHeight - r.bottom) + 'px');
     side.dataset.w = r.width < 330 ? 'xs' : r.width < 440 ? 's' : 'm'; // a narrow panel: tighter tabs and header (CSS [data-w])
   };
   new ResizeObserver(sync).observe(side);

@@ -40,7 +40,7 @@
 #side .mr-actions { display: flex; gap: 8px; margin: 12px 0 2px; }
 
 /* ---- base map thumbs (s037) ---- */
-#side .mr-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#side .mr-thumbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; } /* tiles keep their width when the panel is resized: they wrap instead of shrinking */
 #side .mr-thumb { display: flex; flex-direction: column; gap: 4px; padding: 5px 5px 4px; border: 1px solid #ebe7ce; border-radius: 10px; background: var(--color-base-100); cursor: pointer; text-align: center; }
 #side .mr-thumb:has(input:checked) { border: 2px solid var(--color-primary); padding: 4px 4px 3px; color: var(--color-primary); font-weight: 600; }
 #side .mr-thumb:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 2px; }
@@ -48,7 +48,7 @@
 #side .mr-thumb[data-kind="plain"] .mr-thumb-img { background: #ece6cc; }
 #side .mr-thumb[data-kind="relief"] .mr-thumb-img { background: linear-gradient(160deg, #c7a679, #7b5a3a); }
 #side .mr-thumb[data-kind="sat"] .mr-thumb-img { background: linear-gradient(160deg, #6f8a5d, #34452f); }
-#side .mr-thumb-name { font-size: 12px; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#side .mr-thumb-name { font-size: 12px; line-height: 1.25; color: inherit; overflow-wrap: anywhere; }
 
 /* ---- relief: ramp bar, edit colours (s038, s090) ---- */
 #side .mr-ramp { margin: 8px 0 10px; }
