@@ -313,3 +313,7 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 #side form:has(.ex-nf) { min-height: auto; }
 /* the date format menu of the note form opens over the card edge: the card does not clip while the form is open */
 #side .ex-card:has(.ex-nf) { overflow: visible; }
+/* with the form open the card does not clip (the date menu), so its blue edge is the card's own left border: it follows the rounded corners */
+#side .ex-card:has(.ex-nf) { border-left: 3px solid var(--color-primary); }
+#side .ex-card:has(.ex-nf)::before { content: none; }
+#side .ex-card form:has(.ex-nf):has(> .ahm-pin) { padding-bottom: 8px; }
