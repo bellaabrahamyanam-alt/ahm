@@ -476,7 +476,7 @@ $('#lyNew').onclick = () => lyOpenForm(null);
 $('#lyList').addEventListener('change', (e) => {
   const r = e.target,
     li = r.closest && r.closest('li[data-lid]');
-  if (li && r.type === 'radio') lySetMode(li.dataset.lid, r.value);
+  if (li && r.type === 'radio' && !r.closest('.ex-nf')) lySetMode(li.dataset.lid, r.value); // the date and language radios of an open note form are not the layer's mode
 });
 $('#lyList').addEventListener('click', async (e) => {
   const a = e.target.closest('[data-lyact]'),

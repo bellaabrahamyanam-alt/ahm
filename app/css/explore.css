@@ -311,20 +311,26 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 /* the note form sits in the page scroll, not in a scroll box of its own: no second scrollbar, the focus ring and the date menu are not clipped */
 #side form:has(.ex-nf) > .ahm-form-body { overflow: visible; }
 #side form:has(.ex-nf) { min-height: auto; }
-/* the date format menu of the note form opens over the card edge: while the form is open the card does not clip, its blue edge is its own left border and follows the rounded corners */
-#side .ex-card:has(.ex-nf) { overflow: visible; border-left: 3px solid var(--color-primary); }
-#side .ex-card:has(.ex-nf)::before { content: none; }
-#side .ex-card form:has(.ex-nf):has(> .ahm-pin) { padding-bottom: 8px; }
+/* the date format menu of the note form opens over the card edge: while the form is open the card does not clip; its blue edge is drawn like the edge of the other cards (shell.css), so the corner looks the same */
+#side .ex-card:has(.ex-nf) { overflow: visible; }
+#side .ex-card:has(.ex-nf)::before { width: 14px; border-radius: 11px 0 0 11px; background: linear-gradient(to right, var(--color-primary) 3px, transparent 3px); pointer-events: none; }
 
 /* pinned Save | Cancel: the clearance is under the card, so the card keeps its rounded bottom edge */
 #side .ex-card form:has(> .ahm-pin) { padding-bottom: 8px; }
 #side #detail:has(.ex-card form > .ahm-pin) { padding-bottom: 84px; }
 
 /* no ring around a field in focus: the border says it */
-#side :is(.input, .textarea, .select):is(:focus, :focus-within, :focus-visible) { outline: none; box-shadow: none; border-color: var(--color-primary); }
+#side :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select, .input, .textarea, .select):is(:focus, :focus-within, :focus-visible), #dlg :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select, .input, .textarea, .select):is(:focus, :focus-within, :focus-visible) { outline: none; box-shadow: none; }
+#side :is(.input, .textarea, .select):is(:focus, :focus-within) { border-color: var(--color-primary); }
 /* the hidden native select of a custom menu is 1px and stays inside its box: no sideways scroll in the Borders edit form */
 #side select.ahm-native { inline-size: 1px; max-inline-size: 1px; padding: 0; border: 0; }
 /* daisyUI v5 gives .input / .textarea a 20rem width; the form fields fill the row */
 #side .ex-nf :is(.input, .textarea) { inline-size: 100%; max-inline-size: none; }
 /* the language and type pills show the chosen one by their fill, not by a ring */
 #side .ahm-form .ahm-pill:focus-visible { outline: none; }
+
+/* the type menu shows the name once, not the code and the name */
+#side [data-type] .ahm-menu .ly-code { display: none; }
+/* a pinned Save | Cancel bar inside an open card: the room for the bar is under the cards, in the scroll box, not inside the card */
+#side :is(.ex-card, .bd-open, .rt-open, .rv-card, .ly-card) .ahm-form:has(> .ahm-pin) { padding-bottom: 8px; }
+#side .body:has(:is(.ex-card, .bd-open, .rt-open, .rv-card, .ly-card) .ahm-form > .ahm-pin) { padding-bottom: 84px; }

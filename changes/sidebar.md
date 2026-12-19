@@ -276,3 +276,10 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 - The title and text fields of the note form fill the row (daisyUI v5 gives `.input` 20rem).
 - The date format menu opens over the card edge again (card with its own rounded left border while the note form is open); no extra space is added below it.
 - The hidden native select of a custom menu (`select.ahm-native`) stays 1px wide: the Borders edit form no longer scrolls sideways.
+
+## 2026-12-20 Notes: more look fixes
+- No focus ring on any text field, textarea or select (border colour only).
+- Note form card: blue edge drawn like the other cards; the date menu still floats over the card edge.
+- The pinned Save | Cancel room is under the open card (scroll box), not inside it: no big gap in Borders, Routes, Rivers, Layers.
+- The type "+N" menu shows the name once.
+- Layers: choosing a date mode in a note form no longer closes it (the list read the radio as the layer's mode).

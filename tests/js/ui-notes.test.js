@@ -241,6 +241,9 @@ for (const [kind, o] of Object.entries(OWNERS)) {
     await pg.waitForTimeout(300);
     eq(1, await form(pg).count(), 'the inline form, no dialog');
     eq(0, await pg.locator('dialog#dlg[open]').count());
+    await pg.locator('.ex-nf [data-date] .ahm-seg label, .ex-nf [data-date] .ahm-seg .btn').nth(1).click(); // a date mode does not close the form (the layer list read it as the layer's mode)
+    await pg.waitForTimeout(200);
+    eq(1, await form(pg).count(), 'the form stays open after a date mode is chosen');
     await pg.click('form:has(.ex-nf) [data-act="save"]');
     eq('true', await pg.locator('.ex-nf [data-f="title"]').getAttribute('aria-invalid'), 'an empty title is refused in the form');
     eq(n0, idx().length, 'nothing stored');
