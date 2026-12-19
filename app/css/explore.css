@@ -308,3 +308,6 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 #side .ex-nf :is(.input, .textarea) { background: var(--color-base-300); border-color: #e3dfc6; color: var(--color-base-content); box-shadow: none; }
 #side .ex-nf [data-g] > .ex-sec { margin-top: 16px; }
 #side .ex-nf [data-g]:first-child > .ex-sec { margin-top: 4px; }
+/* the note form sits in the page scroll, not in a scroll box of its own: no second scrollbar, the focus ring and the date menu are not clipped */
+#side form:has(.ex-nf) > .ahm-form-body { overflow: visible; }
+#side form:has(.ex-nf) { min-height: auto; }
