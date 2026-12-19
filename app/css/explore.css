@@ -311,9 +311,7 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 /* the note form sits in the page scroll, not in a scroll box of its own: no second scrollbar, the focus ring and the date menu are not clipped */
 #side form:has(.ex-nf) > .ahm-form-body { overflow: visible; }
 #side form:has(.ex-nf) { min-height: auto; }
-/* the date format menu of the note form opens over the card edge: the card does not clip while the form is open */
-#side .ex-card:has(.ex-nf) { overflow: visible; }
-/* with the form open the card does not clip (the date menu), so its blue edge is the card's own left border: it follows the rounded corners */
-#side .ex-card:has(.ex-nf) { border-left: 3px solid var(--color-primary); }
-#side .ex-card:has(.ex-nf)::before { content: none; }
+/* the card keeps its rounded clip and its blue edge like every card; while a menu of the note form is open the form is made taller, so the menu is not cut at the card edge */
 #side .ex-card form:has(.ex-nf):has(> .ahm-pin) { padding-bottom: 8px; }
+#side .ex-card form:has(.ex-nf .ahm-fmt[open]):has(> .ahm-pin) { padding-bottom: 19rem; }
+#side .ex-card form:has(.ex-nf .ahm-more:focus-within):has(> .ahm-pin) { padding-bottom: 22rem; }
