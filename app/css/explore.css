@@ -315,3 +315,7 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 #side .ex-card form:has(.ex-nf):has(> .ahm-pin) { padding-bottom: 8px; }
 #side .ex-card form:has(.ex-nf .ahm-fmt[open]):has(> .ahm-pin) { padding-bottom: 19rem; }
 #side .ex-card form:has(.ex-nf .ahm-more:focus-within):has(> .ahm-pin) { padding-bottom: 22rem; }
+
+/* pinned Save | Cancel: the clearance is under the card, so the card keeps its rounded bottom edge */
+#side .ex-card form:has(> .ahm-pin) { padding-bottom: 8px; }
+#side #detail:has(.ex-card form > .ahm-pin) { padding-bottom: 84px; }
