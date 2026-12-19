@@ -270,3 +270,9 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 
 ## 2026-12-11 T-093 fix: one dropdown for every select, one form bar, open cards stay open, confirm as a popup, narrow panels
 - Every select is the grey dropdown (Layers category, certainty, languages, relief...), Add to a layer uses it too; language menu labels fixed at the source (no per-tab helper); the form bar stays inside the form and is the one pinned bar in every tab; Explore keeps its open card when you change tab; Routes and Layers cards unfold in the list like Borders; the third tool of the place card is gone; no hand on open cards; the confirm popup no longer hides the page behind a grey layer; the date menu fits a narrow panel; tabs and header do not overlap in a narrow panel. Verify: node tests/js/run.js.
+
+## 2026-12-19 Notes: form look fixes
+- Fields in forms no longer draw a focus ring (the border colour shows the focus); the language and type pills show no ring either.
+- The title and text fields of the note form fill the row (daisyUI v5 gives `.input` 20rem).
+- The date format menu opens over the card edge again (card with its own rounded left border while the note form is open); no extra space is added below it.
+- The hidden native select of a custom menu (`select.ahm-native`) stays 1px wide: the Borders edit form no longer scrolls sideways.
