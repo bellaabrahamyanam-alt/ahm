@@ -166,7 +166,7 @@ const draw = (pg, n) =>
     window.__n = k;
     window.__changed();
   }, n);
-const answer = (pg, name) => pg.locator('#ahm-confirm').getByRole('button', { name, exact: true }).click();
+const answer = (pg, name) => pg.locator('.ahm-cbar').getByRole('button', { name, exact: true }).click();
 
 scenario('ui-routes browser: path finder: ways found, collapsed subtitle, no path, each input error, swap, clear', async (pg) => {
   await pg.click('#rtFind');
