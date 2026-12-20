@@ -26,7 +26,7 @@ test('ui-layers: layers.js builds no markup outside the marked legacy block; the
   const css = read('app/css/layers.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const loose = css.split('\n').filter((l) => /^[^\s}@]/.test(l) && !/^#side\b/.test(l));
   ok(loose.length === 0, 'every rule of layers.css starts with #side: ' + loose.slice(0, 2).join(' | '));
-  for (const id of ['t-ly-card', 't-ly-desc', 't-ly-prow', 't-ly-noteact', 't-ly-pick', 't-ly-chip', 't-ly-form', 't-ly-descrow', 't-sw']) ok(html.includes(`<template id="${id}">`), id + ' exists');
+  for (const id of ['t-ly-card', 't-ly-desc', 't-ly-prow', 't-ly-pick', 't-ly-chip', 't-ly-form', 't-ly-descrow', 't-sw']) ok(html.includes(`<template id="${id}">`), id + ' exists');
 });
 
 test('ui-layers: dev server: layer_note_delete archives ONE note, updates the index, refuses an unknown or malformed note', async () => {
@@ -410,16 +410,16 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   await pg.click('[data-lyact=saveplaces]');
   await pg.waitForTimeout(800);
   eq(2, await E(pg, () => lyById(lyState.open).members.length), 'two members saved');
-  // layer note (the note dialog of Foundation is still the one that edits notes)
+  // layer note (the inline note form of s046 / s067)
   await pg.click('#lyList li[data-open] [data-lyact=addnote]');
-  await pg.fill('#nTitle', 'Campaign of year 30');
-  await pg.fill('#nText', 'He took the city.');
-  await pg.click('#dSave');
+  await pg.fill('#lyList li[data-open] .ex-nf [data-f="title"]', 'Campaign of year 30');
+  await pg.fill('#lyList li[data-open] .ex-nf [data-f="text"]', 'He took the city.');
+  await pg.click('#lyList li[data-open] form:has(.ex-nf) [data-act="save"]');
   await pg.waitForTimeout(800);
   eq(1, await E(pg, () => layerNotes.length));
   ok(/Campaign of year 30/.test(await pg.locator('#lyList li[data-open] [data-notes]').innerText()), 'layer note saved and shown in the card');
   // the note is deleted (trash + modal), the second one stays
-  await pg.click('#lyList li[data-open] [data-notes] [data-lyact=deletenote]');
+  await pg.click('#lyList li[data-open] [data-notes] [data-nact=del]');
   await pg.click('.ahm-cbar [data-ok]');
   await pg.waitForTimeout(800);
   eq(0, await E(pg, () => layerNotes.length), 'note deleted');
@@ -427,8 +427,8 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   // a new place while the layer is open joins it; place details list the layer, x takes it out
   await E(pg, () => openDlg('place', { lon: 44.9, lat: 40.4, name: 'Newtown' }));
   eq(1, await pg.locator('#dLayersPlace input:checked').count(), 'the open layer is preselected');
-  await pg.fill('#nTitle', 'Newtown note');
-  await pg.fill('#nText', 'Tagged text.');
+  await pg.fill('#dNote [data-f="title"]', 'Newtown note');
+  await pg.fill('#dNote [data-f="text"]', 'Tagged text.');
   await pg.click('#dSave');
   await pg.waitForTimeout(900);
   ok(await E(pg, () => { const p = places.find((p) => p.names.some((n) => n.name === 'Newtown')); return lyMembers[lyState.open].has(p.id) && notes.find((n) => n.place === p.id).layers.includes(lyState.open); }), 'joined the layer, note tagged');
@@ -477,19 +477,19 @@ scenario('ui-layers: hover: the join and the rows react, the card itself keeps i
 scenario('ui-layers: a note of the layer (s086): pencil and red trash; Delete asks first, then sends layer_note_delete; Cancel sends nothing; a visitor has neither', async (pg) => {
   await pg.click(card('A') + ' .ly-title');
   const n = card('A') + ' [data-notes] .ex-note';
-  eq(1, await pg.locator(n + ' [data-lyact=editnote]').count());
-  ok(await pg.locator(n + ' [data-lyact=deletenote]').isVisible(), 'the trash icon is there');
-  ok(/ex-danger/.test(await pg.locator(n + ' [data-lyact=deletenote]').getAttribute('class')), 'and red');
-  await pg.click(n + ' [data-lyact=deletenote]');
+  eq(1, await pg.locator(n + ' [data-nact=edit]').count());
+  ok(await pg.locator(n + ' [data-nact=del]').isVisible(), 'the trash icon is there');
+  ok(/ex-danger/.test(await pg.locator(n + ' [data-nact=del]').getAttribute('class')), 'and red');
+  await pg.click(n + ' [data-nact=del]');
   ok(/Delete the note “Sources”\?/.test(await pg.locator('.ahm-cbar b').innerText()));
   await pg.click('.ahm-cbar [data-cancel]');
   eq(0, (await E(pg, () => window.__posts)).length, 'Cancel sends nothing');
-  await pg.click(n + ' [data-lyact=deletenote]');
+  await pg.click(n + ' [data-nact=del]');
   await pg.click('.ahm-cbar [data-ok]');
   await pg.waitForTimeout(400);
   eq([{ layer_note_delete: { layer_id: 'A', id: 'n1' } }], (await E(pg, () => window.__posts)).map((p) => p.body));
   await E(pg, () => { AHM_CONFIG.canEdit = false; lyRender(); });
-  eq(0, await pg.locator(n + ' [data-lyact=deletenote]:visible, ' + n + ' [data-lyact=editnote]:visible').count(), 'a visitor sees no note tools');
+  eq(0, await pg.locator(n + ' [data-nact=del]:visible, ' + n + ' [data-nact=edit]:visible').count(), 'a visitor sees no note tools');
 });
 
 scenario('ui-layers: form (s088): the date field is one row "Unknown | Exact" + format pill, then value + CE | BCE; the format menu is a grey panel with ticks; the colour block has a checkbox and ringed swatches', async (pg) => {

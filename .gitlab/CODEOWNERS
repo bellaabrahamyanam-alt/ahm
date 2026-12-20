@@ -68,6 +68,7 @@
 /tests/js/ui-routes.test.js @bellaabrahamyan.am
 /tests/js/ui-rivers.test.js @bellaabrahamyan.am
 /tests/js/ui-more.test.js @bellaabrahamyan.am
+/tests/js/ui-notes.test.js @bellaabrahamyan.am
 /tests/js/layers.test.js @bellaabrahamyan.am
 /tests/js/sidebar.test.js @bellaabrahamyan.am
 /changes/sidebar.md @bellaabrahamyan.am

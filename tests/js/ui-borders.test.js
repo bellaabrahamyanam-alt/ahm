@@ -51,7 +51,7 @@ test('borders (node): no borders function builds markup from strings (list, card
 });
 test('borders (node): the templates and the static regions exist; the tab keeps its ids', () => {
   const html = read('app/index.html');
-  for (const id of ['t-bd-card', 't-sqmark', 't-bd-row', 't-bd-chip', 't-bd-src', 't-bd-notebtn', 't-bd-srcopt', 't-bd-name', 't-bd-formview', 't-bd-addbtn', 't-bd-add', 't-bd-geo', 't-bd-draw']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
+  for (const id of ['t-bd-card', 't-sqmark', 't-bd-row', 't-bd-chip', 't-bd-src', 't-bd-srcopt', 't-bd-name', 't-bd-formview', 't-bd-addbtn', 't-bd-add', 't-bd-geo', 't-bd-draw']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
   const tab = html.slice(html.indexOf('<!-- ahm:region tab-borders -->'), html.indexOf('<!-- /ahm:region tab-borders -->'));
   for (const id of ['shIntro', 'shTypes', 'shCount', 'shFit', 'shList', 'shAdd', 'rvSel']) ok(tab.includes(`id="${id}"`), '#' + id);
   ok(/id="bdPanel"/.test(tab), 'the panel container');

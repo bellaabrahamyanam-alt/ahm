@@ -457,19 +457,13 @@ function exBuild(p, mode) {
   const scopeEl = card.querySelector("[data-scope]");
   kit.show(scopeEl, !!scope);
   if (scope) kit.fill(scopeEl, { scope: `Notes of the layer${scope.length > 1 ? "s" : ""} ${scope.map((id) => lyName(lyById(id), l)).join(", ")} (${ns.length} of ${inLang.length}) ·` });
-  card.querySelector("[data-notes]").append(
-    ...ns.map((n) => {
-      const a = fields.note({ title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : "", text: String(noteText[n.id] ?? n.text).trim() }, { managed: true });
-      a.dataset.nid = n.id;
-      a.lang = n.lang;
-      a.querySelector("[data-more]").dataset.ex = "more";
-      const tools = kit.tpl("t-ex-noteact");
-      tools.querySelectorAll("button").forEach((x) => (x.dataset.id = n.id));
-      tools.querySelectorAll("[data-can]").forEach((x) => (x.hidden = !can));
-      a.querySelector("[data-actions]").append(tools);
-      return a;
-    }),
-  );
+  noteList(card.querySelector("[data-notes]"), {
+    key: "place",
+    items: ns.map((n) => ({ id: n.id, title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : "", text: String(noteText[n.id] ?? n.text).trim() })),
+    can,
+    managed: true,
+    after: exFit,
+  });
   kit.show(card.querySelector("[data-nonotes]"), !ns.length);
   // visitors: the lock line instead of the add buttons
   const lock = card.querySelector("[data-lock]");
@@ -618,8 +612,8 @@ $("#side").addEventListener("click", (e) => {
     editPlace(cur);
   } else if (a === "from" || a === "to") act(a, exPoint());
   else if (a === "locate") AHM.map.focusPlace(cur.id);
-  else if (a === "addnote") act("note", cur);
-  else if (a === "editnote") openDlg("note", cur, notes.find((n) => n.id === b.dataset.id));
+  else if (a === "addnote") exNoteForm(null);
+  else if (a === "editnote") exNoteForm(notes.find((n) => n.id === b.dataset.id));
   else if (a === "delnote") exDeleteNote(notes.find((n) => n.id === b.dataset.id));
   else if (a === "openroute") rtOpen(b.dataset.rid, true);
   else if (a === "startroute") {
@@ -641,6 +635,33 @@ $("#side").addEventListener("click", (e) => {
     exFit();
   }
 });
+/** The note form of the open place (s046 edit inline, s067 new note on the whole panel), in the notes of the card. */
+function exNoteForm(note) {
+  if (!cur || !ex.card) return;
+  const l = $("#lang").value,
+    mine = layers.filter((x) => lyMembers[x.id].has(cur.id)).sort((a, b) => lyName(a, l).localeCompare(lyName(b, l))),
+    ctx = [...(lyState.open ? [lyState.open] : []), ...lyState.only],
+    o = {
+      title: (note ? "Edit note" : "New note") + " · " + label(cur, l),
+      note,
+      layers: mine.map((x) => ({ id: x.id, name: lyName(x, l) })),
+      checked: note ? note.layers || [] : ctx.filter((id) => mine.some((x) => x.id === id)),
+      save: async (n, ids) => {
+        n.layers = ids;
+        await saveAndShow({ place_id: cur.id, note: n });
+      },
+      cancel: () => show(cur.id),
+    };
+  if (note) {
+    o.hide = ["[data-nonotes]", "[data-scope]", '[data-ex="addnote"]', '[data-ex="expandall"]'].map((q) => ex.card.querySelector(q));
+    return noteOpenIn(ex.card.querySelector("[data-notes]"), o);
+  }
+  // a new note has the whole panel to itself (s067)
+  if (ex.mode !== "full") exMode("full");
+  const f = noteForm(o);
+  $("#detail").replaceChildren(f);
+  noteFocus(f);
+}
 /** The trash of a note (s68): asks first. The server has no place-note delete yet (request in the report), so a "yes" only says so. */
 async function exDeleteNote(n) {
   if (!n || typeof dialogs === "undefined") return;

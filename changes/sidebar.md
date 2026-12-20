@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-19 Notes: one form, one list for places, layers, borders, routes and rivers (branch feat/ui-notes)
+- What: the note dialog is gone for notes. One inline form (`t-ex-noteform`, `noteForm` / `noteFill` / `noteRead` in `actions.js`: language pills with "+N", shared date field, title, text, layer boxes for a place, red field + message, Esc and Cancel leave, focus in the form) and one list (`noteList`: language chips by count, sort, fold all, pages of 3, "Show more", edit and delete icons, none for a visitor). Layers, borders, routes and rivers share `lyNotes` / `lyNoteForm` / `lyDeleteNote` (`layers.js`); places use `exNoteForm` (`places.js`: edit inline, new note on the whole panel). The four per-tab note tool templates are replaced by `t-ex-noteact`. The dialog stays only for a new place (with its optional note, now the same form).
+- Why: owner task "NOTES implementation worker" (frames s045, s046, s067, s068 to s071, s074, s083, s086, s098).
+- Files: `app/index.html`, `app/css/explore.css`, `app/js/sidebar/{actions,places,layers,shapes,routes,rivers}.js`, `tests/js/ui-notes.test.js` (new, owner-approved in tools/domains.json), `tests/js/{browser,ui-layers,ui-borders,ui-rivers}.test.js`, `app/dist/`, `graph/`, `context/`.
+- Verify: `node tests/js/run.js ui-notes`. By hand: add, edit and delete a note on a place, layer, border, route and river; log out and look for the icons.
+- Follow-ups: the server has no place-note delete (the trash of a place note only says so); the delete-note confirm text of s068 / s069 is not in any frame; the form title and the confirm title use the shared blue sans style, the frames show dark serif; the frame's trash icon inside the edit form and the left accent bar are not built.
+
 ## 2026-12-01 Borders tab v4: fixes after the critic review of v2 (branch feat/ui-borders-v4)
 - What: a colour change shows at once (ring on the swatch or on the custom circle); "+N", "Add to a layer" and the Year pill are drawn as in the frames; the date message wraps in its own track and never sits under the Year pill; hover, active and focus states for the Unknown | Exact | Approx. | Range track; both search fields are the shared field with its clear button; the pinned bar has the frame's top line and reaches the panel edges; one declaration per CSS selector; colours are `--bd-*` custom properties in one rule; the type markers come from `shIconSrc` (no markup parsed back with a regex); the kit pencil and hexagon replace two copies; the guard test works by function name and has a self-test.
 - Why: `tasks/borders.md` ("Update 2026-12-01"), the owner's screenshots of v2.
@@ -266,3 +273,22 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 
 ## 2026-12-11 T-094 fix: panel reopens at its width, rail keeps its logo, tabs keep their open cards, one confirm bar, base map tiles keep their size
 - My pinned-bar code overwrote --side-w, the width variable of the layout: after a collapse the panel reopened at 60 px (now --pin-w); the 280 px minimum of the header pushed the logo out of the rail (now only while open); Borders and Rivers each keep their open card; dialogs.confirm is a bar pinned at the bottom of the panel, the same as Delete this river (the modal dialog is gone); the base map tiles wrap instead of shrinking. Verify: node tests/js/run.js.
+## 2026-12-19 Notes: form look fixes
+- Fields in forms no longer draw a focus ring (the border colour shows the focus); the language and type pills show no ring either.
+- The title and text fields of the note form fill the row (daisyUI v5 gives `.input` 20rem).
+- The date format menu opens over the card edge again (card with its own rounded left border while the note form is open); no extra space is added below it.
+- The hidden native select of a custom menu (`select.ahm-native`) stays 1px wide: the Borders edit form no longer scrolls sideways.
+
+## 2026-12-20 Notes: more look fixes
+- No focus ring on any text field, textarea or select (border colour only).
+- Note form card: blue edge drawn like the other cards; the date menu still floats over the card edge.
+- The pinned Save | Cancel room is under the open card (scroll box), not inside it: no big gap in Borders, Routes, Rivers, Layers.
+- The type "+N" menu shows the name once.
+- Layers: choosing a date mode in a note form no longer closes it (the list read the radio as the layer's mode).
+
+## 2026-12-20 Notes: tabs and menus
+- Changing tab while an Explore form is open: the form is kept but shown only on the Explore tab (its Save | Cancel bar too); the other tab shows its own list and card, also in full mode.
+- The Certainty "+N" menu shows the name once (like the type menu).
+
+## 2026-12-11 T-095 Take feat/ui-notes into v2
+- Owner (in the chat, 2026-12-21): "take the changes from feat/ui-notes and apply them to feat/shared-foundation-tasks-v2". Merged with conflicts only in generated files, the change log and two test assertions (the confirm bar selectors). The new test file tests/js/ui-notes.test.js is listed in tools/domains.json. Verify: node tests/js/run.js.
