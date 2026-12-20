@@ -1,7 +1,7 @@
 /* global AHM, newPlace, pickPoint, window */ // page globals, used inside pg.evaluate
 // Explore tab (tasks/explore.md): the place card (inline, dock, whole panel), the list rows and the notes of a card.
 // Real browser (Chromium via Playwright, MapLibre stubbed), like ui-more.test.js.
-/* global Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, ex, noteText, exRender, document, getComputedStyle, AHM_CONFIG */
+/* global Option, exLangBuild, Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, ex, noteText, exRender, document, getComputedStyle, AHM_CONFIG */
 const { test, ok, eq } = require('./lib/harness');
 const { start } = require('./lib/devserver');
 const fs = require('fs');
@@ -575,6 +575,8 @@ for (const W of [320, 400, 460]) {
           }
         return out;
       }, scope);
+    // two or fewer languages beyond the chips are shown as chips: three more make the "+N" picker appear
+    await pg.evaluate(() => { for (const c of ['qa', 'qb', 'qc']) document.querySelector('#lang').append(new Option(c, c)); exLangBuild(); });
     await pg.click('#fbtn');
     await pg.waitForSelector('#fpanel:not([hidden])');
     eq([], await check('#fpanel'), 'filters panel at ' + W);

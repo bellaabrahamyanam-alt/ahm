@@ -614,7 +614,7 @@ $("#side").addEventListener("click", (e) => {
   else if (a === "locate") AHM.map.focusPlace(cur.id);
   else if (a === "addnote") exNoteForm(null);
   else if (a === "editnote") exNoteForm(notes.find((n) => n.id === b.dataset.id));
-  else if (a === "delnote") exDeleteNote(notes.find((n) => n.id === b.dataset.id));
+  else if (a === "delnote") exDeleteNote(notes.find((n) => n.id === b.dataset.id), b.closest("[data-note]"));
   else if (a === "openroute") rtOpen(b.dataset.rid, true);
   else if (a === "startroute") {
     tab("routes");
@@ -652,20 +652,14 @@ function exNoteForm(note) {
       },
       cancel: () => show(cur.id),
     };
-  if (note) {
-    o.hide = ["[data-nonotes]", "[data-scope]", '[data-ex="addnote"]', '[data-ex="expandall"]'].map((q) => ex.card.querySelector(q));
-    return noteOpenIn(ex.card.querySelector("[data-notes]"), o);
-  }
-  // a new note has the whole panel to itself (s067)
-  if (ex.mode !== "full") exMode("full");
-  const f = noteForm(o);
-  $("#detail").replaceChildren(f);
-  noteFocus(f);
+  // new or edited, the form opens in place of the notes list inside the card: nothing else on the panel moves
+  o.hide = ["[data-nonotes]", "[data-scope]", '[data-ex="addnote"]', '[data-ex="expandall"]'].map((q) => ex.card.querySelector(q));
+  return noteOpenIn(ex.card.querySelector("[data-notes]"), o);
 }
 /** The trash of a note (s68): asks first. The server has no place-note delete yet (request in the report), so a "yes" only says so. */
-async function exDeleteNote(n) {
-  if (!n || typeof dialogs === "undefined") return;
-  if (await dialogs.confirm("delete", { name: n.title })) dialogs.toast("Deleting a place note is not supported by the server yet.", "error");
+async function exDeleteNote(n, row) {
+  if (!n || !row || typeof dialogs === "undefined") return;
+  if (await noteAsk(row, `Delete the note “${n.title}”? It is removed from this place.`)) dialogs.toast("Deleting a place note is not supported by the server yet.", "error");
 }
 function closeDetail() {
   stopEditPlace();

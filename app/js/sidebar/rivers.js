@@ -39,7 +39,7 @@ function rvListState(rows, all) {
   kit.show($('#rvEmpty'), none && !sel);
   kit.show($('#rvNone'), sh.loaded && !!all && !rows && !sel);
   $('#tab-shapes').classList.toggle('rv-none', none && !sel);
-  $('#shTypes').hidden = RIVER_TYPE_LIST.length < 2; // one river type: nothing to filter by
+  $('#shTypes').hidden = sh.mode === 'rivers' && RIVER_TYPE_LIST.length < 2; // one river type: nothing to filter by (Borders always has its type chips)
 }
 $('#rvReset').addEventListener('click', () => {
   $('#shQ').value = '';

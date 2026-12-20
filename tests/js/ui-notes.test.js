@@ -207,15 +207,16 @@ scenario('ui-notes: the form of a place note (s046, s067): pills not a select, t
   eq(added[0].lang, edited[0].lang, 'the language is kept');
 });
 
-scenario('ui-notes: delete a place note asks first (shared modal); a visitor has no note tools', async (pg) => {
+scenario('ui-notes: delete a place note asks first (a question under the note); a visitor has no note tools', async (pg) => {
   const pid = await E(pg, () => (notes.find((n) => n.place) || {}).place);
   await E(pg, (id) => show(id), pid);
   await pg.waitForTimeout(500);
   const del = '.ex-card [data-ex="delnote"]';
   ok((await pg.locator(del).count()) >= 1, 'the trash is there for an editor');
   await pg.locator(del).first().click();
-  ok(/Delete/.test(await pg.locator('#ahm-confirm .ahm-title').innerText()), 'the shared confirm modal');
-  await pg.click('#ahm-confirm form.modal-action button[value=cancel]');
+  ok(/Delete the note/.test(await pg.locator('.ex-card .ex-ndel').innerText()), 'the question stands under the note');
+  await pg.click('.ex-card .ex-ndel [data-no]');
+  eq(0, await pg.locator('.ex-card .ex-ndel').count(), 'Cancel closes the question');
   eq(true, await E(pg, () => notes.length > 0), 'Cancel deletes nothing');
   await E(pg, (id) => ((AHM_CONFIG.canEdit = false), show(id)), pid);
   await pg.waitForTimeout(500);
@@ -231,7 +232,7 @@ const OWNERS = {
   river: { open: () => { const s = shapes.find(isRiver); if (!s) return null; tab('rivers'); shOpen(s.id); return s.id; }, add: '[data-shact=addnote]' },
 };
 for (const [kind, o] of Object.entries(OWNERS)) {
-  scenario(`ui-notes: ${kind}: add, edit and delete a note with the one form and the shared confirm; a visitor has no tools`, async (pg, S) => {
+  scenario(`ui-notes: ${kind}: add, edit and delete a note with the one form and the question under the note; a visitor has no tools`, async (pg, S) => {
     const id = await E(pg, `(${o.open.toString()})()`);
     if (!id) return console.log(`    (no ${kind} in the sample data: skipped)`);
     await pg.waitForTimeout(600);
@@ -269,11 +270,11 @@ for (const [kind, o] of Object.entries(OWNERS)) {
     eq(added[0].lang, edited[0].lang);
     // delete: Cancel keeps it, OK removes it
     await pg.locator('[data-nact=del]:visible').first().click();
-    await pg.click('#ahm-confirm form.modal-action button[value=cancel]');
+    await pg.click('.ex-ndel [data-no]');
     eq(1, idx().filter((n) => n.id === added[0].id).length, 'Cancel keeps it');
     await pg.locator('[data-nact=del]:visible').first().click();
-    ok(new RegExp(`removed from this ${kind}`).test(await pg.locator('#ahm-confirm').innerText()), 'the text names the ' + kind);
-    await pg.click('#ahm-confirm [data-ok]');
+    ok(new RegExp(`removed from this ${kind}`).test(await pg.locator('.ex-ndel').innerText()), 'the text names the ' + kind);
+    await pg.click('.ex-ndel [data-ok]');
     await pg.waitForTimeout(1200);
     eq(0, idx().filter((n) => n.id === added[0].id).length, 'deleted');
     eq(n0, idx().length, 'the other notes are untouched');

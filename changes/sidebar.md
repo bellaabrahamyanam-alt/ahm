@@ -291,3 +291,11 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 ## 2026-12-20 Notes: panel scroll and one focus look
 - `#side` is `overflow: clip`: a focus or scrollIntoView inside can no longer push the header and the tabs out of sight.
 - One focus look for every field (text, number, textarea, select, daisyUI wrappers): no ring, no shadow, blue border. It also covers the year field, whose own border rule in shell.css blocked it.
+
+## 2026-12-20 Notes: new note inline, delete question, and found bugs
+- A new place note opens inline in the card like an edit (no full-panel takeover).
+- Deleting a note asks in a small bar under the note (`t-ex-ndel`, `noteAsk`), not in a modal; the text names the owner.
+- Borders type chips no longer vanish: `rvListState` hid `#shTypes` in every mode of the shapes tab.
+- A menu that cannot open upward scrolls inside itself (`fitMenu` in kit.js); the panel no longer scrolls when the Year menu opens. An upward menu is placed above its button everywhere.
+- The card body never scrolls sideways; the pinned-bar room is under `.ahm-editcard` cards too (Layers, Routes forms).
+- Marker icons are centred in their tiles; the language filter shows one or two extra languages as chips instead of a "+N" picker.

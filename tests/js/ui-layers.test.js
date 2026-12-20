@@ -418,9 +418,9 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   await pg.waitForTimeout(800);
   eq(1, await E(pg, () => layerNotes.length));
   ok(/Campaign of year 30/.test(await pg.locator('#lyList li[data-open] [data-notes]').innerText()), 'layer note saved and shown in the card');
-  // the note is deleted (trash + modal), the second one stays
+  // the note is deleted (trash + the question under the note), the second one stays
   await pg.click('#lyList li[data-open] [data-notes] [data-nact=del]');
-  await pg.click('#ahm-confirm [data-ok]');
+  await pg.click('#lyList li[data-open] [data-notes] .ex-ndel [data-ok]');
   await pg.waitForTimeout(800);
   eq(0, await E(pg, () => layerNotes.length), 'note deleted');
   ok(/no notes yet/i.test(await pg.locator('#lyList li[data-open]').innerText()), 'and the card says so');
@@ -481,11 +481,12 @@ scenario('ui-layers: a note of the layer (s086): pencil and red trash; Delete as
   ok(await pg.locator(n + ' [data-nact=del]').isVisible(), 'the trash icon is there');
   ok(/ex-danger/.test(await pg.locator(n + ' [data-nact=del]').getAttribute('class')), 'and red');
   await pg.click(n + ' [data-nact=del]');
-  ok(/Delete the note “Sources”\?/.test(await pg.locator('#ahm-confirm .ahm-title').innerText()));
-  await pg.click('#ahm-confirm form.modal-action button[value=cancel]');
+  ok(/Delete the note “Sources”\?/.test(await pg.locator(n + ' .ex-ndel').innerText()), 'the question stands under the note');
+  await pg.click(n + ' .ex-ndel [data-no]');
+  eq(0, await pg.locator(n + ' .ex-ndel').count(), 'Cancel closes the question');
   eq(0, (await E(pg, () => window.__posts)).length, 'Cancel sends nothing');
   await pg.click(n + ' [data-nact=del]');
-  await pg.click('#ahm-confirm [data-ok]');
+  await pg.click(n + ' .ex-ndel [data-ok]');
   await pg.waitForTimeout(400);
   eq([{ layer_note_delete: { layer_id: 'A', id: 'n1' } }], (await E(pg, () => window.__posts)).map((p) => p.body));
   await E(pg, () => { AHM_CONFIG.canEdit = false; lyRender(); });

@@ -579,7 +579,7 @@ function lyNotes(host, owner, { can, l }) {
     items: ns.map((n) => ({ id: n.id, title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : '', text: n.text })),
     can,
     edit: (id) => lyNoteForm(owner, layerNotes.find((n) => n.id === id), host),
-    del: (id) => lyDeleteNote(owner, layerNotes.find((n) => n.id === id)),
+    del: (id, row) => lyDeleteNote(owner, layerNotes.find((n) => n.id === id), row),
   });
   return ns.length;
 }
@@ -607,12 +607,10 @@ function lyNoteForm(owner, note, host) {
 /** The notes list of the card that holds the button `b` (the "Add note" button sits next to it). */
 const lyNoteHost = (b) => b.closest('[data-detail], .bd-card, .rt-card, .ex-card, li').querySelector('[data-notes]');
 /** Delete one note of a layer, border, route or river, after the confirm modal (the text is added here, like overlays.js does for delete-overlay). */
-async function lyDeleteNote(owner, note) {
-  if (!note) return;
-  const what = lyNoteWhat(owner),
-    key = 'delete-' + what + '-note';
-  dialogs.texts[key] ||= { title: (v) => `Delete the note “${v.name}”?`, body: () => `It is removed from this ${what}. A copy is archived.`, ok: 'Delete', danger: true };
-  if (!(await dialogs.confirm(key, { name: note.title }))) return;
+async function lyDeleteNote(owner, note, row) {
+  if (!note || !row) return;
+  const what = lyNoteWhat(owner);
+  if (!(await noteAsk(row, `Delete the note “${note.title}”? It is removed from this ${what}. A copy is archived.`))) return;
   try {
     await postJSON(AHM_CONFIG.url.layerSave, { layer_note_delete: { layer_id: owner.id, id: note.id } });
     await lyReload();

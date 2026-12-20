@@ -16,7 +16,7 @@
 #side #list > li.ex-row.sel { background: var(--bg2-bg-color); box-shadow: inset 3px 0 0 var(--color-primary); }
 #side .ex-row:focus-visible, #side .ex-h:focus-visible { outline: 2px solid var(--base-fg-hover); outline-offset: 2px; }
 #side .ex-mk { width: 32px; height: 32px; border-radius: 8px; background: var(--bg2-bg-color); border: 1px solid #e3dec4; display: grid; place-items: center; flex: none; }
-#side .ex-mk .ti { width: 16px; height: 16px; }
+#side .ex-mk .ti { width: 16px; height: 16px; margin: 0; display: block; }
 #side .ex-tx { flex: 1; min-width: 0; }
 #side .ex-nm { font: 600 15px/18px var(--font-serif); color: var(--content-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #side .ex-dt { font-size: 12px; line-height: 17.4px; color: var(--html-body-color); margin-top: 3px; }
@@ -334,8 +334,8 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 /* the type menu shows the name once, not the code and the name */
 #side :is([data-type], [data-cert]) .ahm-menu .ly-code { display: none; }
 /* a pinned Save | Cancel bar inside an open card: the room for the bar is under the cards, in the scroll box, not inside the card */
-#side :is(.ex-card, .bd-open, .rt-open, .rv-card, .ly-card) .ahm-form:has(> .ahm-pin) { padding-bottom: 8px; }
-#side .body:has(:is(.ex-card, .bd-open, .rt-open, .rv-card, .ly-card) .ahm-form > .ahm-pin) { padding-bottom: 84px; }
+#side :is(.ex-card, .bd-open, .rt-open, .rv-card, .ly-card, .ahm-editcard) .ahm-form:has(> .ahm-pin) { padding-bottom: 8px; }
+#side .body:has(:is(.ex-card, .bd-open, .rt-open, .rv-card, .ly-card, .ahm-editcard) .ahm-form > .ahm-pin) { padding-bottom: 84px; }
 
 /* a form of the Explore tab stays in its dock, but only the Explore tab shows it (its Save | Cancel bar included) */
 body:not(:has(.tabs [data-tab="explore"].tab-active)) #detail { display: none; }
@@ -343,3 +343,14 @@ body:not(:has(.tabs [data-tab="explore"].tab-active)) #dock:not(:has(> :is(#lyDe
 
 /* the panel never scrolls by itself (a focus or a scrollIntoView inside would push the header and the tabs out of sight); only .body scrolls */
 #side { overflow-x: visible; overflow-y: clip; }
+
+/* the card body scrolls up and down only: a toolbar 6px too wide must not add a sideways scrollbar */
+#side .ex-b { overflow-x: hidden; }
+
+/* a menu that opens upward (kit.js fitMenu) is placed above its button wherever it sits */
+:is(#side, #dlg) details.ahm-up > .ahm-menu { top: auto !important; bottom: calc(100% + 4px) !important; }
+
+/* the delete question under a note (noteAsk in actions.js) */
+#side .ex-ndel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; margin: 0.5rem 0 0.25rem; padding: 0.5rem 0.75rem; font-size: 0.8125rem; }
+#side .ex-ndel-t { flex: 1 1 12rem; min-width: 0; }
+#side .ex-ndel-b { display: flex; gap: 0.5rem; }

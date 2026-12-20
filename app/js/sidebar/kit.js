@@ -90,18 +90,20 @@ const closeMenus = (except) => {
 document.addEventListener('click', (e) => closeMenus(e.target.closest ? e.target.closest('details.dropdown') : null), true);
 document.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenus() && e.stopImmediatePropagation(), true);
 
-/** A dropdown that would be cut at the bottom of its panel opens upward when there is room above, or scrolls into view. */
+/** A dropdown that would be cut at the bottom of its panel opens upward when there is room above, or scrolls inside itself (the panel never moves). */
 const fitMenu = (d) => {
   const m = d.querySelector('.ahm-menu');
   if (!m) return;
   d.classList.remove('ahm-up');
+  m.style.maxHeight = m.style.overflowY = '';
   const bar = [...document.querySelectorAll('#side .ahm-pin')].find((b) => b.getClientRects().length > 0), // the pinned bar of the tab (it is fixed: no offsetParent)
-    limit = Math.min(window.innerHeight, bar ? bar.getBoundingClientRect().top : window.innerHeight) - 8,
+    scroller = d.closest('.body') || document.querySelector('#side .body'), // the scroll box of the tab clips the menu at its bottom edge
+    limit = Math.min(window.innerHeight, bar ? bar.getBoundingClientRect().top : window.innerHeight, scroller ? scroller.getBoundingClientRect().bottom : window.innerHeight) - 8,
     r = m.getBoundingClientRect(),
-    room = d.getBoundingClientRect().top - 60;
+    room = d.getBoundingClientRect().top - (scroller ? scroller.getBoundingClientRect().top : 0) - 8;
   if (r.bottom <= limit) return;
   if (room >= r.height) d.classList.add('ahm-up');
-  else m.scrollIntoView({ block: 'nearest' });
+  else (m.style.maxHeight = Math.max(160, limit - r.top) + 'px'), (m.style.overflowY = 'auto'); // no room above either: the menu scrolls inside itself, the panel does not move
 };
 document.addEventListener('toggle', (e) => e.target.matches && e.target.matches('details.dropdown[open]') && fitMenu(e.target), true);
 // The pinned bar of a form is fixed to the bottom of the panel: it needs the panel's left edge, width and bottom edge.

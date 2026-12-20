@@ -426,8 +426,9 @@ const fields = {
       menu = node.querySelector('[data-menu]'),
       sel = new Set(selected),
       ranked = items.slice().sort((a, b) => b.count - a.count),
-      chips = ranked.slice(0, top),
-      rest = ranked.slice(top);
+      shown = ranked.length <= top + 2 ? ranked.length : top, // a picker for one or two languages is a click for nothing: show them
+      chips = ranked.slice(0, shown),
+      rest = ranked.slice(shown);
     const draw = () => {
       row.querySelectorAll('[data-code]').forEach((b) => b.classList.toggle('btn-primary', sel.has(b.dataset.code)));
       menu.querySelectorAll('input').forEach((c) => (c.checked = sel.has(c.value)));

@@ -269,6 +269,23 @@ function noteView(items, st, size = NOTE_PAGE) {
  * o = { key, items: [{ id, title, lang, when, text }] (oldest first), can, managed, fold, edit(id), del(id), after() }.
  * managed: the caller handles "Show more", edit and delete itself (the place card); otherwise this list does.
  */
+/** The delete question of a note: a small bar under the note itself (no modal). Resolves true on Delete, false on Cancel or Escape. */
+function noteAsk(row, text) {
+  return new Promise((done) => {
+    row.querySelector(".ex-ndel")?.remove();
+    const bar = kit.tpl("t-ex-ndel");
+    bar.querySelector("[data-t=text]").textContent = text;
+    const end = (v) => {
+      bar.remove();
+      done(v);
+    };
+    bar.querySelector("[data-ok]").addEventListener("click", () => end(true));
+    bar.querySelector("[data-no]").addEventListener("click", () => end(false));
+    bar.addEventListener("keydown", (e) => e.key === "Escape" && (e.stopPropagation(), end(false)));
+    row.append(bar);
+    bar.querySelector("[data-no]").focus();
+  });
+}
 function noteList(host, o) {
   host._no = o;
   if (!host._nl) {
@@ -282,7 +299,7 @@ function noteList(host, o) {
         n = b.closest("[data-note]"),
         a = b.dataset.nact;
       if (a === "edit") return o.edit(n.dataset.nid);
-      if (a === "del") return o.del(n.dataset.nid);
+      if (a === "del") return o.del(n.dataset.nid, n);
       if (a === "lang") Object.assign(st, { lang: b.dataset.nlang, page: 0 });
       else if (a === "sort") Object.assign(st, { desc: !st.desc, page: 0 });
       else if (a === "page") st.page = Number(b.dataset.page ?? (b.dataset.npg === "prev" ? st.page - 1 : st.page + 1));
