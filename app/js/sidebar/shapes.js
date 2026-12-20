@@ -114,11 +114,12 @@ function shSetMode(m) {
   if (m === sh.mode) return;
   if (sh.draw) shCancelDraw(); // a drawing belongs to its tab: leaving the tab cancels it
   sh.modes[sh.mode].q = $('#shQ').value;
+  sh.modes[sh.mode].open = sh.open; // each tab keeps its own open card
   if (sh.boxOn) AHM.map.selectBox(false), (sh.boxOn = false), rvBoxBtn(); // the rectangle belongs to the Rivers tab
   sh.mode = m;
   $('#rvSel').hidden = m !== 'rivers';
   if (typeof rvMode === 'function') rvMode(m); // rivers.js
-  sh.open = null;
+  sh.open = sh.modes[m].open && shapeById(sh.modes[m].open) ? sh.modes[m].open : null;
   sh.adding = false;
   if (m === 'rivers' && !sh.river.seen) (sh.river.on = true), (sh.river.seen = true); // the first time, the Rivers tab follows a river by default; after that the choice is kept
   const t = SH_TEXT[m];
