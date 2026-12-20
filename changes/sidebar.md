@@ -310,3 +310,6 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 - List bars (Add border/river/route/layer, Finish, Close...) are `position: fixed` like the form bars; `.body` keeps 84px clearance (sticky left them floating with rows under them).
 - Borders/Rivers: an open form waits per tab (`sh.park` in `shSetMode`) and returns on re-entry; Rivers no longer shows "Add border"; the type chips come back on Borders after a Rivers visit (`shRenderTypes` sets `hidden`).
 - `.ex-ib`: no focus tint or ring.
+
+## 2026-12-21
+- Icon buttons (`.ex-ib`): no grey square on hover, press or focus; only the colour changes.

@@ -370,3 +370,7 @@ body:not(:has(.tabs [data-tab="explore"].tab-active)) #dock:not(:has(> :is(#lyDe
 /* A note form has its own Save / Cancel: the list bar of the tab steps aside */
 .pane:has(:is([id^="tab-"]:not([hidden]), #dock:not([hidden])) .ex-nf) :is(#shAdd, #rtAdd, #ly-add) { display: none; }
 .pane:has(:is([id^="tab-"]:not([hidden]), #dock:not([hidden])) .ex-nf) #side .body, #side .body:has([id^="tab-"]:not([hidden]) .ex-nf) { margin-bottom: 0; }
+
+/* Icon buttons never draw a grey square (hover, press, focus): only the colour changes, as on every tab */
+#side .ex-ib:is(:hover, :active, :focus, :focus-visible) { background: transparent; }
+#side .ex-ib:is(:active) { color: var(--color-primary); }
