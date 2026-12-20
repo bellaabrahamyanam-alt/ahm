@@ -319,9 +319,11 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 #side .ex-card form:has(> .ahm-pin) { padding-bottom: 8px; }
 #side #detail:has(.ex-card form > .ahm-pin) { padding-bottom: 84px; }
 
-/* no ring around a field in focus: the border says it */
-#side :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select, .input, .textarea, .select):is(:focus, :focus-within, :focus-visible), #dlg :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select, .input, .textarea, .select):is(:focus, :focus-within, :focus-visible) { outline: none; box-shadow: none; }
-#side :is(.input, .textarea, .select):is(:focus, :focus-within) { border-color: var(--color-primary); }
+/* one look for a field in focus, for every field (text, number, textarea, select, the daisyUI wrappers): no ring, no shadow, the border turns blue. !important because some field rules in shell.css set their own border (the year field) */
+:is(#side, #dlg) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select, .input, .textarea, .select):is(:focus, :focus-within, :focus-visible) { outline: none !important; box-shadow: none !important; }
+:is(#side, #dlg) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select, .input, .textarea, .select):is(:focus, :focus-within) { border-color: var(--color-primary) !important; }
+/* an input inside a field wrapper (.input is a label around it) shows no border of its own */
+:is(#side, #dlg) :is(.input, .textarea, .select) > input:focus { border-color: transparent !important; }
 /* the hidden native select of a custom menu is 1px and stays inside its box: no sideways scroll in the Borders edit form */
 #side select.ahm-native { inline-size: 1px; max-inline-size: 1px; padding: 0; border: 0; }
 /* daisyUI v5 gives .input / .textarea a 20rem width; the form fields fill the row */
@@ -338,3 +340,6 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 /* a form of the Explore tab stays in its dock, but only the Explore tab shows it (its Save | Cancel bar included) */
 body:not(:has(.tabs [data-tab="explore"].tab-active)) #detail { display: none; }
 body:not(:has(.tabs [data-tab="explore"].tab-active)) #dock:not(:has(> :is(#lyDetail, #shDetail, #rtDetail):not([hidden]))) { display: none; }
+
+/* the panel never scrolls by itself (a focus or a scrollIntoView inside would push the header and the tabs out of sight); only .body scrolls */
+#side { overflow-x: visible; overflow-y: clip; }

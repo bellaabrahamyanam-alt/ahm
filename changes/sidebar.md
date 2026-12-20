@@ -287,3 +287,7 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 ## 2026-12-20 Notes: tabs and menus
 - Changing tab while an Explore form is open: the form is kept but shown only on the Explore tab (its Save | Cancel bar too); the other tab shows its own list and card, also in full mode.
 - The Certainty "+N" menu shows the name once (like the type menu).
+
+## 2026-12-20 Notes: panel scroll and one focus look
+- `#side` is `overflow: clip`: a focus or scrollIntoView inside can no longer push the header and the tabs out of sight.
+- One focus look for every field (text, number, textarea, select, daisyUI wrappers): no ring, no shadow, blue border. It also covers the year field, whose own border rule in shell.css blocked it.
