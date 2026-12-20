@@ -291,7 +291,7 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
 
 /* The Save | Cancel bar of a form is pinned to the bottom of the panel and never scrolls away (the Explore way): it is positioned against .pane,
    so nothing between the bar and .pane may be positioned. The timeline gives way, and the content gets room for the bar. */
-#side .ahm-form > .ahm-pin { position: fixed; left: var(--side-l, 0px); width: var(--side-w, 100%); bottom: var(--side-b, 0px); box-sizing: border-box; z-index: 6; margin: 0; padding: 12px 16px 14px; }
+#side .ahm-form > .ahm-pin { position: fixed; left: var(--pin-l, 0px); width: var(--pin-w, 100%); bottom: var(--pin-b, 0px); box-sizing: border-box; z-index: 6; margin: 0; padding: 12px 16px 14px; }
 .pane:has([id^="tab-"]:not([hidden]) .ahm-form > .ahm-pin) #foot, .pane:has(#tab-layers:not([hidden])) #foot { display: none; }
 #side .ahm-form:has(> .ahm-pin) { padding-bottom: 84px; }
 /* a menu that does not fit under its chip opens above it */
@@ -317,7 +317,7 @@ dialog.modal::backdrop { background: rgb(0 0 0 / 0.45); }
 dialog.modal > .modal-backdrop > button { background: transparent !important; border: 0 !important; box-shadow: none !important; cursor: default; } /* the global button style must not paint the click-away layer */
 
 /* One dropdown: the grey menu (.ahm-dd > .ahm-menu) is the date format, the "+N" pickers, "Add to a layer" and every select. */
-:is(#side, #dlg) .ahm-dd > .ahm-menu { max-width: min(300px, calc(var(--side-w, 100vw) - 56px)); }
+:is(#side, #dlg) .ahm-dd > .ahm-menu { max-width: min(300px, calc(var(--pin-w, 100vw) - 56px)); }
 #side .ahm-addly > .ahm-menu { width: max-content; min-width: 12rem; }
 #side .ahm-select { position: relative; display: block; width: 100%; }
 #side .ahm-select-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 10px; background: #e9e9e9; color: var(--color-base-content); font-size: 14px; list-style: none; cursor: pointer; }
@@ -340,5 +340,14 @@ dialog.modal > .modal-backdrop > button { background: transparent !important; bo
 #side[data-w="xs"] .ahm-tab { font-size: 0; } /* icons only */
 #side[data-w="xs"] .ahm-brand h1 { font-size: 0.9rem; }
 #side { overflow: hidden; }
-#side > .ahm-head, #side > .ahm-tabs, #side > .pane { min-width: 280px; }
+body:not(.collapsed) #side > .ahm-head, body:not(.collapsed) #side > .ahm-tabs, body:not(.collapsed) #side > .pane { min-width: 280px; }
 #side[data-w="xs"] .ly-find > .ex-search, #side[data-w="xs"] .ly-find > .ahm-select { flex: 1 1 100%; }
+
+/* The confirm bar (the "Delete this river?" one of Rivers is the model): the text, the red button and a Cancel link, pinned at the bottom of the panel.
+   dialogs.confirm shows it for every delete / discard / import question, so there is no popup that hides the page. */
+#side .ahm-cbar { align-items: center; gap: 12px; background: var(--rv-err-bg, #f9e6e8); border-top: 1px solid var(--rv-err-line, #e8c4c8); font-size: 12px; line-height: 16.8px; color: var(--color-base-content); }
+#side .ahm-cbar > span { flex: 1; }
+#side .ahm-cbar > .ahm-cbar-ok { flex: none; height: 34px; padding: 0 16px; font-size: 13px; }
+#side .ahm-cbar-lnk { padding: 0; border: 0; background: none; font-size: 13px; font-weight: 600; color: var(--color-primary); cursor: pointer; }
+#side .ahm-cbar-float { position: fixed; left: var(--pin-l, 0px); width: var(--pin-w, 100%); bottom: var(--pin-b, 0px); box-sizing: border-box; z-index: 40; margin: 0; padding: 12px 16px 14px; flex-wrap: wrap; }
+#side .ahm-cbar-float.ahm-cbar-calm { background: var(--color-base-100); border-top-color: #e3dec4; }

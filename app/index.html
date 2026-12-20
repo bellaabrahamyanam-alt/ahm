@@ -457,17 +457,6 @@
       </div>
       <div id="lyErr2" class="sn"></div>
     </dialog>
-    <dialog id="ahm-confirm" class="modal">
-      <div class="modal-box bg-base-200">
-        <h3 class="ahm-title" data-bind="title"></h3>
-        <p class="ahm-muted" data-bind="body"></p>
-        <form method="dialog" class="modal-action ahm-actions">
-          <button value="ok" class="btn btn-error" data-ok data-bind="ok"></button>
-          <button value="cancel" class="btn btn-neutral btn-soft">Cancel</button>
-        </form>
-      </div>
-      <form method="dialog" class="modal-backdrop"><button aria-label="Close" value="cancel"></button></form>
-    </dialog>
     <div id="ahm-toasts" class="toast toast-center" role="status"></div>
     <!-- /ahm:region dialogs -->
     <!-- ahm:region templates -->
@@ -720,7 +709,8 @@
     <!-- ahm:region tpl-rivers -->
     <template id="t-rv-addbtn"><div class="ahm-pin"><button type="button" class="btn btn-primary" data-shadd="open"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg><span data-bind="label"></span></button></div></template>
     <template id="t-rv-selfoot"><div class="ahm-pin"><button type="button" class="btn btn-primary" data-rvact="addsel" data-can><output data-bind="label"></output></button><button type="button" class="btn btn-neutral" data-rvact="selcancel">Cancel</button></div></template>
-    <template id="t-rv-delbar"><div class="ahm-pin rv-cbar" role="alertdialog" aria-label="Delete this river?"><span><b>Delete this river?</b> <span data-bind="body"></span></span><button type="button" class="btn btn-error rv-del" data-rvact="dodelete">Delete</button><button type="button" class="rv-lnk" data-rvact="keep">Cancel</button></div></template>
+    <template id="t-confirmbar"><div class="ahm-pin ahm-cbar ahm-cbar-float" role="alertdialog" aria-live="assertive"><span><b data-bind="title"></b> <span data-bind="body"></span></span><button type="button" class="btn ahm-cbar-ok" data-ok data-bind="ok"></button><button type="button" class="ahm-cbar-lnk" data-cancel>Cancel</button></div></template>
+    <template id="t-rv-delbar"><div class="ahm-pin ahm-cbar" role="alertdialog" aria-label="Delete this river?"><span><b>Delete this river?</b> <span data-bind="body"></span></span><button type="button" class="btn btn-error ahm-cbar-ok" data-rvact="dodelete">Delete</button><button type="button" class="ahm-cbar-lnk" data-rvact="keep">Cancel</button></div></template>
     <template id="t-rv-add"><div class="bd-view rv-view rv-addview">
       <div class="rv-banner rv-findbox"><h3>Add a river</h3><p class="rv-hint" id="rvAddHint">Search OpenStreetMap by name. A found river is shown in blue; draw the part you need to save it.</p>
         <form class="rv-find" id="rvFindForm"><div data-searchfield="shRvQ" data-placeholder="River name, e.g. Araks" data-label="River name" data-required></div><button type="submit" class="btn btn-primary">Find</button></form></div>

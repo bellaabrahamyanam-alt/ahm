@@ -365,7 +365,7 @@ body:not(:has(.tabs [data-tab="explore"].tab-active)) #dock:not(:has(> :is(#lyDe
 #side .mr-tile > img { display: block; margin: 0; }
 
 /* The Add / Save bars of every tab are fixed to the bottom of the panel (as the form bars already were): sticky left them floating above the bottom with rows showing under them in some browsers */
-#side .ahm-pin:not(.ahm-pin-flat) { position: fixed; left: var(--side-l, 0px); width: var(--side-w, 100%); bottom: var(--side-b, 0px); box-sizing: border-box; z-index: 6; margin: 0; padding: 12px 16px 14px; }
+#side .ahm-pin:not(.ahm-pin-flat, .ahm-cbar-float) { position: fixed; left: var(--pin-l, 0px); width: var(--pin-w, 100%); bottom: var(--pin-b, 0px); box-sizing: border-box; z-index: 6; margin: 0; padding: 12px 16px 14px; }
 #side .body:has([id^="tab-"]:not([hidden]) .ahm-pin:not([hidden])) { margin-bottom: 71px; } /* the scroll box ends where the fixed bar starts: rows never hide under it */
 /* A note form has its own Save / Cancel: the list bar of the tab steps aside */
 .pane:has(:is([id^="tab-"]:not([hidden]), #dock:not([hidden])) .ex-nf) :is(#shAdd, #rtAdd, #ly-add) { display: none; }

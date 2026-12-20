@@ -317,13 +317,13 @@ scenario('ui-layers: form edit: the layer fills the fields; Cancel closes withou
 scenario('ui-layers: delete (s069): the confirm modal with the layer name; Cancel sends nothing, Delete sends one request', async (pg) => {
   await pg.click(card('A') + ' .ly-title');
   await pg.click(card('A') + ' [data-lyact=delete]');
-  ok(await pg.locator('#ahm-confirm').isVisible());
-  ok(/Delete the layer “Campaign of Tigranes II”\?/.test(await pg.locator('#ahm-confirm .ahm-title').innerText()));
-  ok(/Its places and their notes stay on the map\. A copy is archived\./.test(await pg.locator('#ahm-confirm').innerText()));
-  await pg.click('#ahm-confirm form.modal-action button[value=cancel]');
+  ok(await pg.locator('.ahm-cbar').isVisible());
+  ok(/Delete the layer “Campaign of Tigranes II”\?/.test(await pg.locator('.ahm-cbar b').innerText()));
+  ok(/Its places and their notes stay on the map\. A copy is archived\./.test(await pg.locator('.ahm-cbar').innerText()));
+  await pg.click('.ahm-cbar [data-cancel]');
   eq(0, (await E(pg, () => window.__posts)).length, 'Cancel sends nothing');
   await pg.click(card('A') + ' [data-lyact=delete]');
-  await pg.click('#ahm-confirm [data-ok]');
+  await pg.click('.ahm-cbar [data-ok]');
   await pg.waitForTimeout(400);
   eq([{ id: 'A' }], (await E(pg, () => window.__posts)).map((p) => p.body));
 });
@@ -439,7 +439,7 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   // delete through the modal
   await E(pg, (i) => (closeDetail(), lyOpen(i)), id);
   await pg.click('#lyList li[data-open] [data-lyact=delete]');
-  await pg.click('#ahm-confirm [data-ok]');
+  await pg.click('.ahm-cbar [data-ok]');
   await pg.waitForTimeout(800);
   eq(1, await E(pg, () => layers.length), 'layer deleted');
   ok(await E(pg, () => places.some((p) => p.names.some((n) => n.name === 'Newtown'))), 'the places stay');
