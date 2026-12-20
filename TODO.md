@@ -215,6 +215,8 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-095 Take feat/ui-notes into v2 (2026-12-11)
+  Owner (in the chat, 2026-12-21): "take the changes from feat/ui-notes and apply them to feat/shared-foundation-tasks-v2". Merged with conflicts only in generated files, the change log and two test assertions (the confirm bar selectors). The new test file tests/js/ui-notes.test.js is listed in tools/domains.json. Verify: node tests/js/run.js.
 - [x] T-094 fix: panel reopens at its width, rail keeps its logo, tabs keep their open cards, one confirm bar, base map tiles keep their size (2026-12-11)
   My pinned-bar code overwrote --side-w, the width variable of the layout: after a collapse the panel reopened at 60 px (now --pin-w); the 280 px minimum of the header pushed the logo out of the rail (now only while open); Borders and Rivers each keep their open card; dialogs.confirm is a bar pinned at the bottom of the panel, the same as Delete this river (the modal dialog is gone); the base map tiles wrap instead of shrinking. Verify: node tests/js/run.js.
 - [x] T-093 fix: one dropdown for every select, one form bar, open cards stay open, confirm as a popup, narrow panels (2026-12-11)

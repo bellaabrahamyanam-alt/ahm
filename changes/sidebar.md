@@ -289,3 +289,6 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 ## 2026-12-20 Notes: tabs and menus
 - Changing tab while an Explore form is open: the form is kept but shown only on the Explore tab (its Save | Cancel bar too); the other tab shows its own list and card, also in full mode.
 - The Certainty "+N" menu shows the name once (like the type menu).
+
+## 2026-12-11 T-095 Take feat/ui-notes into v2
+- Owner (in the chat, 2026-12-21): "take the changes from feat/ui-notes and apply them to feat/shared-foundation-tasks-v2". Merged with conflicts only in generated files, the change log and two test assertions (the confirm bar selectors). The new test file tests/js/ui-notes.test.js is listed in tools/domains.json. Verify: node tests/js/run.js.
