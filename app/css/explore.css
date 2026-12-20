@@ -354,3 +354,12 @@ body:not(:has(.tabs [data-tab="explore"].tab-active)) #dock:not(:has(> :is(#lyDe
 #side .ex-ndel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; margin: 0.5rem 0 0.25rem; padding: 0.5rem 0.75rem; font-size: 0.8125rem; }
 #side .ex-ndel-t { flex: 1 1 12rem; min-width: 0; }
 #side .ex-ndel-b { display: flex; gap: 0.5rem; }
+
+/* Layers: the Add bar sits flush like Borders/Routes (shell.css zeroes the bleed for this tab only) */
+#side #tab-layers { --bleed-b: 16px; }
+
+/* Icon buttons: one focus look on every tab (the hover tint, no ring that gets clipped by the card edge) */
+#side .ex-ib:focus-visible { outline: none; background: var(--bg1-bg-color); color: var(--base-fg-hover); }
+
+/* Tab tiles: the icon sits exactly in the middle (same as the place marker tiles) */
+#side .mr-tile > img { display: block; margin: 0; }

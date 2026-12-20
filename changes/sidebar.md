@@ -299,3 +299,9 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 - A menu that cannot open upward scrolls inside itself (`fitMenu` in kit.js); the panel no longer scrolls when the Year menu opens. An upward menu is placed above its button everywhere.
 - The card body never scrolls sideways; the pinned-bar room is under `.ahm-editcard` cards too (Layers, Routes forms).
 - Marker icons are centred in their tiles; the language filter shows one or two extra languages as chips instead of a "+N" picker.
+
+## 2026-12-20 (round 4)
+- Layers: the Add bar sits flush (`#tab-layers --bleed-b: 16px`); the colour block is the shared look row (`.ahm-lookrow` + `.ahm-colours` + custom colour circle).
+- Language filter: one row only; chips that do not fit go to the "+N" picker (`fields.langFilter`, `pillFit`).
+- Icon buttons (`.ex-ib`): one focus look (tint, no clipped ring). Tab tiles (`.mr-tile > img`): icon centred.
+- Date format menu (`kit.fitMenu`): looks at every clipping ancestor (tab body, dock, card), so it is not cut in inline, dock or full mode.

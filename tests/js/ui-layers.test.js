@@ -519,7 +519,8 @@ scenario('ui-layers: form (s088): the date field is one row "Unknown | Exact" + 
   const use = await box('#lyUseColor'), sw = await box('#lyFormBox .ahm-sw');
   if (daisy()) ok(use.width >= 20 && use.width <= 26, 'checkbox about 22 px: ' + use.width); // the size comes from daisyUI: without its CSS the browser draws a 13 px box
   ok(sw.width >= 20 && sw.height >= 20, 'the shared swatch of Routes, 22 px: ' + sw.width);
-  eq(7, await pg.locator('#lyFormBox .ahm-sw').count(), 'seven swatches');
+  eq(7, await pg.locator('#lyFormBox .ahm-sw:not(.ahm-pick)').count(), 'seven swatches');
+  eq(1, await pg.locator('#lyFormBox .ahm-sw.ahm-pick').count(), 'and the custom colour circle of the style editor');
 });
 
 scenario('ui-layers: form: the "+N" language picker opens under its pill row, inside the panel', async (pg) => {

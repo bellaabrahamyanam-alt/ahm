@@ -397,11 +397,18 @@ function lyOpenForm(ly) {
     stored = ly && ly.color ? ly.color : '',
     all = UI_SWATCHES.slice();
   if (stored && !all.some((c) => c.toLowerCase() === stored.toLowerCase())) all.push(stored);
-  fields.swatches(box, { color: stored, colors: all, name: 'lycol' });
+  fields.swatches(box, { color: stored, colors: all, name: 'lycol', custom: 'lyCustom' });
+  const pick = box.querySelector('input[type="color"]');
   use.checked = !!stored;
   box.addEventListener('change', () => (use.checked = true));
+  pick.addEventListener('input', () => {
+    box.querySelectorAll('input[type="radio"]').forEach((r) => (r.checked = false));
+    pick.parentElement.classList.add('ahm-on');
+    use.checked = true;
+  });
+  box.addEventListener('input', (e) => e.target.type === 'radio' && pick.parentElement.classList.remove('ahm-on'));
   use.addEventListener('change', () => {
-    if (use.checked && !box.querySelector('input:checked')) box.querySelector('input').checked = true;
+    if (use.checked && !box.querySelector('input:checked') && !pick.parentElement.classList.contains('ahm-on')) box.querySelector('input').checked = true;
   });
   f.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
@@ -439,7 +446,8 @@ function lyReadForm() {
     .filter((d) => d.text);
   const from = fields.dateRead(f._from, 'From'),
     to = fields.dateRead(f._to, 'To'),
-    sw = f.querySelector('.ly-swatches input:checked');
+    sw = f.querySelector('[data-swatches] input[type="radio"]:checked'),
+    cp = f.querySelector('[data-swatches] .ahm-pick.ahm-on input');
   dateOrderCheck(from, to);
   return {
     id: lyForm ? lyForm.id : undefined,
@@ -448,7 +456,7 @@ function lyReadForm() {
     category: f.querySelector('#lyFCat').value || null,
     date_from: from,
     date_to: to,
-    color: f.querySelector('#lyUseColor').checked ? (sw ? sw.value : UI_SWATCHES[0]) : null,
+    color: f.querySelector('#lyUseColor').checked ? (cp ? cp.value : sw ? sw.value : UI_SWATCHES[0]) : null,
   };
 }
 async function lySaveForm() {

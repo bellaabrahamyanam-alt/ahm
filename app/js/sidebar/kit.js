@@ -96,14 +96,24 @@ const fitMenu = (d) => {
   if (!m) return;
   d.classList.remove('ahm-up');
   m.style.maxHeight = m.style.overflowY = '';
-  const bar = [...document.querySelectorAll('#side .ahm-pin')].find((b) => b.getClientRects().length > 0), // the pinned bar of the tab (it is fixed: no offsetParent)
-    scroller = d.closest('.body') || document.querySelector('#side .body'), // the scroll box of the tab clips the menu at its bottom edge
-    limit = Math.min(window.innerHeight, bar ? bar.getBoundingClientRect().top : window.innerHeight, scroller ? scroller.getBoundingClientRect().bottom : window.innerHeight) - 8,
-    r = m.getBoundingClientRect(),
-    room = d.getBoundingClientRect().top - (scroller ? scroller.getBoundingClientRect().top : 0) - 8;
-  if (r.bottom <= limit) return;
-  if (room >= r.height) d.classList.add('ahm-up');
-  else (m.style.maxHeight = Math.max(160, limit - r.top) + 'px'), (m.style.overflowY = 'auto'); // no room above either: the menu scrolls inside itself, the panel does not move
+  const bar = [...document.querySelectorAll('#side .ahm-pin')].find((b) => b.getClientRects().length > 0); // the pinned bar of the tab (it is fixed: no offsetParent)
+  // every ancestor that clips (the tab body, the dock, the card) limits where the menu can be seen
+  let top = 0,
+    bottom = Math.min(window.innerHeight, bar ? bar.getBoundingClientRect().top : window.innerHeight);
+  for (let a = d.parentElement; a && a !== document.body; a = a.parentElement) {
+    const c = getComputedStyle(a);
+    if (c.overflowY === 'visible' || c.display === 'contents' || !a.getClientRects().length) continue;
+    const b = a.getBoundingClientRect();
+    (top = Math.max(top, b.top)), (bottom = Math.min(bottom, b.bottom));
+  }
+  const r = m.getBoundingClientRect(),
+    dr = d.getBoundingClientRect(),
+    below = bottom - 8 - r.top,
+    above = dr.top - 4 - (top + 8);
+  if (r.bottom <= bottom - 8) return;
+  if (above >= r.height) d.classList.add('ahm-up');
+  else if (above > below) (d.classList.add('ahm-up'), (m.style.maxHeight = Math.max(120, above) + 'px'), (m.style.overflowY = 'auto'));
+  else (m.style.maxHeight = Math.max(120, below) + 'px'), (m.style.overflowY = 'auto'); // no room: the menu scrolls inside itself, the panel does not move
 };
 document.addEventListener('toggle', (e) => e.target.matches && e.target.matches('details.dropdown[open]') && fitMenu(e.target), true);
 // The pinned bar of a form is fixed to the bottom of the panel: it needs the panel's left edge, width and bottom edge.

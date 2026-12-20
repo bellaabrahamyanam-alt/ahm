@@ -425,28 +425,45 @@ const fields = {
       more = node.querySelector('.ahm-more'),
       menu = node.querySelector('[data-menu]'),
       sel = new Set(selected),
-      ranked = items.slice().sort((a, b) => b.count - a.count),
-      shown = ranked.length <= top + 2 ? ranked.length : top, // a picker for one or two languages is a click for nothing: show them
-      chips = ranked.slice(0, shown),
-      rest = ranked.slice(shown);
+      ranked = items.slice().sort((a, b) => b.count - a.count);
+    row.classList.remove('ahm-wrap'); // one row only: what does not fit goes to "+N"
+    let hiddenCodes = new Set();
+    const chips = [],
+      lis = [];
     const draw = () => {
-      row.querySelectorAll('[data-code]').forEach((b) => b.classList.toggle('btn-primary', sel.has(b.dataset.code)));
+      chips.forEach((b) => b.classList.toggle('btn-primary', sel.has(b.dataset.code)));
       menu.querySelectorAll('input').forEach((c) => (c.checked = sel.has(c.value)));
-      kit.fill(more, { more: sel.size && rest.some((r) => sel.has(r.code)) ? `+${rest.length} · ${[...sel].filter((c) => rest.some((r) => r.code === c)).length}` : '+' + rest.length });
+      const hid = hiddenCodes.size,
+        on = [...sel].filter((c) => hiddenCodes.has(c)).length;
+      kit.fill(more, { more: on ? `+${hid} · ${on}` : '+' + hid });
     };
-    for (const it of chips) {
+    const fit = () => {
+      const avail = node.clientWidth;
+      let shown = ranked.map((_, i) => i);
+      if (avail) {
+        chips.forEach((b) => (b.hidden = false));
+        kit.show(more, true);
+        kit.fill(more, { more: '+' + ranked.length });
+        shown = pillFit(chips.map((b) => b.offsetWidth), avail - 1, more.offsetWidth, -1).shown;
+      } else shown = shown.slice(0, top);
+      hiddenCodes = new Set(ranked.filter((_, i) => !shown.includes(i)).map((r) => r.code));
+      chips.forEach((b, i) => (b.hidden = !shown.includes(i)));
+      lis.forEach((li, i) => (li.hidden = shown.includes(i)));
+      kit.show(more, hiddenCodes.size > 0);
+      draw();
+    };
+    for (const it of ranked) {
       const b = kit.tpl('t-pill');
       kit.fill(b, { code: `${it.name} ${it.count}` });
       b.dataset.code = it.code;
       row.append(b);
-    }
-    for (const it of rest) {
+      chips.push(b);
       const li = kit.tpl('t-pill-check');
       li.querySelector('input').value = it.code;
       kit.fill(li, { name: it.name, count: it.count });
       menu.append(li);
+      lis.push(li);
     }
-    kit.show(more, rest.length > 0);
     const fire = () => (draw(), node.dispatchEvent(new Event('change', { bubbles: true })));
     kit.on(row, 'click', '[data-code]', (e, b) => (sel.has(b.dataset.code) ? sel.delete(b.dataset.code) : sel.add(b.dataset.code), fire()));
     menu.addEventListener('change', (e) => {
@@ -456,6 +473,9 @@ const fields = {
     });
     node.querySelector('[data-act="clear"]').addEventListener('click', () => (sel.clear(), fire()));
     node.querySelector('[data-act="done"]').addEventListener('click', () => (more.open = false));
+    node.fit = fit;
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(node);
+    fit();
     node.selected = () => [...sel];
     draw();
     return node;
