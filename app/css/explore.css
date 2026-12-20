@@ -345,7 +345,7 @@ body:not(:has(.tabs [data-tab="explore"].tab-active)) #dock:not(:has(> :is(#lyDe
 #side { overflow-x: visible; overflow-y: clip; }
 
 /* the card body scrolls up and down only: a toolbar 6px too wide must not add a sideways scrollbar */
-#side .ex-b { overflow-x: hidden; }
+
 
 /* a menu that opens upward (kit.js fitMenu) is placed above its button wherever it sits */
 :is(#side, #dlg) details.ahm-up > .ahm-menu { top: auto !important; bottom: calc(100% + 4px) !important; }
@@ -371,6 +371,8 @@ body:not(:has(.tabs [data-tab="explore"].tab-active)) #dock:not(:has(> :is(#lyDe
 .pane:has(:is([id^="tab-"]:not([hidden]), #dock:not([hidden])) .ex-nf) :is(#shAdd, #rtAdd, #ly-add) { display: none; }
 .pane:has(:is([id^="tab-"]:not([hidden]), #dock:not([hidden])) .ex-nf) #side .body, #side .body:has([id^="tab-"]:not([hidden]) .ex-nf) { margin-bottom: 0; }
 
-/* Icon buttons never draw a grey square (hover, press, focus): only the colour changes, as on every tab */
-#side .ex-ib:is(:hover, :active, :focus, :focus-visible) { background: transparent; }
-#side .ex-ib:is(:active) { color: var(--color-primary); }
+
+/* The icon row bleeds 6px past the card text so the glyphs line up; the hover box of the first icon is not cut at the left edge (Borders draws it whole) */
+#side .ex-card[data-mode="inline"] .ex-b { overflow: visible; }
+#side .ex-card:is([data-mode="dock"], [data-mode="full"]) .ex-b { padding-inline: 6px; }
+#side .ex-card:is([data-mode="dock"], [data-mode="full"]) .ex-b > .ex-tools { margin-inline: 0; }

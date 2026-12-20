@@ -312,4 +312,4 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 - `.ex-ib`: no focus tint or ring.
 
 ## 2026-12-21
-- Icon buttons (`.ex-ib`): no grey square on hover, press or focus; only the colour changes.
+- Icon buttons (`.ex-ib`): the hover box is back and drawn whole. The Explore card clipped its left edge (`.ex-b` overflow); inline cards no longer clip there, dock/full get 6px side padding.
