@@ -175,7 +175,7 @@ scenario('borders (browser): list: intro with More, search, type chips with coun
   await row.locator('.ahm-tri label').nth(0).click();
   eq(0, await pg.evaluate(() => sh.hidden.size), 'the eye shows it again');
   ok(/Kingdom|Territory|Province|Country|·/.test(await row.locator('.bd-sub').first().innerText()), 'the sub line has type, kind and dates');
-  eq('sticky', await pg.locator('#shAdd .ahm-pin').evaluate((e) => getComputedStyle(e).position), 'Add border is pinned');
+  eq('fixed', await pg.locator('#shAdd .ahm-pin').evaluate((e) => getComputedStyle(e).position), 'Add border is pinned');
   await pg.locator('#shList li[data-sid] .bd-ht').first().focus();
   await pg.keyboard.press('Enter');
   eq('true', await pg.locator('#shList li[data-sid] .bd-ht').first().getAttribute('aria-expanded'), 'Enter on a row opens its card (keyboard)');

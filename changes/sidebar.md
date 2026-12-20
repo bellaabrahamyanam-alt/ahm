@@ -305,3 +305,8 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 - Language filter: one row only; chips that do not fit go to the "+N" picker (`fields.langFilter`, `pillFit`).
 - Icon buttons (`.ex-ib`): one focus look (tint, no clipped ring). Tab tiles (`.mr-tile > img`): icon centred.
 - Date format menu (`kit.fitMenu`): looks at every clipping ancestor (tab body, dock, card), so it is not cut in inline, dock or full mode.
+
+## 2026-12-20 (round 5)
+- List bars (Add border/river/route/layer, Finish, Close...) are `position: fixed` like the form bars; `.body` keeps 84px clearance (sticky left them floating with rows under them).
+- Borders/Rivers: an open form waits per tab (`sh.park` in `shSetMode`) and returns on re-entry; Rivers no longer shows "Add border"; the type chips come back on Borders after a Rivers visit (`shRenderTypes` sets `hidden`).
+- `.ex-ib`: no focus tint or ring.

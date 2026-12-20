@@ -115,11 +115,22 @@ function shSetMode(m) {
   if (sh.draw) shCancelDraw(); // a drawing belongs to its tab: leaving the tab cancels it
   sh.modes[sh.mode].q = $('#shQ').value;
   if (sh.boxOn) AHM.map.selectBox(false), (sh.boxOn = false), rvBoxBtn(); // the rectangle belongs to the Rivers tab
+  // an open form belongs to its tab: it waits there and comes back when the tab is entered again
+  sh.park = sh.park || {};
+  if (sh.form) {
+    const full = !sh.formNode && !$('#bdPanel').hidden ? $('#bdPanel').firstElementChild : null;
+    sh.park[sh.mode] = { form: sh.form, formNode: sh.formNode, formRefs: sh.formRefs, open: sh.open, full };
+    (sh.form = null), (sh.formNode = null), (sh.formRefs = null);
+    if (full) shView(null);
+  }
+  const back = sh.park[m];
+  delete sh.park[m];
   sh.mode = m;
   $('#rvSel').hidden = m !== 'rivers';
   if (typeof rvMode === 'function') rvMode(m); // rivers.js
-  sh.open = null;
+  sh.open = back ? back.open : null;
   sh.adding = false;
+  if (back) (sh.form = back.form), (sh.formNode = back.formNode), (sh.formRefs = back.formRefs), back.full && shView(back.full);
   if (m === 'rivers' && !sh.river.seen) (sh.river.on = true), (sh.river.seen = true); // the first time, the Rivers tab follows a river by default; after that the choice is kept
   const t = SH_TEXT[m];
   $('#shQ').value = sh.modes[m].q;
@@ -192,6 +203,7 @@ function shRenderTypes() {
     box = $('#shTypes');
   shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).forEach((s) => (c[s.type] = (c[s.type] || 0) + 1));
   box.replaceChildren();
+  box.hidden = sh.mode === 'rivers' && RIVER_TYPE_LIST.length < 2; // one river type: nothing to filter by; Borders always shows its type chips
   shTypeList()
     .filter((t) => c[t] || sh.types.has(t))
     .forEach((t) => {
