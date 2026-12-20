@@ -339,16 +339,7 @@ gated(publishesLayers, 'sidebar publishes: choosing places (start, toggle, stop)
   eq(null, lastLay(p).staged);
 });
 
-// ---- notes of a border or a route: stored with the layer notes, the owner is the shape id ----
-test('shape notes: the note dialog opens for a border or a route and names what the note is about', () => {
-  const p = page();
-  p.X("var noteFill = () => {}; // actions.js is not loaded in this stand-in");
-  p.X('lyOpenNoteDlg(__0, null, "route")', { id: 'S1', names: [{ lang: 'en', name: 'Silk Road' }] });
-  eq('Note about the route', p.X('$("#dNoteHead").textContent'));
-  eq('S1', p.X('dlg.layer.id'));
-  p.X('lyOpenNoteDlg(__0, null)', { id: 'A', names: [{ lang: 'en', name: 'Alpha' }] });
-  eq('Note about the layer', p.X('$("#dNoteHead").textContent'));
-});
+// (the note form and list of a layer, border, route and river are tested in ui-notes.test.js)
 
 // ---- "Add version for another time": crypto.randomUUID is undefined on a plain-http page (not a secure context) ----
 test('shNewUuid: a valid v4 UUID with and without crypto.randomUUID (plain http has none)', () => {

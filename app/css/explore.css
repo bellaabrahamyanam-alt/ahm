@@ -84,7 +84,7 @@
 #side #dock.max #dockResizer { display: none; }
 @media (prefers-reduced-motion: reduce) { #side .ex-row, #side .ex-ib, #side .ex-chip, #side .ex-btn { transition: none; } }
 /* the whole-panel card (s98): the list and the search are hidden, the card is alone in the scroll area */
-body.ex-full #side .body { display: none; }
+body.ex-full:has(.tabs [data-tab="explore"].tab-active) #side .body { display: none; }
 body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
 
 /* ---- stage 2: search row, filters, count line, empty state (s1, s22, s2, s55, s60) ---- */
@@ -297,3 +297,44 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 /* the "+N" picker of the place form: the same rules as the borders form (shapes.css, "#side .bd-form"), scoped to the place form.
    They belong in the Foundation CSS (request in the report). */
 #side .ex-pf { --bd-line: #e3dec4; --bd-menu-line: #dcdcdc; }
+
+/* ---- notes: the toolbar (language chips, sort, fold), the pager and the note form (s045, s046, s067) ---- */
+#side .ex-ntools { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+#side .ex-ntools .ex-chips { flex: 1; }
+#side .ex-npager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 4px; }
+#side .ex-npager .join-item { min-width: 2rem; }
+#side .ex-flip { transform: scaleX(-1); }
+#side .ex-nf .ahm-hint { margin: 6px 0 0; }
+#side .ex-nf :is(.input, .textarea) { background: var(--color-base-300); border-color: #e3dfc6; color: var(--color-base-content); box-shadow: none; }
+#side .ex-nf [data-g] > .ex-sec { margin-top: 16px; }
+#side .ex-nf [data-g]:first-child > .ex-sec { margin-top: 4px; }
+/* the note form sits in the page scroll, not in a scroll box of its own: no second scrollbar, the focus ring and the date menu are not clipped */
+#side form:has(.ex-nf) > .ahm-form-body { overflow: visible; }
+#side form:has(.ex-nf) { min-height: auto; }
+/* the date format menu of the note form opens over the card edge: while the form is open the card does not clip; its blue edge is drawn like the edge of the other cards (shell.css), so the corner looks the same */
+#side .ex-card:has(.ex-nf) { overflow: visible; }
+#side .ex-card:has(.ex-nf)::before { width: 14px; border-radius: 11px 0 0 11px; background: linear-gradient(to right, var(--color-primary) 3px, transparent 3px); pointer-events: none; }
+
+/* pinned Save | Cancel: the clearance is under the card, so the card keeps its rounded bottom edge */
+#side .ex-card form:has(> .ahm-pin) { padding-bottom: 8px; }
+#side #detail:has(.ex-card form > .ahm-pin) { padding-bottom: 84px; }
+
+/* no ring around a field in focus: the border says it */
+#side :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select, .input, .textarea, .select):is(:focus, :focus-within, :focus-visible), #dlg :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select, .input, .textarea, .select):is(:focus, :focus-within, :focus-visible) { outline: none; box-shadow: none; }
+#side :is(.input, .textarea, .select):is(:focus, :focus-within) { border-color: var(--color-primary); }
+/* the hidden native select of a custom menu is 1px and stays inside its box: no sideways scroll in the Borders edit form */
+#side select.ahm-native { inline-size: 1px; max-inline-size: 1px; padding: 0; border: 0; }
+/* daisyUI v5 gives .input / .textarea a 20rem width; the form fields fill the row */
+#side .ex-nf :is(.input, .textarea) { inline-size: 100%; max-inline-size: none; }
+/* the language and type pills show the chosen one by their fill, not by a ring */
+#side .ahm-form .ahm-pill:focus-visible { outline: none; }
+
+/* the type menu shows the name once, not the code and the name */
+#side :is([data-type], [data-cert]) .ahm-menu .ly-code { display: none; }
+/* a pinned Save | Cancel bar inside an open card: the room for the bar is under the cards, in the scroll box, not inside the card */
+#side :is(.ex-card, .bd-open, .rt-open, .rv-card, .ly-card) .ahm-form:has(> .ahm-pin) { padding-bottom: 8px; }
+#side .body:has(:is(.ex-card, .bd-open, .rt-open, .rv-card, .ly-card) .ahm-form > .ahm-pin) { padding-bottom: 84px; }
+
+/* a form of the Explore tab stays in its dock, but only the Explore tab shows it (its Save | Cancel bar included) */
+body:not(:has(.tabs [data-tab="explore"].tab-active)) #detail { display: none; }
+body:not(:has(.tabs [data-tab="explore"].tab-active)) #dock:not(:has(> :is(#lyDetail, #shDetail, #rtDetail):not([hidden]))) { display: none; }

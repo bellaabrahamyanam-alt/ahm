@@ -300,7 +300,7 @@ AHM.on('draw:cancel', () => (sh.river.bad = null));
 
 // ---- the river card (s105, s106) ----
 /** Changes the shared card of shCardBody() into the river card. */
-function rvCard(c, s, { free, notes, osm }) {
+function rvCard(c, s, { free, osm }) {
   const l = $('#lang').value,
     can = shCan(),
     q = (x) => c.querySelector(x);
@@ -327,12 +327,6 @@ function rvCard(c, s, { free, notes, osm }) {
     q('[data-look]').hidden = true;
     q('[data-layers]').hidden = true;
   }
-  if (can)
-    c.querySelectorAll('[data-notes] [data-actions]').forEach((a, i) => {
-      const x = kit.tpl('t-rv-notedel');
-      x.dataset.id = notes[i].id;
-      a.append(x);
-    });
   q('[data-osm]').hidden = true;
   if (osm) {
     const credit = kit.tpl('t-rv-credit');
@@ -362,22 +356,6 @@ async function rvDeleteRiver() {
     shErr(e.message);
   }
 }
-async function rvDeleteNote(id) {
-  const s = shCur(),
-    note = layerNotes.find((n) => n.id === id);
-  if (!s || !note) return;
-  dialogs.texts['delete-river-note'] ||= { title: (v) => `Delete the note “${v.name}”?`, body: () => 'It is removed from this river. A copy is archived.', ok: 'Delete', danger: true };
-  if (!(await dialogs.confirm('delete-river-note', { name: note.title }))) return;
-  try {
-    await postJSON(shUrl().layerSave, { layer_note_delete: { layer_id: s.id, id } });
-    await lyReload();
-    shRenderList();
-    shRenderView();
-  } catch (e) {
-    shErr(e.message);
-  }
-}
-
 // ---- events ----
 $('#tab-shapes').addEventListener('submit', (e) => {
   if (e.target.id !== 'rvFindForm') return;
@@ -421,5 +399,4 @@ $('#tab-shapes').addEventListener('click', (e) => {
     rvs.del = null;
     shRenderAdd();
   } else if (a === 'dodelete') rvDeleteRiver();
-  else if (a === 'delnote') rvDeleteNote(b.dataset.id);
 });
