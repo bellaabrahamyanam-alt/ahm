@@ -283,3 +283,7 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 - The pinned Save | Cancel room is under the open card (scroll box), not inside it: no big gap in Borders, Routes, Rivers, Layers.
 - The type "+N" menu shows the name once.
 - Layers: choosing a date mode in a note form no longer closes it (the list read the radio as the layer's mode).
+
+## 2026-12-20 Notes: tabs and menus
+- Changing tab while an Explore form is open: the form is kept but shown only on the Explore tab (its Save | Cancel bar too); the other tab shows its own list and card, also in full mode.
+- The Certainty "+N" menu shows the name once (like the type menu).

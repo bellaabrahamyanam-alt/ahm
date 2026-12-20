@@ -84,7 +84,7 @@
 #side #dock.max #dockResizer { display: none; }
 @media (prefers-reduced-motion: reduce) { #side .ex-row, #side .ex-ib, #side .ex-chip, #side .ex-btn { transition: none; } }
 /* the whole-panel card (s98): the list and the search are hidden, the card is alone in the scroll area */
-body.ex-full #side .body { display: none; }
+body.ex-full:has(.tabs [data-tab="explore"].tab-active) #side .body { display: none; }
 body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
 
 /* ---- stage 2: search row, filters, count line, empty state (s1, s22, s2, s55, s60) ---- */
@@ -330,7 +330,11 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 #side .ahm-form .ahm-pill:focus-visible { outline: none; }
 
 /* the type menu shows the name once, not the code and the name */
-#side [data-type] .ahm-menu .ly-code { display: none; }
+#side :is([data-type], [data-cert]) .ahm-menu .ly-code { display: none; }
 /* a pinned Save | Cancel bar inside an open card: the room for the bar is under the cards, in the scroll box, not inside the card */
 #side :is(.ex-card, .bd-open, .rt-open, .rv-card, .ly-card) .ahm-form:has(> .ahm-pin) { padding-bottom: 8px; }
 #side .body:has(:is(.ex-card, .bd-open, .rt-open, .rv-card, .ly-card) .ahm-form > .ahm-pin) { padding-bottom: 84px; }
+
+/* a form of the Explore tab stays in its dock, but only the Explore tab shows it (its Save | Cancel bar included) */
+body:not(:has(.tabs [data-tab="explore"].tab-active)) #detail { display: none; }
+body:not(:has(.tabs [data-tab="explore"].tab-active)) #dock:not(:has(> :is(#lyDetail, #shDetail, #rtDetail):not([hidden]))) { display: none; }
