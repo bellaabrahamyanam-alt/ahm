@@ -1,0 +1,378 @@
+/* Explore tab (owner: explore; frames s1-s3, s70, s71, s97, s98). Own prefix ex-; every rule starts with #side. Values are those of the prototype (docs/prototype, read with tools/ui.js protocss).
+   Parts of the panel kit (mr-*) and daisyUI are used where they fit; nothing here is a daisyUI class name. */
+#side .ex-sprite, #side #tab-explore .mr-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+#side .ex-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#side .ex-i.ex-s { width: 12px; height: 12px; }
+#side #tab-explore [hidden], #side .ex-card [hidden], #side #list [hidden] { display: none !important; }
+
+/* ---- list rows (s1, s22) ---- */
+#side #list { list-style: none; margin: 0; padding: 0; }
+#side #list > li { padding: 0; border: 0; background: none; margin: 0; color: var(--html-body-color); }
+#side #list > li:hover:where(:not(:has(button:hover, a:hover, input:hover))) { background: none; }
+#side #list > li.empty { padding: 12px 10px; cursor: default; color: var(--ahm-muted); }
+#side #list > li.ex-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; margin: 0; min-height: 56px; box-sizing: border-box; border-radius: 8px; cursor: pointer; transition: background .12s; }
+#side #list > li.ex-row:hover { background: #f6f8e4; }
+#side #list > li.ex-row:active { background: var(--bg1-bg-color); }
+#side #list > li.ex-row.sel { background: var(--bg2-bg-color); box-shadow: inset 3px 0 0 var(--color-primary); }
+#side .ex-row:focus-visible, #side .ex-h:focus-visible { outline: 2px solid var(--base-fg-hover); outline-offset: 2px; }
+#side .ex-mk { width: 32px; height: 32px; border-radius: 8px; background: var(--bg2-bg-color); border: 1px solid #e3dec4; display: grid; place-items: center; flex: none; }
+#side .ex-mk .ti { width: 16px; height: 16px; margin: 0; display: block; }
+#side .ex-tx { flex: 1; min-width: 0; }
+#side .ex-nm { font: 600 15px/18px var(--font-serif); color: var(--content-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#side .ex-dt { font-size: 12px; line-height: 17.4px; color: var(--html-body-color); margin-top: 3px; }
+#side .ex-dt:empty { display: none; }
+#side .ex-sub { font-size: 12px; line-height: 17px; color: var(--ahm-muted); margin-top: 2px; overflow-wrap: anywhere; }
+#side .ex-nn { font-size: 11px; color: var(--ahm-muted); display: flex; align-items: center; gap: 4px; flex: none; }
+#side .ex-nn .ex-i { width: 14px; height: 14px; }
+
+/* ---- the place card (s3, s71, s70 inline; s97 dock; s98 whole panel) ---- */
+#side #list > li.ex-open { margin-bottom: 8px; }
+#side .ex-card { position: relative; background: var(--bg2-bg-color); border: 1px solid #e3dec4; border-radius: 12px; overflow: hidden; margin: 0 0 8px; color: var(--html-body-color); font-size: 13px; line-height: 1.45; }
+#side .ex-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--color-primary); z-index: 2; }
+#side .ex-h { display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: var(--content-color); font-size: 14px; cursor: default; }
+#side .ex-card[data-mode="inline"] .ex-h { cursor: pointer; }
+#side .ex-card[data-mode="inline"] .ex-h:hover { background: #f6f8e4; border-radius: 12px 12px 0 0; }
+#side .ex-card .ex-nm { color: var(--color-primary); white-space: normal; }
+#side .ex-ch { color: var(--ahm-muted); display: grid; place-items: center; }
+#side .ex-ib { width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--color-primary); display: grid; place-items: center; cursor: pointer; flex: none; padding: 0; min-height: 0; transition: background .12s, color .12s; }
+#side .ex-ib:hover { background: var(--bg1-bg-color); color: var(--base-fg-hover); }
+#side .ex-ib:active { background: #e3dec4; }
+#side .ex-ib.ex-danger { color: var(--error-color); }
+#side .ex-b { margin: 0 14px; border-top: 1px solid #e3dec4; padding: 12px 0 14px; }
+#side .ex-card[data-mode="dock"] .ex-b, #side .ex-card[data-mode="full"] .ex-b { overflow: auto; }
+#side .ex-tools { display: flex; align-items: center; gap: 2px; margin: -4px -6px 4px; }
+#side .ex-sp { flex: 1; }
+#side .ex-names { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font: 15px/18px var(--font-serif); color: var(--content-color); }
+#side .ex-names:empty { display: none; }
+#side .ex-name em { font: normal 11px var(--font-ui); color: var(--ahm-muted); margin-left: 4px; letter-spacing: .05em; text-transform: uppercase; }
+#side .ex-hint { margin: 2px 0 0; font-size: 12px; line-height: 17.4px; color: var(--html-body-color); }
+#side .ex-hint a, #side .ex-lk a { color: var(--color-primary); }
+#side .ex-sec { font: 600 11px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ahm-muted); margin: 16px 0 8px; }
+#side .ex-names + .ex-hint, #side .ex-hint + .ex-hint { margin-top: 8px; }
+#side .ex-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#side .ex-chips.ex-gap { margin-top: 8px; }
+#side .ex-chip, #side .ex-dash { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 14px; border: 1px solid #e3dec4; background: var(--bg2-bg-color); color: var(--content-color); font: 12px var(--font-ui); cursor: pointer; transition: background .12s, border-color .12s; }
+#side .ex-chip .ex-chipb { border: 0; background: none; padding: 0; height: auto; }
+#side .ex-chip:has(.ex-x) { padding-right: 4px; }
+#side .ex-chipb { display: inline-flex; align-items: center; gap: 6px; font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; min-height: 0; }
+#side .ex-chip.ex-chipb { padding: 0 10px; border: 1px solid #e3dec4; background: var(--bg2-bg-color); }
+#side .ex-chip:hover { background: #f6f8e4; }
+#side .ex-cdot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--ahm-muted)); display: block; }
+#side .ex-x { width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; border: 0; background: none; color: var(--content-color); cursor: pointer; padding: 0; min-height: 0; }
+#side .ex-x:hover { background: var(--bg1-bg-color); }
+#side .ex-dash { border-style: dashed; border-color: #b4bac0; background: transparent; color: var(--color-primary); }
+#side .ex-dash:hover { background: #f6f8e4; border-color: var(--base-fg-hover); }
+#side .ex-dash .ex-i { width: 14px; height: 14px; }
+#side .ex-add { margin: 0; }
+#side .ex-nhead { display: flex; align-items: center; }
+#side .ex-nhead .ex-sec { flex: 1; }
+#side .ex-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #e9e9e9; color: var(--color-primary); font: 600 13px var(--font-ui); cursor: pointer; min-height: 0; transition: background .12s; }
+#side .ex-btn:hover { background: #dcdcdc; }
+#side .ex-btn.ex-primary { background: var(--color-primary); color: #fff; }
+#side .ex-btn.ex-primary:hover { background: var(--base-fg-hover); }
+#side .ex-btn svg { width: 14px; height: 14px; flex: none; }
+#side .ex-btn.ex-primary { align-self: flex-start; }
+#side .ex-notes { margin-top: 10px; }
+#side .ex-notes:empty { margin: 0; }
+#side .ex-lk { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; font-size: 12px; line-height: 17px; color: var(--ahm-muted); }
+#side .ex-lk .ex-i { width: 14px; height: 14px; margin-top: 2px; }
+#side .ex-card .ex-primary { margin-top: 2px; }
+
+/* ---- the dock and the whole panel (s97, s98): the existing dock, with the card inside ---- */
+#side #detail { padding: 0 8px; overflow: auto; }
+#side #detail > .ex-card { margin: 8px 0; border-top-left-radius: 12px; }
+#side #dock.max #dockResizer { display: none; }
+@media (prefers-reduced-motion: reduce) { #side .ex-row, #side .ex-ib, #side .ex-chip, #side .ex-btn { transition: none; } }
+/* the whole-panel card (s98): the list and the search are hidden, the card is alone in the scroll area */
+body.ex-full:has(.tabs [data-tab="explore"].tab-active) #side .body { display: none; }
+body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
+
+/* ---- stage 2: search row, filters, count line, empty state (s1, s22, s2, s55, s60) ---- */
+#side .ex-srow { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+#side .ex-search { position: relative; flex: 1; min-width: 0; height: 38px; background: #edeada; border-radius: 8px; }
+#side .ex-search > .ex-i { position: absolute; left: 10px; top: 11px; width: 16px; height: 16px; color: var(--ahm-muted); pointer-events: none; }
+#side .ex-search .field { height: 100%; display: flex; align-items: center; background: none; border: 0; }
+#side .ex-search input { flex: 1; min-width: 0; height: 100%; padding: 0 8px 0 34px; border: 0; background: none; font: 14px var(--font-ui); }
+#side .ex-fbtn { position: relative; width: 36px; height: 36px; border-radius: 8px; border: 1px solid #dadada; background: #e9e9e9; color: var(--color-primary); }
+#side .ex-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #bc2a4d; color: #fff; font: 600 11px/18px var(--font-ui); text-align: center; }
+#side .ex-badge[hidden] { display: none; }
+#side .ex-actbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+#side .ex-actbar > span { display: contents; }
+#side #lyActive .chip { display: inline-flex; align-items: center; height: 28px; border-radius: 14px; padding: 0 10px; background: #e7eef7; border: 1px solid #bcd0e6; color: var(--color-primary); font: 13px var(--font-ui); }
+#side .ex-x { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+#side .ex-chip small { color: var(--ahm-muted); font-size: 11px; }
+#side .ex-tm { display: inline-grid; }
+#side .ex-sq { display: block; width: 9px; height: 9px; border-radius: 2px; background: var(--c); }
+#side .ex-rbar { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; }
+#side .ex-cnt { flex: 1; font-size: 12px; line-height: 17.4px; color: var(--ahm-muted); }
+#side .ex-cnt b { color: var(--content-color); }
+#side .ex-sm { width: 32px; height: 32px; }
+#side .ex-sortsel { appearance: none; width: auto; padding: 0 10px; font: 13px var(--font-ui); }
+#side .ex-emp { list-style: none; display: grid; justify-items: center; gap: 6px; padding: 32px 16px; text-align: center; color: var(--ahm-muted); }
+#side .ex-bigmk { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #edeada; }
+#side .ex-bigmk .ex-i { width: 26px; height: 26px; }
+#side .ex-emp b { color: var(--content-color); }
+/* the "Add to a layer" list is in flow, inside the card: nothing here depends on anchor positioning */
+#side .ex-ldot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--ahm-muted)); }
+
+/* ---- stage 3: the place form (s64, s65, s66) ---- */
+#side .ex-pf { display: grid; gap: 8px; }
+#side .ex-pin { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg2-bg-color); border: 1px solid #e3dec4; font-size: 13px; color: var(--ahm-muted); }
+
+#side .ex-pfnames { display: grid; gap: 8px; }
+#side .ex-srcrow { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; cursor: pointer; }
+#side .ex-srcrow span { display: grid; }
+#side .ex-srcrow small { color: var(--ahm-muted); }
+#side .ex-newsrc { display: grid; gap: 8px; padding: 12px; border: 1px solid #e3dec4; border-radius: 10px; background: var(--bg2-bg-color); }
+#side .ex-newsrc > summary { font: 600 14px var(--font-ui); cursor: pointer; }
+#side .ex-newsrc[open] > summary { margin-bottom: 4px; }
+#side .ex-pos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#side .ex-pos label span { color: var(--ahm-muted); }
+#side .ex-pferr { margin: 0 0 8px; font-size: 13px; }
+#side .ex-pferr:empty { display: none; }
+/* native constraints show as soon as a field has been touched (height 0-9000, radius 1-1,000,000, latitude ±90, longitude ±180) */
+#side .ex-pf input:user-invalid { border-color: var(--color-error, #bc2a4d); outline-color: var(--color-error, #bc2a4d); }
+@supports (field-sizing: content) { #side .ex-newsrc textarea { field-sizing: content; } }
+
+/* the form takes the whole panel (s64-s66): no list, no period footer, the bar sticks to the bottom */
+body.ex-form #foot { display: none; }
+#side #detail .ahm-form { display: flex; flex-direction: column; min-height: 100%; }
+#side #detail .ahm-form-body { flex: 1; overflow: visible; }
+#side #detail .ahm-name { background: var(--bg2-bg-color); border-color: #e3dec4; border-radius: 12px; }
+/* type pills wrap and are all shown: no "+N" picker for types (s064) */
+#side .ex-pf [data-type] .ahm-more { display: none; }
+
+/* the open card IS the list item: sidebar.css li.on would add a second background and a second left bar around it */
+#side #list > li.ex-open.on, #side #list > li.ex-open.on:hover { background: none; position: static; }
+#side #list > li.ex-open.on::before { content: none; }
+#side #list > li.ex-open { display: block; width: auto; min-width: 0; padding: 0; margin: 0 0 8px; }
+#side #list > li.ex-open > .ex-card { width: auto; min-width: 0; max-width: none; margin: 0; }
+#side .ex-card, #side .ex-card * { min-width: 0; }
+
+
+/* ---- filters (s2, s55): no card, the sections sit in the panel; chips are the design pills ---- */
+#side .ex-fbtn.on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+#side .ex-badge { top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; font: 600 11px/16px var(--font-ui); }
+#side .ex-actbar { margin: 10px 0 0; }
+#side .ex-act { background: #e4ecf6; border-color: #c9d8ea; color: var(--color-primary); }
+#side .ex-clear { background: none; border: 0; color: var(--color-primary); }
+#side .ex-fpanel { margin: 0 0 8px; padding: 0; }
+#side .ex-chips .ex-chip, #side #langFilter .ahm-pill { height: 28px; min-height: 28px; padding: 0 10px; gap: 6px; border: 1px solid #e3dec4; border-radius: 14px; background: var(--bg2-bg-color); color: #333c43; font: 400 12px/1 var(--font-ui); box-shadow: none; }
+#side .ex-chips .ex-chip.on, #side #langFilter .ahm-pill.btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+#side .ex-chips .ex-chip small { font-size: 11px; color: inherit; opacity: .8; }
+#side .ex-chips .ex-chip .ti { width: 12px; height: 12px; }
+#side #langFilter .ahm-pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* the "+N" picker: a dashed pill with a chevron, and a menu under it (anchored to the pill; absolute without anchor positioning) */
+#side #langFilter .ahm-more { margin-left: auto; }
+#side #langFilter .ahm-more > summary { height: 28px; min-height: 28px; padding: 0 22px 0 10px; border: 1px dashed #b4bac0; border-radius: 14px; background: none; color: var(--color-primary); font: 600 12px/1 var(--font-ui); box-shadow: none; list-style: none; position: relative; }
+#side #langFilter .ahm-more > summary::-webkit-details-marker { display: none; }
+#side #langFilter .ahm-more > summary::after { content: ""; position: absolute; right: 8px; top: 10px; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; transition: rotate 150ms ease-out, translate 150ms ease-out; }
+#side #langFilter .ahm-more[open] > summary::after { rotate: 225deg; translate: 0 3px; }
+#side #langFilter .ahm-more[open] > summary { background: #e9e9e9; }
+#side #langFilter .ahm-more .dropdown-content { width: 330px; max-width: calc(100vw - 28px); padding: 4px; border: 1px solid #dadada; border-radius: 8px; background: #e9e9e9; box-shadow: 0 8px 24px rgb(0 0 0 / .14); z-index: 60; max-height: min(60vh, 440px); overflow: auto; }
+#side #langFilter .ahm-more .menu li > label { display: flex; align-items: center; gap: 10px; min-height: 33px; padding: 0 8px; font-size: 13px; }
+#side #langFilter .ahm-more .menu .badge { margin-left: auto; background: none; border: 0; color: var(--ahm-muted); font-size: 12px; }
+/* Period: caption left, the format chip right; below, two rows icon + input + CE|BCE. The fields are fields.date (shell.css). */
+#side .ex-per { position: relative; display: grid; grid-template-columns: 20px 1fr auto; column-gap: 8px; align-items: center; }
+#side .ex-per .ex-persec { grid-column: 1 / 3; grid-row: 1; margin: 16px 0 8px; height: 28px; display: flex; align-items: center; }
+#side .ex-per .ex-pr, #side .ex-per .ex-pr > div, #side .ex-per .ahm-date { display: contents; }
+#side .ex-per .ex-pr > .ex-i { grid-column: 1; width: 18px; height: 18px; color: var(--color-primary); }
+#side .ex-pr-from > .ex-i, #side .ex-per .ex-pr-from .ahm-date-body { grid-row: 2; }
+#side .ex-pr-to > .ex-i, #side .ex-per .ex-pr-to .ahm-date-body { grid-row: 3; }
+#side .ex-per .ahm-date > .ahm-date-body { grid-column: 2 / 4; margin: 0 0 6px; }
+#side .ex-per .ahm-date > .ahm-modes, #side .ex-per .ahm-date > .ahm-hint, #side .ex-per .ex-pr-to .ahm-fmt { display: none; }
+#side .ex-per .ex-pr-from .ahm-date > .ahm-fmt { grid-column: 3; grid-row: 1; margin: 16px 0 8px; position: static; }
+#side .ex-per .ex-pr-from .ahm-date > .ahm-fmt .ahm-menu { position: absolute; inset: 52px 0 auto 0; width: auto; max-width: none; }
+#side .ex-per .ex-hint { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 18px; color: var(--ahm-muted); }
+
+/* ---- shared checkboxes: 18px squares, not the round theme default ---- */
+#side :is(#langFilter, .ex-pf) .checkbox { --radius-selector: 4px; --size: 18px; flex: none; }
+
+/* the preview slot of fields.js also carries the error text (class text-error): here it moves under the field group, small, normal weight, wrapping */
+/* one line of day, month, year, era; the pieces keep a width that shows their value, and wrap to a new line instead of being cut */
+#side .ex-pf input[type="number"] { flex: 1 1 auto; width: auto; min-width: 0; height: 36px; padding: 0 11px; border: 1px solid #d6d2ba; border-radius: 8px; background: #edeada; font: 13px var(--font-ui); appearance: textfield; }
+#side .ex-pf input[type="number"]::-webkit-inner-spin-button, #side .ex-pf input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
+/* the pop-ups: a grey panel above the form, anchored to its button, rows without lines, titles in small capitals, example next to the format, tick at the right */
+
+/* ---- sources, new source, position (s65) ---- */
+#side .ex-srcrow input { margin-top: 1px; }
+#side .ex-srcrow b { font: 600 14px/1.3 var(--font-ui); }
+#side .ex-newsrc { padding: 0; border: 1px solid #e3dec4; border-radius: 10px; background: var(--bg2-bg-color); }
+#side .ex-newsrc[open] { }
+#side .ex-newsrc > summary { display: flex; align-items: center; justify-content: space-between; padding: 12px; list-style: none; cursor: pointer; }
+#side .ex-newsrc > summary::-webkit-details-marker, #side .ex-newsrc > summary::marker { display: none; content: ""; }
+#side .ex-newsrc > summary::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform .15s; }
+#side .ex-newsrc[open] > summary::after { transform: rotate(-135deg); }
+#side .ex-newsrc > :not(summary) { margin: 0 12px 10px; }
+#side .ex-newsrc > .btn { margin-bottom: 12px; justify-self: start; background: #e9e9e9; border-color: #e9e9e9; }
+#side .ex-pos label.input { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 11px; border: 1px solid #d6d2ba; border-radius: 8px; background: #edeada; }
+#side .ex-pos label.input span { flex: none; color: var(--ahm-muted); font-size: 13px; }
+#side .ex-pos label.input input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; box-shadow: none; font: 13px var(--font-ui); appearance: textfield; }
+#side .ex-pos label.input input::-webkit-inner-spin-button, #side .ex-pos label.input input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+#side .ex-pf { grid-template-columns: minmax(0, 1fr); }
+#side .ex-pf > * { min-width: 0; }
+#side .ex-pos > label { min-width: 0; }
+#side .ex-newsrc > summary { color: var(--content-color); font: 600 14px var(--font-ui); }
+
+/* ---- form frame numbers (protocss s64): title 17px Georgia 600, banner pad 12 14 r12, name card pad 10 r12, pills 28px #e9e9e9, inputs 36px ---- */
+#side .ex-pin { display: block; font-size: 13px; margin-top: 6px; padding: 12px 14px; border: 1px solid #e3dec4; border-radius: 12px; background: var(--bg2-bg-color); color: #7b858b; }
+#side .ex-pin > span { font: 12px/18px var(--font-ui); }
+#side .ex-pf .ex-unit { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 11px; border: 1px solid #d6d2ba; border-radius: 8px; background: #edeada; }
+#side .ex-pf .ex-unit input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; box-shadow: none; font: 13px var(--font-ui); appearance: textfield; }
+#side .ex-pf .ex-unit span { color: var(--ahm-muted); font-size: 13px; }
+#side .ex-pf { row-gap: 0; }
+#side .ex-pf > .ex-sec { margin: 16px 0 8px; }
+#side .ex-pin .ex-i { display: block; width: 14px; height: 14px; }
+#side .ex-pf .ahm-hint { margin: 6px 0 0; }
+/* name card spacing (protocss s7): pills 28, input row +8, period row +9 at 12/17.4, padding 10 */
+/* name card buttons (s7): blue, the "up" arrow only from the second name on */
+
+/* one chevron icon (pointing down), turned up while its control is open */
+#side .ex-chev { transition: rotate 150ms ease-out; }
+#side [aria-expanded="true"] .ex-chev { rotate: 180deg; }
+#side .ex-xall { display: inline-flex; align-items: center; gap: 4px; }
+#side .ex-xall .ex-i { width: 14px; height: 14px; }
+@media (prefers-reduced-motion: reduce) {
+  #side .ex-chev, :is(#side, #dlg) .ahm-fmt > summary > span[aria-hidden], #side .ahm-more > summary::after { transition: none; }
+}
+
+/* the inline card opens and folds by its height (interpolate-size); without support it simply appears and goes at once */
+#side { interpolate-size: allow-keywords; }
+#side .ex-card[data-mode="inline"] .ex-b { transition: block-size .22s ease, padding-block .22s ease, border-top-width .22s ease; }
+#side .ex-card[data-closing] .ex-b, #side .ex-card[data-anim] .ex-b { overflow: clip; }
+#side .ex-card[data-closing] .ex-b { block-size: 0; padding-block: 0; border-top-width: 0; }
+@starting-style { #side .ex-card[data-anim] .ex-b { block-size: 0; padding-block: 0; border-top-width: 0; } }
+@media (prefers-reduced-motion: reduce) { #side .ex-card[data-mode] .ex-b { transition: none; } }
+
+/* ---- numbers of frames s28, s47, s65 (protocss) ---- */
+#side .ex-srcrow { padding: 5px 0; font-size: 13px; }
+#side .ex-srcrow b { font: 600 13px/1.4 var(--font-ui); }
+#side .ex-srcrow small { font: 12px/17.4px var(--font-ui); }
+#side :is(#langFilter, .ex-pf) .checkbox { --size: 16px; }
+#side .ex-newsrc input:not([type=checkbox]) { height: 36px; padding: 0 11px; background: #edeada; font-size: 13px; width: calc(100% - 24px); box-sizing: border-box; }
+#side .ex-newsrc > .btn { height: 36px; padding: 0 14px; border: 0; font: 600 13px var(--font-ui); }
+
+/* ---- s61, s62: other places (OpenStreetMap) ---- */
+#side .ex-geolist { list-style: none; margin: 0; padding: 0; }
+#side .ex-geolist > li.ex-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; min-height: 56px; box-sizing: border-box; border-radius: 8px; cursor: pointer; }
+#side .ex-geolist > li.ex-row:hover { background: #f6f8e4; }
+#side .ex-geolist .ex-mk { color: var(--color-primary); }
+#side .ex-geolist .ex-nm { font-size: 14px; }
+#side .ex-go { flex: none; width: 16px; height: 16px; color: var(--ahm-muted); }
+#side .ex-geobusy { display: grid; gap: 12px; }
+#side .ex-sk { height: 40px; border-radius: 10px; }
+#side .ex-geoempty { padding: 24px 16px; }
+#side .ex-geoempty b { font: 600 15px var(--font-serif); }
+#side .ex-errb { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #e8b4b4; border-radius: 10px; background: #fbe3e3; color: #b3261e; font-size: 13px; }
+#side .ex-errb .ex-i { flex: none; width: 16px; height: 16px; }
+#side .ex-credit { margin-top: 12px; }
+#side .ex-help { margin-top: 14px; }
+#side .ex-geohd { margin-top: 16px; }
+
+/* ---- s63: the menu of a clicked point (a map popup, outside #side; the popup frame itself is styled in map.css) ---- */
+.ahm-menu-popup .maplibregl-popup-content { min-width: 0; padding: 6px; border-radius: 12px; background: #f8f5e4; }
+.ex-pm { width: 278px; max-width: calc(100vw - 48px); font: 13px/18.85px var(--font-ui); color: #333c43; }
+.ex-pmt { margin: 2px 8px 6px; font: 600 13px Georgia, var(--font-serif), serif; color: #333c43; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex-pmi { height: auto; font-weight: 400; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 35px; padding: 8px; border: 0; border-radius: 8px; background: none; color: #333c43; font: inherit; text-align: left; cursor: pointer; }
+.ex-pmi:hover:not(:disabled) { background: #f0ecd2; }
+.ex-pmi:focus-visible { outline: 2px solid var(--color-primary, #115098); outline-offset: -2px; }
+.ex-pmi .ex-i { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; width: 16px; height: 16px; color: #115098; }
+.ex-pmi:disabled { color: #7b858b; cursor: default; }
+.ex-pmi:disabled .ex-i { color: #7b858b; }
+.ex-pmh { margin: 4px 8px 6px; font-size: 12px; line-height: 17.4px; color: #7b858b; }
+.ex-pmh[hidden] { display: none; }
+
+/* the language picker opens under its pill, as wide as the filter box at most (absolute: no anchor positioning needed) */
+#side #langFilter { position: relative; }
+#side #langFilter .ahm-more { position: static; }
+#side #langFilter .ahm-more .dropdown-content { position: absolute; inset: calc(100% + 6px) 0 auto auto; width: min(330px, 100%); max-width: 100%; box-sizing: border-box; }
+/* name-card language pills: when the font is wider than the width the fit of fields.js measured, the pills wrap instead of running under the "+N" pill */
+/* numbers of s2 / s55 (protocss) */
+#side #langFilter .ahm-more .menu li > label { padding: 7px 10px; border-radius: 6px; }
+#side .ex-search input, #side #q { font-size: 13px; }
+
+/* the date format menu opens under its own chip */
+/* the edit form: the card keeps the height of its form and the panel scrolls (it was squeezed to the panel height and cut its content) */
+body.ex-form #side #detail > .ex-card { flex: none; }
+/* the "+N" picker of the place form: the same rules as the borders form (shapes.css, "#side .bd-form"), scoped to the place form.
+   They belong in the Foundation CSS (request in the report). */
+#side .ex-pf { --bd-line: #e3dec4; --bd-menu-line: #dcdcdc; }
+
+/* ---- notes: the toolbar (language chips, sort, fold), the pager and the note form (s045, s046, s067) ---- */
+#side .ex-ntools { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+#side .ex-ntools .ex-chips { flex: 1; }
+#side .ex-npager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 4px; }
+#side .ex-npager .join-item { min-width: 2rem; }
+#side .ex-flip { transform: scaleX(-1); }
+#side .ex-nf .ahm-hint { margin: 6px 0 0; }
+#side .ex-nf :is(.input, .textarea) { background: var(--color-base-300); border-color: #e3dfc6; color: var(--color-base-content); box-shadow: none; }
+#side .ex-nf [data-g] > .ex-sec { margin-top: 16px; }
+#side .ex-nf [data-g]:first-child > .ex-sec { margin-top: 4px; }
+/* the note form sits in the page scroll, not in a scroll box of its own: no second scrollbar, the focus ring and the date menu are not clipped */
+#side form:has(.ex-nf) > .ahm-form-body { overflow: visible; }
+#side form:has(.ex-nf) { min-height: auto; }
+/* the date format menu of the note form opens over the card edge: while the form is open the card does not clip; its blue edge is drawn like the edge of the other cards (shell.css), so the corner looks the same */
+#side .ex-card:has(.ex-nf) { overflow: visible; }
+#side .ex-card:has(.ex-nf)::before { width: 14px; border-radius: 11px 0 0 11px; background: linear-gradient(to right, var(--color-primary) 3px, transparent 3px); pointer-events: none; }
+
+/* pinned Save | Cancel: the clearance is under the card, so the card keeps its rounded bottom edge */
+#side .ex-card form:has(> .ahm-pin) { padding-bottom: 8px; }
+#side #detail:has(.ex-card form > .ahm-pin) { padding-bottom: 84px; }
+
+/* one look for a field in focus, for every field (text, number, textarea, select, the daisyUI wrappers): no ring, no shadow, the border turns blue. !important because some field rules in shell.css set their own border (the year field) */
+:is(#side, #dlg) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select, .input, .textarea, .select):is(:focus, :focus-within, :focus-visible) { outline: none !important; box-shadow: none !important; }
+:is(#side, #dlg) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select, .input, .textarea, .select):is(:focus, :focus-within) { border-color: var(--color-primary) !important; }
+/* an input inside a field wrapper (.input is a label around it) shows no border of its own */
+:is(#side, #dlg) :is(.input, .textarea, .select) > input:focus { border-color: transparent !important; }
+/* the hidden native select of a custom menu is 1px and stays inside its box: no sideways scroll in the Borders edit form */
+#side select.ahm-native { inline-size: 1px; max-inline-size: 1px; padding: 0; border: 0; }
+/* daisyUI v5 gives .input / .textarea a 20rem width; the form fields fill the row */
+#side .ex-nf :is(.input, .textarea) { inline-size: 100%; max-inline-size: none; }
+/* the language and type pills show the chosen one by their fill, not by a ring */
+#side .ahm-form .ahm-pill:focus-visible { outline: none; }
+
+/* the type menu shows the name once, not the code and the name */
+#side :is([data-type], [data-cert]) .ahm-menu .ly-code { display: none; }
+/* a pinned Save | Cancel bar inside an open card: the room for the bar is under the cards, in the scroll box, not inside the card */
+#side :is(.ex-card, .bd-open, .rt-open, .rv-card, .ly-card, .ahm-editcard) .ahm-form:has(> .ahm-pin) { padding-bottom: 8px; }
+#side .body:has(:is(.ex-card, .bd-open, .rt-open, .rv-card, .ly-card, .ahm-editcard) .ahm-form > .ahm-pin) { padding-bottom: 84px; }
+
+/* a form of the Explore tab stays in its dock, but only the Explore tab shows it (its Save | Cancel bar included) */
+body:not(:has(.tabs [data-tab="explore"].tab-active)) #detail { display: none; }
+body:not(:has(.tabs [data-tab="explore"].tab-active)) #dock:not(:has(> :is(#lyDetail, #shDetail, #rtDetail):not([hidden]))) { display: none; }
+
+/* the panel never scrolls by itself (a focus or a scrollIntoView inside would push the header and the tabs out of sight); only .body scrolls */
+#side { overflow-x: visible; overflow-y: clip; }
+
+/* the card body scrolls up and down only: a toolbar 6px too wide must not add a sideways scrollbar */
+
+
+/* a menu that opens upward (kit.js fitMenu) is placed above its button wherever it sits */
+:is(#side, #dlg) details.ahm-up > .ahm-menu { top: auto !important; bottom: calc(100% + 4px) !important; }
+
+/* the delete question under a note (noteAsk in actions.js) */
+#side .ex-ndel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; margin: 0.5rem 0 0.25rem; padding: 0.5rem 0.75rem; font-size: 0.8125rem; }
+#side .ex-ndel-t { flex: 1 1 12rem; min-width: 0; }
+#side .ex-ndel-b { display: flex; gap: 0.5rem; }
+
+/* Layers: the Add bar sits flush like Borders/Routes (shell.css zeroes the bleed for this tab only) */
+#side #tab-layers { --bleed-b: 16px; }
+
+/* Icon buttons: one focus look on every tab (the hover tint, no ring that gets clipped by the card edge) */
+#side .ex-ib:focus-visible { outline: none; }
+
+/* Tab tiles: the icon sits exactly in the middle (same as the place marker tiles) */
+#side .mr-tile > img { display: block; margin: 0; }
+
+/* The Add / Save bars of every tab are fixed to the bottom of the panel (as the form bars already were): sticky left them floating above the bottom with rows showing under them in some browsers */
+#side .ahm-pin:not(.ahm-pin-flat, .ahm-cbar-float) { position: fixed; left: var(--pin-l, 0px); width: var(--pin-w, 100%); bottom: var(--pin-b, 0px); box-sizing: border-box; z-index: 6; margin: 0; padding: 12px 16px 14px; }
+#side .body:has([id^="tab-"]:not([hidden]) .ahm-pin:not([hidden])) { margin-bottom: 71px; } /* the scroll box ends where the fixed bar starts: rows never hide under it */
+/* A note form has its own Save / Cancel: the list bar of the tab steps aside */
+.pane:has(:is([id^="tab-"]:not([hidden]), #dock:not([hidden])) .ex-nf) :is(#shAdd, #rtAdd, #ly-add) { display: none; }
+.pane:has(:is([id^="tab-"]:not([hidden]), #dock:not([hidden])) .ex-nf) #side .body, #side .body:has([id^="tab-"]:not([hidden]) .ex-nf) { margin-bottom: 0; }
+
+
+/* The icon row bleeds 6px past the card text so the glyphs line up; the hover box of the first icon is not cut at the left edge (Borders draws it whole) */
+#side .ex-card[data-mode="inline"] .ex-b { overflow: visible; }
+#side .ex-card:is([data-mode="dock"], [data-mode="full"]) .ex-b { padding-inline: 6px; }
+#side .ex-card:is([data-mode="dock"], [data-mode="full"]) .ex-b > .ex-tools { margin-inline: 0; }

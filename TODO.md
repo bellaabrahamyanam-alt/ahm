@@ -20,6 +20,7 @@ Item format: `- [ ] T-NNN Title` then indented lines: `Done when:` (what can be 
 - Project and CI: T-054, T-004
 
 **Next (builder)**, in this order (`builder: next` takes the first open item of the first group)
+- 0. One component per concern: T-070 to T-078
 - 1. Rivers and 3D: T-058, T-064, T-065, T-059, T-061, T-062
 - 2. History and time: T-067, T-068, T-042
 - 3. Analysis and sharing: T-044, T-045, T-047
@@ -89,6 +90,11 @@ Settings and files no agent can change.
   Contract: no.
 
 ## Next (builder)
+
+### 0. One component per concern (before other work)
+
+Owner, in the chat, 2026-12-10. In this order, one pull request each.
+
 
 ### 1. Rivers and 3D
 
@@ -209,6 +215,57 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-107 feat(notes): one inline note form and one note list for places, layers, borders, routes and rivers, with shared UI fixes and T-094 from v2 (2026-12-21, #73)
+  Stored note data, HTTP answers and `service/store.php` unchanged. Accepted gaps: no server delete for place notes (error toast), delete is an inline question bar, new note opens inline.
+  Approved: 2026-12-21 owner, in the chat: "approve it" and "I want you to merge it" (covers the protected files touched: `tools/domains.json` (first approved in the chat on 2026-12-18), `.github/CODEOWNERS`, `AGENTS.md`, `tests/js/contract.test.js`).
+- [x] T-094 fix: panel reopens at its width, rail keeps its logo, tabs keep their open cards, one confirm bar, base map tiles keep their size (2026-12-11)
+  My pinned-bar code overwrote --side-w, the width variable of the layout: after a collapse the panel reopened at 60 px (now --pin-w); the 280 px minimum of the header pushed the logo out of the rail (now only while open); Borders and Rivers each keep their open card; dialogs.confirm is a bar pinned at the bottom of the panel, the same as Delete this river (the modal dialog is gone); the base map tiles wrap instead of shrinking. Verify: node tests/js/run.js.
+- [x] T-093 fix: one dropdown for every select, one form bar, open cards stay open, confirm as a popup, narrow panels (2026-12-11)
+  Every select is the grey dropdown (Layers category, certainty, languages, relief...), Add to a layer uses it too; language menu labels fixed at the source (no per-tab helper); the form bar stays inside the form and is the one pinned bar in every tab; Explore keeps its open card when you change tab; Routes and Layers cards unfold in the list like Borders; the third tool of the place card is gone; no hand on open cards; the confirm popup no longer hides the page behind a grey layer; the date menu fits a narrow panel; tabs and header do not overlap in a narrow panel. Verify: node tests/js/run.js.
+- [x] T-092 fix: one item hover, one layers menu, straight accent line, names without Period where none exists, shared look rows in More (2026-12-11)
+  Every list item (Explore, Borders, Rivers, Routes, Layers) has the same hover; one Add to a layer menu (own item class, grey dot for a layer without colour); the accent line is a straight bar again (a clipped stripe, no overflow hidden) and the form bar is fixed to the panel; layers, types and categories have no Period row on names; Collapse all is a text link; the More style editor and overlay rows reuse the Look rows and the colour circle; Find a path and More cards use the item header; More add buttons use the dashed button. Verify: node tests/js/run.js.
+- [x] T-091 fix: Save | Cancel always at the bottom, no timeline in Layers, menus never cut, room between chips (2026-12-11)
+  The form bar is pinned to the bottom of the panel (absolute against .pane) in every tab; the timeline is hidden in Layers and while a form is open; the accent line is an inset shadow so menus are not clipped by cards; a dropdown opens upward when it would be cut (kit.js fitMenu); gaps between wrapped chips and under chips. A browser test covers bar position, timeline and gaps. Verify: node tests/js/run.js.
+- [x] T-089 refactor: one search field (the Explore box) in every tab (2026-12-11)
+  Routes, Layers (two), Rivers and the Borders OSM search use searchField(): magnifier, input, clear button; ids, handlers and the required state are kept. A test fails if a search input is written by hand. Verify: node tests/js/run.js.
+- [x] T-088 refactor: one edit view (the Borders one) for places, routes, layers and borders (2026-12-11)
+  Routes and Layers edit an existing item inside a card with the list-row header and a blue Edit title (t-editcard); Explore keeps its card but with the same header and title; all edit titles share one style; name-row remove buttons are one colour. Verify: node tests/js/run.js.
+- [x] T-087 One pencil, one trash, one icon button, one accent line (2026-12-11)
+  Every pencil and trash is the Routes pencil / Explore trash in an Explore icon button (Borders edit-shape uses the Routes path icon); open cards use the straight Explore accent line; Routes list reset no longer strips the padding of the shared menus. Cross-tab test now includes the Routes form. Verify: node tests/js/run.js.
+- [x] T-086 Old classes deleted (2026-12-11)
+  Checked the source for the old Add note, Add to a layer, bar, eye and date classes: none are left (only unused icon symbols).
+- [x] T-085 refactor: one names editor look and one Add another name button in every form (2026-12-11)
+  The names editor and its pills are one block in shell.css (Explore, Borders, Routes, Rivers, Layers, dialogs); Routes, More and Layers use the same Add another name / Add a description button; the cross-tab test now compares them. Verify: node tests/js/run.js.
+- [x] T-084 refactor: one layers section (the Explore one) in Explore, Routes, Borders and Rivers (2026-12-11)
+  fields.layerSection: title, chips with x, Not in any layer, dashed Add to a layer. Routes, Borders and Rivers can now also take an item out of a layer. Verify: node tests/js/run.js.
+- [x] T-083 refactor: one visibility control (the Layers one) in Layers, Borders, Rivers and Routes (2026-12-11)
+  fields.tri replaces the Layers radio group and the bd-eye / rt-eye checkboxes; Borders, Rivers and Routes offer Show | Hide (no Only: there is nothing for it to mean there). Verify: node tests/js/run.js.
+- [x] T-082 refactor: one pinned bar for Save | Cancel and Add buttons in every tab (2026-12-11)
+  One .ahm-pin (shell.css) replaces bd-pin, ly-pin, rt-pin, rv-pin and the three .ahm-bar rules; dialogs use it flat; Borders no longer moves buttons out of the form bar. Cross-tab test compares the bottom button. Verify: node tests/js/run.js.
+- [x] T-081 refactor: one look for the date format menu and the +N picker in every tab (2026-12-11)
+  The three copies of the menu CSS (Explore, Borders, Layers) are one block in shell.css; a browser test compares the date block, its menu and inputs across the place, border and layer forms. Verify: node tests/js/run.js.
+- [x] T-080 Same component, same look (2026-12-10)
+  Found by the owner from screenshots: "Add to a layer" was solid in Borders and Rivers; four different "Add note" buttons; the date block in a name period was restyled. Now one each. A test guards it. Verify: node tests/js/run.js.
+- [x] T-077 Note display: reuse the Explore one (2026-12-10)
+  One note component (fields.note) with the Explore look in Explore, Layers, Borders, Routes and Rivers; each tab keeps its own note tools. Verify: node tests/js/run.js.
+- [x] T-076 Colour and look editor: reuse the Routes one (2026-12-10)
+  One swatch row and one Look block (fields.swatches, fields.look), the Routes look, in Routes, Borders, Rivers, Layers and the More style editor; extra fields kept. Verify: node tests/js/run.js.
+- [x] T-075 "Add to layer": reuse the Routes button (2026-12-10)
+  One "Add to a layer" button (fields.addToLayer, the Routes look) in Explore, Borders, Rivers and Routes; layer chips unchanged. Verify: node tests/js/run.js.
+- [x] T-079 Boundaries: shared pieces are in the shared domain (2026-12-10)
+  kit, fields, dialogs, components and typeicons are shared (tools/domains.json); the More sheet (mrSheet) moved to dialogs.js. Owner approved in chat.
+- [x] T-078 One note form (2026-12-10)
+  Both note openers and savers share noteFill and noteRead; no redesign. Verify: node tests/js/run.js.
+- [x] T-074 Type filter chips: reuse the Explore ones (2026-12-10)
+  One chip (exChip) for Explore, Borders and Routes. Verify: node tests/js/run.js.
+- [x] T-073 One helper for opening and closing menus (2026-12-10)
+  The three outside-click/Escape closers are one (closeMenus in kit.js). Kept <details> dropdowns instead of rewriting to popover: less change. Verify: node tests/js/run.js.
+- [x] T-072 One date block, with the look of the Explore PERIOD filter (2026-12-10)
+  Filters and note dialogs now use fields.date; datefield.js and the per-tab date CSS are deleted; one look from the Explore PERIOD filter. Verify: node tests/js/run.js.
+- [x] T-071 Delete dead sidebar code (2026-12-10)
+  Removed functions with no caller, the unused ui* helpers of components.js, the second offline/online toast listeners, and their tests. Verify: node tests/js/run.js.
+- [x] T-070 Green baseline: fix the 7 failing JS tests (2026-12-10)
+  All 7 failures were stale tests of removed markup; no app code changed. Also fixed lint errors that only CI showed (eslint). Files: tests/js/{browser,ui-layers,sidebar,search}.test.js. Verify: node tests/js/run.js.
 - [x] T-069 One asset builder for extensions and styles (2026-11-18, branch `feat/asset-builder`; owner, in the chat). `tools/assets/build.js`: one copyable file + `assets.config.json` (bundles, ordered file lists); terser (no top-level renaming) and lightningcss when installed, else Bun; `--check` for CI; CSS `url()` rewritten, `@import` refused. `tools/build.js` of this repository is NOT changed (the map bundle is unchanged, byte for byte equal to the new tool with Bun).
 - [x] T-043 Names over time (2026-11-17, PR #41, branch `feat/names-over-time`). Approved: 2026-11-16 owner, in the chat: "start to build 040, 041, 043, 046 and 042" (covers `interfaces/I-1`, `I-3`, `tests/js/contract.test.js`). Optional `date_from` / `date_to` on names of places and borders, core `nameAt`, forms and \"also called\" rows. Not seen in a browser.
 - [x] T-046 Certainty and sources per object, phase 1 (2026-11-17, PR #38, branch `feat/certainty-sources`). Approved: 2026-11-16 owner, in the chat: "start to build 040, 041, 043, 046 and 042" (covers `interfaces/I-1`, `I-2`, `I-3`, `I-9`, `tests/js/contract.test.js`). `sources.json` dictionary, `certainty` / `sources` on places and borders, `radius_m` on places with a circle on the map, forms, sheets, filters for the places list. Phase 2 is T-065; the rest of the UI is T-066. Not seen in a browser.

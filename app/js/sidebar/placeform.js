@@ -1,5 +1,5 @@
-// The place form: names, type, dates (or height for a mountain) and position.
-// Used twice: in the "new place" dialog and in the sidebar when an existing place is edited.
+// The place form (prototype s64-s66): names, type, dates (or height for a mountain), certainty, radius, sources and position.
+// One body, built from <template id="t-ex-pf"> and the Foundation fields; used in the sidebar (edit) and inside the new-place dialog.
 const MAX_HEIGHT_M = 9000;
 
 /** <option>s of the language dictionary (sorted by name). A code that is not in the dictionary is kept visible, not lost. */
@@ -9,15 +9,6 @@ const langOptions = (cur) => {
     (!cur || list.some((l) => l.code === cur) ? '' : `<option value="${esc(cur)}" selected>${esc(cur)} (not in the list)</option>`) +
     list.map((l) => `<option value="${esc(l.code)}"${l.code === cur ? ' selected' : ''}>${esc(l.name)} (${esc(l.code)})</option>`).join('')
   );
-};
-/** <option>s of the point types of the dictionary (sorted by name in language l). A type that is not in the dictionary is kept visible. */
-const typeOptions = (cur, l) => {
-  const list = types.filter((t) => t.geometry === 'point').map((t) => t.code);
-  if (cur && !list.includes(cur)) list.push(cur);
-  return list
-    .sort((a, b) => typeLabel(a, l).localeCompare(typeLabel(b, l)))
-    .map((t) => `<option value="${esc(t)}"${t === cur ? ' selected' : ''}>${esc(typeLabel(t, l))}</option>`)
-    .join('');
 };
 /**
  * Turns the text of an SVG file into one path and the size of its box: the paths, rectangles, circles, ellipses and
@@ -61,45 +52,14 @@ function svgToPath(text) {
   }
   return { path: parts.join(' '), box: box >= 8 && box <= 2048 ? box : 24 };
 }
-const TYPE_HINT = 'Type missing? Ask an administrator to add it (More tab, Place types).';
 const LANG_HINT = 'Language missing? Ask an administrator to add it (Languages tab).';
-const pfRow = (n) =>
-  `<div class="row pf-name"><select class="nl" aria-label="Language" title="${LANG_HINT}">${langOptions(n.lang)}</select>` +
-  `<input class="nn" value="${esc(n.name)}" placeholder="name" aria-label="Name">` +
-  `<button type="button" class="pf-up" title="Move up: the first name of a language is the one shown on the map">↑</button>` +
-  `<button type="button" class="pf-del" title="Remove this name">✕</button></div>`;
-
 // ---- certainty, radius and sources of a place or a border (T-046 phase 1) ----
 const CERT_LABELS = { exact: 'Exact', approximate: 'Approximate', disputed: 'Disputed' };
 const MAX_RADIUS_M = 1000000;
 const radiusText = (m) => (m < 1000 ? `${m} m` : `${Math.round(m / 100) / 10} km`);
-/** What the sheet of a place or border says about certainty, radius and sources; '' when there is nothing. A link is shown only for http(s). */
-function evidenceHTML(x) {
-  const srcs = (x.sources || []).map(sourceById).filter(Boolean),
-    cert = [x.certainty ? CERT_LABELS[x.certainty] : '', x.radius_m ? 'about ' + radiusText(x.radius_m) : ''].filter(Boolean).join(', ');
-  const link = (s) =>
-    /^https?:\/\//i.test(s.url || '')
-      ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" title="${esc(s.citation || '')}">${esc(s.title)}</a>`
-      : `<span title="${esc(s.citation || '')}">${esc(s.title)}</span>`;
-  return (cert ? `<p class="sn">Certainty: ${esc(cert)}</p>` : '') + (srcs.length ? `<p class="sn">Sources: ${srcs.map(link).join('; ')}</p>` : '');
-}
 const evidenceSources = (ticked) =>
   sources.map((s) => `<label class="pf-src"><input type="checkbox" value="${esc(s.id)}"${ticked.includes(s.id) ? ' checked' : ''}> ${esc(s.title)}</label>`).join('') ||
   '<div class="sn">No sources yet. Add the first one below.</div>';
-/** The form part: certainty, (places) radius, sources with "New source". x = the place or border being edited, or {}. */
-function evidenceFormHTML(x, withRadius) {
-  return (
-    `<div class="pf-ev"><div class="label">Certainty (optional)</div><select class="pf-cert"><option value="">Not stated</option>` +
-    Object.keys(CERT_LABELS).map((k) => `<option value="${k}"${x.certainty === k ? ' selected' : ''}>${CERT_LABELS[k]}</option>`).join('') +
-    `</select>` +
-    (withRadius
-      ? `<div class="label">Radius (optional)</div><input class="pf-rad" type="number" min="1" max="${MAX_RADIUS_M}" step="1" value="${x.radius_m ?? ''}" placeholder="metres: a circle is drawn when approximate or disputed" aria-label="Radius in metres">`
-      : '') +
-    `<div class="label">Sources (optional)</div><div class="pf-srcs">${evidenceSources(x.sources || [])}</div>` +
-    `<details class="pf-newsrc"><summary>New source</summary><input class="pf-st" placeholder="Title" aria-label="Source title"><input class="pf-sc" placeholder="Citation (optional)" aria-label="Source citation">` +
-    `<input class="pf-su" placeholder="Link, https://… (optional)" aria-label="Source link"><button type="button" class="pf-srcadd">Add source</button><div class="sn pf-srcerr" role="alert"></div></details></div>`
-  );
-}
 /** certainty, sources and (places) radius from the form. null / [] mean "none": a save with them removes what was there. */
 function evidenceRead(root, withRadius) {
   const out = {
@@ -136,110 +96,165 @@ async function evidenceAddSource(root) {
   }
 }
 
-// Names over time (T-043, places and shapes): every name row has an optional period, with the date field of the period filter.
-const NAME_PERIOD = { modes: ['none', 'exact'], names: { none: 'Any' } };
-const pfRowDated = (n) =>
-  pfRow(n).replace(
-    /<\/div>$/,
-    `<details class="pf-period"${n.date_from || n.date_to ? ' open' : ''}><summary>Period of this name</summary><div class="pf-sub">From</div>${dfHTML('pf-nfrom', n.date_from || null, NAME_PERIOD)}<div class="pf-sub">To</div>${dfHTML('pf-nto', n.date_to || null, NAME_PERIOD)}</details></div>`
+// ---- the place form (s64, s65, s66): a clone of t-ex-pf filled with the Foundation fields ----
+const pfLangs = () => languages.map((l) => ({ code: l.code, name: langName(l.code) }));
+const pfTypes = (cur, l) => {
+  const list = types.filter((t) => t.geometry === 'point').map((t) => t.code);
+  if (cur && !list.includes(cur)) list.push(cur);
+  return list.sort((a, b) => typeLabel(a, l).localeCompare(typeLabel(b, l))).map((c) => ({ code: c, name: typeLabel(c, l) }));
+};
+/** The source rows of the form: a checkbox with title and citation; ticked = ids that start ticked. */
+function pfSources(host, ticked) {
+  host.replaceChildren(
+    ...(sources.length
+      ? sources.map((s) => {
+          const r = kit.tpl('t-ex-pfsrc'),
+            i = r.querySelector('input');
+          i.value = s.id;
+          i.checked = ticked.includes(s.id);
+          kit.fill(r, { title: s.title, sub: s.citation || s.url || '' });
+          r.querySelector('[data-bind=sub]').hidden = !(s.citation || s.url);
+          return r;
+        })
+      : [kit.tpl('t-ex-pfnosrc')]),
   );
-/** The names of a form with their periods; throws the readable error of a bad date. */
-function pfReadNames(root) {
-  return [...root.querySelectorAll('.pf-name')]
-    .map((r) => {
-      const n = { lang: r.querySelector('.nl').value, name: r.querySelector('.nn').value.trim() },
-        f = r.querySelector('.pf-nfrom'),
-        t = r.querySelector('.pf-nto');
-      if (f && t && n.name) {
-        const a = dfRead(f, 'Name from'),
-          b = dfRead(t, 'Name to');
-        dateOrderCheck(a, b);
-        if (a) n.date_from = a;
-        if (b) n.date_to = b;
-      }
-      return n;
-    })
-    .filter((n) => n.name);
 }
-
-/** p: { names, type, date_from, date_to, height_m, lat, lon } (dates are date objects or null) */
-function placeFormHTML(p) {
-  const names = p.names && p.names.length ? p.names : [{ lang: 'en', name: '' }],
+/** "Add source" of the form: saves it, lists it ticked, keeps the other ticks. */
+async function pfAddSource(root) {
+  const box = root.querySelector('[data-newsrc]'),
+    title = box.querySelector('[data-f=st]');
+  kit.clear(box);
+  if (!title.value.trim()) return kit.invalid(title, 'Give the source a title.');
+  try {
+    const r = await postJSON(AHM_CONFIG.url.sourceSave, {
+      title: title.value.trim(),
+      citation: box.querySelector('[data-f=sc]').value.trim(),
+      url: box.querySelector('[data-f=su]').value.trim(),
+    });
+    sources = (await loadSources()).slice();
+    pfSources(root.querySelector('[data-srcs]'), [...root.querySelectorAll('[data-srcs] input:checked')].map((i) => i.value).concat(r.id));
+    box.querySelectorAll('input').forEach((i) => (i.value = ''));
+    box.open = false;
+  } catch (e) {
+    kit.invalid(title, e.message);
+  }
+}
+/**
+ * The form body for p = { names, type, date_from, date_to, height_m, lat, lon, certainty, radius_m, sources } (dates are date objects or null).
+ * o.note = true shows the "drag the pin" line (s64).
+ */
+function placeFormBody(p, o = {}) {
+  const root = kit.tpl('t-ex-pf'),
+    L = typeof document !== 'undefined' ? (document.getElementById('lang') || {}).value : 'en',
+    q = (s) => root.querySelector(s),
     mountain = p.type === 'mountain';
-  return (
-    `<div class="pf"><div class="label">Names</div><div class="pf-names" data-dated="1">${names.map((n) => pfRowDated(n)).join('')}</div>` +
-    `<button type="button" class="pf-add">+ Add another name</button>` +
-    `<div class="sn">A place can have several names, even in one language (Ararat and Masis). The first name of each language is shown on the map. ${LANG_HINT}</div>` +
-    `<div class="label">Type</div><select class="pf-type" title="${TYPE_HINT}">${typeOptions(p.type, typeof document !== 'undefined' && document.getElementById ? (document.getElementById('lang') || {}).value : 'en')}</select>` +
-    `<div class="pf-when"${mountain ? ' hidden' : ''}><div class="label">Dates (optional)</div>` +
-    `<div class="sn">Leave “Unknown” when you do not know a date. Choose “Approximate” or “Range” when you only know roughly.</div>` +
-    `<div class="pf-sub">Began / founded</div>${dfHTML('pf-from', p.date_from)}` +
-    `<div class="pf-sub">Ended / abandoned</div>${dfHTML('pf-to', p.date_to)}</div>` +
-    `<div class="pf-height"${mountain ? '' : ' hidden'}><div class="label">Height (optional)</div>` +
-    `<input class="pf-h" type="number" min="0" max="${MAX_HEIGHT_M}" step="1" value="${p.height_m ?? ''}" placeholder="metres above sea level" aria-label="Height in metres"></div>` +
-    evidenceFormHTML(p, true) +
-    `<div class="label">Position (latitude, longitude)</div><div class="row">` +
-    `<input class="pf-lat" type="number" step="any" value="${p.lat}"><input class="pf-lon" type="number" step="any" value="${p.lon}"></div></div>`
-  );
-}
-
-/** Makes the add / move up / remove buttons, the type switch and the date fields inside root work. Call once per container. */
-function placeFormWire(root) {
-  dfWire(root);
-  root.addEventListener('change', (e) => {
-    if (!e.target.matches('.pf-type')) return;
-    const mountain = e.target.value === 'mountain'; // a mountain has a height instead of dates
-    root.querySelector('.pf-when').hidden = mountain;
-    root.querySelector('.pf-height').hidden = !mountain;
+  kit.show(q('[data-pin]'), !!o.note);
+  if (o.layers && typeof layers !== 'undefined' && layers.length) {
+    const ctx = [...(lyState.open ? [lyState.open] : []), ...lyState.only];
+    kit.show(q('[data-layers]'), true);
+    q('[data-lylist]').replaceChildren(
+      ...layers
+        .map((x) => [lyName(x, L), x.id])
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([name, id]) => {
+          const r = kit.tpl('t-ex-pflayer'),
+            i = r.querySelector('input');
+          i.value = id;
+          i.checked = ctx.includes(id);
+          kit.fill(r, { title: name });
+          return r;
+        }),
+    );
+  }
+  fields.nameList(q('[data-names]'), pfLangs(), p.names && p.names.length ? p.names : [{ lang: L || 'en', name: '' }]);
+  const tp = fields.typePills(pfTypes(p.type, L), p.type),
+    cert = fields.pills([{ code: '', name: 'Not stated' }, ...Object.keys(CERT_LABELS).map((k) => ({ code: k, name: CERT_LABELS[k] }))], p.certainty || '', {
+      label: (i) => i.name,
+    });
+  if (typeof exIcon === 'function') tp._pills.forEach((b) => b.prepend(exIcon(b.dataset.code))); // the colour marker of the type (s064)
+  q('[data-type]').append(tp);
+  q('[data-cert]').append(cert);
+  q('[data-from]').append(fields.date(p.date_from || null));
+  q('[data-to]').append(fields.date(p.date_to || null));
+  kit.show(q('[data-when]'), !mountain);
+  kit.show(q('[data-height]'), mountain);
+  kit.fill(root, { height: p.height_m, radius: p.radius_m, lat: p.lat, lon: p.lon });
+  pfSources(q('[data-srcs]'), p.sources || []);
+  tp.addEventListener('change', () => {
+    const m = tp.dataset.value === 'mountain'; // a mountain has a height instead of dates
+    kit.show(q('[data-when]'), !m);
+    kit.show(q('[data-height]'), m);
   });
-  root.addEventListener('click', (e) => {
-    if (e.target.closest('.pf-srcadd')) return evidenceAddSource(root); // T-046
-    const b = e.target.closest('.pf-add, .pf-del, .pf-up');
-    if (!b) return;
-    const box = root.querySelector('.pf-names');
-    if (b.classList.contains('pf-add')) {
-      const last = box.lastElementChild;
-      box.insertAdjacentHTML('beforeend', (box.dataset.dated ? pfRowDated : pfRow)({ lang: last ? last.querySelector('.nl').value : 'en', name: '' }));
-      box.lastElementChild.querySelector('.nn').focus();
-      return;
+  kit.on(root, 'click', '[data-act]', (e, b) => {
+    if (b.dataset.act === 'addname') {
+      const row = fields.nameAdd(q('[data-names]'), (q('[data-names]').lastElementChild || { _pills: tp })._pills.dataset.value);
+      row.querySelector('[data-value=name]').focus();
     }
-    const row = b.closest('.pf-name');
-    if (b.classList.contains('pf-del')) {
-      if (box.children.length > 1) row.remove();
-      else row.querySelector('.nn').value = '';
-    } else if (row.previousElementSibling) box.insertBefore(row, row.previousElementSibling);
+    else if (b.dataset.act === 'addsrc') pfAddSource(root);
   });
+  return root;
 }
-
-/** Reads and checks the form inside root. Returns the fields the server expects, or throws a readable error. */
+/**
+ * Reads and checks the form. Every problem is shown under its own field (kit.invalid) and the call throws one Error so the caller stops;
+ * the values are returned only when everything is right.
+ */
 function readPlaceForm(root) {
-  const q = (s) => root.querySelector(s);
-  const names = pfReadNames(root);
-  if (!names.length) throw Error('Give the place at least one name.');
+  const q = (s) => root.querySelector(s),
+    bad = [],
+    flag = (el, msg) => (bad.push(kit.invalid(el, msg)), null);
+  kit.clear(root);
+  const rows = [...root.querySelectorAll('.ahm-name')];
+  let names = [];
+  try {
+    names = fields.readNames(q('[data-names]'));
+  } catch (e) {
+    flag(q('[data-names]'), e.message);
+  }
+  if (!names.length && !bad.length) flag(rows.length ? rows[0].querySelector('[data-value=name]') : q('[data-names]'), 'Give the place at least one name.');
   names.forEach((n) => {
-    if (!languages.some((l) => l.code === n.lang))
-      throw Error(`The language “${n.lang || '?'}” is not in the list. Ask an administrator to add it.`);
+    if (!languages.some((l) => l.code === n.lang)) flag(q('[data-names]'), `The language “${n.lang || '?'}” is not in the list. Ask an administrator to add it.`);
   });
-  const type = q('.pf-type').value,
+  const type = q('[data-type] .ahm-pills').dataset.value,
     mountain = type === 'mountain';
   let from = null,
     to = null,
     height = null;
   if (mountain) {
-    const h = q('.pf-h').value.trim();
+    const h = q('[data-f=height]').value.trim();
     if (h !== '') {
       height = Number(h);
-      if (!Number.isInteger(height) || height < 0 || height > MAX_HEIGHT_M)
-        throw Error(`Height must be a whole number of metres from 0 to ${MAX_HEIGHT_M}.`);
+      if (!Number.isInteger(height) || height < 0 || height > MAX_HEIGHT_M) flag(q('[data-f=height]').closest('label'), `Height must be a whole number of metres from 0 to ${MAX_HEIGHT_M}.`);
     }
   } else {
-    from = dfRead(q('.pf-from'), 'Began');
-    to = dfRead(q('.pf-to'), 'Ended');
-    dateOrderCheck(from, to);
+    try {
+      from = fields.dateRead(q('[data-from] .ahm-date'), 'Began');
+      to = fields.dateRead(q('[data-to] .ahm-date'), 'Ended');
+      dateOrderCheck(from, to);
+    } catch (e) {
+      flag(q('[data-when]'), e.message);
+    }
   }
-  const lat = parseFloat(q('.pf-lat').value),
-    lon = parseFloat(q('.pf-lon').value);
+  let radius = null;
+  const r = q('[data-f=radius]').value.trim();
+  if (r !== '') {
+    radius = Number(r);
+    if (!Number.isInteger(radius) || radius < 1 || radius > MAX_RADIUS_M) flag(q('[data-f=radius]').closest('label'), `Radius must be a whole number of metres from 1 to ${MAX_RADIUS_M}.`);
+  }
+  const lat = parseFloat(q('[data-f=lat]').value),
+    lon = parseFloat(q('[data-f=lon]').value);
   if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180))
-    throw Error('Latitude must be between −90 and 90, longitude between −180 and 180.');
-  return { lat, lon, type, names, date_from: from, date_to: to, height_m: height, ...evidenceRead(root, true) };
+    flag(q('[data-f=lat]').closest('.ex-pos'), 'Latitude must be between −90 and 90, longitude between −180 and 180.');
+  if (bad.length) throw Object.assign(Error('Check the fields marked in red.'), { invalid: true });
+  return {
+    lat,
+    lon,
+    type,
+    names,
+    date_from: from,
+    date_to: to,
+    height_m: height,
+    certainty: q('[data-cert] .ahm-pills').dataset.value || null,
+    sources: [...root.querySelectorAll('[data-srcs] input:checked')].map((i) => i.value),
+    radius_m: radius,
+  };
 }

@@ -15,9 +15,11 @@ const FOLDS = ["maps", "route", "lang"];
 function tab(n) {
   const top = FOLDS.includes(n) ? "more" : n;
   curTab = top;
-  document
-    .querySelectorAll(".tabs button")
-    .forEach((b) => b.classList.toggle("on", b.dataset.tab === top));
+  document.querySelectorAll(".tabs [data-tab]").forEach((b) => {
+    b.classList.toggle("tab-active", b.dataset.tab === top);
+    b.setAttribute("aria-selected", String(b.dataset.tab === top));
+  });
+  if (typeof shellSync === "function") shellSync();
   document
     .querySelectorAll("#side section")
     .forEach((s) => (s.hidden = s.id !== "tab-" + (top === "rivers" ? "shapes" : top))); // the Rivers tab shows the panel of the Borders tab, in its own mode
@@ -25,22 +27,23 @@ function tab(n) {
     FOLDS.forEach((f) => ($("#more-" + f).open = f === n));
     $("#more-" + n).scrollIntoView({ block: "nearest" });
   }
-  if (cur && !editMk) closeDetail(); // a tab is navigation: leave the place sheet (but never in the middle of editing)
   lyRenderDetail(); // the layer sheet belongs to the Layers tab
   shSetMode(top === "rivers" ? "rivers" : "borders");
   shRenderView(); // and the border card to the Borders tab
   rtRenderView(); // and the route card to the Routes tab
 }
 document.querySelector(".tabs").addEventListener("click", (e) => {
-  if (e.target.dataset.tab) tab(e.target.dataset.tab);
+  const b = e.target.closest("[data-tab]"); // the click may land on the icon or the label inside the button
+  if (b) tab(b.dataset.tab);
 });
 // the handle on the right edge of the sidebar: one button, the icon and the label say what it does now
 function sideHandle(h) {
   const b = $("#collapse"),
-    t = h ? "Expand sidebar" : "Collapse sidebar";
-  b.innerHTML = AHM.icons.svg(h ? "panel-right" : "panel-left", 14);
+    t = h ? "Show panel" : "Hide panel";
   b.title = t;
   b.setAttribute("aria-label", t);
+  $("#ahmLogo").setAttribute("aria-label", t);
+  $("#ahmLogo").setAttribute("aria-expanded", String(!h));
 }
 const toggleSide = (h) => {
   document.body.classList.toggle("collapsed", h);
@@ -50,7 +53,7 @@ const toggleSide = (h) => {
 $("#collapse").onclick = () => toggleSide(!document.body.classList.contains("collapsed"));
 sideHandle(false);
 // ---- the details dock: a pane under the lists; the place details (#detail) and the layer details (#lyDetail) live in it ----
-$(".stack").append($("#dock"));
+$("#foot").before($("#dock")); // the Period / Moment footer stays the last thing of the panel, under the list and the dock
 function dockSync() {
   $("#dock").hidden = $("#detail").hidden && $("#lyDetail").hidden && $("#shDetail").hidden && $("#rtDetail").hidden;
 }
@@ -124,7 +127,7 @@ $("#resizer").addEventListener("keydown", (e) => {
 // ---- resizable details dock: drag its top edge, double-click resets, Up/Down arrows nudge; the height is remembered ----
 const dockEl = $("#dock"),
   dockGrip = document.createElement("div"),
-  dockMax = () => Math.max(160, $(".stack").clientHeight - 120); // always leave 120px of the list
+  dockMax = () => Math.max(160, $(".pane").clientHeight - 120); // always leave 120px of the list
 dockGrip.id = "dockResizer";
 dockGrip.tabIndex = 0;
 dockGrip.setAttribute("role", "separator");

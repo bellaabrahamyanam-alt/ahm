@@ -14,22 +14,22 @@ const sh = {
   adding: false, // the add panel is open
   geo: [], // results of the OpenStreetMap search
   geoQ: '',
+  loaded: false, // the data has arrived (until then the list shows a loading skeleton)
   rsel: new Set(), // the selected rivers (T-057), by id; this session only
   rbase: new Map(), // the selected rivers of the base map: "b:<name>" -> { id, name, geometry }
   rOnly: false, // "Show only these": the map draws only the selected rivers
   boxOn: false, // the rectangle tool of the map is on
-  river: { on: false, seen: false, q: '', lines: [], clicks: [], res: [] }, // rivers: the river lines found by name (only used for drawing and looking, never saved) and the clicks they were used for
+  river: { on: false, seen: false, q: '', lines: [], clicks: [], res: [], status: '', shown: new Set(), part: false, bad: null, msg: '', from: '' }, // rivers: the river lines found by name (only used for drawing and looking, never saved) and the clicks they were used for
 };
 const shCan = () => AHM_CONFIG.canEdit;
 const shBox = (s) => s._box || (s._box = geomBBox(s.geometry));
 const shUrl = () => AHM_CONFIG.url;
-const shBtn = (act, icon, text, extra = '') =>
-  `<button type="button" class="icon-btn" data-shact="${act}" ${extra} title="${text}" aria-label="${text}">${AHM.icons.svg(icon, 16)}</button>`;
 
 // ---- the type marker: a small picture of the line pattern and the fill of the type, like the markers of the place types ----
-const shIcons = {};
-function shIcon(type) {
-  if (shIcons[type]) return shIcons[type];
+const shIcons = {}; // one cache: admin.js empties it when a type colour changes
+/** The marker of a type as a data URL (the canvas picture). */
+function shIconSrc(type) {
+  if (shIcons['src:' + type]) return shIcons['src:' + type];
   const t = shapeType(type),
     c = document.createElement('canvas');
   c.width = c.height = 32;
@@ -58,30 +58,87 @@ function shIcon(type) {
     x.fill();
     x.stroke();
   }
-  return (shIcons[type] = `<img class="ti" alt="" width="16" height="16" src="${c.toDataURL()}">`);
+  return (shIcons['src:' + type] = c.toDataURL());
+}
+/** The same marker as an <img> string (routes.js and admin.js still build markup from strings). */
+function shIcon(type) {
+  return shIcons[type] || (shIcons[type] = `<img class="ti" alt="" width="16" height="16" src="${shIconSrc(type)}">`);
 }
 
+/** The marker of a type as an <img> element. With a kind ("area" or "line") it is the tile picture of the list rows: a hexagon with the pale fill of the type, or a wavy line. */
+function shIconNode(type, kind) {
+  const i = document.createElement('img');
+  i.className = 'ti';
+  i.alt = '';
+  i.width = i.height = 16;
+  if (!kind) {
+    i.src = shIconSrc(type);
+    return i;
+  }
+  const key = type + ':' + kind;
+  if (!shIcons[key]) {
+    const t = shapeType(type),
+      c = document.createElement('canvas');
+    c.width = c.height = 44;
+    const x = c.getContext('2d');
+    x.scale(2, 2);
+    x.strokeStyle = t.color;
+    x.fillStyle = t.color + '40';
+    x.lineWidth = 1.6;
+    x.lineJoin = x.lineCap = 'round';
+    x.beginPath();
+    if (kind === 'line') {
+      x.moveTo(3, 16);
+      x.bezierCurveTo(7, 17, 9, 5, 13, 8);
+      x.bezierCurveTo(16, 10, 17, 6, 19, 5);
+      x.stroke();
+    } else {
+      [[11, 2.5], [18.5, 6.8], [18.5, 15.2], [11, 19.5], [3.5, 15.2], [3.5, 6.8]].forEach(([px, py], k) => (k ? x.lineTo(px, py) : x.moveTo(px, py)));
+      x.closePath();
+      x.fill();
+      x.stroke();
+    }
+    shIcons[key] = c.toDataURL();
+  }
+  i.src = shIcons[key];
+  i.width = i.height = 22;
+  return i;
+}
 // ---- the two tabs of this module: Borders and Rivers (the card, the form, the notes and the drawing tool are shared) ----
 const SH_TEXT = {
-  borders: { intro: 'Borders of countries, regions and other areas, and lines. Colour them, make them transparent and show their names on the map. They can belong to layers and follow the period filter of Explore.', search: 'Search borders', ph: 'Search borders…', fit: 'Zoom the map to the borders in the list' },
-  rivers: { intro: 'Rivers. Find a river by name, then draw the part you need by clicking two points on it. Colour them, set the width and show their names on the map. They can belong to layers and follow the period filter of Explore.', search: 'Search rivers', ph: 'Search rivers…', fit: 'Zoom the map to the rivers in the list' },
+  borders: { intro: 'Borders of countries, regions and other areas, and lines. Colour them and show their names on the map.', more: 'They can be transparent, belong to layers and follow the period filter of Explore.', search: 'Search borders', ph: 'Search borders…', fit: 'Zoom the map to the borders in the list' },
+  rivers: { intro: 'Find a river by name, then draw the part you need by clicking two points on it.', more: 'Colour them, set the width and show their names on the map. They can belong to layers and follow the period filter of Explore.', search: 'Search rivers', ph: 'Search rivers…', fit: 'Zoom the map to the rivers in the list' },
 };
 /** Called by tab(): the Borders and the Rivers tab show the same panel with their own list, filters, types and add panel. */
 function shSetMode(m) {
   if (m === sh.mode) return;
   if (sh.draw) shCancelDraw(); // a drawing belongs to its tab: leaving the tab cancels it
   sh.modes[sh.mode].q = $('#shQ').value;
+  sh.modes[sh.mode].open = sh.open; // each tab keeps its own open card
   if (sh.boxOn) AHM.map.selectBox(false), (sh.boxOn = false), rvBoxBtn(); // the rectangle belongs to the Rivers tab
+  // an open form belongs to its tab: it waits there and comes back when the tab is entered again
+  sh.park = sh.park || {};
+  if (sh.form) {
+    const full = !sh.formNode && !$('#bdPanel').hidden ? $('#bdPanel').firstElementChild : null;
+    sh.park[sh.mode] = { form: sh.form, formNode: sh.formNode, formRefs: sh.formRefs, open: sh.open, full };
+    (sh.form = null), (sh.formNode = null), (sh.formRefs = null);
+    if (full) shView(null);
+  }
+  const back = sh.park[m];
+  delete sh.park[m];
   sh.mode = m;
   $('#rvSel').hidden = m !== 'rivers';
-  sh.open = null;
+  if (typeof rvMode === 'function') rvMode(m); // rivers.js
+  sh.open = back ? back.open : sh.modes[m].open && shapeById(sh.modes[m].open) ? sh.modes[m].open : null; // a parked form brings its card; otherwise each tab keeps its own open card
   sh.adding = false;
+  if (back) (sh.form = back.form), (sh.formNode = back.formNode), (sh.formRefs = back.formRefs), back.full && shView(back.full);
   if (m === 'rivers' && !sh.river.seen) (sh.river.on = true), (sh.river.seen = true); // the first time, the Rivers tab follows a river by default; after that the choice is kept
   const t = SH_TEXT[m];
   $('#shQ').value = sh.modes[m].q;
   $('#shQ').placeholder = t.ph;
-  $('#shIntro').textContent = t.intro;
-  $('#shSearchLbl').textContent = t.search;
+  searchFieldSync();
+  shIntroText(t);
+  $('#shQ').setAttribute('aria-label', t.search);
   $('#shFit').title = t.fit;
   shRenderList();
   shRenderAdd();
@@ -97,6 +154,7 @@ const shOnTab = () => curTab === (sh.mode === 'rivers' ? 'rivers' : 'shapes');
 const shWord = () => (sh.mode === 'rivers' ? 'rivers' : 'borders');
 async function shReload() {
   shapes = await loadShapes();
+  sh.loaded = true;
   shRefresh();
   shRenderView();
 }
@@ -142,56 +200,99 @@ function shPush() {
 
 // ---- the list ----
 function shRenderTypes() {
-  const c = {};
+  const c = {},
+    box = $('#shTypes');
   shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).forEach((s) => (c[s.type] = (c[s.type] || 0) + 1));
-  $('#shTypes').innerHTML = shTypeList().filter((t) => c[t] || sh.types.has(t))
-    .map((t) => `<button class="chip${sh.types.has(t) ? ' on' : ''}" data-t="${t}">${shIcon(t)}${esc(SHAPE_TYPES[t].label)} <span>${c[t] || 0}</span></button>`)
-    .join('');
+  box.replaceChildren();
+  box.hidden = sh.mode === 'rivers' && RIVER_TYPE_LIST.length < 2; // one river type: nothing to filter by; Borders always shows its type chips
+  shTypeList()
+    .filter((t) => c[t] || sh.types.has(t))
+    .forEach((t) => {
+      const b = exChip(SHAPE_TYPES[t].label, c[t] || 0, sh.types.has(t), 't', t, exSqMark(SHAPE_TYPES[t].color || UI_SWATCHES[0]));
+      box.append(b);
+    });
 }
 function shRenderList() {
+  if (typeof kit === 'undefined') return; // the node test pages (layers.test.js uiPage) load no templates
   const l = $('#lang').value,
-    rows = shVisible();
+    typed = $('#shQ') ? $('#shQ').value : sh.modes[sh.mode].q, // the field is the truth: modes[].q is only written when the tab is left
+    rows = shVisible(),
+    all = shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).length,
+    ul = $('#shList'),
+    rv = sh.mode === 'rivers' && typeof rvListState === 'function';
   shRenderTypes();
-  $('#shCount').textContent = rows.length + ' of ' + shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).length + ' ' + shWord();
-  $('#shList').innerHTML = rows.length
-    ? rows
-        .map((s) => {
-          const t = shapeType(s.type),
-            when = shapeWhen(s);
-          return (
-            `<li data-sid="${s.id}"${sh.open === s.id ? ' class="on"' : ''}><div class="t"><span class="tmark" title="${esc(t.label)}">${shIcon(s.type)}</span><b>${esc(shapeName(s, l))}</b>` +
-            `<label class="sh-eye" title="Show on the map"><input type="checkbox" data-vis="${s.id}"${sh.hidden.has(s.id) ? '' : ' checked'} aria-label="Show on the map"></label></div>` +
-            `<div class="sn">${esc(t.label)} · ${shapeKind(s.geometry) === 'area' ? 'area' : 'line'}${when ? ' · ' + esc(when) : ''}</div>` +
-            (nameMatch(s, sh.modes[sh.mode].q, l) ? `<div class="sn">also called ${esc(nameMatch(s, sh.modes[sh.mode].q, l))}</div>` : '') + // an old name found by the search (T-043)
-            '</li>'
-          );
-        })
-        .join('')
-    : `<li class="empty">${shapes.some((s) => shapeGroup(s) === SH_GROUP[sh.mode]) ? `No ${shWord()} match. Try fewer filters.` : `No ${shWord()} yet.`}</li>`;
+  kit.fill($('#shCount'), { n: rows.length, rest: 'of ' + all + ' ' + shWord() });
+  if (rv) rvListState(rows.length, all); // rivers.js: its own empty, loading, error and no-result states
+  if (!sh.loaded || !rows.length) {
+    if (rv) return ul.replaceChildren();
+    const li = document.createElement('li');
+    kit.state(li, sh.loaded ? 'empty' : 'loading', !sh.loaded ? 'Loading…' : all ? `No ${shWord()} match. Try fewer filters.` : `No ${shWord()} yet.`);
+    ul.replaceChildren(li);
+    return;
+  }
+  ul.replaceChildren(
+    ...rows.map((s) => {
+      const t = shapeType(s.type),
+        when = shapeWhen(s),
+        also = nameMatch(s, typed, l), // an old name found by the search (T-043)
+        li = kit.tpl('t-bd-row');
+      li.dataset.sid = s.id;
+      li.querySelector('[data-icon]').append(shIconNode(s.type, shapeKind(s.geometry) === 'area' ? 'area' : 'line'));
+      li.querySelector('[data-icon]').title = t.label;
+      const open = sh.open === s.id && shOnTab() && !sh.form,
+        nv = isRiver(s) && open ? shapeVersions(s).length : 0;
+      kit.fill(li, { title: shapeName(s, l), sub: `${t.label} · ${shapeKind(s.geometry) === 'area' ? 'area' : 'line'}${nv ? ' · ' + (nv + 1) + ' versions' : when ? ' · ' + when : ''}`, alias: also ? 'also called ' + also : '' });
+      li.querySelector('[data-bind="alias"]').hidden = !also;
+      li.querySelector('[data-tri]').replaceChildren(fields.tri({ name: 'vis-' + s.id, value: sh.hidden.has(s.id) ? 'hide' : 'show', id: s.id }));
+      li.querySelector('.bd-ht').setAttribute('aria-expanded', String(sh.open === s.id && shOnTab() && !sh.form));
+      if (sh.open === s.id && shOnTab() && !sh.form) shExpand(li, s);
+      else if (sh.form && sh.formNode && sh.form.id === s.id) shFormInRow(li);
+      return li;
+    })
+  );
 }
 $('#shList').addEventListener('click', (e) => {
-  if (e.target.closest('.sh-eye')) return;
+  if (e.target.closest('.ahm-tri') || e.target.closest('.bd-body')) return;
   const li = e.target.closest('li[data-sid]');
   if (!li || e.detail > 1) return;
   sh.open === li.dataset.sid && !sh.form ? shClose() : shOpen(li.dataset.sid);
 });
+$('#shList').addEventListener('keydown', (e) => {
+  if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.classList.contains('bd-ht')) return;
+  e.preventDefault();
+  const li = e.target.closest('li[data-sid]');
+  sh.open === li.dataset.sid && !sh.form ? shClose() : shOpen(li.dataset.sid);
+  $('#shList li[data-sid="' + li.dataset.sid + '"] .bd-ht')?.focus();
+});
 $('#shList').addEventListener('dblclick', (e) => {
   const li = e.target.closest('li[data-sid]');
-  if (li && !e.target.closest('.sh-eye')) shOpen(li.dataset.sid, true);
+  if (li && !e.target.closest('.ahm-tri') && !e.target.closest('.bd-body')) shOpen(li.dataset.sid, true);
 });
 $('#shList').addEventListener('change', (e) => {
   const id = e.target.dataset.vis;
   if (!id) return;
-  e.target.checked ? sh.hidden.delete(id) : sh.hidden.add(id);
+  e.target.value === 'show' ? sh.hidden.delete(id) : sh.hidden.add(id);
   shPush();
 });
 $('#shTypes').addEventListener('click', (e) => {
-  const b = e.target.closest('.chip[data-t]');
+  const b = e.target.closest('[data-t]');
   if (!b) return;
   sh.types.has(b.dataset.t) ? sh.types.delete(b.dataset.t) : sh.types.add(b.dataset.t);
   shRefresh();
 });
 document.addEventListener('input', (e) => e.target.id === 'shQ' && shRefresh());
+function shIntroText(t) {
+  $('#shIntro [data-intro]').textContent = t.intro;
+  $('#shIntro [data-more]').textContent = ' ' + t.more;
+}
+shIntroText(SH_TEXT.borders);
+$('#shMore').addEventListener('click', (e) => {
+  const more = $('#shIntro [data-more]'),
+    open = more.hidden;
+  more.hidden = !open;
+  e.target.textContent = open ? 'Less' : 'More';
+  e.target.setAttribute('aria-expanded', String(open));
+});
 $('#shFit').onclick = () => AHM.map.fitTo(shVisible().flatMap((s) => bboxCorners(shBox(s))));
 function shFit(id) {
   const s = shapeById(id);
@@ -203,8 +304,10 @@ function shOpen(id, fit) {
   if (!shapeById(id)) return;
   if (isRoute(shapeById(id))) return rtOpen(id, fit); // a route has its own tab and card (routes.js)
   shCancelForm();
+  if (sh.adding) ((sh.adding = false), AHM.map.showPreview(null), shRenderAdd());
   sh.open = id;
   tab(isRiver(shapeById(id)) ? 'rivers' : 'shapes');
+  if (sh.mode === 'rivers' && typeof rvResetFoot === 'function') rvResetFoot();
   shRenderList();
   shRenderView();
   history.replaceState(null, '', '#border-' + id);
@@ -213,66 +316,139 @@ function shOpen(id, fit) {
 function shClose() {
   shCancelForm();
   sh.open = null;
+  if (sh.mode === 'rivers' && typeof rvResetFoot === 'function') rvResetFoot();
   shRenderList();
   shRenderView();
   history.replaceState(null, '', location.pathname + location.search);
 }
-function shShow(on) {
-  $('#shDetail').hidden = !on;
-  dockSync();
+/** The tab shows the list (null) or one full view (add, drawing, form) in #bdPanel. */
+function shView(node) {
+  $('#bdMain').hidden = !!node;
+  $('#bdPanel').hidden = !node;
+  $('#bdPanel').textContent = '';
+  if (node) $('#bdPanel').append(node);
 }
-/** The card of the open shape: look (saved at once), layers, source; below it the buttons for the details. */
-function shRenderView() {
-  const s = sh.open && shapeById(sh.open),
-    d = $('#shDetail');
-  if (!(rts.open && curTab === 'routes')) AHM.map.highlightShape(s && shOnTab() ? s.id : null); // a route card owns the highlight (routes.js)
-  document.querySelectorAll('#shList li.on').forEach((x) => x.classList.remove('on'));
-  if (sh.form) return shShow(shOnTab());
-  if (!s || !shOnTab()) return shShow(false);
-  const li = $(`#shList li[data-sid="${s.id}"]`),
-    l = $('#lang').value,
+/** The open row unfolds into the card; the others fold. */
+function shExpand(li, s) {
+  document.querySelectorAll('#shList .bd-open').forEach((x) => x !== li && shFold(x));
+  const body = li.querySelector('.bd-body');
+  li.classList.add('bd-open');
+  body.replaceChildren(shCardBody(s));
+  body.hidden = false;
+}
+/** The form of Edit details takes the place of the card in its row. */
+function shFormInRow(li) {
+  const body = li.querySelector('.bd-body');
+  li.classList.add('bd-open');
+  body.replaceChildren(sh.formNode);
+  body.hidden = false;
+}
+function shFold(li) {
+  const body = li.querySelector('.bd-body');
+  li.classList.remove('bd-open');
+  body.hidden = true;
+  body.replaceChildren();
+}
+/** The nodes of the version chips of a series (oldest first); the open one is marked. */
+function shVersionNodes(s) {
+  const all = [...shapeVersions(s), s].sort((a, b) => (dateKey(a.date_from) < dateKey(b.date_from) ? -1 : dateKey(a.date_from) > dateKey(b.date_from) ? 1 : 0));
+  return all.map((v) => {
+    const b = kit.tpl('t-bd-chip');
+    kit.fill(b, { label: shapeWhen(v) || 'no dates' });
+    if (v.id === s.id) (b.classList.add('btn-primary'), b.setAttribute('aria-current', 'true'));
+    else (b.dataset.shact = 'version'), (b.dataset.sid = v.id);
+    return b;
+  });
+}
+/** The card of a shape (it unfolds inside its row): names, versions, look (saved at once), layers, notes. */
+function shCardBody(s) {
+  const l = $('#lang').value,
     t = shapeType(s.type),
     kind = shapeKind(s.geometry),
     can = shCan(),
-    dis = can ? '' : ' disabled',
-    when = shapeWhen(s),
     others = s.names.filter((n) => n.name !== shapeName(s, l)),
+    vs = shapeVersions(s),
     inLy = layers.filter((ly) => lyMembers[ly.id] && lyMembers[ly.id].has(s.id)),
     free = layers.filter((ly) => !inLy.includes(ly)),
-    osm = /^osm:(node|way|relation)\/(\d+)$/.exec(s.source || '');
-  if (li) li.classList.add('on');
-  d.innerHTML =
-    `<div class="dock-head"><span class="tmark" title="${esc(t.label)}">${shIcon(s.type)}</span><h3 class="dock-title">${esc(shapeName(s, l))}</h3><span class="dock-btns">` +
-    (can ? shBtn('edit', 'pencil', 'Edit names, type and dates') : '') +
-    shBtn('close', 'close', 'Close') +
-    `</span></div><div class="dock-body">` +
-    (others.length ? `<div class="sn">${others.map((n) => `${esc(n.name)} <span class="sn">(${esc(n.lang)})</span>`).join(' · ')}</div>` : '') +
-    `<div class="sn">${esc(t.label)} · ${kind === 'area' ? 'area' : 'line'}${when ? ' · ' + esc(when) : ''}</div>` +
-    (shapeVersions(s).length
-      ? `<div class="label">Versions in time (${shapeVersions(s).length + 1})</div><div class="chips">${shVersionChips(s)}</div>`
-      : '') +
-    evidenceHTML(s) + // certainty and sources (T-046)
-    `<div class="label">Look</div><div class="sh-look">` +
-    `<label>Colour <input type="color" id="shColor" value="${esc(s.color)}"${dis}></label>` +
-    `<label>${kind === 'area' ? 'Fill opacity' : 'Line opacity'} <input type="range" id="shOp" min="0" max="1" step="0.05" value="${s.opacity}"${dis}> <span id="shOpVal">${Math.round(s.opacity * 100)}%</span></label>` +
-    (kind === 'line' ? `<label>Width <input type="range" id="shWidth" min="0.5" max="12" step="0.5" value="${s.width || t.width}"${dis}> <span id="shWidthVal">${s.width || t.width} px</span></label>` : '') +
-    `<label class="sh-check"><input type="checkbox" id="shLabel"${s.label ? ' checked' : ''}${dis}> Show the name on the map</label></div>` +
-    `<div class="label">In layers</div><div class="chips">` +
-    (inLy.length ? inLy.map((ly) => `<button class="chip ly-chip" data-shact="layer" data-lid="${ly.id}"${ly.color ? ` style="--a:${esc(ly.color)}"` : ''}>${esc(lyName(ly, l))}</button>`).join('') : '<span class="sn">None yet.</span>') +
-    `</div>` +
-    (can && free.length ? `<select id="shAddLayer" aria-label="Add to a layer"><option value="">Add to a layer…</option>${free.map((ly) => `<option value="${ly.id}">${esc(lyName(ly, l))}</option>`).join('')}</select>` : '') +
-    lyOwnerNotesHTML(s.id, l, 'shact') +
-    (osm ? `<div class="sn">Outline © <a href="https://www.openstreetmap.org/${osm[1]}/${osm[2]}" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL).</div>` : '') +
-    `<div class="err-line" id="shErr"></div></div><div class="dock-foot">` +
-    `<button type="button" data-shact="fit">Fit map</button>` +
-    (can ? `${geomToDraw(s.geometry) ? '<button type="button" data-shact="editshape">Edit shape</button>' : ''}<button type="button" data-shact="addversion" title="Move the points to the outline for another time. The outline you see now stays as it is.">New version…</button><button type="button" class="danger" data-shact="delete">Delete</button>` : '') +
-    `</div>`;
-  shShow(true);
-  if (li) revealRow(li);
+    osm = /^osm:(node|way|relation)\/(\d+)$/.exec(s.source || ''),
+    srcs = (s.sources || []).map(sourceById).filter(Boolean),
+    cert = [s.certainty ? CERT_LABELS[s.certainty] : '', s.radius_m ? 'about ' + radiusText(s.radius_m) : ''].filter(Boolean).join(', '),
+    ns = layerNotes.filter((n) => n.layer === s.id && (!l || n.lang === l)).sort((a, b) => dateKey(a.date) - dateKey(b.date) || a.title.localeCompare(b.title)),
+    c = kit.tpl('t-bd-card'),
+    q = (x) => c.querySelector(x),
+    w = s.width || t.width;
+  kit.fill(c, { vtitle: `Versions in time · ${vs.length + 1}`, cert: cert ? 'Certainty: ' + cert : '', ntitle: `Notes · ${ns.length}` });
+  c.querySelectorAll('[data-can]').forEach((b) => (b.hidden = !can || (b.dataset.shact === 'editshape' && !geomToDraw(s.geometry))));
+  const grouped = new Map();
+  others.forEach((n) => grouped.set(n.name, [...(grouped.get(n.name) || []), n.lang.toUpperCase()]));
+  grouped.forEach((langs, name) => {
+    const r = kit.tpl('t-bd-name');
+    kit.fill(r, { name });
+    langs.forEach((lg) => {
+      const tg = kit.tpl('t-bd-tag');
+      kit.fill(tg, { lang: lg });
+      r.querySelector('[data-tags]').append(tg);
+    });
+    q('[data-names]').append(r);
+  });
+  kit.show(q('[data-names]'), others.length > 0);
+  kit.show(q('[data-versions]'), vs.length > 0);
+  q('[data-vlist]').append(...shVersionNodes(s));
+  kit.show(q('[data-evid]'), !!cert || srcs.length > 0);
+  kit.show(q('[data-srcs]'), srcs.length > 0);
+  kit.fill(q('[data-srcs]'), { sp: (cert ? ' · ' : '') + 'Sources: ' });
+  srcs.forEach((x, i) => {
+    const a = kit.tpl('t-bd-src');
+    kit.fill(a, { title: x.title });
+    a.title = x.citation || '';
+    if (/^https?:\/\//i.test(x.url || '')) a.href = x.url;
+    else (a.removeAttribute('href'), a.classList.remove('link', 'link-primary'));
+    q('[data-srclist]').append(...(i ? [document.createTextNode(', ')] : []), a);
+  });
+  q('[data-look]').replaceChildren(
+    fields.look({ prefix: 'sh', color: s.color, opacity: s.opacity, opLabel: kind === 'area' ? 'Fill opacity' : 'Line opacity', minOpacity: 0, width: w, label: s.label, disabled: !can }),
+  );
+  kit.show(q('[data-widthrow]'), kind === 'line');
+  q('[data-layers]').replaceChildren(
+    fields.layerSection(
+      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
+      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
+      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => shLayerChange(s, lid, 'remove'), onAdd: (lid) => shLayerChange(s, lid, 'add') },
+    ),
+  );
+  lyNotes(q('[data-notes]'), s, { can, l });
+  kit.show(q('[data-osm]'), !!osm);
+  if (osm) q('[data-osmlink]').href = `https://www.openstreetmap.org/${osm[1]}/${osm[2]}`;
+  if (isRiver(s) && typeof rvCard === 'function') rvCard(c, s, { free, osm }); // rivers.js: what the river card does differently
+  return c;
 }
-const shErr = (m) => ($('#shErr') ? ($('#shErr').textContent = m || '') : m && alert(m));
+/** Keeps the map and the open row in step with sh.open. */
+function shRenderView() {
+  const s = sh.open && shapeById(sh.open);
+  if (!(rts.open && curTab === 'routes')) AHM.map.highlightShape(s && shOnTab() ? s.id : null); // a route card owns the highlight (routes.js)
+  if (sh.form) return; // the form (in its row or full view) owns the row
+  const li = s && shOnTab() ? $(`#shList li[data-sid=\"${s.id}\"]`) : null;
+  document.querySelectorAll('#shList .bd-open').forEach((x) => x !== li && shFold(x));
+  if (li) {
+    shExpand(li, s);
+    revealRow(li);
+  }
+}
+const shErr = (m) => {
+  const el = document.querySelector('#bdPanel #shErr') || document.querySelector('#shErr');
+  if (el) el.textContent = m || '';
+  else if (m) alert(m);
+};
 const shBody = (s, o = {}) => ({ id: s.id, names: s.names, type: s.type, color: s.color, opacity: s.opacity, ...(s.width ? { width: s.width } : {}), label: s.label, date_from: s.date_from, date_to: s.date_to, source: s.source || '', ...o });
 /** Saves a look change at once (the map is already showing it). */
+/** The card shows the saved colour at once: the ring goes on the swatch, or on the custom circle when no swatch has it. */
+function shMarkColour(s) {
+  const col = String(s.color).toLowerCase(),
+    radios = [...document.querySelectorAll('#shList [name="shSw"]')];
+  radios.forEach((r) => (r.checked = r.value.toLowerCase() === col));
+  const c = $('#shColor');
+  if (c) ((c.value = s.color), c.parentElement.classList.toggle('ahm-on', !radios.some((r) => r.checked)));
+}
 async function shStyle(s, patch) {
   const old = Object.fromEntries(Object.keys(patch).map((k) => [k, s[k]]));
   Object.assign(s, patch);
@@ -281,6 +457,7 @@ async function shStyle(s, patch) {
   try {
     await postJSON(shUrl().shapeSave, shBody(s));
     shErr('');
+    if ('color' in patch) shMarkColour(s);
   } catch (e) {
     Object.assign(s, old);
     shPush();
@@ -289,7 +466,7 @@ async function shStyle(s, patch) {
   }
 }
 const shCur = () => sh.open && shapeById(sh.open);
-$('#shDetail').addEventListener('input', (e) => {
+$('#tab-shapes').addEventListener('input', (e) => {
   const s = shCur();
   if (!s || sh.form) return;
   if (e.target.id === 'shColor') AHM.map.previewShape(s.id, { color: e.target.value });
@@ -299,46 +476,42 @@ $('#shDetail').addEventListener('input', (e) => {
   }
   if (e.target.id === 'shWidth') $('#shWidthVal').textContent = e.target.value + ' px';
 });
-$('#shDetail').addEventListener('change', async (e) => {
+$('#tab-shapes').addEventListener('change', async (e) => {
   const s = shCur();
   if (!s || sh.form) return;
-  if (e.target.id === 'shColor') shStyle(s, { color: e.target.value });
+  if (e.target.id === 'shColor' || e.target.name === 'shSw') shStyle(s, { color: e.target.value });
   else if (e.target.id === 'shOp') shStyle(s, { opacity: +e.target.value });
   else if (e.target.id === 'shWidth') shStyle(s, { width: +e.target.value });
   else if (e.target.id === 'shLabel') shStyle(s, { label: e.target.checked });
-  else if (e.target.id === 'shAddLayer' && e.target.value) {
-    try {
-      await postJSON(shUrl().layerSave, { layer_members: { id: e.target.value, add: [s.id] } });
-      await lyReload();
-      shRenderView();
-    } catch (err) {
-      shErr(err.message);
-    }
-  }
 });
-$('#shDetail').addEventListener('click', async (e) => {
+/** Puts the shown border into a layer, or takes it out (op = add | remove). */
+async function shLayerChange(s, lid, op) {
+  try {
+    await postJSON(shUrl().layerSave, { layer_members: { id: lid, [op]: [s.id] } });
+    await lyReload();
+    shRenderList();
+    shRenderView();
+  } catch (err) {
+    shErr(err.message);
+  }
+}
+$('#tab-shapes').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-shact]');
   if (!b) return;
   const act = b.dataset.shact,
     s = shCur();
   if (act === 'close') return sh.form ? shCancelForm() : shClose();
-  if (act === 'typepick') {
-    b.parentElement.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === b));
-    return;
-  }
   if (act === 'save') return shSaveForm();
   if (act === 'cancel') return shCancelForm();
   if (!s) return;
   if (act === 'fit') shFit(s.id);
-  else if (act === 'layer') lyOpen(b.dataset.lid);
-  else if (act === 'addnote') lyOpenNoteDlg(s, null, 'border');
-  else if (act === 'editnote') lyOpenNoteDlg(s, layerNotes.find((n) => n.id === b.dataset.id), 'border');
+  else if (act === 'addnote') lyNoteForm(s, null, lyNoteHost(b));
   else if (act === 'edit') shOpenForm({ id: s.id, kind: shapeKind(s.geometry), ...s });
   else if (act === 'editshape') shStartDraw(shapeKind(s.geometry), s);
   else if (act === 'version') shOpen(b.dataset.sid, true);
   else if (act === 'addversion') shStartVersion(s);
   else if (act === 'delete') {
-    if (!confirm(`Delete “${shapeName(s, $('#lang').value)}”? It also leaves its layers. A copy of the old file stays in the archive on the server.`)) return;
+    if (!(await dialogs.confirm('delete', { name: shapeName(s, $('#lang').value) }))) return;
     try {
       await postJSON(shUrl().shapeDelete, { id: s.id });
       sh.open = null;
@@ -351,13 +524,16 @@ $('#shDetail').addEventListener('click', async (e) => {
   }
 });
 
-/** The chips of all versions of a series, the open one marked (oldest first, by the start date); `act` is the data attribute of the click (borders and rivers: shact, routes: rtact). */
-function shVersionChips(s, act = 'data-shact="version"') {
-  const all = [...shapeVersions(s), s].sort((a, b) => (dateKey(a.date_from) < dateKey(b.date_from) ? -1 : dateKey(a.date_from) > dateKey(b.date_from) ? 1 : 0));
-  return all
-    .map((v) => (v.id === s.id ? `<span class="chip on" aria-current="true">${esc(shapeWhen(v) || 'no dates')}</span>` : `<button type="button" class="chip" ${act} data-sid="${v.id}">${esc(shapeWhen(v) || 'no dates')}</button>`))
-    .join('');
-}
+$('#tab-shapes').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b || !sh.form) return;
+  if (b.dataset.act === 'addname') {
+    const row = fields.nameAdd($('#shForm [data-names]'), $('#lang').value);
+  }
+  else if (b.dataset.act === 'srcadd') evidenceAddSource($('#shForm')); // the shared part of the place form (placeform.js)
+});
+$('#tab-shapes').addEventListener('submit', (e) => e.preventDefault());
+
 /**
  * A new version of a shape for another time (T-041), in one go: the outline opens in the drawing tool, you move the points, press Next, give
  * the dates (names and type are taken over) and save. The version we start from is not changed (except that it ends the day before, if asked).
@@ -381,45 +557,90 @@ function shNewUuid() {
 }
 
 // ---- the form: names, type, dates (new shape or details of an existing one) ----
-const shTypeChips = (cur) =>
-  shTypeList().map((t) => `<button type="button" class="chip${t === cur ? ' on' : ''}" data-shact="typepick" data-t="${t}" title="${esc(SHAPE_TYPES[t].label)}">${shIcon(t)}${esc(SHAPE_TYPES[t].label)}</button>`)
-    .join('');
-const shVersionHint = (f) => {
-  const p = shapeById(f.prevId);
-  return `<div class="sn">The outline you just drew is saved as a new version of the same ${f.kind === 'area' ? 'border' : 'line'}. “${esc(shapeWhen(p) || 'no dates')}” stays as it is. Give the dates of the new one; names and type are taken over, change them if they differ.</div>`;
-};
+/** The source tick boxes of the form; `ticked` = ids. */
+function shSrcOpts(ticked) {
+  const box = $('#shForm .pf-srcs');
+  box.replaceChildren();
+  if (!sources.length) {
+    const p = document.createElement('p');
+    p.className = 'ahm-hint';
+    p.textContent = 'No sources yet. Add the first one below.';
+    return box.append(p);
+  }
+  sources.forEach((x) => {
+    const n = kit.tpl('t-bd-srcopt'),
+      i = n.querySelector('input');
+    i.value = x.id;
+    i.checked = ticked.includes(x.id);
+    kit.fill(n, { title: x.title });
+    box.append(n);
+  });
+}
 function shOpenForm(f) {
   sh.form = f;
-  const names = f.names && f.names.length ? f.names : [{ lang: $('#lang').value || 'en', name: '' }];
-  $('#shDetail').innerHTML =
-    `<div class="dock-head"><span class="tmark">${shIcon(f.type || shTypeList()[0] || 'territory')}</span><h3 class="dock-title">${f.prevId ? 'New version of “' + esc(shapeName(shapeById(f.prevId), $('#lang').value)) + '”' : f.id ? 'Edit details' : sh.mode === 'rivers' ? 'New river' : f.kind === 'area' ? 'New border (area)' : 'New border (line)'}</h3><span class="dock-btns">${shBtn('cancel', 'close', 'Cancel')}</span></div>` +
-    `<div class="dock-body">${f.prevId ? shVersionHint(f) : ''}<div class="pf" id="shForm"><div class="label">Names</div><div class="pf-names" data-dated="1">${names.map((n) => pfRowDated(n)).join('')}</div>` +
-    `<button type="button" class="pf-add">+ Add another name</button><div class="sn">${LANG_HINT}</div>` +
-    `<div class="label">Type</div><div class="chips sh-typepick">${shTypeChips(f.type || shTypeList()[0] || 'territory')}</div>` +
-    `<div class="sn">The type sets the line pattern and the first colour. You can change the colour afterwards.</div>` +
-    `<div class="label">Dates (optional)</div><div class="sn">Leave “Unknown” for a modern border or when you do not know. Borders with dates follow the period filter.</div>` +
-    `<div class="pf-sub">Began</div>${dfHTML('pf-from', f.date_from || null)}<div class="pf-sub">Ended</div>${dfHTML('pf-to', f.date_to || null)}${f.prevId && !shapeById(f.prevId).date_to ? '<label class="sh-check"><input type="checkbox" id="shClosePrev" checked> End the previous version the day before</label>' : ''}` +
-    evidenceFormHTML(f, false) + // certainty and sources (T-046), inside #shForm so that shReadForm finds it
-    '</div>' +
-    `<div class="err-line" id="shErr"></div></div><div class="dock-foot"><button type="button" class="primary" data-shact="save">Save</button><button type="button" data-shact="cancel">Cancel</button></div>`;
-  shShow(true);
+  const l = $('#lang').value,
+    prev = f.prevId && shapeById(f.prevId),
+    inline = !!f.id && !prev,
+    names = f.names && f.names.length ? f.names : [{ lang: l || 'en', name: '' }],
+    v = kit.tpl('t-bd-formview'),
+    title = prev ? 'New version of “' + shapeName(prev, l) + '”' : f.id ? 'Edit “' + shapeName(f, l) + '”' : sh.mode === 'rivers' ? 'New river' : f.kind === 'area' ? 'New border (area)' : 'New border (line)',
+    frame = fields.form(inline ? (sh.mode === 'rivers' ? 'Edit river' : 'Edit border') : title, { save: prev ? 'Save version' : 'Save' }), // the Foundation form frame (fields.js), as the layers form
+    namesBox = kit.tpl('t-mr-names'), // the kit's names section (More and Layers use it too)
+    rest = kit.tpl('t-bd-form'),
+    q = (x) => v.querySelector(x);
+  v.classList.toggle('bd-newver', !!prev);
+  frame.id = 'shForm';
+  v.append(frame);
+  if (!inline) {
+    const banner = kit.tpl('t-bd-banner');
+    kit.fill(banner, { title, sub: prev ? `Move the points on the map, then save with the dates when this shape was true. “${shapeWhen(prev) || 'no dates'}” stays as it is.` : f.id ? 'Names, type, dates and sources. The outline is changed with Edit shape.' : 'Name it, choose a type and give the dates it was true.' });
+    frame.querySelector('.ahm-title').replaceWith(banner);
+  }
+  kit.fill(namesBox, { codeNote: prev ? '' : LANG_HINT });
+  frame.querySelector('[data-body]').append(namesBox, rest);
+  // the frame's Save | Cancel is the shared pinned bar; this tab reads them through data-shact
+  frame.querySelectorAll('.ahm-pin > button').forEach((x) => {
+    x.dataset.shact = x.dataset.act;
+    x.classList.remove('btn-soft');
+  });
+  fields.nameList(q('[data-names]'), languages.map((x) => ({ code: x.code, name: langName(x.code) })), names);
+  const cur = f.type || shTypeList()[0] || 'territory';
+  sh.formRefs = {
+    type: fields.typePills(shTypeList().map((t) => ({ code: t, name: SHAPE_TYPES[t].label })), cur),
+    from: fields.date(f.date_from || null),
+    to: fields.date(f.date_to || null),
+  };
+  sh.formRefs.type._pills.forEach((b) => b.prepend(shIconNode(b.dataset.code, 'area'))); // the type marker in front of the name, as in s033
+  q('[data-type]').append(sh.formRefs.type);
+  q('[data-from]').append(sh.formRefs.from);
+  q('[data-to]').append(sh.formRefs.to);
+  kit.show(q('[data-closeprev]'), !!(prev && !prev.date_to));
+  q('.pf-cert').value = f.certainty || '';
+  if (inline) {
+    // s007: editing happens inside the open card; Save / Cancel take the pinned slot of Add border
+    sh.formNode = v;
+    shView(null);
+    shRenderList();
+    const row = $(`#shList li[data-sid="${f.id}"]`);
+    if (row) row.scrollIntoView({ block: 'start' });
+  } else shView(v);
+  shSrcOpts(f.sources || []);
   tab(sh.mode === 'rivers' ? 'rivers' : 'shapes');
-  const n = $('#shForm .nn');
-  if (n) n.focus();
+  const n = $('#shForm [data-value=\"name\"]');
+  if (n) n.focus({ preventScroll: true });
 }
-placeFormWire($('#shDetail')); // the add / remove name buttons and the date fields (once; the form is drawn many times)
 function shReadForm() {
   const root = $('#shForm'),
-    names = pfReadNames(root);
+    r = sh.formRefs,
+    names = fields.readNames(root.querySelector('[data-names]'));
   if (!names.length) throw Error('Give the border at least one name.');
   names.forEach((n) => {
     if (!languages.some((l) => l.code === n.lang)) throw Error(`The language “${n.lang || '?'}” is not in the list. Ask an administrator to add it.`);
   });
-  const chip = root.querySelector('.sh-typepick .chip.on');
-  if (!chip) throw Error('Choose a type. If there is none, an administrator adds one in More > Types.');
-  const type = chip.dataset.t,
-    from = dfRead(root.querySelector('.pf-from'), 'Began'),
-    to = dfRead(root.querySelector('.pf-to'), 'Ended');
+  const type = r.type.dataset.value;
+  if (!type) throw Error('Choose a type. If there is none, an administrator adds one in More > Types.');
+  const from = fields.dateRead(r.from, 'Began'),
+    to = fields.dateRead(r.to, 'Ended');
   dateOrderCheck(from, to);
   return { names, type, date_from: from, date_to: to, ...evidenceRead(root, false) };
 }
@@ -440,6 +661,8 @@ async function shSaveForm() {
       if (end) await postJSON(shUrl().shapeSave, shBody(prev, { date_to: end }));
     }
     sh.form = null;
+    sh.formNode = null;
+    shRenderAdd();
     AHM.map.showPreview(null);
     await shReload();
     shOpen(id, !f.id);
@@ -451,6 +674,8 @@ function shCancelForm() {
   if (!sh.form) return;
   const back = sh.form.prevId;
   sh.form = null;
+  sh.formNode = null;
+  shRenderAdd();
   AHM.map.showPreview(null);
   shRenderView();
   if (back && shapeById(back)) shOpen(back);
@@ -459,6 +684,10 @@ function shCancelForm() {
 // ---- drawing ----
 function shStartDraw(kind, existing, version = null) {
   sh.river.clicks = [];
+  sh.river.bad = null;
+  sh.river.msg = '';
+  const part = sh.mode === 'rivers' && sh.river.part && kind === 'line' && !existing;
+  sh.river.part = false;
   shCancelForm();
   if (rts.draw) rtCancelDraw();
   if (sh.draw) sh.draw.ctl.remove();
@@ -468,77 +697,107 @@ function shStartDraw(kind, existing, version = null) {
   shRenderView();
   AHM.map.showPreview(null);
   const coords = existing ? geomToDraw(existing.geometry) : [],
-    ctl = AHM.map.drawShape({ kind, coords, expand: shRiverLeg }, (g) => {
-      const f = $('#shFinish');
-      if (f) f.disabled = !g;
-    });
-  sh.draw = { mode: version ? 'version' : existing ? 'edit' : 'new', kind, id: existing && !version ? existing.id : null, version, ctl };
+    ctl = AHM.map.drawShape({ kind, coords, expand: shRiverLeg }, (g) => shDrawSync(g));
+  sh.draw = { mode: version ? 'version' : existing ? 'edit' : 'new', kind, id: existing && !version ? existing.id : null, version, part, ctl };
   shPush();
   shRenderAdd();
+  if (part) shRiverPaint(); // the found rivers stay on the map while a part of them is drawn
   if (existing) AHM.map.fitTo(bboxCorners(shBox(existing)));
 }
-const shRiverMsg = (m) => ($('#shRiverMsg') ? ($('#shRiverMsg').textContent = m) : $('#shAddMsg') ? ($('#shAddMsg').textContent = m) : 0);
+/** The point count, the error and the Finish button of the drawing panel follow the outline. */
+function shDrawSync(g) {
+  const d = sh.draw,
+    out = $('#bdPts');
+  if (d && d.part) return rvDrawSync(g); // rivers.js
+  if (!d || !out) return;
+  const n = d.ctl.points().length,
+    bad = n > 0 && !g,
+    err = $('#shDrawErr');
+  out.textContent = n ? `${n} point${n === 1 ? '' : 's'} so far.` : 'No points yet.';
+  err.querySelector('[data-bind="err"]').textContent = bad ? (d.kind === 'area' ? 'An area needs at least 3 points.' : 'A line needs at least 2 points.') : '';
+  err.hidden = !bad;
+  $('#shFinish').disabled = !g;
+}
+async function shDiscard() {
+  const d = sh.draw;
+  if (d && d.mode === 'new' && d.ctl.points().length) {
+    dialogs.texts['discard-drawing'] = dialogs.texts['discard-drawing'] || { title: () => 'Discard this drawing?', body: () => 'The points you clicked are lost.', ok: 'Discard', danger: true };
+    if (!(await dialogs.confirm('discard-drawing'))) return;
+  }
+  shCancelDraw();
+}
+const shRiverMsg = (m) => $('#shRiverMsg') && ($('#shRiverMsg').textContent = m); // the add panel has its own states
+/** The rivers shown on the map as a blue draft may be redrawn by rivers.js. */
+const shRiverView = () => typeof rvRenderFind === 'function' && rvRenderFind();
 /** Finds rivers by name on OpenStreetMap: several can come back. They are only shown on the map and used by the drawing tool, never saved. */
 async function shRiverFind(q) {
   const rv = sh.river;
   q = (q || '').trim();
   if (!q) return;
   rv.q = q;
+  rv.status = 'busy';
   shRiverMsg('Searching…');
+  shRiverView();
   try {
     const rs = await geocodeShapes(q, $('#lang').value, 0.0005);
     rv.res = rs.filter((r) => /LineString$/.test(r.geometry.type) && (!r.kind || ['river', 'stream', 'canal', 'drain', 'ditch', 'brook', 'waterway'].includes(r.kind))); // only waterways, not villages or boundaries of the same name
     rv.lines = rv.res.map((r) => r.geometry);
+    rv.status = rv.res.length ? 'done' : 'none';
     shRiverShow(null);
     shRiverMsg(rv.lines.length ? '' : 'No river line found. Try another spelling.');
   } catch (e) {
+    rv.status = 'down';
     shRiverMsg(e.message);
   }
-  if ($('#shRvRes')) shRenderRivers();
+  shRiverView();
 }
-/** Shows one found river (index) or all of them (null) on the map as a blue draft. */
-function shRiverShow(i) {
-  const L = i == null ? sh.river.lines : [sh.river.lines[i]];
+/** The found rivers of `sh.river.shown` on the map as a blue draft (a very long line is simplified here only; drawing uses the full one). */
+function shRiverPaint() {
+  const L = sh.river.lines.filter((_, i) => sh.river.shown.has(i)).map((g) => simplifyGeometry(g));
   AHM.map.showPreview(L.length ? { type: 'MultiLineString', coordinates: L.flatMap(geomLines) } : null);
 }
-function shRenderRivers() {
-  const ul = $('#shRvRes');
-  if (!ul) return;
-  const rs = sh.river.res;
-  ul.innerHTML = rs
-    .map((r, i) => `<li data-i="${i}"><div class="t"><b>${esc(r.name.split(',').slice(0, 2).join(','))}</b></div><div class="sn">${esc(r.name)} · ${geomCount(r.geometry)} points</div></li>`)
-    .join('');
-  if (rs.length) ul.insertAdjacentHTML('beforeend', '<li class="empty">These rivers are only shown, not saved. Draw a river and follow one to save a section.</li>');
+/** Shows one found river (index) or all of them (null). */
+function shRiverShow(i) {
+  sh.river.shown = new Set(i == null ? sh.river.lines.map((_, k) => k) : [i]);
+  shRiverPaint();
+  shRiverView();
 }
+/** The section of the loaded river whose line passes nearest to both clicks (within RIVER_CLICK_KM), or undefined. */
+const shRiverCut = (a, b) =>
+  sh.river.res
+    .map((r) => ({ ...riverSection(r.geometry, a, b), name: r.name.split(',').slice(0, 2).join(',') }))
+    .filter((r) => r.coords)
+    .sort((x, y) => x.offKm - y.offKm)[0];
 /** Like the road of a route: the points of the river between two clicks (called by the drawing tool for every click after the first). */
 async function shRiverLeg(a, b) {
   const rv = sh.river;
   if (!rv.on || !sh.draw || sh.draw.kind !== 'line' || sh.draw.mode !== 'new') return null;
-  // the river whose line passes nearest to both clicks (within RIVER_CLICK_KM); its name is told, so a wrong river is seen at once
-  const cut = () =>
-    rv.res
-      .map((r) => ({ ...riverSection(r.geometry, a, b), name: r.name.split(',').slice(0, 2).join(',') }))
-      .filter((r) => r.coords)
-      .sort((x, y) => x.offKm - y.offKm)[0];
-  let best = cut();
+  // its name is told, so a wrong river is seen at once
+  let best = shRiverCut(a, b);
   if (!best) {
     // no river loaded near these clicks: take the name of the river under them from the base map and find it on OpenStreetMap
     const nm = AHM.map.riverNameAt(a) || AHM.map.riverNameAt(b);
     if (nm) {
       shRiverMsg(`Looking for ${nm}…`);
       await shRiverFind(nm);
-      best = cut();
+      best = shRiverCut(a, b);
     }
   }
-  if (!best) return shRiverMsg('No river found at these two points: a straight line was used. Click right on the river, or type its name above.'), null;
+  if (!best) {
+    rv.bad = { at: b.join() };
+    return shRiverMsg('No river found at these two points: a straight line was used. Click right on the river, or type its name above.'), null;
+  }
+  rv.bad = null;
+  rv.from = best.name.split(',')[0];
   rv.clicks.push(a, b); // only a click that got a section is dropped from the line at the end (the section starts and ends on the river)
-  shRiverMsg(`River section of ${best.km.toFixed(1)} km (${best.name}). Click again to continue along it, or Finish.`);
+  rv.msg = `River section of ${best.km.toFixed(1)} km (${best.name}).`;
+  shRiverMsg(`${rv.msg} Click again to continue along it, or Finish.`);
   return best.coords;
 }
 async function shFinishDraw() {
   const d = sh.draw;
   let g = d.ctl.getGeometry();
-  if (!g) return ($('#shAddMsg').textContent = d.kind === 'area' ? 'An area needs at least 3 points.' : 'A line needs at least 2 points.');
+  if (!g) return shDrawSync(g);
   const rv = sh.river;
   if (d.mode === 'new' && d.kind === 'line' && rv.on && rv.clicks.length) {
     // the clicks only told where on the river to start and stop: the line keeps the points of the river itself
@@ -582,70 +841,84 @@ AHM.on('draw:cancel', () => sh.draw && shCancelDraw());
 AHM.on('shape:click', ({ id }) => (lyState.editing ? lyToggleMember(id) : shOpen(id)));
 
 // ---- adding: OpenStreetMap search, drawing, a file ----
+/** The Rivers tab: its footer and its add panel (rivers.js). */
+function shRenderRiversAdd(box) {
+  if (typeof rvRenderAdd === 'function') rvRenderAdd(box);
+}
 function shRenderAdd() {
   const box = $('#shAdd');
-  if (!shCan() && sh.mode !== 'rivers') {
-    box.innerHTML = '';
-    return;
-  }
-  if (sh.draw) {
-    const d = sh.draw;
-    box.innerHTML =
-      `<div class="sh-banner"><b>${d.mode === 'version' ? 'New version: move the points' : d.mode === 'edit' ? 'Editing the shape' : d.kind === 'area' ? 'Drawing an area' : sh.mode === 'rivers' ? 'Drawing a river' : 'Drawing a line'}</b>` +
-      (d.mode === 'version' ? `<div class="sn">The outline you started from is not changed. Move the points to the outline for the other time, then press Next to give its dates.</div>` : '') +
-      `<div class="sn">Click the map to add points. Drag a point to move it, right-click to remove it, Backspace undoes. Enter or a double click finishes, Esc cancels.</div>` +
-      (d.kind === 'line' && d.mode === 'new'
-        ? `<label class="sh-check"><input type="checkbox" id="shRiverOn"${sh.river.on ? ' checked' : ''}> Follow a river between the points I click</label>` +
-          (sh.river.on
-            ? `<div class="row"><input type="text" id="shRiverQ" placeholder="River name, e.g. Araks" value="${esc(sh.river.q)}"><button type="button" data-shadd="riverfind">Find</button></div>` +
-              `<div class="sn" id="shRiverMsg">${sh.river.lines.length ? sh.river.lines.length + ' river line(s) loaded (blue). Click near the start, then near the end.' : 'Type the river name and press Find.'}</div>`
-            : '')
-        : '') +
-      `<div class="row"><button type="button" data-shadd="undo">Undo</button><button type="button" class="primary" id="shFinish" data-shadd="finish"${d.ctl.getGeometry() ? '' : ' disabled'}>${d.mode === 'version' ? 'Next: dates' : d.mode === 'edit' ? 'Save shape' : 'Finish'}</button>` +
-      `<button type="button" data-shadd="canceldraw">Cancel</button></div><div class="err-line" id="shAddMsg"></div></div>`;
+  if (sh.form) return; // the form view is up (shOpenForm)
+  if (!shCan() && sh.mode !== 'rivers') return shView(null), (box.textContent = '');
+  if (sh.draw && sh.draw.part) {
+    box.textContent = '';
+    rvRenderDraw(); // rivers.js: drawing a river part
+  } else if (sh.draw) {
+    const d = sh.draw,
+      p = kit.tpl('t-bd-draw'),
+      line = d.kind === 'line' && d.mode === 'new';
+    kit.fill(p, {
+      title: d.mode === 'version' ? 'New version: move the points' : d.mode === 'edit' ? 'Editing the shape' : d.kind === 'area' ? 'Drawing an area' : sh.mode === 'rivers' ? 'Drawing a river' : 'Drawing a line',
+      vnote: 'The outline you started from is not changed. Move the points to the outline for the other time, then press Next to give its dates.',
+    });
+    p.querySelector('[data-bind="vnote"]').hidden = d.mode !== 'version';
+    kit.show(p.querySelector('[data-river]'), line);
+    p.querySelector('#shRiverOn').checked = sh.river.on;
+    kit.show(p.querySelector('[data-riverq]'), sh.river.on);
+    p.querySelector('#shRiverQ').value = sh.river.q;
+    p.querySelector('#shRiverMsg').textContent = sh.river.on ? (sh.river.lines.length ? sh.river.lines.length + ' river lines loaded (blue). Click near the start, then near the end. ' : '') + 'Type the river name and press Find.' : '';
+    p.querySelector('#shFinish').textContent = d.mode === 'version' ? 'Next: dates' : d.mode === 'edit' ? 'Save shape' : 'Finish';
+    box.textContent = '';
+    shView(p);
+    shDrawSync(d.ctl.getGeometry());
   } else if (sh.mode === 'rivers') {
-    box.innerHTML =
-      `<div class="sh-banner"><b>Find rivers</b><div class="sn">Search OpenStreetMap by name. Several rivers can be found; they are only shown (blue), not saved.</div>` +
-      `<div class="row"><input type="text" id="shRvQ" placeholder="River name, e.g. Araks" value="${esc(sh.river.q)}"><button type="button" data-shadd="rvfind">Find</button></div><ul id="shRvRes"></ul><div class="err-line" id="shAddMsg"></div></div>` +
-      (shCan()
-        ? `<button type="button" class="wide" data-shadd="drawline">+ Draw a river</button><div class="row"><button type="button" data-shadd="import">GeoJSON file…</button></div><input type="file" id="shFile" accept=".geojson,.json,application/geo+json,application/json" hidden>`
-        : '');
-    shRenderRivers();
+    shRenderRiversAdd(box);
   } else if (sh.adding) {
-    box.innerHTML =
-      `<div class="sh-banner"><b>Add a border</b><div class="label">Find it on OpenStreetMap</div>` +
-      `<div class="row">${searchFieldHTML('shGeoQ', 'Country, region, district…')}<button type="button" data-shadd="search">Search</button></div><ul id="shGeoRes"></ul>` +
-      `<div class="label">Or draw it</div><div class="row"><button type="button" data-shadd="drawarea">${AHM.icons.svg('area', 16)} Draw an area</button><button type="button" data-shadd="drawline">${AHM.icons.svg('line', 16)} Draw a line</button></div>` +
-      `<div class="label">Or import it</div><button type="button" data-shadd="import">GeoJSON file…</button><input type="file" id="shFile" accept=".geojson,.json,application/geo+json,application/json" hidden>` +
-      `<div class="sn">Outlines from OpenStreetMap are © OpenStreetMap contributors (ODbL) and are marked as such. Big outlines are simplified. After adding, set the colour and opacity on the card.</div>` +
-      `<div class="err-line" id="shAddMsg"></div><button type="button" data-shadd="closeadd">Close</button></div>`;
+    box.textContent = '';
+    shView(searchFieldsIn(kit.tpl('t-bd-add')));
     $('#shGeoQ').value = sh.geoQ;
     searchFieldSync();
     shRenderGeo();
-  } else box.innerHTML = `<button type="button" class="wide" data-shadd="open">+ Add border</button>`;
+  } else {
+    shView(null);
+    box.replaceChildren(kit.tpl('t-bd-addbtn'));
+  }
 }
-const shMsg = (m) => ($('#shAddMsg') ? ($('#shAddMsg').textContent = m || '') : 0);
+const shMsg = (m, info) => {
+  const el = $('#shAddMsg');
+  if (!el) return;
+  el.textContent = m || '';
+  el.classList.toggle('alert-info', !!info);
+  el.classList.toggle('alert-error', !info);
+};
 function shRenderGeo() {
-  const ul = $('#shGeoRes');
-  if (!ul) return;
-  ul.innerHTML = sh.geo
-    .map((r, i) => {
-      const t = SHAPE_TYPES[guessShapeType(r)];
-      return `<li data-i="${i}"><div class="t"><span class="tmark">${shIcon(guessShapeType(r))}</span><b>${esc(r.name.split(',').slice(0, 2).join(','))}</b></div><div class="sn">${esc(r.name)}</div><div class="row"><span class="sn">${esc(t.label)} · ${geomCount(r.geometry)} points</span><button type="button" data-shadd="geoadd" data-i="${i}">Add</button></div></li>`;
+  const box = $('#shGeoRes');
+  if (!box) return;
+  box.replaceChildren(
+    ...sh.geo.map((r, i) => {
+      const n = kit.tpl('t-bd-geo'),
+        ty = guessShapeType(r),
+        parts = r.name.split(',').map((x) => x.trim());
+      n.dataset.i = i;
+      n.querySelector('[data-shadd="geoadd"]').dataset.i = i;
+      n.querySelector('[data-icon]').append(shIconNode(ty, 'area'));
+      kit.fill(n, { title: parts[0], sub: SHAPE_TYPES[ty].label + (parts.length > 1 ? ' · ' + parts[parts.length - 1] : '') });
+      return n;
     })
-    .join('');
+  );
 }
 async function shSearch() {
-  const q = $('#shGeoQ').value.trim();
+  const q = $('#shGeoQ').value.trim(),
+    box = $('#shGeoRes');
   sh.geoQ = q;
   if (!q) return;
-  shMsg('Searching…');
+  sh.geo = [];
+  kit.state(box, 'loading', 'Searching…');
   try {
     sh.geo = await geocodeShapes(q, $('#lang').value);
-    shMsg(sh.geo.length ? '' : 'Nothing with an outline found. Try another spelling, or draw it.');
+    if (!sh.geo.length) return kit.state(box, 'empty', 'Nothing with an outline found. Try another spelling, or draw it.');
     shRenderGeo();
   } catch (e) {
-    shMsg(e.message);
+    kit.state(box, 'down', e.message, shSearch);
   }
 }
 /** Names for a search result: every language of the dictionary that OpenStreetMap knows, or the plain name. */
@@ -661,7 +934,7 @@ async function shCreate(body) {
 }
 async function shAddOsm(i) {
   const r = sh.geo[i];
-  shMsg('Adding…');
+  shMsg('Adding…', true);
   try {
     const id = await shCreate({ names: shOsmNames(r), type: guessShapeType(r), date_from: null, date_to: null, source: 'osm:' + r.osm, geometry: simplifyGeometry(r.geometry) });
     AHM.map.showPreview(null);
@@ -681,7 +954,7 @@ async function shImport(file) {
       );
     if (!feats.length) return shMsg('No areas or lines found in this file.');
     if (feats.length > 100) return shMsg(`The file has ${feats.length} shapes; the limit is 100 at once. Split it.`);
-    if (!confirm(`Import ${feats.length} shape${feats.length > 1 ? 's' : ''} as borders of type “Territory or area”? You can change the type afterwards.`)) return;
+    if (!(await dialogs.confirm('import', { count: feats.length, type: (SHAPE_TYPES[shTypeList()[0]] || { label: 'Territory or area' }).label }))) return;
     const lang = languages.some((l) => l.code === 'en') ? 'en' : languages[0].code;
     let n = 0,
       last = null;
@@ -689,7 +962,7 @@ async function shImport(file) {
       const p = f.properties || {},
         name = String(p.name || p.NAME || p['name:en'] || p.title || p.admin || '').trim() || 'Imported border ' + (n + 1);
       last = await shCreate({ names: [{ lang, name: name.slice(0, 200) }], type: shTypeList()[0] || 'territory', date_from: null, date_to: null, source: '', geometry: simplifyGeometry(f.geometry) });
-      shMsg(`Imported ${++n} of ${feats.length}…`);
+      shMsg(`Imported ${++n} of ${feats.length}…`, true);
     }
     sh.adding = false;
     await shReload();
@@ -699,8 +972,8 @@ async function shImport(file) {
     shMsg('Import failed: ' + e.message);
   }
 }
-$('#shAdd').addEventListener('click', (e) => {
-  const li = e.target.closest('#shGeoRes li');
+$('#tab-shapes').addEventListener('click', (e) => {
+  const li = e.target.closest('#shGeoRes .bd-geo');
   const b = e.target.closest('[data-shadd]');
   if (!b && li) {
     const r = sh.geo[li.dataset.i];
@@ -713,27 +986,20 @@ $('#shAdd').addEventListener('click', (e) => {
   else if (a === 'closeadd') (sh.adding = false), AHM.map.showPreview(null), shRenderAdd();
   else if (a === 'search') shSearch();
   else if (a === 'riverfind') shRiverFind($('#shRiverQ').value);
-  else if (a === 'rvfind') shRiverFind($('#shRvQ').value);
   else if (a === 'geoadd') shAddOsm(+b.dataset.i);
   else if (a === 'drawarea') shStartDraw('area');
   else if (a === 'drawline') shStartDraw('line');
   else if (a === 'import') $('#shFile').click();
   else if (a === 'undo') sh.draw.ctl.undo();
   else if (a === 'finish') shFinishDraw();
-  else if (a === 'canceldraw') shCancelDraw();
+  else if (a === 'canceldraw') shDiscard();
 });
-$('#shAdd').addEventListener('keydown', (e) => {
+$('#tab-shapes').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'shGeoQ') shSearch();
-  else if (e.target.id === 'shRvQ') shRiverFind(e.target.value);
   else if (e.target.id === 'shRiverQ') e.stopPropagation(), shRiverFind(e.target.value);
 });
-// a found river: show it alone on the map
-$('#shAdd').addEventListener('click', (e) => {
-  const li = e.target.closest('#shRvRes li[data-i]');
-  if (li) shRiverShow(+li.dataset.i);
-});
-$('#shAdd').addEventListener('change', (e) => {
+$('#tab-shapes').addEventListener('change', (e) => {
   if (e.target.id === 'shRiverOn') (sh.river.on = e.target.checked), shRenderAdd();
   if (e.target.id === 'shFile' && e.target.files[0]) shImport(e.target.files[0]);
   if (e.target.id === 'shFile') e.target.value = '';
@@ -742,11 +1008,12 @@ $('#shAdd').addEventListener('change', (e) => {
 /** Called once the data is loaded. */
 function shSet(list) {
   shapes = list;
+  sh.loaded = true; // the list leaves its loading skeleton at the next update()
   shRenderAdd();
 }
 
 // ---- select rivers (T-057): by a rectangle on the map or by the name of an area; the selection can be zoomed to, kept alone on the map ----
-const rvBoxBtn = () => ($('#rvBox').textContent = sh.boxOn ? 'Drag on the map (Esc cancels)' : 'Select by rectangle');
+const rvBoxBtn = () => typeof rvRenderMode === 'function' && rvRenderMode(); // rivers.js
 const rvIsBase = (id) => id.startsWith('b:');
 /** The ids of every river that touches `area` (a box or a geometry): the ones you added, then the rivers of the base map that are loaded in the view. */
 function rvFound(area) {
@@ -757,17 +1024,23 @@ function rvFound(area) {
   ids.forEach((id) => sh.rbase.set(id, base.find((b) => b.id === id)));
   return { ids: [...own, ...ids], base: ids.length };
 }
+/** The selected rivers by name: [{ id, name, base }]. */
+function rvSelection() {
+  const l = $('#lang').value;
+  return [...sh.rsel]
+    .map((id) => ({ id, base: rvIsBase(id), name: rvIsBase(id) ? sh.rbase.get(id).name : shapeName(shapeById(id), l) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+/** The areas offered for the text of the area field: [{ id, name, kind }]. */
+const rvAreaMatches = (q) =>
+  areasByName(shapes, q)
+    .slice(0, 8)
+    .map((a) => ({ id: a.id, name: shapeName(a, $('#lang').value), kind: shapeType(a.type).label }));
 function rvSync() {
   [...sh.rsel].forEach((id) => (rvIsBase(id) ? sh.rbase.has(id) : shapeById(id)) || sh.rsel.delete(id)); // a river that was deleted leaves the selection
   if (!sh.rsel.size) sh.rOnly = false;
-  const l = $('#lang').value,
-    nameOf = (id) => (rvIsBase(id) ? sh.rbase.get(id).name : shapeName(shapeById(id), l));
   $('#rvCount').textContent = sh.rsel.size + ' selected';
-  $('#rvOnly').textContent = sh.rOnly ? 'Show all rivers' : 'Show only these';
-  $('#rvSelList').innerHTML = [...sh.rsel]
-    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
-    .map((id) => `<li data-sid="${esc(id)}"><b>${esc(nameOf(id))}</b>${rvIsBase(id) ? ' <span class="sn">map</span>' : ''} <button type="button" class="icon-btn" data-rvdel="${esc(id)}" title="Remove from the selection" aria-label="Remove from the selection">×</button></li>`)
-    .join('');
+  if (typeof rvRenderSel === 'function') rvRenderSel(); // rivers.js
   AHM.map.highlightRivers([...sh.rsel].sort((a, b) => rvIsBase(a) - rvIsBase(b))); // your rivers first
   shPush();
 }
@@ -775,7 +1048,7 @@ function rvSync() {
 function rvAdd(found, what) {
   const n = sh.rsel.size;
   found.ids.forEach((id) => sh.rsel.add(id));
-  $('#rvMsg').textContent = `${sh.rsel.size - n} new of ${found.ids.length} rivers found${what ? ' for ' + what : ''}.${found.base ? ' Base-map rivers: only those with a name that are loaded in the view; zoom to the area first.' : ''}`;
+  $('#rvMsg').textContent = `${sh.rsel.size - n} new of ${found.ids.length} rivers found${what ? ' for ' + what : ''}.${found.base ? ' Base-map rivers: only named ones loaded in the view; zoom to the area first.' : ''}`;
   rvSync();
 }
 $('#rvBox').addEventListener('click', () => {
@@ -792,20 +1065,17 @@ AHM.on('box:cancel', () => {
   sh.boxOn = false;
   rvBoxBtn();
 });
-$('#rvArea').addEventListener('input', (e) => {
-  const l = $('#lang').value;
-  $('#rvAreaRes').innerHTML = areasByName(shapes, e.target.value)
-    .slice(0, 8)
-    .map((a) => `<button type="button" data-area="${a.id}">${esc(shapeName(a, l))} <span class="sn">${esc(shapeType(a.type).label)}</span></button>`)
-    .join('');
+$('#rvArea').addEventListener('input', () => {
+  sh.rpick = null;
+  if (typeof rvRenderAreas === 'function') rvRenderAreas();
 });
 $('#rvAreaRes').addEventListener('click', (e) => {
   const b = e.target.closest('[data-area]'),
     a = b && shapeById(b.dataset.area);
   if (!a) return;
+  sh.rpick = a.id; // the chosen chip stays marked (s101)
   rvAdd(rvFound(a.geometry), shapeName(a, $('#lang').value));
-  $('#rvArea').value = '';
-  $('#rvAreaRes').innerHTML = '';
+  if (typeof rvRenderAreas === 'function') rvRenderAreas();
 });
 $('#rvSelList').addEventListener('click', (e) => {
   const x = e.target.closest('[data-rvdel]'),
@@ -817,6 +1087,7 @@ $('#rvClear').addEventListener('click', () => {
   sh.rsel.clear();
   sh.rbase.clear();
   $('#rvMsg').textContent = '';
+  sh.rpick = null;
   rvSync();
 });
 $('#rvOnly').addEventListener('click', () => {

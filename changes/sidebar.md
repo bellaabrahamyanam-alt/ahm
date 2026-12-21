@@ -1,5 +1,33 @@
 # Change log of the sidebar domain
 
+## 2026-12-19 Notes: one form, one list for places, layers, borders, routes and rivers (branch feat/ui-notes)
+- What: the note dialog is gone for notes. One inline form (`t-ex-noteform`, `noteForm` / `noteFill` / `noteRead` in `actions.js`: language pills with "+N", shared date field, title, text, layer boxes for a place, red field + message, Esc and Cancel leave, focus in the form) and one list (`noteList`: language chips by count, sort, fold all, pages of 3, "Show more", edit and delete icons, none for a visitor). Layers, borders, routes and rivers share `lyNotes` / `lyNoteForm` / `lyDeleteNote` (`layers.js`); places use `exNoteForm` (`places.js`: edit inline, new note on the whole panel). The four per-tab note tool templates are replaced by `t-ex-noteact`. The dialog stays only for a new place (with its optional note, now the same form).
+- Why: owner task "NOTES implementation worker" (frames s045, s046, s067, s068 to s071, s074, s083, s086, s098).
+- Files: `app/index.html`, `app/css/explore.css`, `app/js/sidebar/{actions,places,layers,shapes,routes,rivers}.js`, `tests/js/ui-notes.test.js` (new, owner-approved in tools/domains.json), `tests/js/{browser,ui-layers,ui-borders,ui-rivers}.test.js`, `app/dist/`, `graph/`, `context/`.
+- Verify: `node tests/js/run.js ui-notes`. By hand: add, edit and delete a note on a place, layer, border, route and river; log out and look for the icons.
+- Follow-ups: the server has no place-note delete (the trash of a place note only says so); the delete-note confirm text of s068 / s069 is not in any frame; the form title and the confirm title use the shared blue sans style, the frames show dark serif; the frame's trash icon inside the edit form and the left accent bar are not built.
+
+## 2026-12-01 Borders tab v4: fixes after the critic review of v2 (branch feat/ui-borders-v4)
+- What: a colour change shows at once (ring on the swatch or on the custom circle); "+N", "Add to a layer" and the Year pill are drawn as in the frames; the date message wraps in its own track and never sits under the Year pill; hover, active and focus states for the Unknown | Exact | Approx. | Range track; both search fields are the shared field with its clear button; the pinned bar has the frame's top line and reaches the panel edges; one declaration per CSS selector; colours are `--bd-*` custom properties in one rule; the type markers come from `shIconSrc` (no markup parsed back with a regex); the kit pencil and hexagon replace two copies; the guard test works by function name and has a self-test.
+- Why: `tasks/borders.md` ("Update 2026-12-01"), the owner's screenshots of v2.
+- Files: `app/css/shapes.css`, `app/index.html`, `app/js/sidebar/shapes.js`, `tests/js/ui-borders.test.js`, `tests/js/browser.test.js`, `app/dist/`, `graph/`, `context/`.
+- Verify: `node tests/js/run.js borders`. By hand: change a colour in an open card; open a new version form and enter year 0 at 360 px; hover the Unknown | Exact track.
+- Follow-ups: not seen with daisyUI (offline here): the frame-against-screenshot comparison (item 5) and the 28 px, 36 px and 71 px sizes are not checked; `rounded-full` is a Tailwind class that no stylesheet defines, so every pill in the other tabs is a rounded rectangle too; the magnifier of the frames is missing in the shared search field; requests for the main agent: move the `bd-` icons into the kit sprite, the date-field rules into the shared CSS, one shared pinned bar in the `.foot` slot (Layers has the same fault).
+- Update 2026-12-02 (owner's second round): the Year-format dropdown and the date block now use the Layers rules (the Borders-only copies are deleted; click outside closes it as in Layers); the Unknown | Exact track has no hover rule of its own; the type chips and the "N of M borders" line stay under the search field when a card is open (only the intro folds, v4 22); the search field is dressed as in s073 (cream, hairline, magnifier). Tests: `ui-borders` items 20 and 22. Not seen with daisyUI.
+- Update 2026-12-02 (owner's third round): `fields.date` takes only a click on a menu item as a format pick (its root carries `data-fmt`, so a click on the Year button used to re-open the menu: it could not be closed, in the name Period editor of every form); `fields.js` owns one capture-phase listener that closes open `details.dropdown` on an outside click or Escape (Borders' `shWireMenus` and `lyGuardDate` calls removed; Layers keeps its own, harmless). The search field of the list was `flex:1` in a column and stretched into a blank box (`flex: none`). `li:hover b` of sidebar.css recoloured "unknown" in the open card (`--a-hover`, `--row-hover-bg` neutralised inside `.bd-item`). Tests: `ui-borders` items 23 to 25 (fail without the fixes). Not seen with daisyUI.
+- Update 2026-12-02 (fourth round, first run with the real daisyUI 5.8.2 CSS via `AHM_DAISYUI_CSS`): hovering the open card made its cream background vanish (`#side .bd-item:hover { background: none }` outranked `#side .bd-open`); the rule is deleted (`--row-hover-bg: transparent` already stops sidebar.css). Test: `ui-borders` item 26 (fails with the old rule). All 22 borders tests, geometry included, pass with daisyUI.
+
+## 2026-11-23 Shared foundation fixes after a browser check
+- Fixed: daisyUI owns the class `.stack` (panel layout collapsed to 20 px): renamed `.pane`; `.label`, `.tabs`, `.badge` reset. Footer is the last item of the panel and hidden while a form is open. Date format popup (s47), name Period row Set / Edit / Done (s28), list row, note, form frame, confirm, toast, offline toast. Browser tests added.
+- Files: `app/js/sidebar/` (components, datefield, placeform, period, layout, ui), `app/css/sidebar.css`, `app/index.html`, `tests/js/`.
+
+## 2026-11-23 Shared foundation F2-F6 (branch feat/shared-foundation-tasks)
+- What: Period/Moment footer in `#foot` (replaces the map time bar), `uiHistogram`, language pills and name cards, type pills, style editor, state blocks, chips, add button, accordion.
+- Why: `docs/design-migration/`, `tasks/foundation.md`.
+- Files: `app/js/sidebar/` (components, period, timebar, placeform, ui), `app/css/sidebar.css`, `app/index.html`, `app/dist/`.
+- Verify: `node tests/js/run.js`; open the app: footer on every tab, drag the handles, time-travel button, name rows with pills.
+- Follow-ups: "Known gaps" in `docs/design-migration/02-shared-components.md`. Not seen in a browser.
+
 ## 2026-11-12 — Place types are a dictionary (T-025, I-8)
 
 - **What:** More tab → "Place types" (list with markers and counts; admins: add, edit, remove, live preview); the place form and the filter chips use the dictionary; the old `PLACE_TYPES` list is gone.
@@ -152,3 +180,138 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 
 - **What:** `pfRowDated` / `pfReadNames` (`placeform.js`): each name row of the place, border and route forms has "Period of this name" (from, to); list rows of places and borders say "also called …" when an old name matched the search.
 - **Files:** `placeform.js`, `shapes.js`, `routes.js`, `places.js`, `tests/js/browser.test.js` (1 scenario: the place form). Seen in headless Chromium: the place form only; NOT seen: border and route forms, the map label with the slider.
+
+## 2026-11-23 — F3/F4 start: shared components file (tasks/foundation.md)
+
+- **What:** new `app/js/sidebar/components.js` (loaded after `datefield.js`): the interface of the shared components in one comment, `uiDateEditor` (html, read, check, safe, wire, preview over the existing `dfHTML`/`dfRead`/`dfSafe`/`dfWire`), and `uiDateFormatGroups()` (the format menu of prototype s47). The 8 formats of the prototype are exactly the 8 `DATE_FORMATS` ids of `dates.js`, so the stored model does not change.
+- **Why:** the screen tasks need one interface to build on; no screen uses it yet, so nothing changes on screen.
+- **Files:** `app/js/sidebar/components.js`, `app/index.html`, `app/dist/`, `graph/`, `tests/js/sidebar.test.js` (3 tests, "foundation F3").
+- **How to verify:** `node tests/js/run.js "foundation F3"`.
+- **Follow-ups:** the new date field layout (segmented mode, format chip, CE | BCE toggle, preview line), F5 (Period and Moment footer), F6 (name, type, style) and `periodField`, `nameList`, `typeSelect`, `styleEditor` are not built.
+
+## 2026-11-23 — F2: app shell, brand header and icon tabs (tasks/foundation.md)
+
+- **What:** brand header (logo, title, subtitle) above the tabs; each tab is an icon over its label with an underline bar on the active one (prototype s1); the tab click uses `closest('[data-tab]')`, because the click can land on the icon or the label; tab rules in `sidebar.css` use the prototype tokens.
+- **Why:** the shell is the first thing every screen task builds under.
+- **Files:** `app/index.html`, `app/js/sidebar/layout.js`, `app/css/sidebar.css`, `app/dist/`, `graph/`, `tests/js/sidebar.test.js` ("foundation F2", 2 tests).
+- **How to verify:** `node tests/js/run.js "foundation F2"`; open the page next to `docs/prototype/png/s1.png`.
+- **Not done:** loading, error and read-only states; daisyUI classes on buttons, sheets and inputs (CDN blocked in the sandbox, never looked at). Screenshot of the page at 400 px compared with s1 by eye only.
+
+## 2026-11-23 — F4: the date field in the layout of the prototype (tasks/foundation.md)
+
+- **What:** `dfHTML`/`dfWire` (`app/js/sidebar/datefield.js`) draw the field as in prototype s47 and s48: a segmented control Unknown | Exact | Approx. | Range; the format as a rounded select grouped Full date, Month, Year and coarser; From and To labels for a range; a CE | BCE toggle on every year; a serif preview line with the date as stored, or the reason it cannot be saved in red. The mode and era selects stay in the markup (visually hidden, class `sr`) as the value holders, and the buttons set them and fire `change`, so `dfRead`, every caller and the browser tests are unchanged. The period filter still offers Any and Exact only.
+- **Why:** one date field for places, notes, layers, names, routes and borders.
+- **Files:** `app/js/sidebar/datefield.js`, `app/js/sidebar/components.js` (format groups now come from datefield.js), `app/css/sidebar.css`, `app/dist/`, `graph/`, `tests/js/sidebar.test.js` (5 tests, "foundation F4").
+- **How to verify:** `node tests/js/run.js "foundation F4"`; open any place form beside `docs/prototype/png/s48.png`.
+- **Not done / known:** the format menu is a native grouped select, not the popup of s47; switching to Range shows the red "must be a whole number" line at once, before the second date is typed. Checked by Chrome screenshot and clicks on a demo of three fields, not on every screen that uses the field.
+
+## 2026-12-10 T-070 Green baseline: fix the 7 failing JS tests
+- All 7 failures were stale tests of removed markup; no app code changed. Also fixed lint errors that only CI showed (eslint). Files: tests/js/{browser,ui-layers,sidebar,search}.test.js. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-071 Delete dead sidebar code
+- Removed functions with no caller, the unused ui* helpers of components.js, the second offline/online toast listeners, and their tests. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-072 One date block, with the look of the Explore PERIOD filter
+- Filters and note dialogs now use fields.date; datefield.js and the per-tab date CSS are deleted; one look from the Explore PERIOD filter. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-073 One helper for opening and closing menus
+- The three outside-click/Escape closers are one (closeMenus in kit.js). Kept <details> dropdowns instead of rewriting to popover: less change. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-074 Type filter chips: reuse the Explore ones
+- One chip (exChip) for Explore, Borders and Routes. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-078 One note form
+- Both note openers and savers share noteFill and noteRead; no redesign. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-075 "Add to layer": reuse the Routes button
+- One "Add to a layer" button (fields.addToLayer, the Routes look) in Explore, Borders, Rivers and Routes; layer chips unchanged. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-076 Colour and look editor: reuse the Routes one
+- One swatch row and one Look block (fields.swatches, fields.look), the Routes look, in Routes, Borders, Rivers, Layers and the More style editor; extra fields kept. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-077 Note display: reuse the Explore one
+- One note component (fields.note) with the Explore look in Explore, Layers, Borders, Routes and Rivers; each tab keeps its own note tools. Verify: node tests/js/run.js.
+
+## 2026-12-10 T-080 Same component, same look
+- "Add to a layer" button no longer takes daisyUI colour classes; one "Add note" button (Explore look); the name-period date block is no longer compacted by the period row rules. Files: index.html, shell.css, explore.css, layers.css, shapes.css, sidebar.test.js.
+
+## 2026-12-11 T-081 refactor: one look for the date format menu and the +N picker in every tab
+- The three copies of the menu CSS (Explore, Borders, Layers) are one block in shell.css; a browser test compares the date block, its menu and inputs across the place, border and layer forms. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-082 refactor: one pinned bar for Save | Cancel and Add buttons in every tab
+- One .ahm-pin (shell.css) replaces bd-pin, ly-pin, rt-pin, rv-pin and the three .ahm-bar rules; dialogs use it flat; Borders no longer moves buttons out of the form bar. Cross-tab test compares the bottom button. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-083 refactor: one visibility control (the Layers one) in Layers, Borders, Rivers and Routes
+- fields.tri replaces the Layers radio group and the bd-eye / rt-eye checkboxes; Borders, Rivers and Routes offer Show | Hide (no Only: there is nothing for it to mean there). Verify: node tests/js/run.js.
+
+## 2026-12-11 T-084 refactor: one layers section (the Explore one) in Explore, Routes, Borders and Rivers
+- fields.layerSection: title, chips with x, Not in any layer, dashed Add to a layer. Routes, Borders and Rivers can now also take an item out of a layer. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-085 refactor: one names editor look and one Add another name button in every form
+- The names editor and its pills are one block in shell.css (Explore, Borders, Routes, Rivers, Layers, dialogs); Routes, More and Layers use the same Add another name / Add a description button; the cross-tab test now compares them. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-086 Old classes deleted
+- Checked the source for the old Add note, Add to a layer, bar, eye and date classes: none are left (only unused icon symbols).
+
+## 2026-12-11 T-087 One pencil, one trash, one icon button, one accent line
+- Every pencil and trash is the Routes pencil / Explore trash in an Explore icon button (Borders edit-shape uses the Routes path icon); open cards use the straight Explore accent line; Routes list reset no longer strips the padding of the shared menus. Cross-tab test now includes the Routes form. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-088 refactor: one edit view (the Borders one) for places, routes, layers and borders
+- Routes and Layers edit an existing item inside a card with the list-row header and a blue Edit title (t-editcard); Explore keeps its card but with the same header and title; all edit titles share one style; name-row remove buttons are one colour. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-089 refactor: one search field (the Explore box) in every tab
+- Routes, Layers (two), Rivers and the Borders OSM search use searchField(): magnifier, input, clear button; ids, handlers and the required state are kept. A test fails if a search input is written by hand. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-091 fix: Save | Cancel always at the bottom, no timeline in Layers, menus never cut, room between chips
+- The form bar is pinned to the bottom of the panel (absolute against .pane) in every tab; the timeline is hidden in Layers and while a form is open; the accent line is an inset shadow so menus are not clipped by cards; a dropdown opens upward when it would be cut (kit.js fitMenu); gaps between wrapped chips and under chips. A browser test covers bar position, timeline and gaps. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-092 fix: one item hover, one layers menu, straight accent line, names without Period where none exists, shared look rows in More
+- Every list item (Explore, Borders, Rivers, Routes, Layers) has the same hover; one Add to a layer menu (own item class, grey dot for a layer without colour); the accent line is a straight bar again (a clipped stripe, no overflow hidden) and the form bar is fixed to the panel; layers, types and categories have no Period row on names; Collapse all is a text link; the More style editor and overlay rows reuse the Look rows and the colour circle; Find a path and More cards use the item header; More add buttons use the dashed button. Verify: node tests/js/run.js.
+
+## 2026-12-11 T-093 fix: one dropdown for every select, one form bar, open cards stay open, confirm as a popup, narrow panels
+- Every select is the grey dropdown (Layers category, certainty, languages, relief...), Add to a layer uses it too; language menu labels fixed at the source (no per-tab helper); the form bar stays inside the form and is the one pinned bar in every tab; Explore keeps its open card when you change tab; Routes and Layers cards unfold in the list like Borders; the third tool of the place card is gone; no hand on open cards; the confirm popup no longer hides the page behind a grey layer; the date menu fits a narrow panel; tabs and header do not overlap in a narrow panel. Verify: node tests/js/run.js.
+
+## 2026-12-19 Notes: form look fixes
+- Fields in forms no longer draw a focus ring (the border colour shows the focus); the language and type pills show no ring either.
+- The title and text fields of the note form fill the row (daisyUI v5 gives `.input` 20rem).
+- The date format menu opens over the card edge again (card with its own rounded left border while the note form is open); no extra space is added below it.
+- The hidden native select of a custom menu (`select.ahm-native`) stays 1px wide: the Borders edit form no longer scrolls sideways.
+
+## 2026-12-20 Notes: more look fixes
+- No focus ring on any text field, textarea or select (border colour only).
+- Note form card: blue edge drawn like the other cards; the date menu still floats over the card edge.
+- The pinned Save | Cancel room is under the open card (scroll box), not inside it: no big gap in Borders, Routes, Rivers, Layers.
+- The type "+N" menu shows the name once.
+- Layers: choosing a date mode in a note form no longer closes it (the list read the radio as the layer's mode).
+
+## 2026-12-20 Notes: tabs and menus
+- Changing tab while an Explore form is open: the form is kept but shown only on the Explore tab (its Save | Cancel bar too); the other tab shows its own list and card, also in full mode.
+- The Certainty "+N" menu shows the name once (like the type menu).
+
+## 2026-12-20 Notes: panel scroll and one focus look
+- `#side` is `overflow: clip`: a focus or scrollIntoView inside can no longer push the header and the tabs out of sight.
+- One focus look for every field (text, number, textarea, select, daisyUI wrappers): no ring, no shadow, blue border. It also covers the year field, whose own border rule in shell.css blocked it.
+
+## 2026-12-20 Notes: new note inline, delete question, and found bugs
+- A new place note opens inline in the card like an edit (no full-panel takeover).
+- Deleting a note asks in a small bar under the note (`t-ex-ndel`, `noteAsk`), not in a modal; the text names the owner.
+- Borders type chips no longer vanish: `rvListState` hid `#shTypes` in every mode of the shapes tab.
+- A menu that cannot open upward scrolls inside itself (`fitMenu` in kit.js); the panel no longer scrolls when the Year menu opens. An upward menu is placed above its button everywhere.
+- The card body never scrolls sideways; the pinned-bar room is under `.ahm-editcard` cards too (Layers, Routes forms).
+- Marker icons are centred in their tiles; the language filter shows one or two extra languages as chips instead of a "+N" picker.
+
+## 2026-12-20 (round 4)
+- Layers: the Add bar sits flush (`#tab-layers --bleed-b: 16px`); the colour block is the shared look row (`.ahm-lookrow` + `.ahm-colours` + custom colour circle).
+- Language filter: one row only; chips that do not fit go to the "+N" picker (`fields.langFilter`, `pillFit`).
+- Icon buttons (`.ex-ib`): one focus look (tint, no clipped ring). Tab tiles (`.mr-tile > img`): icon centred.
+- Date format menu (`kit.fitMenu`): looks at every clipping ancestor (tab body, dock, card), so it is not cut in inline, dock or full mode.
+
+## 2026-12-20 (round 5)
+- List bars (Add border/river/route/layer, Finish, Close...) are `position: fixed` like the form bars; `.body` keeps 84px clearance (sticky left them floating with rows under them).
+- Borders/Rivers: an open form waits per tab (`sh.park` in `shSetMode`) and returns on re-entry; Rivers no longer shows "Add border"; the type chips come back on Borders after a Rivers visit (`shRenderTypes` sets `hidden`).
+- `.ex-ib`: no focus tint or ring.
+
+## 2026-12-21
+- Icon buttons (`.ex-ib`): the hover box is back and drawn whole. The Explore card clipped its left edge (`.ex-b` overflow); inline cards no longer clip there, dock/full get 6px side padding.
+## 2026-12-11 T-094 fix: panel reopens at its width, rail keeps its logo, tabs keep their open cards, one confirm bar, base map tiles keep their size
+- My pinned-bar code overwrote --side-w, the width variable of the layout: after a collapse the panel reopened at 60 px (now --pin-w); the 280 px minimum of the header pushed the logo out of the rail (now only while open); Borders and Rivers each keep their open card; dialogs.confirm is a bar pinned at the bottom of the panel, the same as Delete this river (the modal dialog is gone); the base map tiles wrap instead of shrinking. Verify: node tests/js/run.js.

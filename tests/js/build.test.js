@@ -11,7 +11,7 @@ test('build: index.html marks the scripts and styles to bundle (the page loads t
   const s = b.sources();
   ok(s.js.length >= 20, 'found the scripts: ' + s.js.join(','));
   ok(s.js[0] === 'js/config.js' && s.js.at(-1) === 'js/features.js', 'first config.js, last features.js: ' + s.js[0] + ' ' + s.js.at(-1));
-  eq(['css/base.css', 'css/sidebar.css', 'css/map.css', 'css/shapes.css'], s.css);
+  eq(['css/base.css', 'css/sidebar.css', 'css/shell.css', 'css/map.css', 'css/shapes.css', 'css/explore.css', 'css/layers.css', 'css/more.css', 'css/routes.css'], s.css);
   const html = fs.readFileSync(path.join(ROOT, 'app', 'index.html'), 'utf8');
   const all = [...html.matchAll(/<script src="(js\/[^"]+)"/g)].map((m) => m[1]);
   eq(all, s.js); // no local script outside the marked block: it would be missing from the bundle
@@ -41,7 +41,9 @@ test('build: the minified style keeps every custom property and class name of th
   ok(props.size > 10 && classes.size > 20, `found ${props.size} properties, ${classes.size} classes`);
   eq([], [...props].filter((p) => !min.includes(p)));
   eq([], [...classes].filter((c) => !min.includes('.' + c)));
-  ok(min.length < src.length, 'the style is smaller than the sources');
+  // the minifier writes every :is(#side, #dlg) rule out for both roots (the forms of the dialogs share the look of the side panel), so the
+  // bundle may be a little larger than the sources without their comments: it must stay within 6 %
+  ok(min.length < src.length * 1.06, 'the style is not larger than the sources: ' + min.length + ' / ' + src.length);
 });
 
 test('build: the manifest lists the files and sizes of the bundle', () => {

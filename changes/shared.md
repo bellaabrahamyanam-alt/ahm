@@ -8,6 +8,17 @@ One entry per change, newest last: date, what, why, files, how to verify, open f
 
 > Older entries (#1 to #22) are in `changes/archive/shared-001-022.md`; the history before the domain logs is `changes/archive/AGENT_CHANGES.md`. Open them only when you need them.
 
+## 2026-11-23 Shared foundation fixes after a browser check
+- Fixed: daisyUI owns the class `.stack` (panel layout collapsed to 20 px): renamed `.pane`; `.label`, `.tabs`, `.badge` reset. Footer is the last item of the panel and hidden while a form is open. Date format popup (s47), name Period row Set / Edit / Done (s28), list row, note, form frame, confirm, toast, offline toast. Browser tests added.
+- Files: `app/js/sidebar/` (components, datefield, placeform, period, layout, ui), `app/css/sidebar.css`, `app/index.html`, `tests/js/`.
+
+## 2026-11-23 Shared foundation F2-F6 (branch feat/shared-foundation-tasks)
+- What: Period/Moment footer in `#foot` (replaces the map time bar), `uiHistogram`, language pills and name cards, type pills, style editor, state blocks, chips, add button, accordion.
+- Why: `docs/design-migration/`, `tasks/foundation.md`.
+- Files: `app/js/sidebar/` (components, period, timebar, placeform, ui), `app/css/sidebar.css`, `app/index.html`, `app/dist/`.
+- Verify: `node tests/js/run.js`; open the app: footer on every tab, drag the handles, time-travel button, name rows with pills.
+- Follow-ups: "Known gaps" in `docs/design-migration/02-shared-components.md`. Not seen in a browser.
+
 ## 2026-11-08 — #23 UI roadmap: proposal 010 and tasks 006-014
 **What:** the owner's 21 requests (screenshots, 2026-11-08) are grouped into 9 tasks in 5 waves: `tasks/006` to `tasks/014`. `proposals/010-ui-contract.md` (Status: pending) holds the interface changes: icons (I-7), one types dictionary for points, lines and areas (I-8), shapes with layer membership (I-9), map commands and events for shapes and a point menu (I-2), the UI rules. `tasks/README.md` lists them. Documents only; nothing is built.
 **Why:** points 15, 16, 19, 20, 21 need new interfaces, and only the owner can approve them. The other points are fixes inside one domain.
@@ -155,3 +166,26 @@ One entry per change, newest last: date, what, why, files, how to verify, open f
 - **Not changed:** `tools/build.js` and `app/dist` of this repository. With the Bun engine the new tool gives byte-identical `app.min.js` / `app.min.css` (checked). Moving the map bundle to terser is a separate decision: it changes `app/dist`.
 - **Files:** `tools/assets/*`, `tests/js/build.test.js` (5 tests added, engine `none`, no minifier needed).
 - **How to verify:** `node tests/js/run.js "assets:"`. NOT verified: terser and lightningcss output (the packages are not installed in the sandbox, network for packages is off), the size gain, the phpBB template wiring in the README (not seen on a forum).
+
+## 2026-11-23 — F1: design tokens and daisyUI theme (tasks/foundation.md)
+
+- **What:** daisyUI 5.8.2 from the jsDelivr CDN (exact version, before the bundled css block, so it is not bundled); a theme block in `app/css/base.css` with the theme `paper-and-pencil` that only maps daisyUI variables to the tokens of `base.css`; `data-theme="paper-and-pencil"` on `<html>`; one new token `--warning-color`.
+- **Why:** the owner chose the CDN (D1). The shared components and the six screen tasks build on one theme.
+- **Files:** `app/css/base.css` (theme block), `app/index.html`, `app/dist/`, `tests/js/sidebar.test.js`, `docs/04`, `docs/10`, `docs/12`, `tasks/foundation.md`.
+- **How to verify:** `node tests/js/run.js "foundation F1"` (tests in `tests/js/sidebar.test.js`).
+- **Not verified:** that no screen changes visually (no browser run here); daisyUI's `.tabs` and `.tab` class names collide with `nav.tabs` in `app/index.html`, and its `:root`/`html` rules set background, font and scrollbar (layered, so ours win). Check these in a browser first.
+- **Follow-ups:** F2 (shell) next; D2 (`tools/domains.json`) still open.
+
+## 2026-11-23 — prototype wired into the task files; D3, D4; prototype tokens in F1
+
+- **What:** `docs/prototype/` (owner's HTML prototype, 19 frames, index in its `README.md`); F4, F5, F6 in `tasks/foundation.md` rewritten from the frames (date editor layout and formats, Period and Moment footer with histogram, name blocks); new owner questions D3 (categories move to More) and D4 (Period and Moment footer replaces the map time bar), each with a default used until answered; prototype tokens (card and control radius, fonts, shadow, transition) added to `base.css`, daisyUI radii point at them.
+- **Why:** the prototype differs from the code in two places that change task scope (D3, D4), and has no frame for the Layers tab, Rivers list and card, Borders and Routes lists.
+- **Files:** `docs/prototype/`, `tasks/*.md`, `app/css/base.css`, `app/dist/`.
+- **How to verify:** `node tests/js/run.js "foundation F1"`.
+- **Not verified:** no browser run; the prototype formats are not yet mapped to the `fmt` codes of `dates.js`.
+
+## 2026-12-10 Plan: one component per concern
+- Added TODO.md T-070 to T-078 with the owner's golden choices. Documents only. Files: `TODO.md`, this log. Follow-up: build T-070 first.
+
+## 2026-12-10 T-079 Boundaries
+- kit.js, fields.js, dialogs.js, components.js, typeicons.js moved to the shared domain; mrSheet moved to dialogs.js. Owner-approved in chat. Files: `tools/domains.json`, CODEOWNERS.

@@ -1,5 +1,5 @@
 {
-  "hash": "fd382b43159d48a9f9b5f743fe7093f95766d7d3d0f9c898748875050234d034",
+  "hash": "92c45efd21ea20fa77982a75f806a2d975801c20d70de13b917672c0684ad4ab",
   "js": [
     "js/config.js",
     "js/ahm.js",
@@ -12,8 +12,10 @@
     "js/core/routes.js",
     "js/core/search.js",
     "js/core/providers.js",
-    "js/sidebar/datefield.js",
+    "js/sidebar/kit.js",
+    "js/sidebar/components.js",
     "js/sidebar/searchfield.js",
+    "js/sidebar/fields.js",
     "js/sidebar/period.js",
     "js/sidebar/placeform.js",
     "js/map/typeicons.js",
@@ -22,23 +24,32 @@
     "js/map/overlays.js",
     "js/sidebar/layers.js",
     "js/sidebar/shapes.js",
+    "js/sidebar/rivers.js",
     "js/sidebar/routes.js",
     "js/sidebar/layout.js",
     "js/sidebar/places.js",
     "js/sidebar/timebar.js",
+    "js/sidebar/footer.js",
+    "js/sidebar/shell.js",
     "js/sidebar/actions.js",
     "js/sidebar/admin.js",
+    "js/sidebar/dialogs.js",
     "js/sidebar/ui.js",
     "js/features.js"
   ],
   "css": [
     "css/base.css",
     "css/sidebar.css",
+    "css/shell.css",
     "css/map.css",
-    "css/shapes.css"
+    "css/shapes.css",
+    "css/explore.css",
+    "css/layers.css",
+    "css/more.css",
+    "css/routes.css"
   ],
   "bytes": {
-    "app.min.js": 251053,
-    "app.min.css": 25023
+    "app.min.js": 305801,
+    "app.min.css": 167006
   }
 }

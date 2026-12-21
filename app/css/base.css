@@ -46,7 +46,7 @@
   --posthilit-color: #bc2a4d;
   --error-color: #bc2a4d;
   --dropdown-shadow: 1px 3px 5px rgba(0, 0, 0, 0.2);
-  --font: Verdana, Helvetica, Arial, sans-serif;
+  --font: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
   --font-head: "Trebuchet MS", Arial, Helvetica, sans-serif;
   --font-btn: "Open Sans", "Droid Sans", Verdana, Arial, Helvetica;
 }
@@ -67,6 +67,15 @@
   /* route markers (A = start, B = destination) */
   --route-a: #2a8f4f;
   --route-b: #1d6fd1;
+  /* warning colour (used by the daisyUI theme below) */
+  --warning-color: #b7791f;
+  /* prototype (docs/prototype): card and control radius, fonts, shadow, transition */
+  --r-card: 12px;
+  --r-ctl: 8px;
+  --font-ui: system-ui, 'Segoe UI', 'DM Sans', Roboto, Arial, sans-serif;
+  --font-serif: Georgia, Gelasio, 'Times New Roman', serif;
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.18);
+  --transition: 150ms ease-out;
   /* handles used to fit an image overlay to the map */
   --handle-corner: var(--error-color);
   --handle-center: var(--a);
@@ -74,6 +83,43 @@
   --handle-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
   /* misc */
   --label-color: #425067;
+  --ahm-muted: #7b858b;
+}
+
+/* ---------------------------------------------------------------------------
+   daisyUI theme "paper-and-pencil" (daisyUI 5.8.2 from the CDN, see index.html). Only maps
+   daisyUI variables to the tokens above; no colour is defined here.
+   --------------------------------------------------------------------------- */
+:root[data-theme='paper-and-pencil'] {
+  color-scheme: light;
+  --color-base-100: var(--base-bg); /* page and panel #f4f0d9 */
+  --color-base-200: var(--bg2-bg-color); /* card surface #f8f5e4 */
+  --color-base-300: var(--bg1-bg-color); /* inputs, sunk, segmented track #edeada */
+  --color-base-content: var(--content-color); /* #333c43 */
+  --color-primary: var(--base-href-color);
+  --color-primary-content: var(--inputbox-bg);
+  --color-secondary: var(--page-btn-bg-focus);
+  --color-secondary-content: var(--content-color);
+  --color-accent: var(--base-fg-hover);
+  --color-accent-content: var(--inputbox-bg);
+  --color-neutral: var(--page-btn-bg-focus); /* secondary buttons, grey chips #e9e9e9 */
+  --color-neutral-content: var(--base-href-color);
+  --color-info: var(--route-b);
+  --color-info-content: var(--inputbox-bg);
+  --color-success: var(--route-a);
+  --color-success-content: var(--inputbox-bg);
+  --color-warning: var(--warning-color);
+  --color-warning-content: var(--content-color);
+  --color-error: var(--error-color);
+  --color-error-content: var(--inputbox-bg);
+  --radius-selector: 999px;
+  --radius-field: var(--r-ctl);
+  --radius-box: var(--r-card);
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
 }
 
 * {

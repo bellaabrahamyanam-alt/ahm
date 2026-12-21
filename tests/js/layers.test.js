@@ -3,7 +3,7 @@ const { load, UI_STANDINS } = require('./lib/ctx');
 const L = (id, name, ...m) => ({ id, names: [{ lang: 'en', name }], descriptions: [], category: null, color: null, date_from: null, date_to: null, members: m.map((x) => ({ place: x })) });
 
 function page(layers = [L('A', 'Alpha', 'p1', 'p2'), L('B', 'Beta', 'p2')], cats = []) {
-  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'datefield.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'placeform.js', 'layers.js'], UI_STANDINS);
+  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'placeform.js', 'layers.js'], UI_STANDINS);
   p.X('places = __0', [{ id: 'p1', type: 'city', names: [{ lang: 'en', name: 'One' }] }, { id: 'p2', type: 'city', names: [{ lang: 'en', name: 'Two' }] }, { id: 'p3', type: 'city', names: [{ lang: 'en', name: 'Three' }] }]);
   p.X('lySet(__0, [], __1)', layers, cats);
   return p;
@@ -110,29 +110,7 @@ test('layers: lyName falls back to English, then the first name', () => {
   eq('Первый', p.X('lyName({names:[{lang:"ru",name:"Первый"}]}, "en")'));
 });
 
-test('layers: layer names and descriptions are escaped when drawn (no HTML injection)', () => {
-  const bad = L('X', '<img src=x onerror=alert(1)>', 'p1');
-  bad.descriptions = [{ lang: 'en', text: '<script>alert(1)</script>' }];
-  const p = page([bad]);
-  p.el('#lang').value = 'en';
-  p.X('lyOpen("X")');
-  const html = p.el('#lyList').innerHTML + p.el('#lyDetail').innerHTML;
-  ok(html.includes('&lt;img'), 'name escaped');
-  ok(!/<img|<script/i.test(html), 'no raw tag in the output: ' + html.slice(0, 200));
-});
-
-test('layers: categories list is sorted, filtered by search, and the category name is searchable', () => {
-  const c = [{ id: 'c1', names: [{ lang: 'en', name: 'Military campaign' }] }];
-  const l = { ...L('A', 'Alpha', 'p1'), category: 'c1' };
-  const p = page([l, L('B', 'Beta')], c);
-  p.el('#lang').value = 'en';
-  p.el('#lyQ').value = 'military';
-  p.el('#lyCat').value = '';
-  p.X('lyRenderList()');
-  const html = p.el('#lyList').innerHTML;
-  ok(html.includes('Alpha') && !html.includes('Beta'), html);
-  eq('1 of 2 layers', p.el('#lyCount').textContent);
-});
+// The two tests that read the drawn HTML (names escaped, search by category name) are browser tests now: tests/js/ui-layers.test.js.
 
 test('layers: choosing places shows +added −removed and Save sends ONE request with both lists', async () => {
   const p = page(); // layer A has p1 and p2
@@ -181,7 +159,7 @@ const gated = (isBuilt, name, fn) =>
   });
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-const UI_SCRIPTS = ['state.js', 'config.js', 'dates.js', 'data.js', 'datefield.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'period.js', 'placeform.js', 'layers.js', 'sidebar/shapes.js', 'sidebar/routes.js'];
+const UI_SCRIPTS = ['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'period.js', 'placeform.js', 'layers.js', 'sidebar/shapes.js', 'sidebar/routes.js'];
 /** The page with the sidebar files (the old ui.js) themselves running (it declares cur, tab, show, update ...), a map stand-in, and recorded event handlers. */
 function uiPage() {
   const p = load(UI_SCRIPTS);
@@ -191,6 +169,7 @@ function uiPage() {
   doc.querySelector = (s) => {
     const e = plain(s);
     e.after ||= () => {};
+    e.replaceChildren ||= () => {};
     e.append ||= () => {};
     if (!e.__w) {
       e.__w = true;
@@ -201,6 +180,7 @@ function uiPage() {
   doc.addEventListener = (ev, fn) => (h['document:' + ev] ||= []).push(fn);
   doc.activeElement = { tagName: 'BODY' };
   p.X(`var typeIcon = () => '';
+    periodSetField = () => {}; periodBounds = () => [null, null]; // no date fields in this stand-in
     AHM.map = { setFeatures() {}, hidePlace() {}, focusPlace() {}, focusPoint() {}, fitTo() {}, fitRoute() {}, setRoute() {}, setRouteMarkers() {}, setPick() {}, resize() {}, getZoom: () => 6, showMenu() {}, hideMenu() {}, setShapes() {}, highlightShape() {}, previewShape() {}, showPreview() {}, editPin: () => ({ getPosition() {}, setPosition() {}, remove() {} }) };`);
   for (const f of UI_FILES) p.X(srcOf(f));
   p.X('setData(__0, [])', SAMPLE.places);
@@ -264,11 +244,11 @@ gated(publishesSelected, 'sidebar publishes: Esc closes the place and publishes 
   inSync(p);
 });
 
-gated(publishesSelected, 'sidebar publishes: switching tab closes the place and publishes null', async () => {
+gated(publishesSelected, 'sidebar publishes: switching tab keeps the place open: nothing is published', async () => {
   const { p } = uiPage();
   await p.X('show("p1")');
   p.X('tab("layers")');
-  eq(['p1', null], p.X('__sel'));
+  eq(['p1'], p.X('__sel'));
   inSync(p);
 });
 
@@ -359,33 +339,7 @@ gated(publishesLayers, 'sidebar publishes: choosing places (start, toggle, stop)
   eq(null, lastLay(p).staged);
 });
 
-// ---- notes of a border or a route: stored with the layer notes, the owner is the shape id ----
-test('shape notes: the card block lists the notes of one shape, escaped, in the current language; buttons only for editors', () => {
-  const p = page();
-  p.X('layerNotes = __0', [
-    { id: 'n1', layer: 'S1', lang: 'en', title: 'Goods <i>', text: 'Silk', date: null },
-    { id: 'n2', layer: 'S1', lang: 'ru', title: 'Russian only', text: 'x', date: null },
-    { id: 'n3', layer: 'A', lang: 'en', title: 'Other owner', text: 'x', date: null },
-  ]);
-  p.X('AHM_CONFIG.canEdit = true');
-  const h = p.X('lyOwnerNotesHTML("S1", "en", "shact")');
-  ok(h.includes('Goods &lt;i&gt;') && !h.includes('Goods <i>'), 'title escaped');
-  ok(!h.includes('Russian only') && !h.includes('Other owner'), 'other language and other owner left out');
-  ok(h.includes('data-shact="editnote" data-id="n1"') && h.includes('data-shact="addnote"'), 'edit and add buttons for editors');
-  p.X('AHM_CONFIG.canEdit = false');
-  const r = p.X('lyOwnerNotesHTML("S1", "en", "rtact")');
-  ok(r.includes('Goods &lt;i&gt;') && !/data-rtact/.test(r), 'readers see the notes, no buttons');
-  ok(p.X('lyOwnerNotesHTML("S2", "en", "shact")').includes('No notes yet.'));
-});
-
-test('shape notes: the note dialog opens for a border or a route and names what the note is about', () => {
-  const p = page();
-  p.X('lyOpenNoteDlg(__0, null, "route")', { id: 'S1', names: [{ lang: 'en', name: 'Silk Road' }] });
-  eq('Note about the route', p.X('$("#dNoteHead").textContent'));
-  eq('S1', p.X('dlg.layer.id'));
-  p.X('lyOpenNoteDlg(__0, null)', { id: 'A', names: [{ lang: 'en', name: 'Alpha' }] });
-  eq('Note about the layer', p.X('$("#dNoteHead").textContent'));
-});
+// (the note form and list of a layer, border, route and river are tested in ui-notes.test.js)
 
 // ---- "Add version for another time": crypto.randomUUID is undefined on a plain-http page (not a secure context) ----
 test('shNewUuid: a valid v4 UUID with and without crypto.randomUUID (plain http has none)', () => {
@@ -425,7 +379,8 @@ test('select rivers: a rectangle adds the rivers that touch it, a second one kee
   const { p, last, box } = rvPage();
   box([44, 40.5, 45, 41.5]);
   eq(['hl', ['r1']], last('hl'));
-  ok(p.el('#rvSelList').innerHTML.includes('Debed') && !p.el('#rvSelList').innerHTML.includes('Arax'), p.el('#rvSelList').innerHTML);
+  const names = p.X('rvSelection().map((r) => r.name)');
+  ok(names.includes('Debed') && !names.includes('Arax'), names.join());
   box([45.9, 38.9, 46.6, 39.6]);
   eq(['hl', ['r1', 'r3']], last('hl'), 'the earlier result is kept');
   eq('2 selected', p.el('#rvCount').textContent);
@@ -446,14 +401,14 @@ test('select rivers: an area name finds the area; choosing it adds every river t
   const { p, fire, last } = rvPage();
   p.el('#rvArea').value = 'syun';
   fire('#rvArea', 'input', { target: p.el('#rvArea') });
-  ok(p.el('#rvAreaRes').innerHTML.includes('data-area="a2"') && !p.el('#rvAreaRes').innerHTML.includes('data-area="a1"'), p.el('#rvAreaRes').innerHTML);
+  eq(['a2'], p.X('rvAreaMatches("syun").map((a) => a.id)'));
   fire('#rvAreaRes', 'click', { target: { closest: (s) => (s === '[data-area]' ? { dataset: { area: 'a2' } } : null) } });
   eq(['hl', ['r3']], last('hl'));
-  eq('', p.el('#rvArea').value, 'the field is cleared');
+  eq('syun', p.el('#rvArea').value, 'the field keeps the text, the chosen area is marked (frame s101)');
   ok(/1/.test(p.el('#rvMsg').textContent), p.el('#rvMsg').textContent);
   p.el('#rvArea').value = 'Лори';
   fire('#rvArea', 'input', { target: p.el('#rvArea') });
-  ok(p.el('#rvAreaRes').innerHTML.includes('data-area="a1"'), 'a name in another language');
+  eq(['a1'], p.X('rvAreaMatches("Лори").map((a) => a.id)'), 'a name in another language');
 });
 
 test('select rivers: a cross removes one river, Clear removes all; the map follows', () => {
@@ -504,8 +459,8 @@ test('select rivers: the rivers of the base map that touch the rectangle are sel
   box([44, 40.5, 45, 41.5]);
   eq(['hl', ['r1', 'b:Zangu']], last('hl'), 'your rivers first, then the base-map ones');
   eq('2 selected', p.el('#rvCount').textContent);
-  const html = p.el('#rvSelList').innerHTML;
-  ok(html.includes('Zangu') && html.includes('map') && !html.includes('Far'), html);
+  const rows = p.X('rvSelection()');
+  ok(rows.some((r) => r.name === 'Zangu' && r.base) && !rows.some((r) => r.name === 'Far'), JSON.stringify(rows));
 });
 
 test('select rivers: an area adds the base-map rivers that cross it; "only fully inside" applies to them too; the message says they are only those in the view', () => {

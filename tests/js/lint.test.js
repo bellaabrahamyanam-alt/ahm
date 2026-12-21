@@ -15,7 +15,7 @@ function eslint() {
   }
   return null;
 }
-const BROWSER = ['window', 'document', 'location', 'history', 'fetch', 'localStorage', 'matchMedia', 'navigator', 'console', 'setTimeout', 'clearTimeout',
+const BROWSER = ['CSS', 'MutationObserver', 'XMLHttpRequest', 'window', 'document', 'location', 'history', 'fetch', 'localStorage', 'matchMedia', 'navigator', 'console', 'setTimeout', 'clearTimeout',
   'requestAnimationFrame', 'maplibregl', 'alert', 'confirm', 'URL', 'FormData', 'Image', 'Blob', 'FileReader', 'AbortController', 'innerWidth', 'innerHeight',
   'getComputedStyle', 'HTMLElement', 'Event', 'module', 'devicePixelRatio', 'createImageBitmap', 'OffscreenCanvas', 'Path2D', 'DOMMatrix', 'Promise', 'Intl', 'performance', 'ResizeObserver', 'cancelAnimationFrame'];
 

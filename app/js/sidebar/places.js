@@ -1,18 +1,27 @@
-// Sidebar places: filters and the result list, the selected point, place details and their long notes.
-const mark = (t, q) => {
-  const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1;
-  if (i < 0) return esc(t.slice(0, 100)) + "…";
-  const a = Math.max(0, i - 30);
-  return (
-    (a ? "…" : "") +
-    esc(t.slice(a, i)) +
-    "<mark>" +
-    esc(t.slice(i, i + q.length)) +
-    "</mark>" +
-    esc(t.slice(i + q.length, i + q.length + 70)) +
-    "…"
-  );
+// Sidebar places: filters and the result list, the selected point, and the place card (inline in the list, in the dock, on the whole panel).
+// Rendering = clones of <template>s of the tpl-explore region (kit.tpl / kit.fill); no markup is built from strings here.
+const exEl = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
 };
+/** A snippet of a note with the searched text marked: text nodes and a <mark>, never markup from a string. */
+function exHit(el, t, q) {
+  const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  el.replaceChildren();
+  if (i < 0) return el.append(t.slice(0, 100) + "…");
+  const a = Math.max(0, i - 30);
+  el.append((a ? "…" : "") + t.slice(a, i), exEl("mark", "", t.slice(i, i + q.length)), t.slice(i + q.length, i + q.length + 70) + "…");
+}
+const exIcons = {};
+/** The symbol of a place type as an <img> node (cached data URL). */
+function exIcon(type) {
+  const i = exEl("img", "ti");
+  i.alt = "";
+  i.src = exIcons[typeof type === "object" && type ? JSON.stringify(type) : type] ||= iconCanvas(type, 16, 2).toDataURL();
+  return i;
+}
 // ---- filters and results ----
 function fillLangs() {
   const v = $("#lang").value;
@@ -22,43 +31,87 @@ function fillLangs() {
       ...notes.map((n) => n.lang),
     ]),
   ].sort();
-  $("#lang").innerHTML =
-    '<option value="">All languages</option>' +
-    langs
-      .map((l) => `<option value="${esc(l)}">${esc(langName(l))} (${esc(l)})</option>`)
-      .join("");
-  $("#lang").value = v;
+  if (typeof kit === "undefined") return; // the stand-in DOM of the Node tests has no template kit
+  const sel = $("#lang");
+  const opt = (text, value) => Object.assign(document.createElement("option"), { textContent: text, value });
+  sel.replaceChildren(opt("All languages", ""), ...langs.map((l) => opt(`${langName(l)} (${l})`, l)));
+  sel.value = v;
+  exLangBuild();
+}
+// The language filter (s055): the top languages as chips, the rest in the "+N" picker (Foundation fields.langFilter). The search takes one language, so the newest pick wins.
+let exLangNode = null;
+function exLangBuild() {
+  if (typeof fields === "undefined" || typeof kit === "undefined") return;
+  const host = $("#langFilter"),
+    cnt = {};
+  places.forEach((p) => new Set([...p.names.map((n) => n.lang), ...(by[p.id] || []).map((n) => n.lang)]).forEach((c) => (cnt[c] = (cnt[c] || 0) + 1)));
+  const open = !!(exLangNode && exLangNode.querySelector(".ahm-more").open),
+    items = [...$("#lang").options].filter((o) => o.value).map((o) => ({ code: o.value, name: o.value, count: cnt[o.value] || 0 })),
+    node = fields.langFilter(items, $("#lang").value ? [$("#lang").value] : [], 5);
+  node.addEventListener("change", () => {
+    const prev = $("#lang").value;
+    $("#lang").value = node.selected().find((c) => c !== prev) || "";
+    $("#lang").dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  host.replaceChildren(node);
+  node.querySelector(".ahm-more").open = open;
+  exLangNode = node;
+}
+/** The chips follow #lang when code changes it (Reset, a removed chip, another tab). */
+function exLangSync() {
+  if (exLangNode && (exLangNode.selected()[0] || "") !== $("#lang").value) exLangBuild();
+}
+/** One type filter chip, used by Explore, Borders and Routes: label, count, optional mark (a point type code or a node); on = selected. */
+function exSqMark(color) {
+  const i = kit.tpl("t-sqmark");
+  i.style.setProperty("--c", color);
+  return i;
+}
+function exChip(label, count, on, key, val, type) {
+  const b = kit.tpl("t-ex-tchip");
+  kit.fill(b, { label, count });
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", String(on));
+  b.dataset[key] = val;
+  if (type !== undefined) {
+    const m = b.querySelector("[data-mark]");
+    m.hidden = false;
+    m.append(typeof type === "string" ? exIcon(type) : type);
+  }
+  return b;
 }
 function fillTypes() {
+  if (typeof kit === "undefined") return;
   const c = {},
     l = $("#lang").value;
   places.forEach((p) => (c[p.type] = (c[p.type] || 0) + 1));
-  $("#typeChips").innerHTML = Object.keys(c)
-    .sort((a, b) => typeLabel(a, l).localeCompare(typeLabel(b, l)))
-    .map(
-      (t) =>
-        `<button class="chip${state.types.has(t) ? " on" : ""}" data-t="${esc(t)}">${typeIcon(t)}${esc(typeLabel(t, l))} <span>${c[t]}</span></button>`,
-    )
-    .join("");
+  $("#typeChips").replaceChildren(
+    ...Object.keys(c)
+      .sort((a, b) => typeLabel(a, l).localeCompare(typeLabel(b, l)))
+      .map((t) => exChip(typeLabel(t, l), c[t], state.types.has(t), "t", t, t)),
+  );
   renderTypes(); // the list of the Place types fold shows the same names and counts
   fillEvidence();
 }
 /** The certainty and source chips of Filters (T-046): the counts are of places; only sources that a place uses are listed. */
 function fillEvidence() {
+  if (typeof kit === "undefined") return;
   const cc = {},
     sc = {};
   places.forEach((p) => {
     if (p.certainty) cc[p.certainty] = (cc[p.certainty] || 0) + 1;
     (p.sources || []).forEach((s) => (sc[s] = (sc[s] || 0) + 1));
   });
-  $('#certChips').innerHTML = Object.keys(CERT_LABELS)
-    .map((k) => `<button class="chip${state.certainty.has(k) ? ' on' : ''}" data-cert="${k}">${CERT_LABELS[k]} <span>${cc[k] || 0}</span></button>`)
-    .join('');
+  $("#certChips").replaceChildren(...Object.keys(CERT_LABELS).map((k) => exChip(CERT_LABELS[k], cc[k] || 0, state.certainty.has(k), "cert", k)));
   const used = sources.filter((s) => sc[s.id]);
-  $('#srcLabel').hidden = $('#srcChips').hidden = !used.length;
-  $('#srcChips').innerHTML = used
-    .map((s) => `<button class="chip${state.sources.has(s.id) ? ' on' : ''}" data-src="${s.id}" title="${esc(s.citation || '')}">${esc(s.title)} <span>${sc[s.id]}</span></button>`)
-    .join('');
+  $("#srcLabel").hidden = $("#srcChips").hidden = !used.length;
+  $("#srcChips").replaceChildren(
+    ...used.map((s) => {
+      const b = exChip(s.title, sc[s.id], state.sources.has(s.id), "src", s.id);
+      b.title = s.citation || "";
+      return b;
+    }),
+  );
 }
 function setData(p, n) {
   places = p;
@@ -68,21 +121,35 @@ function setData(p, n) {
   fillLangs();
   fillTypes();
 }
-function placeRowHTML(p, hits, l, q) {
-  return (
-    `<li data-id="${p.id}"><div class="t"><span class="tmark" title="${esc(typeLabel(p.type, l))}">${typeIcon(p.type)}</span><b>${esc(label(p, l))}</b></div>` +
-    (placeWhen(p) ? `<div class="sn">${esc(placeWhen(p))}</div>` : "") +
-    (nameMatch(p, q, l) ? `<div class="sn">also called ${esc(nameMatch(p, q, l))}</div>` : "") + // an old name found by the search (T-043)
-    (hits[0] ? `<div class="sn">${mark(hits[0].text, q)}</div>` : "") +
-    "</li>"
-  );
+/** One row of the list (s1): symbol tile, name, dates, note count; an old name or a note found by the search is shown under it. */
+function exRow(p, hits, l, q) {
+  const li = kit.tpl("t-ex-row"),
+    n = (by[p.id] || []).length,
+    also = nameMatch(p, q, l);
+  li.dataset.id = p.id;
+  kit.fill(li, { name: label(p, l), when: placeWhen(p) || "", count: n, also: also ? "also called " + also : "" });
+  li.querySelector("[data-mark]").append(exIcon(p.type));
+  li.querySelector("[data-mark]").title = typeLabel(p.type, l);
+  kit.show(li.querySelector("[data-nn]"), n > 0);
+  kit.show(li.querySelector("[data-also]"), !!also);
+  const hit = li.querySelector("[data-hit]");
+  kit.show(hit, !!hits[0]);
+  if (hits[0]) exHit(hit, hits[0].text, q);
+  return li;
 }
-// The details of the open place (#detail) live in the dock under the list; the list keeps all its rows and the open one is marked.
+// The open place: ex.mode says where its card is. inline = it replaces its row in the list (s3, s71, s70); dock = under the list (s97); full = the whole panel (s98).
+const ex = { mode: "inline", card: null };
 function placeDetail() {
+  if (typeof kit === "undefined") return; // the node tests run these scripts with a stand-in DOM
   const d = $("#detail");
-  document.querySelectorAll("#list li.on").forEach((x) => x.classList.remove("on"));
+  document.querySelectorAll("#list li.on").forEach((x) => x.classList.remove("on", "sel", "ex-open"));
+  $("#dock").classList.toggle("max", !!cur && ex.mode === "full");
+  document.body.classList.toggle("ex-full", !!cur && ex.mode === "full");
+  document.body.classList.toggle("ex-form", !!cur && ex.mode === "full" && typeof editMk !== "undefined" && !!editMk);
   if (!cur) {
     d.hidden = true;
+    d.replaceChildren();
+    ex.card = null;
     dockSync();
     return;
   }
@@ -91,29 +158,71 @@ function placeDetail() {
     // the place is filtered out of the list: show its row anyway, so the open place always has a row
     const e = $("#list .empty");
     if (e) e.remove();
-    $("#list").insertAdjacentHTML("afterbegin", placeRowHTML(cur, [], $("#lang").value, ""));
+    $("#list").prepend(exRow(cur, [], $("#lang").value, ""));
     li = $("#list li");
   }
-  li.classList.add("on");
-  d.hidden = false;
+  li.classList.add("on"); // the open place is marked in its row (inline: the row is the card)
+  if (ex.mode === "inline") {
+    d.hidden = true;
+    if (ex.card) {
+      li.classList.add("ex-open");
+      li.classList.remove("ex-row"); // the open card is the list item itself, not a row with a card inside
+      li.replaceChildren(ex.card);
+    }
+  } else {
+    li.classList.add("sel");
+    if (ex.card && ex.card.parentNode !== d) d.replaceChildren(ex.card);
+    d.hidden = false;
+  }
   dockSync();
+  exFit();
   revealRow(li);
 }
 /** What run() needs from the sidebar fields (INTERFACES.md I-3). */
 const searchOptions = () => ({ q: $("#q").value, lang: $("#lang").value, sort: $("#sort").value, period: periodBounds(), certainty: state.certainty, sources: state.sources });
+/** The filter button badge, the removable chips with Clear all, and the count line "N places", "N of M places", "N places at c. 85 BCE" (s1, s2, s22, s60). */
+function exHeader(n, nf) {
+  if (typeof kit === "undefined") return;
+  const l = $("#lang").value,
+    fc = $("#fcount"),
+    chips = [
+      ...[...state.types].map((t) => ["type:" + t, typeLabel(t, l)]),
+      ...[...state.certainty].map((k) => ["cert:" + k, CERT_LABELS[k]]),
+      ...[...state.sources].map((id) => ["src:" + id, (sourceById(id) || { title: id }).title]),
+      ...(l ? [["lang", langName(l)]] : []),
+      ...(periodActive() ? [["period", "Period " + exPeriodText()]] : []),
+    ];
+  fc.hidden = !nf;
+  fc.textContent = nf || "";
+  $("#fbtn").classList.toggle("on", nf > 0);
+  $("#fActive").replaceChildren(
+    ...chips.map(([k, t]) => {
+      const c = kit.tpl("t-ex-fchip");
+      kit.fill(c, { label: t });
+      c.querySelector("[data-clear]").dataset.clear = k;
+      return c;
+    }),
+  );
+  $("#activeBar").hidden = !chips.length && !$("#lyActive").children.length;
+  const total = places.length,
+    when = timeActive() ? " at " + dateText({ fmt: "y", ts: timeState.at, mode: "approx", ts_to: null }) : "",
+    count = $("#count");
+  count.replaceChildren(exEl("b", "", String(n)), (n === total || when ? " places" : " of " + total + " places") + when);
+}
+/** "800 – 500 BCE", "from 335" or "until 1236" for the period fields. */
+function exPeriodText() {
+  const a = fields.dateSafe(periodNode("from")),
+    b = fields.dateSafe(periodNode("to"));
+  return spanText(a && !a.error ? a : null, b && !b.error ? b : null);
+}
 function update() {
+  exLangSync();
   const r = run(searchOptions()),
     l = $("#lang").value,
     q = $("#q").value.trim();
-  const nf = state.types.size + state.certainty.size + state.sources.size + (l ? 1 : 0) + (periodActive() ? 1 : 0) + (timeActive() ? 1 : 0) + lyFilterCount();
-  $("#fcount").textContent = nf ? `(${nf})` : "";
-  const chip = (k, t) => `<button class="chip on" data-clear="${k}" title="Remove this filter">${t} ✕</button>`;
-  // the selected types and the language are shown inside Filters, so only the period is repeated here
-  $("#fActive").innerHTML = (periodActive() ? chip("period", "period") : "") + (timeActive() ? chip("time", "Time: " + dateText({ fmt: "y", ts: timeState.at, mode: "exact", ts_to: null })) : "");
-  $("#count").textContent = r.length + " of " + places.length + " places";
-  $("#list").innerHTML = r.length
-    ? r.map(({ p, hits }) => placeRowHTML(p, hits, l, q)).join("")
-    : '<li class="empty">No places match. Try fewer filters.</li>';
+  const nf = state.types.size + state.certainty.size + state.sources.size + (l ? 1 : 0) + (periodActive() ? 1 : 0) + lyFilterCount(); // the moment is not a filter: the count line says "at c. 85 BCE" (s22)
+  exHeader(r.length, nf);
+  if (typeof kit !== "undefined") $("#list").replaceChildren(...(r.length ? r.map(({ p, hits }) => exRow(p, hits, l, q)) : [kit.tpl("t-ex-none")]));
   placeDetail();
   const fc = {
     type: "FeatureCollection",
@@ -139,24 +248,48 @@ function update() {
 $("#activeBar").addEventListener("click", (e) => {
   const k = e.target.closest("[data-clear]") && e.target.closest("[data-clear]").dataset.clear;
   if (!k) return;
+  if (k === "all") return exReset();
   if (k.startsWith("type:")) state.types.delete(k.slice(5));
+  else if (k.startsWith("cert:")) state.certainty.delete(k.slice(5));
+  else if (k.startsWith("src:")) state.sources.delete(k.slice(4));
   else if (k === "lang") $("#lang").value = "";
   else if (k === "period") initPeriod();
   else if (k === "time") return tbOff();
   fillTypes();
   update();
 });
+// the filter button folds the panel of Filters
+// the sort button cycles the hidden #sort (A-Z, By date); its tooltip names the current order
+$("#sortBtn").addEventListener("click", () => {
+  const s = $("#sort");
+  s.value = s.value === "name" ? "date" : "name";
+  s.dispatchEvent(new Event("input", { bubbles: true }));
+});
+$("#sort").addEventListener("input", () => {
+  const d = $("#sort").value === "date";
+  $("#sortBtn").title = "Sort: " + (d ? "By date" : "A–Z") + " (click for " + (d ? "A–Z" : "By date") + ")";
+});
+$("#fbtn").addEventListener("click", () => {
+  const p = $("#fpanel");
+  p.hidden = !p.hidden;
+  $("#fbtn").setAttribute("aria-expanded", String(!p.hidden));
+});
 ["q", "lang", "sort"].forEach((i) =>
   $("#" + i).addEventListener("input", update),
 );
-// the period filter: two date fields (dfWire first, so a changed format is redrawn before the list is refiltered)
+// one format for both fields: a format chosen in one is copied to the other
+["from", "to"].forEach((which) =>
+  $(which === "from" ? "#fFrom" : "#fTo").addEventListener("change", () => {
+    const a = periodNode(which),
+      b = periodNode(which === "from" ? "to" : "from");
+    if (a && b && a.dataset.fmt !== b.dataset.fmt) fields.dateSetFmt(b, a.dataset.fmt);
+  }),
+);
+// the period filter: two date fields
 initPeriod();
-["#fFrom", "#fTo"].forEach((s) => {
-  dfWire($(s));
-  ["input", "change"].forEach((ev) => $(s).addEventListener(ev, update));
-});
+["#fFrom", "#fTo"].forEach((id) => ["input", "change"].forEach((ev) => $(id).addEventListener(ev, update)));
 $("#typeChips").addEventListener("click", (e) => {
-  const t = e.target.closest(".chip");
+  const t = e.target.closest("[data-t]");
   if (!t) return;
   state.types.has(t.dataset.t)
     ? state.types.delete(t.dataset.t)
@@ -178,24 +311,26 @@ $("#srcChips").addEventListener("click", (e) => {
   fillEvidence();
   update();
 });
-$("#reset").onclick = () => {
+/** Clears the search and every filter (Clear all, Reset filters). */
+function exReset() {
   ["q", "lang"].forEach((i) => ($("#" + i).value = ""));
   initPeriod();
   state.types.clear();
   state.certainty.clear();
   state.sources.clear();
   lyClearFilters();
-  $("#geo").innerHTML = "";
+  $("#geo").replaceChildren();
   searchFieldSync();
   fillTypes();
   update();
-};
+}
 $("#fit").onclick = () => {
   AHM.map.fitTo(run(searchOptions()).map(({ p }) => [p.lon, p.lat]));
 };
 $("#list").addEventListener("click", (e) => {
+  if (e.target.closest("[data-ex=reset]")) return exReset();
   const li = e.target.closest("li[data-id]");
-  if (!li || e.detail > 1) return; // the second click of a double click is left to the dblclick handler
+  if (!li || e.target.closest(".ex-card") || e.detail > 1) return; // the card has its own buttons; the second click of a double click is left to dblclick
   if (cur && cur.id === li.dataset.id && !editMk) closeDetail(); // a second click on the open place folds it
   else show(li.dataset.id);
 });
@@ -217,24 +352,13 @@ $("#list").addEventListener("dblclick", (e) => {
   if (li && !lyState.editing) focusPlace(li.dataset.id);
 });
 // ---- selected point on the map ----
-const edit = (...a) => (AHM_CONFIG.canEdit ? a : []); // add/edit buttons only for people who may change data
-const editHint = AHM_CONFIG.canEdit
-  ? ""
-  : '<div class="sn">' +
-    (AHM_CONFIG.loggedIn
-      ? "Adding places and notes is limited to administrators."
-      : `<a href="${AHM_CONFIG.loginUrl}">Log in</a> to add places and notes.`) +
-    "</div>";
-const btns = (...a) =>
-  a
-    .map(([k, t, c]) => `<button data-act="${k}"${c ? ` class="${c}"` : ""}>${t}</button>`)
-    .join(" ");
 // A click on an empty point of the map opens a small menu at that point (map.js): add place, route from, route to.
 const pointActions = (p) => [
   ...(p && p.shapes && p.shapes.length ? [{ id: "border", icon: "area", label: "Open border: " + shapeName(shapeById(p.shapes[0].id), $("#lang").value) }] : []),
   ...(AHM_CONFIG.canEdit ? [{ id: "add", icon: "plus", label: "Add place here" }] : []),
   { id: "from", icon: "route-from", label: "Route from here" },
   { id: "to", icon: "route-to", label: "Route to here" },
+  ...(AHM_CONFIG.canEdit ? [] : [{ id: "add", icon: "lock", label: "Add place here", disabled: true }]), // shown, greyed, with the reason below
 ];
 let pickBusy = false; // "add" opened the dialog: the grey pin stays until the dialog closes
 function pickPoint(p) {
@@ -251,8 +375,7 @@ AHM.on("map:menu", ({ action }) => {
     return shOpen(id);
   }
   if (action === "add") {
-    pickBusy = true;
-    openDlg("place", pick);
+    newPlace(pick);
   } else act(action, pick);
 });
 AHM.on("map:menu-close", () => {
@@ -265,206 +388,285 @@ $("#dlg").addEventListener("close", () => {
   pick = null;
   AHM.map.setPick(null);
 });
-// ---- place details (open in the list, under the place; the map does not move) ----
-const iconBtn = (act, icon, text, extra = "", cls = "") =>
-  `<button type="button" class="icon-btn${cls ? " " + cls : ""}" data-act="${act}" ${extra} title="${text}" aria-label="${text}">${AHM.icons.svg(icon, 16)}</button>`;
-// The header of the place card: type marker (its title is the type), name, then edit / route from / route to / close.
-const placeHeadHTML = (p, l) =>
-  `<div class="dock-head"><span class="tmark" title="${esc(typeLabel(p.type, l))}">${typeIcon(p.type)}</span>` +
-  `<h3 class="dock-title">${esc(label(p, l))}</h3><span class="dock-btns">` +
-  (AHM_CONFIG.canEdit ? iconBtn("editplace", "pencil", "Edit place") : "") +
-  iconBtn("from", "route-from", "Route from here") +
-  iconBtn("to", "route-to", "Route to here") +
-  iconBtn("dockmax", "chevron-down", dockFull ? "Smaller panel" : "Larger panel") +
-  iconBtn("closedetail", "close", "Close") +
-  "</span></div>";
-// The dock can take the whole panel (hiding the list) while a long note is read; the choice is remembered.
-// (dockFull, not dockMax: dockMax() is the height limit of the drag-handle above.)
-let dockFull = false;
-try {
-  dockFull = localStorage.getItem("ahm-dock-max") === "1";
-} catch (e) {}
-$("#dock").classList.toggle("max", dockFull);
-function setDockFull(v) {
-  dockFull = v;
-  $("#dock").classList.toggle("max", v);
-  try {
-    localStorage.setItem("ahm-dock-max", v ? "1" : "0");
-  } catch (e) {}
-  const b = $("#detail [data-act=dockmax]");
-  if (b) {
-    b.title = v ? "Smaller panel" : "Larger panel";
-    b.setAttribute("aria-label", b.title);
-    requestAnimationFrame(fitNotes);
+// ---- the place card (one template, t-ex-card, in three places: s3/s71/s70 inline, s97 dock, s98 whole panel) ----
+const evCert = (p) => [p.certainty ? CERT_LABELS[p.certainty] : "", p.radius_m ? "about " + radiusText(p.radius_m) : ""].filter(Boolean).join(", ");
+/** Fills the card for place p in the given mode from the cached notes (ex.data). */
+function exBuild(p, mode) {
+  const l = $("#lang").value,
+    can = AHM_CONFIG.canEdit,
+    { ns, inLang, scope } = ex.data,
+    card = kit.tpl("t-ex-card");
+  card.dataset.mode = mode;
+  card.dataset.id = p.id;
+  kit.fill(card, { name: label(p, l), when: placeWhen(p) || "", count: inLang.length, notes: `Notes · ${inLang.length}` });
+  const mk = card.querySelector("[data-mark]");
+  mk.append(exIcon(p.type));
+  mk.title = typeLabel(p.type, l);
+  card.querySelectorAll("[data-in]").forEach((el) => (el.hidden = !el.dataset.in.split(" ").includes(mode)));
+  card.querySelectorAll("[data-can]").forEach((el) => (el.hidden = el.hidden || !can));
+  card.querySelector(".ex-h").setAttribute("aria-expanded", "true");
+  // the names, each with its language tag (no dots between)
+  card.querySelector("[data-names]").append(
+    ...p.names
+      .filter((n) => !l || n.lang === l)
+      .map((n) => {
+        const s = kit.tpl("t-ex-name");
+        kit.fill(s, { name: n.name, lang: n.lang });
+        s.firstElementChild.lang = n.lang;
+        return s;
+      }),
+  );
+  // certainty, radius and sources (T-046)
+  const cert = evCert(p),
+    srcs = (p.sources || []).map(sourceById).filter(Boolean),
+    certEl = card.querySelector("[data-cert]"),
+    srcEl = card.querySelector("[data-srcs]");
+  kit.show(certEl, !!cert);
+  certEl.textContent = cert ? "Certainty: " + cert : "";
+  kit.show(srcEl, !!srcs.length);
+  card.querySelector("[data-srclist]").append(
+    ...srcs.flatMap((s, i) => {
+      const x = /^https?:\/\//i.test(s.url || "") ? exEl("a", "", s.title) : exEl("span", "", s.title);
+      if (x.tagName === "A") Object.assign(x, { href: s.url, target: "_blank", rel: "noopener noreferrer" });
+      x.title = s.citation || "";
+      return i ? ["; ", x] : [x];
+    }),
+  );
+  // layers (chips with a colour dot and x) and the "Add to a layer" menu
+  const mine = layers.filter((x) => lyMembers[x.id].has(p.id)),
+    others = layers.filter((x) => !lyMembers[x.id].has(p.id));
+  const secs = fields.layerSection(
+    mine.map((x) => ({ id: x.id, name: lyName(x, l), color: x.color })),
+    others.map((x) => ({ id: x.id, name: lyName(x, l), color: x.color || "var(--ahm-muted)" })),
+    { can, onOpen: (lid) => (closeDetail(), lyOpen(lid)), onLeave: (lid) => exLayerChange({ id: lid, op: "remove" }), onAdd: (lid) => exLayerChange({ id: lid, op: "add" }) },
+  );
+  card.querySelector("[data-layers]").replaceChildren(secs);
+  const add = secs.querySelector("[data-addto] details");
+  // routes through the place, and the two route shortcuts
+  const through = typeof shapes !== "undefined" ? routesThrough(shapes.filter(isRoute), p.id) : [];
+  card.querySelector("[data-rtchips]").append(
+    ...through.map((r) => {
+      const b = kit.tpl("t-ex-rtchip");
+      kit.fill(b, { label: shapeName(r, l) });
+      b.dataset.rid = r.id;
+      return b;
+    }),
+  );
+  kit.show(card.querySelector("[data-noroute]"), !through.length);
+  // notes of the place; when a layer is open only its notes are shown, with a line to show all
+  const scopeEl = card.querySelector("[data-scope]");
+  kit.show(scopeEl, !!scope);
+  if (scope) kit.fill(scopeEl, { scope: `Notes of the layer${scope.length > 1 ? "s" : ""} ${scope.map((id) => lyName(lyById(id), l)).join(", ")} (${ns.length} of ${inLang.length}) ·` });
+  noteList(card.querySelector("[data-notes]"), {
+    key: "place",
+    items: ns.map((n) => ({ id: n.id, title: n.title, lang: n.lang, when: n.date ? dateText(n.date) : "", text: String(noteText[n.id] ?? n.text).trim() })),
+    can,
+    managed: true,
+    after: exFit,
+  });
+  kit.show(card.querySelector("[data-nonotes]"), !ns.length);
+  // visitors: the lock line instead of the add buttons
+  const lock = card.querySelector("[data-lock]");
+  lock.hidden = can || !lock.dataset.in.split(" ").includes(mode);
+  if (!can) {
+    const msg = lock.querySelector("[data-lockmsg]");
+    if (AHM_CONFIG.loggedIn) msg.textContent = "Adding places and notes is limited to administrators.";
+    else {
+      const a = exEl("a", "", "Log in");
+      a.href = AHM_CONFIG.loginUrl;
+      msg.append("Adding places and notes is limited to administrators. ", a);
+    }
   }
+  return card;
 }
 let showSeq = 0;
-async function show(id) {
+/** Opens place `id` as the inline card (or in the given mode); the notes are loaded first, so the card appears whole. */
+async function show(id, mode) {
   const p = places.find((x) => x.id === id);
   if (!p) return;
   if (lyState.editing) return lyToggleMember(id); // choosing places for a layer
   if (curTab !== "explore") tab("explore"); // the list lives in the Explore tab
   stopEditPlace();
   AHM.map.hideMenu(); // a chosen place replaces the point menu and its pin
+  const l = $("#lang").value,
+    scope = lyScope(id, true),
+    inLang = (by[id] || []).filter((n) => !l || n.lang === l),
+    ns = inLang
+      .filter((n) => lyNoteVisible(n, scope))
+      .sort((a, b) => byDateKey({ date_from: a.date }, { date_from: b.date }) || a.title.localeCompare(b.title)),
+    seq = ++showSeq;
+  if (!cur || cur.id !== id) ex.mode = "inline"; // another place starts as the inline card
+  if (mode) ex.mode = mode;
   cur = p;
-  const seq = ++showSeq;
-  AHM.state.set('selected', p.id);
-  const l = $("#lang").value;
-  const scope = lyScope(id, true),
-    inLang = (by[id] || []).filter((n) => !l || n.lang === l);
-  const ns = inLang
-    .filter((n) => lyNoteVisible(n, scope))
-    .sort((a, b) => byDateKey({ date_from: a.date }, { date_from: b.date }) || a.title.localeCompare(b.title));
-  const oldBody = $("#detail .dock-body"),
-    keepScroll = oldBody && shownId === p.id ? oldBody.scrollTop : 0; // the same place redrawn: stay where the reader was
-  $("#detail").innerHTML = placeHeadHTML(p, l); // the new header at once: no frame shows the previous place
-  placeDetail();
-  history.replaceState(null, "", "#place-" + id);
-  const bodies = await Promise.all(
-    ns.map((n) => loadNoteBody(n).catch(() => n.text)),
-  );
+  AHM.state.set("selected", p.id);
+  const bodies = await Promise.all(ns.map((n) => loadNoteBody(n).catch(() => n.text)));
   if (seq !== showSeq) return; // another place was chosen while the notes were loading
   noteText = {};
   ns.forEach((n, i) => (noteText[n.id] = bodies[i]));
   if (shownId !== p.id) noteOpen.clear(); // another place: its notes start folded
+  ex.fresh = shownId !== p.id; // a card for a new place opens with the height animation
   shownId = p.id;
-  $("#detail").innerHTML =
-    placeHeadHTML(p, l) +
-    `<div class="dock-body"><p class="names">` +
-    p.names
-      .filter((n) => !l || n.lang === l)
-      .map((n) => `<span lang="${esc(n.lang)}">${esc(n.name)}</span> <span class="sn">[${esc(n.lang)}]</span>`)
-      .join(" · ") +
-    "</p>" +
-    evidenceHTML(p) + // certainty, radius and sources (T-046)
-    lyPlaceHTML(p) +
-    rtPlaceHTML(p) +
-    lyScopeHTML(scope, ns.length, inLang.length) +
-    (ns.length > 1
-      ? `<div class="note-tools" hidden><span class="sn">${ns.length} notes</span><button type="button" class="note-all" data-note-all></button></div>`
-      : "") +
-    (ns.map((n, i) => noteHTML(n, bodies[i])).join("") || '<p class="sn">No notes yet.</p>') +
-    editHint +
-    `</div><div class="dock-foot">` +
-    btns(...edit(["note", "Add note", "primary"])) +
-    "</div>";
-  fitNotes();
-  const body = $("#detail .dock-body");
-  if (body && keepScroll) body.scrollTop = keepScroll;
+  ex.data = { ns, inLang, scope };
+  exRender();
+  history.replaceState(null, "", "#place-" + id);
 }
-// ---- long notes: a folded preview with a "more…" toggle, so one long note never buries the rest of the place ----
-const NOTE_LINES = 6; // lines of a folded note
-const noteOpen = new Set(); // ids of long notes the reader has opened; kept while the panel is redrawn
-let shownId = null; // the place whose details are drawn
-// Paragraphs are separated by a blank line; a single line break inside one is kept.
-const para = (t) =>
-  String(t)
-    .trim()
-    .split(/\n\s*\n/)
-    .filter((x) => x.trim())
-    .map((x) => "<p>" + esc(x.trim()).replace(/\n/g, "<br>") + "</p>")
-    .join("");
-const noteHTML = (n, text) =>
-  `<div class="note" data-nid="${esc(n.id)}" lang="${esc(n.lang)}"><div class="note-head"><div class="note-meta"><b>${esc(n.title)}</b> <span class="sn">${n.date ? esc(dateText(n.date)) + " · " : ""}${esc(langName(n.lang))}</span></div>${AHM_CONFIG.canEdit ? iconBtn("editnote", "pencil", "Edit note", `data-id="${esc(n.id)}"`, "sm") : ""}</div><div class="note-body" id="nb-${esc(n.id)}">${para(text)}</div><button type="button" class="note-more" hidden aria-expanded="false" aria-controls="nb-${esc(n.id)}" data-note-toggle></button></div>`;
-const reduceMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-const lineHeightOf = (el) => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.45;
-function noteLabels(note) {
-  const open = noteOpen.has(note.dataset.nid),
-    btn = note.querySelector(".note-more");
-  btn.textContent = open ? "less" : "more…";
-  btn.setAttribute("aria-expanded", String(open));
-}
-// Measure every note: only a note that is really longer than the fold gets the toggle (a short one is shown whole).
-function fitNotes() {
-  const root = $("#detail");
-  if (!root) return;
-  let longs = 0;
-  root.querySelectorAll(".note").forEach((note) => {
-    const body = note.querySelector(".note-body"),
-      btn = note.querySelector(".note-more");
-    if (!body || !btn) return;
-    body.classList.remove("is-clamped");
-    body.style.maxHeight = "";
-    const long = body.scrollHeight > lineHeightOf(body) * (NOTE_LINES + 2); // folding must hide at least two lines to be worth a toggle
-    note.classList.toggle("is-long", long);
-    btn.hidden = !long;
-    if (long) {
-      longs++;
-      body.classList.toggle("is-clamped", !noteOpen.has(note.dataset.nid));
-      noteLabels(note);
-    }
-  });
-  const tools = root.querySelector(".note-tools");
-  if (tools) {
-    tools.hidden = longs < 2;
-    const all = tools.querySelector("[data-note-all]"),
-      anyFolded = [...root.querySelectorAll(".note.is-long")].some((n) => !noteOpen.has(n.dataset.nid));
-    all.textContent = anyFolded ? "Expand all" : "Collapse all";
+/** Draws the card again for the current mode from the cached notes (a mode change needs no new load). */
+function exRender() {
+  if (typeof kit === "undefined" || !cur || !ex.data) return; // the node tests run these scripts with a stand-in DOM
+  const keep = ex.card && ex.card.querySelector(".ex-b"),
+    top = keep ? keep.scrollTop : 0;
+  ex.card = exBuild(cur, ex.mode);
+  if (ex.fresh && ex.mode === "inline" && exAnimates()) {
+    ex.card.dataset.anim = ""; // @starting-style gives the body its closed height for the first frame
+    setTimeout(() => ex.card && delete ex.card.dataset.anim, 320);
   }
+  ex.fresh = false;
+  update(); // draws the list again (the row of the open place is the card, or a plain row) and mounts the card
+  const body = $("#detail .ex-b");
+  if (body && top) body.scrollTop = top;
 }
-// Open or fold one note; animated unless the reader prefers less motion.
-function setNote(note, open, animate = true) {
-  const id = note.dataset.nid,
-    body = note.querySelector(".note-body"),
-    foldPx = Math.round(lineHeightOf(body) * NOTE_LINES);
-  open ? noteOpen.add(id) : noteOpen.delete(id);
-  noteLabels(note);
-  const done = () => {
-    body.classList.remove("anim");
-    body.style.maxHeight = "";
-    body.classList.toggle("is-clamped", !open);
+/** The body animates its height only where interpolate-size exists and the reader allows motion. */
+const exAnimates = () => typeof CSS !== "undefined" && CSS.supports("interpolate-size: allow-keywords") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** A second click on the open place folds the card (height animation), then closes it. */
+function exFold() {
+  const card = ex.card;
+  if (!card || !exAnimates()) return closeDetail();
+  if (card.dataset.closing !== undefined) return;
+  card.dataset.closing = "";
+  card.querySelector(".ex-h").setAttribute("aria-expanded", "false");
+  const body = card.querySelector(".ex-b");
+  let done = false;
+  const end = () => {
+    if (done) return;
+    done = true;
+    closeDetail();
   };
-  if (!animate || reduceMotion()) return done();
-  body.classList.add("anim", "is-clamped");
-  if (open) {
-    body.style.maxHeight = foldPx + "px";
-    void body.offsetHeight; // start from the fold
-    body.style.maxHeight = body.scrollHeight + "px";
-  } else {
-    body.classList.remove("is-clamped");
-    body.style.maxHeight = body.scrollHeight + "px";
-    body.classList.add("is-clamped");
-    void body.offsetHeight;
-    body.style.maxHeight = foldPx + "px";
-    const scroller = $("#detail .dock-body");
-    if (scroller && note.getBoundingClientRect().top < scroller.getBoundingClientRect().top)
-      note.scrollIntoView({ block: "start", behavior: "smooth" }); // the head of a note folded from far below is brought back into view
-  }
-  let ended = false;
-  const finish = () => (ended ? 0 : ((ended = true), done()));
-  body.addEventListener("transitionend", finish, { once: true });
-  setTimeout(finish, 400); // in case no transition event comes (display change, hidden tab)
+  body.addEventListener("transitionend", end, { once: true });
+  setTimeout(end, 320);
 }
-$("#detail").addEventListener("click", (e) => {
-  const t = e.target.closest("[data-note-toggle], [data-note-all]");
-  if (!t) return;
-  if (t.hasAttribute("data-note-all")) {
-    const notesEl = [...$("#detail").querySelectorAll(".note.is-long")],
-      open = notesEl.some((n) => !noteOpen.has(n.dataset.nid)); // any folded: open all; else fold all
-    notesEl.forEach((n) => setNote(n, open));
-    setTimeout(fitNotes, 420);
-  } else {
-    const note = t.closest(".note");
-    setNote(note, !noteOpen.has(note.dataset.nid));
-    setTimeout(fitNotes, 420); // refresh the "Expand all / Collapse all" label
-  }
-});
+function exMode(mode) {
+  ex.mode = mode;
+  exRender();
+  try {
+    localStorage.setItem("ahm-dock-max", mode === "full" ? "1" : "0");
+  } catch (e) {}
+}
+// ---- long notes: clamped to 3 lines (CSS), "Show more" only on a note that really is longer ----
+const noteOpen = new Set(); // ids of long notes the reader has opened; kept while the card is redrawn
+let shownId = null; // the place whose card is drawn
+function exFit() {
+  const root = ex.card;
+  if (!root) return;
+  let longs = 0,
+    folded = 0;
+  root.querySelectorAll(".ex-note").forEach((note) => {
+    const open = noteOpen.has(note.dataset.nid),
+      long = fields.noteFit(note, open);
+    if (long) longs++;
+    if (long && !open) folded++;
+  });
+  const all = root.querySelector("[data-ex=expandall]");
+  if (!all) return; // the edit form has replaced the body of the card: no notes to fit
+  all.hidden = !longs;
+  all.querySelector("[data-bind=alllabel]").textContent = folded ? "Expand all" : "Collapse all";
+  all.setAttribute("aria-expanded", String(!folded));
+}
 // A narrower or wider sidebar re-wraps the text: measure the notes again (only when the width really changed).
-{
+if (typeof ResizeObserver !== "undefined") {
   let lastW = 0,
     raf = 0;
   new ResizeObserver(() => {
-    const w = $("#detail").clientWidth;
+    const w = $("#side").clientWidth;
     if (!w || w === lastW) return;
     lastW = w;
     cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(fitNotes);
-  }).observe($("#detail"));
+    raf = requestAnimationFrame(exFit);
+  }).observe($("#side"));
+}
+async function exLayerChange(body) {
+  try {
+    await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: body.id, [body.op]: [cur.id] } });
+    await lyReload();
+    show(cur.id);
+  } catch (x) {
+    dialogs.toast(x.message, "error");
+  }
+}
+const exPoint = () => ({ lon: cur.lon, lat: cur.lat, name: label(cur, $("#lang").value) });
+// one delegated handler for every button of the card, in whichever place it sits
+$("#side").addEventListener("click", (e) => {
+  const b = e.target.closest(".ex-card [data-ex]");
+  if (!b || !cur) return;
+  const a = b.dataset.ex,
+    id = b.closest("[data-lid]") ? b.closest("[data-lid]").dataset.lid : b.dataset.lid;
+  if (a === "noteall") {
+    e.preventDefault();
+    lyState.noteAll = true;
+    show(cur.id);
+  } else if (a === "head") {
+    if (ex.mode === "inline" && !editMk) exFold(); // a second click on the open place folds it
+  } else if (a === "size") exMode(ex.mode === "inline" ? "dock" : ex.mode === "dock" ? "full" : "dock");
+  else if (a === "close") closeDetail();
+  else if (a === "edit") {
+    exMode("dock");
+    editPlace(cur);
+  } else if (a === "from" || a === "to") act(a, exPoint());
+  else if (a === "locate") AHM.map.focusPlace(cur.id);
+  else if (a === "addnote") exNoteForm(null);
+  else if (a === "editnote") exNoteForm(notes.find((n) => n.id === b.dataset.id));
+  else if (a === "delnote") exDeleteNote(notes.find((n) => n.id === b.dataset.id), b.closest("[data-note]"));
+  else if (a === "openroute") rtOpen(b.dataset.rid, true);
+  else if (a === "startroute") {
+    tab("routes");
+    rtStartDraw({ mode: "new", startPlace: cur.id });
+  } else if (a === "findpath") {
+    rts.open = null;
+    tab("routes");
+    $("#rtFinder").open = true;
+    $("#rtFrom").value = ([...rtKeys()].find(([, pid]) => pid === cur.id) || [""])[0];
+    $("#rtTo").focus();
+  } else if (a === "more") {
+    const n = b.closest(".ex-note");
+    noteOpen.has(n.dataset.nid) ? noteOpen.delete(n.dataset.nid) : noteOpen.add(n.dataset.nid);
+    exFit();
+  } else if (a === "expandall") {
+    const open = [...ex.card.querySelectorAll(".ex-note")].some((n) => !noteOpen.has(n.dataset.nid));
+    ex.card.querySelectorAll(".ex-note").forEach((n) => (open ? noteOpen.add(n.dataset.nid) : noteOpen.delete(n.dataset.nid)));
+    exFit();
+  }
+});
+/** The note form of the open place (s046 edit inline, s067 new note on the whole panel), in the notes of the card. */
+function exNoteForm(note) {
+  if (!cur || !ex.card) return;
+  const l = $("#lang").value,
+    mine = layers.filter((x) => lyMembers[x.id].has(cur.id)).sort((a, b) => lyName(a, l).localeCompare(lyName(b, l))),
+    ctx = [...(lyState.open ? [lyState.open] : []), ...lyState.only],
+    o = {
+      title: (note ? "Edit note" : "New note") + " · " + label(cur, l),
+      note,
+      layers: mine.map((x) => ({ id: x.id, name: lyName(x, l) })),
+      checked: note ? note.layers || [] : ctx.filter((id) => mine.some((x) => x.id === id)),
+      save: async (n, ids) => {
+        n.layers = ids;
+        await saveAndShow({ place_id: cur.id, note: n });
+      },
+      cancel: () => show(cur.id),
+    };
+  // new or edited, the form opens in place of the notes list inside the card: nothing else on the panel moves
+  o.hide = ["[data-nonotes]", "[data-scope]", '[data-ex="addnote"]', '[data-ex="expandall"]'].map((q) => ex.card.querySelector(q));
+  return noteOpenIn(ex.card.querySelector("[data-notes]"), o);
+}
+/** The trash of a note (s68): asks first. The server has no place-note delete yet (request in the report), so a "yes" only says so. */
+async function exDeleteNote(n, row) {
+  if (!n || !row || typeof dialogs === "undefined") return;
+  if (await noteAsk(row, `Delete the note “${n.title}”? It is removed from this place.`)) dialogs.toast("Deleting a place note is not supported by the server yet.", "error");
 }
 function closeDetail() {
   stopEditPlace();
   cur = null;
-  AHM.state.set('selected', null);
+  ex.mode = "inline";
+  ex.data = ex.card = null;
+  AHM.state.set("selected", null);
   update(); // folds the details and removes the highlight of the row
   history.replaceState(null, "", location.pathname + location.search);
 }
