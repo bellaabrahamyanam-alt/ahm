@@ -386,7 +386,7 @@ scenario('ui-routes browser: nothing overflows at 400 px, nor in a 320 px panel;
       document.querySelector('aside').style.width = px + 'px';
       shapes.find((s) => s.id === 'mt').names[0].name = 'A very long route name '.repeat(6);
       update();
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // the pinned bar takes the new panel width from a ResizeObserver (kit.js), one frame later
+      await new Promise((r) => window.requestAnimationFrame(() => window.requestAnimationFrame(r))); // the pinned bar takes the new panel width from a ResizeObserver (kit.js), one frame later
     }, w);
     const wide = () => pg.evaluate(() => [...document.querySelectorAll('#tab-routes *')].filter((e) => e.offsetParent && !e.closest('.rt-chips, .ahm-pills, .sr-only, .ahm-sr') && e.getBoundingClientRect().right > document.querySelector('aside').getBoundingClientRect().right + 1).map((e) => e.tagName + '.' + e.className));
     eq([], await wide(), 'list at ' + w);
