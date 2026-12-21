@@ -382,10 +382,11 @@ scenario('ui-routes browser: states: nothing yet, loading, could not load and Tr
 
 scenario('ui-routes browser: nothing overflows at 400 px, nor in a 320 px panel; long names stay on one line', async (pg) => {
   for (const w of [400, 320]) {
-    await pg.evaluate((px) => {
+    await pg.evaluate(async (px) => {
       document.querySelector('aside').style.width = px + 'px';
       shapes.find((s) => s.id === 'mt').names[0].name = 'A very long route name '.repeat(6);
       update();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // the pinned bar takes the new panel width from a ResizeObserver (kit.js), one frame later
     }, w);
     const wide = () => pg.evaluate(() => [...document.querySelectorAll('#tab-routes *')].filter((e) => e.offsetParent && !e.closest('.rt-chips, .ahm-pills, .sr-only, .ahm-sr') && e.getBoundingClientRect().right > document.querySelector('aside').getBoundingClientRect().right + 1).map((e) => e.tagName + '.' + e.className));
     eq([], await wide(), 'list at ' + w);
