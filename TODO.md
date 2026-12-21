@@ -215,6 +215,9 @@ Waits for T-003 and T-001.
 
 ## Done
 
+- [x] T-107 feat(notes): one inline note form and one note list for places, layers, borders, routes and rivers, with shared UI fixes and T-094 from v2 (2026-12-21, #73)
+  Stored note data, HTTP answers and `service/store.php` unchanged. Accepted gaps: no server delete for place notes (error toast), delete is an inline question bar, new note opens inline.
+  Approved: 2026-12-21 owner, in the chat: "approve it" and "I want you to merge it" (covers the protected files touched: `tools/domains.json` (first approved in the chat on 2026-12-18), `.github/CODEOWNERS`, `AGENTS.md`, `tests/js/contract.test.js`).
 - [x] T-094 fix: panel reopens at its width, rail keeps its logo, tabs keep their open cards, one confirm bar, base map tiles keep their size (2026-12-11)
   My pinned-bar code overwrote --side-w, the width variable of the layout: after a collapse the panel reopened at 60 px (now --pin-w); the 280 px minimum of the header pushed the logo out of the rail (now only while open); Borders and Rivers each keep their open card; dialogs.confirm is a bar pinned at the bottom of the panel, the same as Delete this river (the modal dialog is gone); the base map tiles wrap instead of shrinking. Verify: node tests/js/run.js.
 - [x] T-093 fix: one dropdown for every select, one form bar, open cards stay open, confirm as a popup, narrow panels (2026-12-11)
