@@ -98,3 +98,73 @@ test('data: loadTypes: a store without types.json (404) means "no types", and a 
   p.ctx.fetch = async () => ({ ok: true, status: 200, json: async () => ({ version: 1, types: [{ code: 'city' }] }) });
   eq([{ code: 'city' }], J(await p.X('loadTypes()')));
 });
+
+// ---- js/config.js: the URLs the client talks to. In the forum the page controller gives them ready-made (window.AHM_BACKEND); in
+// development they are fixed paths. A wrong key here is a silent 404 in production, so both modes are pinned, key by key. ----
+const CFG_SRC = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'app', 'js', 'config.js'), 'utf8');
+
+/** runs config.js as a page does (a classic script) with the given window.AHM_BACKEND and query string; returns AHM_CONFIG */
+function cfgLoad(backend, search = '') {
+  const sb = { location: { search }, performance: {} };
+  sb.window = sb;
+  if (backend) sb.AHM_BACKEND = backend;
+  require('vm').createContext(sb);
+  return require('vm').runInContext(CFG_SRC + '\n;AHM_CONFIG', sb, { filename: 'config.js' });
+}
+
+const CFG_FORUM = {
+  canEdit: 1, loggedIn: 1, loginUrl: '/ucp.php?mode=login', canOverlay: 0, canLanguage: '', canTypeAdmin: true, canLayerAdmin: false,
+  places: '/p', notesIndex: '/ni', note: '/note/{place}/{id}', save: '/s', languages: '/l', languageSave: '/ls', types: '/t', typeSave: '/ts',
+  typeDelete: '/td', overlays: '/o', overlayImage: '/oi/{id}', overlaySave: '/os', overlayUpload: '/ou/{id}', overlayDelete: '/od',
+  layers: '/ly', layerNotesIndex: '/lni', categories: '/c', layerSave: '/lys', layerDelete: '/lyd', categorySave: '/cs',
+  sources: '/src', sourceSave: '/srcs', shapes: '/sh', shapeSave: '/shs', shapeDelete: '/shd',
+};
+const CFG_KEYS = ['places', 'notesIndex', 'note', 'save', 'languages', 'languageSave', 'types', 'typeSave', 'typeDelete', 'layers', 'layerNotesIndex', 'categories', 'layerSave', 'layerDelete', 'categorySave', 'sources', 'sourceSave', 'shapes', 'shapeSave', 'shapeDelete', 'overlays', 'overlayImage', 'overlaySave', 'overlayUpload', 'overlayDelete'];
+
+test('config (development): fixed paths, every key of the forum mode exists, the builders fill their placeholders', () => {
+  const c = cfgLoad(null);
+  eq(CFG_KEYS.slice().sort(), Object.keys(c.url).sort(), 'the same keys in both modes');
+  eq('data/places.geojson', c.url.places);
+  eq('data/notes/p1/n1.md', c.url.note('p1', 'n1'));
+  eq('data/overlays/map.png', c.url.overlayImage({ file: 'map.png' }));
+  eq('/api/overlay/upload/abc', c.url.overlayUpload('abc'));
+  for (const k of CFG_KEYS) ok(typeof c.url[k] === 'string' || typeof c.url[k] === 'function', k + ' is a string or a builder');
+  for (const k of ['save', 'languageSave', 'typeSave', 'typeDelete', 'layerSave', 'layerDelete', 'categorySave', 'sourceSave', 'shapeSave', 'shapeDelete', 'overlaySave', 'overlayDelete']) {
+    ok(/^\/api\//.test(c.url[k]), k + ' posts to /api/...');
+  }
+});
+
+test('config (development): everything may be done, features come from the query string', () => {
+  const c = cfgLoad(null);
+  for (const k of ['canEdit', 'loggedIn', 'canOverlay', 'canLanguage', 'canTypeAdmin', 'canLayerAdmin']) eq(true, c[k], k);
+  ok(Array.isArray(c.features) && c.features.length > 0 && c.features.every((f) => typeof f === 'string'), 'a default list of feature names');
+  eq([], cfgLoad(null, '?features=').features, '?features= switches all off');
+  eq(['a', 'b'], cfgLoad(null, '?x=1&features=a,b').features, 'a list');
+  eq(['a b', 'c'], cfgLoad(null, '?features=a%20b,c,').features, 'decoded, empty names dropped');
+});
+
+test('config (forum): the URLs are the ones the page controller sent; {place}, {id} are filled', () => {
+  const c = cfgLoad(CFG_FORUM);
+  for (const k of CFG_KEYS) {
+    if (k === 'note' || k === 'overlayImage' || k === 'overlayUpload') continue;
+    eq(CFG_FORUM[k], c.url[k], k);
+  }
+  eq('/note/PL/NO', c.url.note('PL', 'NO'));
+  eq('/oi/OV', c.url.overlayImage({ id: 'OV', file: 'ignored.png' }));
+  eq('/ou/OV', c.url.overlayUpload('OV'));
+});
+
+test('config (forum): rights are booleans (a missing or empty value is false, never undefined); features come only from the backend', () => {
+  const c = cfgLoad(CFG_FORUM);
+  eq(true, c.canEdit);
+  eq(true, c.loggedIn);
+  eq(false, c.canOverlay, '0');
+  eq(false, c.canLanguage, 'empty string');
+  eq(true, c.canTypeAdmin);
+  eq(false, c.canLayerAdmin);
+  eq('/ucp.php?mode=login', c.loginUrl);
+  const guest = cfgLoad({});
+  for (const k of ['canEdit', 'loggedIn', 'canOverlay', 'canLanguage', 'canTypeAdmin', 'canLayerAdmin']) eq(false, guest[k], 'a guest: ' + k);
+  eq([], guest.features, 'no features unless the backend sends them');
+  eq(['x'], cfgLoad({ features: ['x'] }, '?features=y').features, 'the query string does not switch features on in the forum');
+});
