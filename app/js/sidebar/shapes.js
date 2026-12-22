@@ -60,11 +60,6 @@ function shIconSrc(type) {
   }
   return (shIcons['src:' + type] = c.toDataURL());
 }
-/** The same marker as an <img> string (routes.js and admin.js still build markup from strings). */
-function shIcon(type) {
-  return shIcons[type] || (shIcons[type] = `<img class="ti" alt="" width="16" height="16" src="${shIconSrc(type)}">`);
-}
-
 /** The marker of a type as an <img> element. With a kind ("area" or "line") it is the tile picture of the list rows: a hexagon with the pale fill of the type, or a wavy line. */
 function shIconNode(type, kind) {
   const i = document.createElement('img');
@@ -246,7 +241,7 @@ function shRenderList() {
       li.querySelector('[data-tri]').replaceChildren(fields.tri({ name: 'vis-' + s.id, value: sh.hidden.has(s.id) ? 'hide' : 'show', id: s.id }));
       li.querySelector('.bd-ht').setAttribute('aria-expanded', String(sh.open === s.id && shOnTab() && !sh.form));
       if (sh.open === s.id && shOnTab() && !sh.form) shExpand(li, s);
-      else if (sh.form && sh.formNode && sh.form.id === s.id) shFormInRow(li);
+      else if (sh.form && sh.formNode && sh.form.id === s.id) shUnfold(li, sh.formNode);
       return li;
     })
   );
@@ -331,16 +326,13 @@ function shView(node) {
 /** The open row unfolds into the card; the others fold. */
 function shExpand(li, s) {
   document.querySelectorAll('#shList .bd-open').forEach((x) => x !== li && shFold(x));
-  const body = li.querySelector('.bd-body');
-  li.classList.add('bd-open');
-  body.replaceChildren(shCardBody(s));
-  body.hidden = false;
+  shUnfold(li, shCardBody(s));
 }
-/** The form of Edit details takes the place of the card in its row. */
-function shFormInRow(li) {
+/** Opens the row `li` and puts `node` in its body: the card, or the form of Edit details in place of the card. */
+function shUnfold(li, node) {
   const body = li.querySelector('.bd-body');
   li.classList.add('bd-open');
-  body.replaceChildren(sh.formNode);
+  body.replaceChildren(node);
   body.hidden = false;
 }
 function shFold(li) {
@@ -351,7 +343,7 @@ function shFold(li) {
 }
 /** The nodes of the version chips of a series (oldest first); the open one is marked. */
 function shVersionNodes(s) {
-  const all = [...shapeVersions(s), s].sort((a, b) => (dateKey(a.date_from) < dateKey(b.date_from) ? -1 : dateKey(a.date_from) > dateKey(b.date_from) ? 1 : 0));
+  const all = [...shapeVersions(s), s].sort((a, b) => dateKey(a.date_from) - dateKey(b.date_from));
   return all.map((v) => {
     const b = kit.tpl('t-bd-chip');
     kit.fill(b, { label: shapeWhen(v) || 'no dates' });
@@ -368,8 +360,6 @@ function shCardBody(s) {
     can = shCan(),
     others = s.names.filter((n) => n.name !== shapeName(s, l)),
     vs = shapeVersions(s),
-    inLy = layers.filter((ly) => lyMembers[ly.id] && lyMembers[ly.id].has(s.id)),
-    free = layers.filter((ly) => !inLy.includes(ly)),
     osm = /^osm:(node|way|relation)\/(\d+)$/.exec(s.source || ''),
     srcs = (s.sources || []).map(sourceById).filter(Boolean),
     cert = [s.certainty ? CERT_LABELS[s.certainty] : '', s.radius_m ? 'about ' + radiusText(s.radius_m) : ''].filter(Boolean).join(', '),
@@ -410,16 +400,21 @@ function shCardBody(s) {
   );
   kit.show(q('[data-widthrow]'), kind === 'line');
   q('[data-layers]').replaceChildren(
-    fields.layerSection(
-      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => shLayerChange(s, lid, 'remove'), onAdd: (lid) => shLayerChange(s, lid, 'add') },
+    lyShapeSection(
+      s,
+      l,
+      can,
+      () => {
+        shRenderList();
+        shRenderView();
+      },
+      shErr,
     ),
   );
   lyNotes(q('[data-notes]'), s, { can, l });
   kit.show(q('[data-osm]'), !!osm);
   if (osm) q('[data-osmlink]').href = `https://www.openstreetmap.org/${osm[1]}/${osm[2]}`;
-  if (isRiver(s) && typeof rvCard === 'function') rvCard(c, s, { free, osm }); // rivers.js: what the river card does differently
+  if (isRiver(s) && typeof rvCard === 'function') rvCard(c, s, { osm }); // rivers.js: what the river card does differently
   return c;
 }
 /** Keeps the map and the open row in step with sh.open. */
@@ -485,16 +480,6 @@ $('#tab-shapes').addEventListener('change', async (e) => {
   else if (e.target.id === 'shLabel') shStyle(s, { label: e.target.checked });
 });
 /** Puts the shown border into a layer, or takes it out (op = add | remove). */
-async function shLayerChange(s, lid, op) {
-  try {
-    await postJSON(shUrl().layerSave, { layer_members: { id: lid, [op]: [s.id] } });
-    await lyReload();
-    shRenderList();
-    shRenderView();
-  } catch (err) {
-    shErr(err.message);
-  }
-}
 $('#tab-shapes').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-shact]');
   if (!b) return;

@@ -48,13 +48,6 @@ function lyChanged() {
   lyRender();
   update();
 }
-function lyToggleFilter(kind, id) {
-  const other = kind === 'only' ? 'hide' : 'only';
-  lyState[other].delete(id);
-  lyState[kind].has(id) ? lyState[kind].delete(id) : lyState[kind].add(id);
-  AHM.state.patch('layers', {});
-  lyChanged();
-}
 /** The three-state control of a card: mode = show (no filter) | only | hide. */
 function lySetMode(id, mode) {
   lyState.only.delete(id);
@@ -62,6 +55,9 @@ function lySetMode(id, mode) {
   if (mode === 'only' || mode === 'hide') lyState[mode].add(id);
   AHM.state.patch('layers', {});
   lyChanged();
+}
+function lyToggleFilter(kind, id) {
+  lySetMode(id, lyState[kind].has(id) ? 'show' : kind);
 }
 function lyClearFilters() {
   lyState.only.clear();
@@ -210,23 +206,21 @@ function lyFillDetail(li, ly, l) {
   kit.show(q('[data-login]'), !can);
   q('[data-err]').textContent = '';
 }
+/** An option of the category selects. */
+function lyOpt(value, text) {
+  return Object.assign(kit.tpl('t-mr-opt'), { value, textContent: text });
+}
 function lyFillCats() {
   if (!lyHasKit()) return;
   const sel = $('#lyCat'),
     v = sel.value,
-    l = $('#lang').value,
-    opt = (value, text) => {
-      const o = kit.tpl('t-mr-opt');
-      o.value = value;
-      o.textContent = text;
-      return o;
-    };
+    l = $('#lang').value;
   sel.replaceChildren(
-    opt('', 'All categories'),
+    lyOpt('', 'All categories'),
     ...categories
       .slice()
       .sort((a, b) => catName(a, l).localeCompare(catName(b, l)))
-      .map((c) => opt(c.id, catName(c, l)))
+      .map((c) => lyOpt(c.id, catName(c, l)))
   );
   sel.value = categories.some((c) => c.id === v) ? v : '';
 }
@@ -341,6 +335,28 @@ function lyFit() {
   AHM.map.fitTo([...ps.map((p) => [p.lon, p.lat]), ...ss.flatMap((s) => bboxCorners(geomBBox(s.geometry)))]);
 }
 
+/** The "In layers" section of the card of a border, route or river `s`: joining or leaving a layer is saved at once, then `redraw()` runs (or `fail(message)`). */
+function lyShapeSection(s, l, can, redraw, fail) {
+  const item = (ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color }),
+    mine = layers.filter((ly) => lyMembers[ly.id] && lyMembers[ly.id].has(s.id)),
+    change = async (lid, op) => {
+      try {
+        await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: lid, [op]: [s.id] } });
+        await lyReload();
+        redraw();
+      } catch (err) {
+        fail(err.message);
+      }
+    };
+  return fields.layerSection(mine.map(item), layers.filter((ly) => !mine.includes(ly)).map(item), {
+    can,
+    label: 'In layers',
+    onOpen: lyOpen,
+    onLeave: (lid) => change(lid, 'remove'),
+    onAdd: (lid) => change(lid, 'add'),
+  });
+}
+
 // ---- the layer form (new / change; s088): the Foundation form frame, name editor, language pills and date field ----
 let lyForm = null; // the layer being changed, or null for a new one
 
@@ -376,14 +392,8 @@ function lyOpenForm(ly) {
     q('[data-descs]').append(r);
   };
   (ly ? ly.descriptions : []).forEach(addDesc);
-  const cat = q('#lyFCat'),
-    opt = (value, text) => {
-      const o = kit.tpl('t-mr-opt');
-      o.value = value;
-      o.textContent = text;
-      return o;
-    };
-  cat.replaceChildren(opt('', '— none —'), ...categories.map((c) => opt(c.id, catName(c, l))));
+  const cat = q('#lyFCat');
+  cat.replaceChildren(lyOpt('', '— none —'), ...categories.map((c) => lyOpt(c.id, catName(c, l))));
   cat.value = ly && ly.category ? ly.category : '';
   // dates: Unknown | Exact as in the frame; a stored approximate or range date keeps all four modes so nothing is lost
   const dopts = (d) => (d && (d.mode === 'approx' || d.mode === 'range') ? {} : { modes: ['none', 'exact'] });
@@ -537,7 +547,17 @@ $('#lyActive').addEventListener('click', (e) => {
   if (b) lyToggleFilter(b.dataset.kind, b.dataset.lid);
 });
 // place details: layers of the place
-$('#detail').addEventListener('click', async (e) => {
+/** Saves a change of the layers of the open place, then shows the place again. */
+async function lyPlaceChange(members) {
+  try {
+    await postJSON(AHM_CONFIG.url.layerSave, { layer_members: members });
+    await lyReload();
+    show(cur.id);
+  } catch (x) {
+    alert(x.message);
+  }
+}
+$('#detail').addEventListener('click', (e) => {
   const a = e.target.closest('[data-lyact]');
   if (!a || !cur) return;
   const act = a.dataset.lyact;
@@ -550,25 +570,10 @@ $('#detail').addEventListener('click', async (e) => {
     const id = a.dataset.lid;
     closeDetail();
     lyOpen(id);
-  } else if (act === 'leave') {
-    try {
-      await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: a.dataset.lid, remove: [cur.id] } });
-      await lyReload();
-      show(cur.id);
-    } catch (x) {
-      alert(x.message);
-    }
-  }
+  } else if (act === 'leave') lyPlaceChange({ id: a.dataset.lid, remove: [cur.id] });
 });
-$('#detail').addEventListener('change', async (e) => {
-  if (e.target.id !== 'lyJoin' || !e.target.value || !cur) return;
-  try {
-    await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: e.target.value, add: [cur.id] } });
-    await lyReload();
-    show(cur.id);
-  } catch (x) {
-    alert(x.message);
-  }
+$('#detail').addEventListener('change', (e) => {
+  if (e.target.id === 'lyJoin' && e.target.value && cur) lyPlaceChange({ id: e.target.value, add: [cur.id] });
 });
 lyRenderState();
 lyRenderView();
@@ -633,18 +638,9 @@ function lyDlgLayers() {
   const l = $('#lang').value,
     ctx = [...(lyState.open ? [lyState.open] : []), ...lyState.only],
     box = $('#dLayersPlace'),
-    ids = layers.map((x) => x.id).sort((a, b) => lyName(lyById(a), l).localeCompare(lyName(lyById(b), l)));
-  box.hidden = !ids.length;
-  box.querySelector('[data-lylist]').replaceChildren(
-    ...ids.map((id) => {
-      const r = kit.tpl('t-ex-pflayer'),
-        i = r.querySelector('input');
-      i.value = id;
-      i.checked = ctx.includes(id);
-      kit.fill(r, { title: lyName(lyById(id), l) });
-      return r;
-    })
-  );
+    items = layers.map((x) => ({ id: x.id, name: lyName(x, l) })).sort((a, b) => a.name.localeCompare(b.name));
+  box.hidden = !items.length;
+  box.querySelector('[data-lylist]').replaceChildren(...pfLayerRows(items, ctx));
 }
 const lyDlgChecked = () => [...document.querySelectorAll('#dLayersPlace input:checked')].map((i) => i.value);
 // ahm:legacy-end

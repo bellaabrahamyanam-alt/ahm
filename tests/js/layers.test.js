@@ -489,3 +489,65 @@ test('select rivers: a base-map river can be removed, zoomed to, and Clear remov
   fire('#rvClear', 'click');
   eq(['hl', []], last('hl'));
 });
+
+// ---- lyShapeSection: the "In layers" section that the cards of a border, route and river share ----
+test('layers: lyShapeSection splits the layers into the ones a shape is in and the others; joining or leaving saves ONE request, reloads, redraws', async () => {
+  const p = page([{ ...L('A', 'Alpha'), members: [{ shape: 's1' }] }, L('B', 'Beta', 'p2')]);
+  p.X('var fields = { layerSection: (inLy, free, o) => ({ inLy, free, o }) }'); // the markup of the section is tested in the browser
+  const sent = [];
+  let status = 200;
+  p.ctx.fetch = async (url, o) => {
+    if (o && o.method === 'POST') {
+      sent.push(J(JSON.parse(o.body)));
+      return { ok: status === 200, status, json: async () => (status === 200 ? { ok: true } : { error: 'nope' }) };
+    }
+    return { ok: true, json: async () => (url === '/layers' ? { layers: [L('A', 'Alpha'), L('B', 'Beta')] } : url === '/lnotes' ? { notes: [] } : { categories: [] }) };
+  };
+  p.X('AHM_CONFIG.url.layerSave = "/save"; AHM_CONFIG.url.layers = "/layers"; AHM_CONFIG.url.layerNotesIndex = "/lnotes"; AHM_CONFIG.url.categories = "/cats"');
+  const sec = p.X('lyShapeSection(__0, "en", true, () => __calls.push("redraw"), (m) => __calls.push("fail:" + m))', { id: 's1' });
+  eq([{ id: 'A', name: 'Alpha', color: null }], J(sec.inLy), 'in layer A');
+  eq([{ id: 'B', name: 'Beta', color: null }], J(sec.free), 'B can be joined');
+  ok(sec.o.can && sec.o.label === 'In layers' && sec.o.onOpen === p.X('lyOpen'), 'the options of the section');
+  await sec.o.onAdd('B');
+  await sec.o.onLeave('A');
+  eq([{ layer_members: { id: 'B', add: ['s1'] } }, { layer_members: { id: 'A', remove: ['s1'] } }], sent);
+  eq(['update', 'redraw', 'update', 'redraw'], p.calls.filter((c) => c === 'update' || c === 'redraw'), 'each change reloads the layers (update) and redraws the card');
+  status = 500;
+  await sec.o.onAdd('B');
+  eq('fail:Save failed: nope', p.calls[p.calls.length - 1], 'a failed save goes to fail(), not to redraw()');
+});
+
+test('layers: lyToggleFilter is lySetMode: a second click on the same filter shows the layer again', () => {
+  const p = page();
+  p.X('lyToggleFilter("only", "A"); lyToggleFilter("hide", "B")');
+  eq([['A'], ['B']], J(p.X('[[...lyState.only], [...lyState.hide]]')));
+  p.X('lyToggleFilter("only", "B")'); // B was hidden: now only B, no longer hidden
+  eq([['A', 'B'], []], J(p.X('[[...lyState.only], [...lyState.hide]]')));
+  p.X('lyToggleFilter("only", "A"); lyToggleFilter("only", "B")');
+  eq([[], []], J(p.X('[[...lyState.only], [...lyState.hide]]')));
+});
+
+test('layers: lyPlaceChange (join or leave from the card of a place) saves ONE request, reloads, shows the place again; an error is an alert', async () => {
+  const p = page();
+  const sent = [],
+    alerts = [];
+  let status = 200;
+  p.ctx.alert = (m) => alerts.push(m);
+  p.ctx.fetch = async (url, o) => {
+    if (o && o.method === 'POST') {
+      sent.push(J(JSON.parse(o.body)));
+      return { ok: status === 200, status, json: async () => (status === 200 ? {} : { error: 'nope' }) };
+    }
+    return { ok: true, json: async () => (url === '/layers' ? { layers: [L('A', 'Alpha', 'p1', 'p2'), L('B', 'Beta', 'p1')] } : url === '/lnotes' ? { notes: [] } : { categories: [] }) };
+  };
+  p.X('AHM_CONFIG.url.layerSave = "/save"; AHM_CONFIG.url.layers = "/layers"; AHM_CONFIG.url.layerNotesIndex = "/lnotes"; AHM_CONFIG.url.categories = "/cats"; cur = { id: "p1" }');
+  await p.X('lyPlaceChange({ id: "B", add: [cur.id] })');
+  eq([{ layer_members: { id: 'B', add: ['p1'] } }], sent);
+  eq(['B'], J(p.X('layers.filter((l) => lyMembers[l.id].has("p1") && l.id !== "A").map((l) => l.id)')), 'the layers were reloaded');
+  eq('show:p1', p.calls[p.calls.length - 1], 'the place is shown again');
+  status = 500;
+  await p.X('lyPlaceChange({ id: "A", remove: [cur.id] })');
+  eq(['Save failed: nope'], alerts);
+  eq('show:p1', p.calls[p.calls.length - 1], 'nothing else was shown after the failure');
+  eq(1, p.calls.filter((c) => c === 'show:p1').length, 'the place is shown once: after the success only');
+});

@@ -1,4 +1,4 @@
-/* global AHM_CONFIG, closeDetail, cur, document, getComputedStyle, languages, layerNotes, layers, lyById, lyFail, lyLoaded, lyMembers, lyOpen, lyRender, lyRenderState, lySet, lyStartEdit, lyState, notes, openDlg, places, run, searchOptions, shapes, tab, update, window */ // page globals, used inside pg.evaluate
+/* global blankPlace, lyOpt, lyReload, lyShapeSection, mrShapeImg, pfLayerRows, SHAPE_TYPES, shIconSrc, AHM_CONFIG, closeDetail, cur, document, getComputedStyle, languages, layerNotes, layers, lyById, lyFail, lyLoaded, lyMembers, lyOpen, lyRender, lyRenderState, lySet, lyStartEdit, lyState, notes, openDlg, places, run, searchOptions, shapes, tab, update, window */ // page globals, used inside pg.evaluate
 // Layers tab (tasks/layers.md): the rule test runs in node; the screens run in a real browser (Chromium via Playwright, MapLibre stubbed),
 // the same pattern as ui-more.test.js. Data is put into the page with lySet(), so the tests do not depend on the sample layers of the dev server.
 const { test, ok, eq } = require('./lib/harness');
@@ -568,4 +568,56 @@ scenario('ui-layers: form: CE | BCE changes; the Year menu closes on a second cl
   await pg.locator(from + '.ahm-menu [data-fmt]').nth(1).click();
   ok(!(await open()), 'choosing a format closes it');
   ok((await E(pg, () => document.querySelector('#lyFormBox [data-from] .ahm-date').dataset.fmt)) !== 'y', 'and sets the format');
+});
+
+scenario('ui-layers: the helpers the forms and cards share: layer boxes, empty place, option, shape marker, "In layers" of a border', async (pg) => {
+  const r = await E(pg, async () => {
+    const out = {};
+    // pfLayerRows: the layer boxes of the place form, the note form and the new-place dialog
+    const rows = pfLayerRows([{ id: 'A', name: 'Alpha' }, { id: 'B', name: 'Beta' }], ['B']);
+    out.rows = rows.map((x) => [x.querySelector('input').value, x.querySelector('input').checked, x.textContent.trim()]);
+    // blankPlace: the form of a new place
+    out.blank = blankPlace({ lat: 40.123456789, lon: 44.5, name: 'Newtown' });
+    out.lang = document.querySelector('#lang').value || 'en';
+    // lyOpt: an option of the category selects
+    const o = lyOpt('c1', 'Wars');
+    out.opt = [o.tagName, o.value, o.textContent];
+    // mrShapeImg: the marker of a line or area type in the lists of More and Layers
+    const code = Object.keys(SHAPE_TYPES)[0],
+      img = mrShapeImg(code);
+    out.img = [img.tagName, img.alt, img.src === shIconSrc(code), img.src.startsWith('data:image/png')];
+    // lyShapeSection: layer A holds the border, B does not; joining and leaving are saved at once
+    const posts = [];
+    let fail = null,
+      redraws = 0;
+    window.fetch = async (url, init) => (posts.push({ url: String(url), body: JSON.parse(init.body) }), { ok: !fail, status: 500, json: async () => ({ error: 'nope' }) });
+    window.lyReload = async () => {};
+    const m = (shape) => (shape ? [{ shape }] : []);
+    lySet([{ id: 'A', names: [{ lang: 'en', name: 'Alpha' }], descriptions: [], category: null, color: '#2c6291', date_from: null, date_to: null, members: m('sX') }, { id: 'B', names: [{ lang: 'en', name: 'Beta' }], descriptions: [], category: null, color: null, date_from: null, date_to: null, members: m() }], [], []);
+    const sec = lyShapeSection({ id: 'sX' }, 'en', true, () => redraws++, (msg) => (fail = msg));
+    out.label = sec.querySelector('[data-bind="label"]').textContent;
+    out.chips = [...sec.querySelectorAll('[data-lychips] [data-lid]')].map((c) => c.dataset.lid);
+    out.addable = [...sec.querySelectorAll('[data-addto] button[data-lid]')].map((b) => b.dataset.lid);
+    sec.querySelector('[data-addto] button[data-lid="B"]').click();
+    await new Promise((x) => setTimeout(x, 50));
+    sec.querySelector('[data-lychips] [data-lid="A"] [data-ex="leave"]').click();
+    await new Promise((x) => setTimeout(x, 50));
+    out.posts = posts.map((x) => [x.url === AHM_CONFIG.url.layerSave, x.body]);
+    out.redraws = redraws;
+    window.fetch = async () => ({ ok: false, status: 500, json: async () => ({ error: 'nope' }) });
+    sec.querySelector('[data-addto] button[data-lid="B"]').click();
+    await new Promise((x) => setTimeout(x, 50));
+    out.fail = [fail, redraws];
+    return out;
+  });
+  eq([['A', false, 'Alpha'], ['B', true, 'Beta']], r.rows, 'one box per layer, the ticked one is checked');
+  eq({ lat: '40.123457', lon: '44.500000', type: 'settlement', date_from: null, date_to: null, height_m: null, names: [{ lang: r.lang, name: 'Newtown' }] }, r.blank, 'an empty place at the picked point');
+  eq(['OPTION', 'c1', 'Wars'], r.opt);
+  eq(['IMG', '', true, true], r.img, 'the marker is the picture of shIconSrc');
+  eq('In layers', r.label);
+  eq(['A'], r.chips, 'the border is in A');
+  eq(['B'], r.addable, 'and can join B');
+  eq([[true, { layer_members: { id: 'B', add: ['sX'] } }], [true, { layer_members: { id: 'A', remove: ['sX'] } }]], r.posts, 'join and leave, one request each');
+  eq(2, r.redraws, 'the card is redrawn after each');
+  eq(['Save failed: nope', 2], r.fail, 'a failed save shows its message and does not redraw');
 });

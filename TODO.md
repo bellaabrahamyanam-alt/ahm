@@ -286,6 +286,8 @@ Waits for T-070 and T-071. One item = one pull request, in this order.
 
 ## Done
 
+- [x] T-122 refactor(sidebar): simplify the sidebar code without changing behaviour or UI, with tests (2026-12-22, PR number in the pull request)
+  Owner request in the chat. `places.js` is not touched (another agent). Details and follow-ups: `changes/sidebar.md`.
 - [x] T-107 feat(notes): one inline note form and one note list for places, layers, borders, routes and rivers, with shared UI fixes and T-094 from v2 (2026-12-21, #73)
   Stored note data, HTTP answers and `service/store.php` unchanged. Accepted gaps: no server delete for place notes (error toast), delete is an inline question bar, new note opens inline.
   Approved: 2026-12-21 owner, in the chat: "approve it" and "I want you to merge it" (covers the protected files touched: `tools/domains.json` (first approved in the chat on 2026-12-18), `.github/CODEOWNERS`, `AGENTS.md`, `tests/js/contract.test.js`).
