@@ -286,6 +286,8 @@ Waits for T-070 and T-071. One item = one pull request, in this order.
 
 ## Done
 
+- [x] T-123 refactor(sidebar): remove the 164 CSS rules that match nothing, proven by a 15-screen computed-style snapshot (2026-12-22)
+  Owner request in the chat ("drastically reduce"). Details, the kept anchor rule and the changed size bound of `build.test.js`: `changes/sidebar.md`.
 - [x] T-122 refactor(sidebar): simplify the sidebar code without changing behaviour or UI, with tests (2026-12-22, PR number in the pull request)
   Owner request in the chat. `places.js` is not touched (another agent). Details and follow-ups: `changes/sidebar.md`.
 - [x] T-107 feat(notes): one inline note form and one note list for places, layers, borders, routes and rivers, with shared UI fixes and T-094 from v2 (2026-12-21, #73)
