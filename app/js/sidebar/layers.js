@@ -210,23 +210,18 @@ function lyFillDetail(li, ly, l) {
   kit.show(q('[data-login]'), !can);
   q('[data-err]').textContent = '';
 }
+const lyOpt = (value, text) => Object.assign(kit.tpl('t-mr-opt'), { value, textContent: text });
 function lyFillCats() {
   if (!lyHasKit()) return;
   const sel = $('#lyCat'),
     v = sel.value,
-    l = $('#lang').value,
-    opt = (value, text) => {
-      const o = kit.tpl('t-mr-opt');
-      o.value = value;
-      o.textContent = text;
-      return o;
-    };
+    l = $('#lang').value;
   sel.replaceChildren(
-    opt('', 'All categories'),
+    lyOpt('', 'All categories'),
     ...categories
       .slice()
       .sort((a, b) => catName(a, l).localeCompare(catName(b, l)))
-      .map((c) => opt(c.id, catName(c, l)))
+      .map((c) => lyOpt(c.id, catName(c, l)))
   );
   sel.value = categories.some((c) => c.id === v) ? v : '';
 }
@@ -376,14 +371,8 @@ function lyOpenForm(ly) {
     q('[data-descs]').append(r);
   };
   (ly ? ly.descriptions : []).forEach(addDesc);
-  const cat = q('#lyFCat'),
-    opt = (value, text) => {
-      const o = kit.tpl('t-mr-opt');
-      o.value = value;
-      o.textContent = text;
-      return o;
-    };
-  cat.replaceChildren(opt('', '— none —'), ...categories.map((c) => opt(c.id, catName(c, l))));
+  const cat = q('#lyFCat');
+  cat.replaceChildren(lyOpt('', '— none —'), ...categories.map((c) => lyOpt(c.id, catName(c, l))));
   cat.value = ly && ly.category ? ly.category : '';
   // dates: Unknown | Exact as in the frame; a stored approximate or range date keeps all four modes so nothing is lost
   const dopts = (d) => (d && (d.mode === 'approx' || d.mode === 'range') ? {} : { modes: ['none', 'exact'] });
@@ -535,40 +524,6 @@ $('#ly-pick-view').addEventListener('click', (e) => {
 $('#lyActive').addEventListener('click', (e) => {
   const b = e.target.closest('[data-lyact="unfilter"]');
   if (b) lyToggleFilter(b.dataset.kind, b.dataset.lid);
-});
-// place details: layers of the place
-$('#detail').addEventListener('click', async (e) => {
-  const a = e.target.closest('[data-lyact]');
-  if (!a || !cur) return;
-  const act = a.dataset.lyact;
-  if (act === 'noteall') {
-    e.preventDefault();
-    lyState.noteAll = true;
-    show(cur.id);
-  } else if (act === 'goto') {
-    e.preventDefault();
-    const id = a.dataset.lid;
-    closeDetail();
-    lyOpen(id);
-  } else if (act === 'leave') {
-    try {
-      await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: a.dataset.lid, remove: [cur.id] } });
-      await lyReload();
-      show(cur.id);
-    } catch (x) {
-      alert(x.message);
-    }
-  }
-});
-$('#detail').addEventListener('change', async (e) => {
-  if (e.target.id !== 'lyJoin' || !e.target.value || !cur) return;
-  try {
-    await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: e.target.value, add: [cur.id] } });
-    await lyReload();
-    show(cur.id);
-  } catch (x) {
-    alert(x.message);
-  }
 });
 lyRenderState();
 lyRenderView();

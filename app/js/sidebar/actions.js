@@ -387,24 +387,15 @@ function noteFit(host) {
   host.querySelectorAll("[data-note]").forEach((a) => fields.noteFit(a, st.open.has(a.dataset.nid)));
 }
 
+/** The values a new place starts with, from the picked point. */
+const newPlaceSeed = (p) => ({ lat: p.lat.toFixed(6), lon: p.lon.toFixed(6), type: "settlement", date_from: null, date_to: null, height_m: null, names: [{ lang: $("#lang").value || "en", name: p.name || "" }] });
 /** The new-place dialog: the place form and an optional note (the note is the same form as everywhere). */
 function openDlg(mode, p) {
   dlg = { mode, p };
   $("#dErr").textContent = "";
   $("#dTitle").textContent = "New place";
   $("#dPlaceForm").replaceChildren(
-    placeFormBody(
-      {
-        lat: p.lat.toFixed(6),
-        lon: p.lon.toFixed(6),
-        type: "settlement",
-        date_from: null,
-        date_to: null,
-        height_m: null,
-        names: [{ lang: $("#lang").value || "en", name: p.name || "" }],
-      },
-      { note: true },
-    ),
+    placeFormBody(newPlaceSeed(p), { note: true }),
   );
   lyDlgLayers();
   noteFill($("#dNote"), null);
@@ -490,10 +481,7 @@ function newPlace(p) {
   const f = fields.form("New place"),
     err = kit.tpl("t-ex-pferr");
   f.querySelector("[data-body]").append(
-    placeFormBody(
-      { lat: p.lat.toFixed(6), lon: p.lon.toFixed(6), type: "settlement", date_from: null, date_to: null, height_m: null, names: [{ lang: $("#lang").value || "en", name: p.name || "" }] },
-      { note: true, layers: true },
-    ),
+    placeFormBody(newPlaceSeed(p), { note: true, layers: true }),
   );
   f.querySelector("[data-body]").after(err);
   f.querySelector('[data-act="save"]').onclick = saveNewPlace;

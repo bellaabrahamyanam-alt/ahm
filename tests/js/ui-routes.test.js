@@ -1,4 +1,4 @@
-/* global AHM, AHM_CONFIG, CSS, HTMLButtonElement, UI_SWATCHES, dateToTs, document, isRoute, label, lySet, places, rtClose, rtFail, rtFinishDraw, rtNative, rtOpen, rtRenderList, rtRenderView, rtRoad, rtStartDraw, rts, sh, shapes, tab, update, window */ // page globals, used inside pg.evaluate
+/* global Event, location, rtCur, rtStyle, shapeById, AHM, AHM_CONFIG, CSS, HTMLButtonElement, UI_SWATCHES, dateToTs, document, isRoute, label, lySet, places, rtClose, rtFail, rtFinishDraw, rtNative, rtOpen, rtRenderList, rtRenderView, rtRoad, rtStartDraw, rts, sh, shapes, tab, update, window */ // page globals, used inside pg.evaluate
 // Routes tab (tasks/routes.md): the markup rule runs in node, the screens run in a real browser (Chromium via Playwright, MapLibre stubbed),
 // the same pattern as ui-layers.test.js. The records of the frames are put into the page by seed(), never into data files.
 const { test, ok, eq } = require('./lib/harness');
@@ -444,4 +444,61 @@ scenario('ui-routes browser: the date format menus of the save form open inside 
       });
     });
   eq([true, true], out);
+});
+
+// ---- pinned before shapes.js and routes.js shared their look-save and delete code (refactor/simplify-sidebar): they pass on the code before and after ----
+scenario('ui-routes browser: look saves fill the range first, a failed save puts the old look back with the error, the direction redraws the list, Delete closes the card and clears the address and reloads the layers', async (pg) => {
+  await pg.locator('#rtList [data-sid="va"] .rt-name').click();
+  const wait = () => pg.waitForTimeout(250);
+  // a change event alone (no input event) fills the range: only rtStyle does it, before the answer of the server
+  const fill = await pg.evaluate(async () => {
+    const r = document.querySelector('#rtOp'),
+      before = r.style.getPropertyValue('--mr-fill');
+    r.value = '0.4';
+    r.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise((x) => setTimeout(x, 200));
+    return { before, after: r.style.getPropertyValue('--mr-fill'), want: ((r.value - r.min) / (r.max - r.min)) * 100 + '%', opacity: rtCur().opacity };
+  });
+  ok(fill.before !== fill.want, 'the range did not have the new fill yet: ' + JSON.stringify(fill));
+  eq({ after: fill.want, opacity: 0.4 }, { after: fill.after, opacity: fill.opacity }, 'the fill follows the value and the shape has it');
+  const change = (v, okay) =>
+    pg.evaluate(
+      async ([v, okay]) => {
+        const get = window.fetch;
+        if (!okay) window.fetch = async (u, o) => (o && o.method === 'POST' ? { ok: false, status: 500, json: async () => ({ error: 'boom' }) } : get(u, o));
+        const r = document.querySelector('#rtOp');
+        r.value = v;
+        r.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((x) => setTimeout(x, 250));
+        window.fetch = get;
+        const e = document.querySelector('#rtErr');
+        return { shape: rtCur().opacity, field: document.querySelector('#rtOp').value, err: e.textContent, shown: !e.parentElement.hidden };
+      },
+      [v, okay],
+    );
+  eq({ shape: 0.4, field: '0.4', err: 'Save failed: boom', shown: true }, await change('0.9', false), 'the old look is back in the shape and in the field, the message is shown');
+  eq({ shape: 0.9, field: '0.9', err: '', shown: false }, await change('0.9', true), 'a good save keeps the value and hides the message');
+  // a route that is changed to one way shows it in its row once the card is closed, and back
+  await pg.evaluate(() => rtClose());
+  const dir = (twoway) =>
+    pg.evaluate(async (t) => {
+      window.__posts.length = 0;
+      await rtStyle(shapeById('va'), { twoway: t });
+      return [document.querySelector('#rtList [data-sid="va"] .rt-row').innerText.includes('one way'), window.__posts[0].body.twoway];
+    }, twoway);
+  eq([false, true], await dir(true), 'both ways: no "one way" in the row, the save carries it');
+  eq([true, false], await dir(false), 'one way: the list is drawn again with "one way", the save carries it');
+  // delete
+  await pg.locator('#rtList [data-sid="va"] .rt-name').click();
+  eq('#route-va', await pg.evaluate(() => location.hash), 'the open card is in the address');
+  await pg.evaluate(() => {
+    window.__lr = 0;
+    const o = window.lyReload;
+    window.lyReload = async (...a) => (window.__lr++, o(...a));
+  });
+  await pg.click('#rtList li.rt-open [data-rtact="delete"]');
+  await answer(pg, 'Delete');
+  await pg.waitForFunction(() => window.__lr === 1);
+  await wait();
+  eq({ open: null, hash: '', lr: 1 }, await pg.evaluate(() => ({ open: rts.open, hash: location.hash, lr: window.__lr })), 'Delete closes the card, clears the address and reloads the layers');
 });

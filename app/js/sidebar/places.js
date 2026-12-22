@@ -3,24 +3,18 @@
 const exLang = () => $("#lang").value; // the language of the filter ("" = all)
 const bump = (o, k) => (o[k] = (o[k] || 0) + 1);
 const toggleIn = (s, v) => (s.has(v) ? s.delete(v) : s.add(v));
-const exEl = (tag, cls, text) => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-};
 /** A snippet of a note with the searched text marked: text nodes and a <mark>, never markup from a string. */
 function exHit(el, t, q) {
   const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1;
   el.replaceChildren();
   if (i < 0) return el.append(t.slice(0, 100) + "…");
   const a = Math.max(0, i - 30);
-  el.append((a ? "…" : "") + t.slice(a, i), exEl("mark", "", t.slice(i, i + q.length)), t.slice(i + q.length, i + q.length + 70) + "…");
+  el.append((a ? "…" : "") + t.slice(a, i), fieldsEl("mark", "", t.slice(i, i + q.length)), t.slice(i + q.length, i + q.length + 70) + "…");
 }
 const exIcons = {};
 /** The symbol of a place type as an <img> node (cached data URL). */
 function exIcon(type) {
-  const i = exEl("img", "ti");
+  const i = fieldsEl("img", "ti");
   i.alt = "";
   i.src = exIcons[typeof type === "object" && type ? JSON.stringify(type) : type] ||= iconCanvas(type, 16, 2).toDataURL();
   return i;
@@ -211,7 +205,7 @@ function exHeader(n, nf) {
   const total = places.length,
     when = timeActive() ? " at " + dateText({ fmt: "y", ts: timeState.at, mode: "approx", ts_to: null }) : "",
     count = $("#count");
-  count.replaceChildren(exEl("b", "", String(n)), (n === total || when ? " places" : " of " + total + " places") + when);
+  count.replaceChildren(fieldsEl("b", "", String(n)), (n === total || when ? " places" : " of " + total + " places") + when);
 }
 /** "800 – 500 BCE", "from 335" or "until 1236" for the period fields. */
 function exPeriodText() {
@@ -404,7 +398,7 @@ function exBuild(p, mode) {
   kit.show(srcEl, !!srcs.length);
   card.querySelector("[data-srclist]").append(
     ...srcs.flatMap((s, i) => {
-      const x = /^https?:\/\//i.test(s.url || "") ? exEl("a", "", s.title) : exEl("span", "", s.title);
+      const x = /^https?:\/\//i.test(s.url || "") ? fieldsEl("a", "", s.title) : fieldsEl("span", "", s.title);
       if (x.tagName === "A") Object.assign(x, { href: s.url, target: "_blank", rel: "noopener noreferrer" });
       x.title = s.citation || "";
       return i ? ["; ", x] : [x];
@@ -449,7 +443,7 @@ function exBuild(p, mode) {
     const msg = lock.querySelector("[data-lockmsg]");
     if (AHM_CONFIG.loggedIn) msg.textContent = "Adding places and notes is limited to administrators.";
     else {
-      const a = exEl("a", "", "Log in");
+      const a = fieldsEl("a", "", "Log in");
       a.href = AHM_CONFIG.loginUrl;
       msg.append("Adding places and notes is limited to administrators. ", a);
     }
@@ -595,13 +589,8 @@ $("#side").addEventListener("click", (e) => {
   else if (a === "startroute") {
     tab("routes");
     rtStartDraw({ mode: "new", startPlace: cur.id });
-  } else if (a === "findpath") {
-    rts.open = null;
-    tab("routes");
-    $("#rtFinder").open = true;
-    $("#rtFrom").value = ([...rtKeys()].find(([, pid]) => pid === cur.id) || [""])[0];
-    $("#rtTo").focus();
-  } else if (a === "more") {
+  } else if (a === "findpath") rtFindFrom(cur.id);
+  else if (a === "more") {
     const n = b.closest(".ex-note");
     toggleIn(noteOpen, n.dataset.nid);
     exFit();

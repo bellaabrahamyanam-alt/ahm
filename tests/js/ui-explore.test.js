@@ -1,7 +1,7 @@
 /* global AHM, newPlace, pickPoint, window */ // page globals, used inside pg.evaluate
 // Explore tab (tasks/explore.md): the place card (inline, dock, whole panel), the list rows and the notes of a card.
 // Real browser (Chromium via Playwright, MapLibre stubbed), like ui-more.test.js.
-/* global Option, exLangBuild, Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, ex, noteText, exRender, document, getComputedStyle, AHM_CONFIG , update, exReset, fillTypes, exLangNode, closeDetail, places, sources, shapes, pick, MouseEvent, localStorage, location */
+/* global Option, exLangBuild, Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, ex, noteText, exRender, document, getComputedStyle, AHM_CONFIG , update, exReset, fillTypes, exLangNode, closeDetail, places, sources, shapes, pick, MouseEvent, localStorage, location , rtKeys, rts, curTab, fields */
 const { test, ok, eq } = require('./lib/harness');
 const { start } = require('./lib/devserver');
 const fs = require('fs');
@@ -972,4 +972,53 @@ scenario('ui-explore: places - the point menu, its close, and a double click on 
   await pg.waitForSelector('#list li.ex-open');
   eq([['focusPlace', [EID]]], await calls(['focusPlace']), 'the map is moved to the place');
   eq(EID, await E(pg, () => cur.id), 'and its card is open');
+});
+
+// ---- pinned before places.js and routes.js shared the route finder shortcut, and actions.js the new-place seed (refactor/simplify-sidebar) ----
+scenario('ui-explore: places - "Find a path" of the card and the shortcut [data-rtfrom] open the route finder with the start of the place', async (pg) => {
+  const state = () =>
+    E(pg, () => ({ tab: curTab, finder: document.getElementById('rtFinder').open, from: document.getElementById('rtFrom').value, open: rts.open }));
+  const start = await E(pg, (id) => [...rtKeys()].find(([, pid]) => pid === id)[0], EID);
+  ok(start, 'the finder knows the place');
+  await pg.locator(`#list li[data-id="${EID}"]`).click();
+  await pg.waitForSelector('#list li.ex-open .ex-card');
+  await E(pg, () => (rts.open = 'x')); // a route that is open must be closed by the shortcut
+  await E(pg, () => document.querySelector('.ex-card [data-ex="findpath"]').click());
+  eq({ tab: 'routes', finder: true, from: start, open: null }, await state(), 'the button of the card');
+  // the shortcut of #detail: another place, and a start that the finder does not know stays empty
+  await E(pg, () => {
+    tab('explore');
+    document.getElementById('rtFinder').open = false;
+    document.getElementById('rtFrom').value = 'old';
+    rts.open = 'x';
+    const b = document.createElement('button');
+    b.dataset.rtfrom = 'no-such-place';
+    document.getElementById('detail').append(b);
+    b.click();
+  });
+  eq({ tab: 'routes', finder: true, from: '', open: null }, await state(), 'the shortcut of #detail with an unknown place');
+});
+
+scenario('ui-explore: places - "Add place here" opens the new-place form with the point, type settlement and the name in the language of the filter', async (pg) => {
+  const form = () =>
+    E(pg, () => ({
+      lat: document.querySelector('[data-f=lat]').value,
+      lon: document.querySelector('[data-f=lon]').value,
+      type: document.querySelector('[data-type] .ahm-pills').dataset.value,
+      names: fields.readNames(document.querySelector('[data-names]')).map((n) => [n.lang, n.name]),
+      full: document.body.classList.contains('ex-full'),
+    }));
+  await E(pg, () => {
+    AHM_CONFIG.canEdit = true;
+    pickPoint({ lon: 44.1, lat: 40.2, name: 'Spot' });
+    AHM.emit('map:menu', { action: 'add' });
+  });
+  eq({ lat: '40.200000', lon: '44.100000', type: 'settlement', names: [['en', 'Spot']], full: true }, await form(), 'the form of the picked point');
+  await E(pg, () => {
+    document.querySelector('.ex-form [data-act="cancel"], [data-act="cancel"]').click();
+    document.getElementById('lang').value = 'ru';
+    pickPoint({ lon: 44.3, lat: 40.4, name: 'Тест' });
+    AHM.emit('map:menu', { action: 'add' });
+  });
+  eq({ lat: '40.400000', lon: '44.300000', type: 'settlement', names: [['ru', 'Тест']], full: true }, await form(), 'the second point, filter language ru');
 });

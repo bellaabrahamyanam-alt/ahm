@@ -449,20 +449,36 @@ function shMarkColour(s) {
   const c = $('#shColor');
   if (c) ((c.value = s.color), c.parentElement.classList.toggle('ahm-on', !radios.some((r) => r.checked)));
 }
-async function shStyle(s, patch) {
+/** Saves a look change at once: the new value is on the shape and the map first, a failure puts the old values back. o = { body, err, view, before, after }. */
+async function shPatch(s, patch, o) {
   const old = Object.fromEntries(Object.keys(patch).map((k) => [k, s[k]]));
   Object.assign(s, patch);
   shPush();
+  o.before?.();
   setTimeout(() => AHM.map.previewShape(s.id, null), 500);
   try {
-    await postJSON(shUrl().shapeSave, shBody(s));
-    shErr('');
-    if ('color' in patch) shMarkColour(s);
+    await postJSON(shUrl().shapeSave, o.body(s));
+    o.err('');
+    o.after?.(patch);
   } catch (e) {
     Object.assign(s, old);
     shPush();
-    shRenderView();
-    shErr(e.message);
+    o.view();
+    o.err(e.message);
+  }
+}
+const shStyle = (s, patch) => shPatch(s, patch, { body: shBody, err: shErr, view: shRenderView, after: (p) => 'color' in p && shMarkColour(s) });
+/** Asks, deletes the shape or route, closes its card and loads the data again. close() forgets the open id, reload() loads the tab, err(message) shows a failure. */
+async function shDelete(s, close, reload, err) {
+  if (!(await dialogs.confirm('delete', { name: shapeName(s, $('#lang').value) }))) return;
+  try {
+    await postJSON(shUrl().shapeDelete, { id: s.id });
+    close();
+    history.replaceState(null, '', location.pathname + location.search);
+    await reload();
+    await lyReload();
+  } catch (e) {
+    err(e.message);
   }
 }
 const shCur = () => sh.open && shapeById(sh.open);
@@ -510,18 +526,7 @@ $('#tab-shapes').addEventListener('click', async (e) => {
   else if (act === 'editshape') shStartDraw(shapeKind(s.geometry), s);
   else if (act === 'version') shOpen(b.dataset.sid, true);
   else if (act === 'addversion') shStartVersion(s);
-  else if (act === 'delete') {
-    if (!(await dialogs.confirm('delete', { name: shapeName(s, $('#lang').value) }))) return;
-    try {
-      await postJSON(shUrl().shapeDelete, { id: s.id });
-      sh.open = null;
-      history.replaceState(null, '', location.pathname + location.search);
-      await shReload();
-      await lyReload();
-    } catch (err) {
-      shErr(err.message);
-    }
-  }
+  else if (act === 'delete') shDelete(s, () => (sh.open = null), shReload, shErr);
 });
 
 $('#tab-shapes').addEventListener('click', (e) => {

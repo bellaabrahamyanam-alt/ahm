@@ -1,4 +1,4 @@
-/* global shapes, shapeGroup, getComputedStyle, sh, document, innerWidth, shNewUuid, postJSON, shUrl, shBody, shCreate, shReload, shOpen, shapeById, __push, shCancelDraw, shOpenForm, window, $, tab, shCur, Event, shRenderList, shapeName */
+/* global location, shapes, shapeGroup, getComputedStyle, sh, document, innerWidth, shNewUuid, postJSON, shUrl, shBody, shCreate, shReload, shOpen, shapeById, __push, shCancelDraw, shOpenForm, window, $, tab, shCur, Event, shRenderList, shapeName */
 // ^ names that exist only inside the page, in the callbacks of pg.evaluate; the file is linted with Node globals only.
 // Borders tab: tests of tasks/borders.md (own file, so that parallel workers never edit the same test file).
 // Logic in node; the UI in a real Chromium (docs/design-migration/05-browser-testing.md). Screenshots (400x860) go to $AHM_SHOTS or <tmp>/ahm-borders-shots.
@@ -601,4 +601,46 @@ scenario('borders (browser): form: "+N" is an outlined pill; the date message ne
   await pg.waitForTimeout(250);
   eq(await look(0), idle, 'hovering the unchecked segment changes nothing');
   ok(!/\.ahm-(modes|seg)[^{]*:hover/.test(require('fs').readFileSync(require('path').join(__dirname, '../../app/css/shapes.css'), 'utf8')), 'shapes.css has no :hover rule on the mode track');
+});
+
+// ---- pinned before shapes.js and routes.js shared their look-save and delete code (refactor/simplify-sidebar): they pass on the code before and after ----
+scenario('borders (browser): a failed look save puts the old look back and shows the error; the next good save clears it; Delete closes the card, clears the address and reloads shapes and layers', async (pg, S) => {
+  await open(pg, S);
+  await pg.evaluate(() => shOpen(shapes.find((x) => x.type === 'kingdom').id));
+  const change = (v, ok) =>
+    pg.evaluate(
+      async ([v, ok]) => {
+        const get = window.fetch,
+          s = shapeById(sh.open),
+          was = s.opacity;
+        window.fetch = async (u, o) => (o && o.method === 'POST' && !ok ? { ok: false, status: 500, json: async () => ({ error: 'boom' }) } : get(u, o));
+        const el = document.querySelector('#shOp');
+        el.value = v;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 400));
+        window.fetch = get;
+        return { was, now: shapeById(sh.open).opacity, field: document.querySelector('#shOp').value, err: document.querySelector('#shErr').textContent };
+      },
+      [v, ok],
+    );
+  const bad = await change('0.75', false);
+  ok(bad.was !== 0.75, 'the failing value differs from the saved one');
+  eq({ now: bad.was, field: String(bad.was), err: 'Save failed: boom' }, { now: bad.now, field: bad.field, err: bad.err }, 'the old opacity is back in the shape and in the field, with the message');
+  eq({ now: 0.3, err: '' }, await change('0.3', true).then((r) => ({ now: r.now, err: r.err })), 'a good save keeps the new value and clears the message');
+  // delete
+  ok((await pg.evaluate(() => location.hash)).startsWith('#border-'), 'the open card is in the address');
+  await pg.evaluate(() => {
+    window.__reloads = [];
+    for (const n of ['shReload', 'lyReload']) {
+      const o = window[n];
+      window[n] = async (...a) => (window.__reloads.push(n), o(...a));
+    }
+  });
+  await pg.locator('#shList .bd-open [data-shact=delete]').click();
+  await pg.click('.ahm-cbar [data-cancel], .ahm-cbar button:not([data-ok])');
+  eq({ open: true, reloads: [] }, await pg.evaluate(() => ({ open: !!sh.open, reloads: window.__reloads })), 'Cancel deletes and closes nothing');
+  await pg.locator('#shList .bd-open [data-shact=delete]').click();
+  await pg.click('.ahm-cbar [data-ok]');
+  await pg.waitForFunction(() => window.__reloads.length === 2);
+  eq({ open: null, hash: '', reloads: ['shReload', 'lyReload'] }, await pg.evaluate(() => ({ open: sh.open, hash: location.hash, reloads: window.__reloads })), 'Delete closes the card, clears the address, then reloads the shapes and the layers');
 });

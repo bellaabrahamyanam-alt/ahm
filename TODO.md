@@ -292,8 +292,8 @@ Waits for T-108 and T-109. One item = one pull request, in this order.
 
 ## Done
 
-- [x] T-122 Simplify `sidebar/places.js` and pin its behaviour with tests, no change of behaviour (2026-12-21, branch `refactor/simplify-sidebar`)
-  Owner, in the chat: "start from master, simplify sidebar code and cover it by test, make sure that your changes doesn't change behaviour"; scope chosen: `places.js`. No protected file changed. Three browser tests (`ui-explore: places - ...`) were written first and passed on the old code, then the code was simplified (672 -> 648 lines) and they pass unchanged. Known, kept as is: the row's "also called" line is empty (the template has `data-also`, `kit.fill` fills `data-bind=also`); new item needed.
+- [x] T-122 Simplify the sidebar by its duplicated patterns and pin it with tests, no change of behaviour (2026-12-21, branch `refactor/simplify-sidebar`, #77)
+  Owner, in the chat: "start from master, simplify sidebar code and cover it by test, make sure that your changes doesn't change behaviour", then: find duplication, determine patterns, make it simple, reduce code. `app/js/sidebar/` 6322 -> 6211 lines (-111). No protected file changed. 7 browser tests were written first and pass on the code of master and on the new code. A cut of 1000 lines is not possible without removing features (about 180 duplicated lines in total). Known, kept as is: the row's "also called" line is empty (template `data-also`, `kit.fill` fills `data-bind=also`); new item needed.
 - [x] T-107 feat(notes): one inline note form and one note list for places, layers, borders, routes and rivers, with shared UI fixes and T-094 from v2 (2026-12-21, #73)
   Stored note data, HTTP answers and `service/store.php` unchanged. Accepted gaps: no server delete for place notes (error toast), delete is an inline question bar, new note opens inline.
   Approved: 2026-12-21 owner, in the chat: "approve it" and "I want you to merge it" (covers the protected files touched: `tools/domains.json` (first approved in the chat on 2026-12-18), `.github/CODEOWNERS`, `AGENTS.md`, `tests/js/contract.test.js`).
