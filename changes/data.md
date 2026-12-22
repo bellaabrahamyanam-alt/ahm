@@ -103,3 +103,10 @@ One entry per change, newest last: date, what, why, files, how to verify, open f
 
 - **What:** `names[]` entries of places and borders (routes, rivers) may carry `date_from` / `date_to` of the date model (`name_period` in `service/store.php`, `namePeriod` in `dev/save-handler.js`); stored only when set; `date_to` before `date_from` is refused; a bad date is refused. Layers, categories and types are unchanged. 5 rows in `tests/fixtures/rules.json`.
 - **Verify:** `php tests/php/run.php parity`, `node tests/js/run.js parity --no-browser`. Nothing to migrate.
+
+## 2026-12-22 — T-124: one `write()` helper for the write endpoints of the controller (no change of behaviour)
+**What:** `controller/main.php` 499 -> 406 lines (-93). Eleven write endpoints (`save`, `layer_save`, `shape_save`, `shape_delete`, `layer_delete`, `source_save`, `category_save`, `type_save`, `type_delete`, `language_save`, `overlay_save`) repeated the guard, the JSON check, the body decode and the try/catch. They call `write($guard, function ($in) { ... })` now; the order is the same (guard, 415, 400, store call, 400 / 500). `overlay_upload` and `overlay_delete` stay as they were (a raw image body; a body that may be empty).
+**Why:** owner, in the chat: find duplication and reduce the code without changing behaviour (jscpd: 132 duplicated lines in this file).
+**Files:** `controller/main.php`, `TODO.md`.
+**Verify:** `php tests/php/run.php` (145 passed), `php tests/data/run.php` (59 passed). Mutation check by hand: the JSON check, the 400 check, a skipped guard, a wrong body and a wrong `save` result are each caught. Not caught, as before this change: a changed text of one `admin_guard('...')` message (no test reads it); the messages are unchanged in the diff.
+**Follow-ups:** none.

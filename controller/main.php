@@ -207,27 +207,9 @@ class main
     /** POST /map/save: add or edit a place, add or edit a note. Names and notes must use a language of the dictionary. */
     public function save()
     {
-        if ($this->anon()) {
-            return $this->json(['error' => 'login required'], 401);
-        }
-        if (!$this->can_edit()) {
-            return $this->json(['error' => 'only administrators can edit the map'], 403);
-        }
-        if (stripos($this->request->server('CONTENT_TYPE', ''), 'application/json') !== 0) {
-            // blocks cross-site form posts
-            return $this->json(['error' => 'JSON required'], 415);
-        }
-        $in = json_decode($this->read_body(), true);
-        if (!is_array($in)) {
-            return $this->json(['error' => 'bad request'], 400);
-        }
-        try {
-            return $this->json(['ok' => true, 'id' => $this->store->save($in)]);
-        } catch (\InvalidArgumentException $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
-        } catch (\Throwable $e) {
-            return $this->json(['error' => 'server error: ' . $e->getMessage()], 500);
-        }
+        return $this->write($this->editor_guard(), function ($in) {
+            return ['ok' => true, 'id' => $this->store->save($in)];
+        });
     }
 
     // ------------------------------------------------------------------ historical map images (administrators)
@@ -273,16 +255,7 @@ class main
     /** POST JSON {layer} | {layer_members} | {layer_note}: create or change a layer, its places or its notes. Editors. */
     public function layer_save()
     {
-        if ($g = $this->editor_guard()) {
-            return $g;
-        }
-        if (!$this->is_json()) {
-            return $this->json(['error' => 'JSON required'], 415);
-        }
-        if (($in = $this->json_body()) === null) {
-            return $this->json(['error' => 'bad request'], 400);
-        }
-        return $this->overlay_run(function () use ($in) {
+        return $this->write($this->editor_guard(), function ($in) {
             return ['ok' => true] + $this->store->layer_save($in);
         });
     }
@@ -290,16 +263,7 @@ class main
     /** POST JSON {names, type, color, opacity, label, date_from?, date_to?, source?, geometry, id?}: creates or changes a border or line. Editors. */
     public function shape_save()
     {
-        if ($g = $this->editor_guard()) {
-            return $g;
-        }
-        if (!$this->is_json()) {
-            return $this->json(['error' => 'JSON required'], 415);
-        }
-        if (($in = $this->json_body()) === null) {
-            return $this->json(['error' => 'bad request'], 400);
-        }
-        return $this->overlay_run(function () use ($in) {
+        return $this->write($this->editor_guard(), function ($in) {
             return ['ok' => true, 'id' => $this->store->save_shape($in)];
         });
     }
@@ -307,16 +271,7 @@ class main
     /** POST JSON {id}: deletes a border (it leaves its layers; a copy of the old file is archived). Editors, like places. */
     public function shape_delete()
     {
-        if ($g = $this->editor_guard()) {
-            return $g;
-        }
-        if (!$this->is_json()) {
-            return $this->json(['error' => 'JSON required'], 415);
-        }
-        if (($in = $this->json_body()) === null) {
-            return $this->json(['error' => 'bad request'], 400);
-        }
-        return $this->overlay_run(function () use ($in) {
+        return $this->write($this->editor_guard(), function ($in) {
             return ['ok' => $this->store->delete_shape((string) ($in['id'] ?? ''))];
         });
     }
@@ -324,16 +279,7 @@ class main
     /** POST JSON {id}: deletes a layer (its places and their notes stay; a copy is archived). Administrators only. */
     public function layer_delete()
     {
-        if ($g = $this->admin_guard('delete layers')) {
-            return $g;
-        }
-        if (!$this->is_json()) {
-            return $this->json(['error' => 'JSON required'], 415);
-        }
-        if (($in = $this->json_body()) === null) {
-            return $this->json(['error' => 'bad request'], 400);
-        }
-        return $this->overlay_run(function () use ($in) {
+        return $this->write($this->admin_guard('delete layers'), function ($in) {
             return ['ok' => $this->store->delete_layer((string) ($in['id'] ?? ''))];
         });
     }
@@ -341,16 +287,7 @@ class main
     /** POST JSON {id?, title, citation?, url?}: adds a source or changes one. Editors, like places (T-046). */
     public function source_save()
     {
-        if ($g = $this->editor_guard()) {
-            return $g;
-        }
-        if (!$this->is_json()) {
-            return $this->json(['error' => 'JSON required'], 415);
-        }
-        if (($in = $this->json_body()) === null) {
-            return $this->json(['error' => 'bad request'], 400);
-        }
-        return $this->overlay_run(function () use ($in) {
+        return $this->write($this->editor_guard(), function ($in) {
             return ['ok' => true, 'id' => $this->store->save_source($in)];
         });
     }
@@ -358,16 +295,7 @@ class main
     /** POST JSON {id?, names: [{lang, name}]}: adds a category or renames one. Administrators only. */
     public function category_save()
     {
-        if ($g = $this->admin_guard('manage categories')) {
-            return $g;
-        }
-        if (!$this->is_json()) {
-            return $this->json(['error' => 'JSON required'], 415);
-        }
-        if (($in = $this->json_body()) === null) {
-            return $this->json(['error' => 'bad request'], 400);
-        }
-        return $this->overlay_run(function () use ($in) {
+        return $this->write($this->admin_guard('manage categories'), function ($in) {
             return ['ok' => true, 'id' => $this->store->save_category($in)];
         });
     }
@@ -375,16 +303,7 @@ class main
     /** POST JSON {code?, geometry, names: [{lang, name}], color, style, edit?}: adds a place type or changes one. Administrators only. */
     public function type_save()
     {
-        if ($g = $this->admin_guard('manage place types')) {
-            return $g;
-        }
-        if (!$this->is_json()) {
-            return $this->json(['error' => 'JSON required'], 415);
-        }
-        if (($in = $this->json_body()) === null) {
-            return $this->json(['error' => 'bad request'], 400);
-        }
-        return $this->overlay_run(function () use ($in) {
+        return $this->write($this->admin_guard('manage place types'), function ($in) {
             return ['ok' => true, 'code' => $this->store->save_type($in)];
         });
     }
@@ -392,16 +311,7 @@ class main
     /** POST JSON {code}: removes a place type that no place uses (400 with the count otherwise). Administrators only. */
     public function type_delete()
     {
-        if ($g = $this->admin_guard('manage place types')) {
-            return $g;
-        }
-        if (!$this->is_json()) {
-            return $this->json(['error' => 'JSON required'], 415);
-        }
-        if (($in = $this->json_body()) === null) {
-            return $this->json(['error' => 'bad request'], 400);
-        }
-        return $this->overlay_run(function () use ($in) {
+        return $this->write($this->admin_guard('manage place types'), function ($in) {
             return ['ok' => $this->store->delete_type((string) ($in['code'] ?? ''))];
         });
     }
@@ -409,17 +319,7 @@ class main
     /** POST JSON {code, name, native}: adds a language to the dictionary. Administrators only. */
     public function language_save()
     {
-        if ($g = $this->admin_guard('add languages')) {
-            return $g;
-        }
-        if (!$this->is_json()) {
-            return $this->json(['error' => 'JSON required'], 415);
-        }
-        $in = json_decode($this->read_body(), true);
-        if (!is_array($in)) {
-            return $this->json(['error' => 'bad request'], 400);
-        }
-        return $this->overlay_run(function () use ($in) {
+        return $this->write($this->admin_guard('add languages'), function ($in) {
             return ['ok' => true, 'code' => $this->store->save_language($in)];
         });
     }
@@ -433,6 +333,23 @@ class main
         } catch (\Throwable $e) {
             return $this->json(['error' => 'server error: ' . $e->getMessage()], 500);
         }
+    }
+
+    /** A write endpoint: the guard's refusal first, then JSON required, then the decoded body, then $fn($in) with the store's errors as 400 / 500. */
+    private function write($guard, callable $fn)
+    {
+        if ($guard) {
+            return $guard;
+        }
+        if (!$this->is_json()) {
+            return $this->json(['error' => 'JSON required'], 415);
+        }
+        if (($in = $this->json_body()) === null) {
+            return $this->json(['error' => 'bad request'], 400);
+        }
+        return $this->overlay_run(function () use ($fn, $in) {
+            return $fn($in);
+        });
     }
 
     /** The image file of one overlay. */
@@ -453,17 +370,7 @@ class main
     /** POST JSON: create or update an overlay's settings (title, four corners, zoom range, opacity). */
     public function overlay_save()
     {
-        if ($g = $this->overlay_guard()) {
-            return $g;
-        }
-        if (!$this->is_json()) {
-            return $this->json(['error' => 'JSON required'], 415);
-        }
-        $in = json_decode($this->read_body(), true);
-        if (!is_array($in)) {
-            return $this->json(['error' => 'bad request'], 400);
-        }
-        return $this->overlay_run(function () use ($in) {
+        return $this->write($this->overlay_guard(), function ($in) {
             return ['ok' => true, 'id' => $this->store->save_overlay($in)];
         });
     }
