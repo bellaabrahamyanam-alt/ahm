@@ -1,7 +1,7 @@
 /* global AHM, newPlace, pickPoint, window, localStorage, innerHeight, innerWidth, places */ // page globals, used inside pg.evaluate
 // Explore tab (tasks/explore.md): the place card (inline, dock, whole panel), the list rows and the notes of a card.
 // Real browser (Chromium via Playwright, MapLibre stubbed), like ui-more.test.js.
-/* global Option, exLangBuild, Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, ex, noteText, exRender, document, getComputedStyle, AHM_CONFIG */
+/* global Option, exLangBuild, Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, ex, noteText, exRender, document, getComputedStyle, AHM_CONFIG , update, exReset, fillTypes, exLangNode, closeDetail, sources, shapes, pick, MouseEvent, location, rtKeys, rts, curTab, fields */
 const { test, ok, eq } = require('./lib/harness');
 const { start } = require('./lib/devserver');
 const fs = require('fs');
@@ -708,6 +708,319 @@ scenario('ui-explore: new place from the sidebar form and edit it (real dev serv
   ok((await save2).status() < 400, 'the edit saved');
   await pg.waitForFunction(() => /Testgrad II/.test(document.querySelector('.ex-card .ex-nm')?.textContent || ''));
   ok(await E(pg, () => !document.querySelector('#detail .ex-pf')), 'the form closed after saving');
+});
+
+// ---- places.js behaviour pinned before its simplification (refactor/simplify-sidebar): these tests pass on the code before and after ----
+const EID = EREBUNI;
+const SRC1 = '5a0c0001-0000-4000-8000-000000000001';
+const SRC2 = '5a0c0002-0000-4000-8000-000000000002';
+/** Wraps the AHM.map commands that places.js calls and records their arguments in window.__calls. */
+const recordMap = (pg) =>
+  E(pg, () => {
+    window.__calls = [];
+    for (const k of ['setFeatures', 'showMenu', 'setPick', 'hideMenu', 'focusPlace', 'fitTo']) {
+      const o = AHM.map[k];
+      AHM.map[k] = (...a) => (window.__calls.push([k, JSON.parse(JSON.stringify(a))]), o(...a));
+    }
+    update();
+  });
+/** Rows, count line, badge, active chips and the features sent to the map: the visible result of the filters. */
+const listState = () => {
+  const fc = [...window.__calls].reverse().find((c) => c[0] === 'setFeatures')[1][0];
+  const f = document.getElementById('fcount');
+  return {
+    rows: [...document.querySelectorAll('#list > li')].map((li) => li.querySelector('.ex-nm')?.textContent.trim() ?? ''),
+    count: document.getElementById('count').textContent,
+    badge: f.hidden ? '' : f.textContent,
+    active: [...document.querySelectorAll('#fActive .ex-chip')].map((c) => c.textContent.trim()),
+    features: fc.features.map((x) => x.properties.name),
+  };
+};
+const ALL = ['Ani', 'Artashat', 'Dvin', 'Erebuni', 'Garni', 'Kars', 'Teishebaini', 'Tushpa', 'Vagharshapat', 'Van'];
+const typeIn = ([id, v]) => {
+  const el = document.getElementById(id);
+  el.value = v;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+};
+
+scenario('ui-explore: places - the list, the count line and the features sent to the map follow type, search, language and evidence filters', async (pg) => {
+  await recordMap(pg);
+  await pg.locator('#fbtn').click();
+  const S = (f) => E(pg, f);
+  eq({ rows: ALL, count: '10 places', badge: '', active: [], features: ALL }, await S(listState), 'all places at the start');
+  eq(
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [43.5719, 40.5075] }, properties: { id: 'f1aec2d0-dde4-57b5-8138-af2bb2cee639', name: 'Ani', type: 'City', type_code: 'city', dates: 'c. 961 – c. 1319', halo: '', certainty: '', radius_m: 0, faded: false } },
+    await E(pg, () => [...window.__calls].reverse().find((c) => c[0] === 'setFeatures')[1][0].features[0]),
+    'the first feature of the map',
+  );
+  eq(
+    [['city', 'City5', false], ['fortress', 'Fortress3', false], ['settlement', 'Settlement1', false], ['temple', 'Temple1', false]],
+    await E(pg, () => [...document.querySelectorAll('#typeChips [data-t]')].map((b) => [b.dataset.t, b.textContent.trim().replace(/\s+/g, ' '), b.classList.contains('on')])),
+    'type chips: sorted by label, with counts',
+  );
+  // a type chip toggles on and off
+  await pg.locator('#typeChips [data-t="fortress"]').click();
+  eq({ rows: ['Erebuni', 'Teishebaini', 'Tushpa'], count: '3 of 10 places', badge: '1', active: ['Fortress'], features: ['Erebuni', 'Teishebaini', 'Tushpa'] }, await S(listState), 'one type');
+  await pg.locator('#typeChips [data-t="fortress"]').click();
+  eq({ rows: ALL, count: '10 places', badge: '', active: [], features: ALL }, await S(listState), 'the type off again');
+  // search by another name of a place, and by the text of a note
+  await E(pg, typeIn, ['q', 'Van Kalesi']);
+  eq({ rows: ['Tushpa'], count: '1 of 10 places', badge: '', active: [], features: ['Tushpa'] }, await S(listState), 'search by an old name');
+  // Known, kept as is: the row template has data-also but kit.fill fills data-bind=also, so "also called ..." is shown empty (follow-up item).
+  eq([false, ''], await E(pg, () => [document.querySelector('#list > li [data-also]').hidden, document.querySelector('#list > li [data-also]').textContent]), 'the row shows the "also called" line (empty today)');
+  await E(pg, typeIn, ['q', 'Fortress-city']);
+  eq(['Teishebaini'], (await S(listState)).rows, 'search by the text of a note');
+  eq(['Urartian <mark>fortress-city</mark> of the 7th century BCE, built under Rusa II and excavated at the Karm…'], await E(pg, () => [...document.querySelectorAll('#list [data-hit]')].filter((e) => !e.hidden).map((e) => e.innerHTML)), 'the note snippet marks the found text');
+  await E(pg, typeIn, ['q', '']);
+  // the language: #lang drives the chips; a language shows names in it and counts as a filter
+  await E(pg, typeIn, ['lang', 'ru']);
+  eq(
+    { rows: ['Ани', 'Artashat', 'Двин', 'Эребуни', 'Гарни', 'Карс', 'Тейшебаини', 'Вагаршапат', 'Ван'], count: '9 of 10 places', badge: '1', active: ['Russian'], features: ['Ани', 'Artashat', 'Двин', 'Эребуни', 'Гарни', 'Карс', 'Тейшебаини', 'Вагаршапат', 'Ван'] },
+    await S(listState),
+    'language ru',
+  );
+  eq(['ru'], await E(pg, () => exLangNode.selected()), 'the language chips follow #lang');
+  eq(['', 'en', 'hy', 'la', 'ru', 'tr', 'xur'], await E(pg, () => [...document.getElementById('lang').options].map((o) => o.value)), 'the languages of the places and notes, sorted');
+  await E(pg, () => exReset());
+  eq({ rows: ALL, count: '10 places', badge: '', active: [], features: ALL }, await S(listState), 'Reset clears the language');
+  eq({ v: '', sel: [] }, await E(pg, () => ({ v: document.getElementById('lang').value, sel: exLangNode.selected() })), 'and its chips');
+  // certainty and sources: no place of the dev data has them, so two get them here
+  await E(pg, ([a, b]) => {
+    places[0].certainty = 'approximate';
+    places[0].radius_m = 2500;
+    places[0].sources = [a];
+    places[1].certainty = 'exact';
+    places[1].sources = [a, b];
+    fillTypes();
+  }, [SRC1, SRC2]);
+  eq([['exact', 'Exact1'], ['approximate', 'Approximate1'], ['disputed', 'Disputed0']], await E(pg, () => [...document.querySelectorAll('#certChips [data-cert]')].map((b) => [b.dataset.cert, b.textContent.trim().replace(/\s+/g, ' ')])), 'certainty chips with counts');
+  eq(
+    [[SRC1, 'Strabo, Geography2', 'Strabo, Geographica, book 11 (Caucasus, Albania, Iberia, Armenia)'], [SRC2, 'Movses Khorenatsi, History of the Armenians1', "Movses Khorenatsi, Patmut'iwn Hayots'"]],
+    await E(pg, () => [...document.querySelectorAll('#srcChips [data-src]')].map((b) => [b.dataset.src, b.textContent.trim().replace(/\s+/g, ' '), b.title])),
+    'source chips: only used sources, citation as tooltip',
+  );
+  await pg.locator('#certChips [data-cert="approximate"]').click();
+  eq({ rows: ['Tushpa'], count: '1 of 10 places', badge: '1', active: ['Approximate'], features: ['Tushpa'] }, await S(listState), 'one certainty');
+  await pg.locator('#certChips [data-cert="approximate"]').click();
+  await pg.locator(`#srcChips [data-src="${SRC2}"]`).click();
+  eq({ rows: ['Erebuni'], count: '1 of 10 places', badge: '1', active: ['Movses Khorenatsi, History of the Armenians'], features: ['Erebuni'] }, await S(listState), 'one source');
+  await pg.locator('#fActive [data-clear]').click();
+  eq({ rows: ALL, count: '10 places', badge: '', active: [], features: ALL }, await S(listState), 'the active chip removes the filter');
+  await pg.locator('#typeChips [data-t="city"]').click();
+  await pg.locator('#certChips [data-cert="exact"]').click();
+  await pg.locator(`#srcChips [data-src="${SRC1}"]`).click();
+  eq(3, (await S(listState)).active.length, 'a type, a certainty and a source are on');
+  await E(pg, () => exReset());
+  eq({ rows: ALL, count: '10 places', badge: '', active: [], features: ALL }, await S(listState), 'Reset clears types, certainty and sources');
+  eq({ certainty: 'approximate', radius_m: 2500 }, await E(pg, () => (document.getElementById('fit').click(), { certainty: [...window.__calls].reverse().find((c) => c[0] === 'setFeatures')[1][0].features.find((f) => f.properties.name === 'Tushpa').properties.certainty, radius_m: [...window.__calls].reverse().find((c) => c[0] === 'setFeatures')[1][0].features.find((f) => f.properties.name === 'Tushpa').properties.radius_m })), 'the map gets certainty and radius');
+  eq(10, await E(pg, () => window.__calls.filter((c) => c[0] === 'fitTo').pop()[1][0].length), 'Fit sends the points of the shown places');
+});
+
+scenario('ui-explore: places - the card: header, names, certainty, sources, hash, modes, a filtered-out open place, close, and the visitor lock', async (pg) => {
+  await recordMap(pg);
+  await E(pg, ([id, a, b]) => {
+    const p = places.find((x) => x.id === id);
+    p.certainty = 'approximate';
+    p.radius_m = 2500;
+    p.sources = [a, b];
+    sources.find((s) => s.id === a).url = 'https://example.org/strabo';
+    sources.find((s) => s.id === b).url = 'javascript:alert(1)';
+    update();
+  }, [EID, SRC1, SRC2]);
+  await pg.locator('#fbtn').click();
+  await pg.locator(`#list li[data-id="${EID}"]`).click();
+  await pg.waitForSelector('#list li.ex-open .ex-card[data-mode="inline"]');
+  const card = await E(pg, () => {
+    const c = ex.card,
+      txt = (sel) => [...c.querySelectorAll(sel)].map((e) => e.textContent.trim().replace(/\s+/g, ' '));
+    return {
+      hash: location.hash,
+      selected: AHM.state.get('selected'),
+      header: txt('.ex-h'),
+      names: txt('[data-names] *'),
+      cert: [c.querySelector('[data-cert]').hidden, c.querySelector('[data-cert]').textContent],
+      srcs: [...c.querySelectorAll('[data-srclist] > *')].map((e) => [e.tagName, e.textContent, e.getAttribute('href'), e.getAttribute('target'), e.getAttribute('rel'), e.title]),
+      srcText: c.querySelector('[data-srclist]').textContent,
+      layers: txt('[data-layers]'),
+      routes: [c.querySelectorAll('[data-rtchips] > *').length, c.querySelector('[data-noroute]').hidden],
+      notes: txt('[data-notes] [data-note] h4, [data-notes] .ex-note .ex-nt'),
+      noNotes: c.querySelector('[data-nonotes]').hidden,
+      scope: c.querySelector('[data-scope]').hidden,
+      lock: c.querySelector('[data-lock]').hidden,
+      row: document.querySelector('#list li.on').className,
+    };
+  });
+  eq(
+    {
+      hash: '#place-' + EID,
+      selected: EID,
+      header: ['Erebunic. 782 BCE – c. 600 BCE 2'],
+      names: ['Էրեբունիhy', 'Էրեբունի', 'hy', 'Erebunien', 'Erebuni', 'en', 'Эребуниru', 'Эребуни', 'ru'],
+      cert: [false, 'Certainty: Approximate, about 2.5 km'],
+      srcs: [
+        ['A', 'Strabo, Geography', 'https://example.org/strabo', '_blank', 'noopener noreferrer', 'Strabo, Geographica, book 11 (Caucasus, Albania, Iberia, Armenia)'],
+        ['SPAN', 'Movses Khorenatsi, History of the Armenians', null, null, null, "Movses Khorenatsi, Patmut'iwn Hayots'"],
+      ],
+      srcText: 'Strabo, Geography; Movses Khorenatsi, History of the Armenians',
+      layers: ['LayersUrartian fortressesNot in any layer.Add to a layerNo other layers.'],
+      routes: [0, false],
+      notes: ['Foundation', 'Предшественник Еревана'],
+      noNotes: true,
+      scope: true,
+      lock: true,
+      row: 'on ex-open',
+    },
+    card,
+    'the inline card',
+  );
+  // the size button cycles inline -> dock -> full -> dock -> full; the choice is kept in localStorage
+  const modes = [];
+  for (let i = 0; i < 4; i++) {
+    await pg.locator('.ex-card [data-ex="size"]:visible').click();
+    modes.push(await E(pg, () => [ex.mode, localStorage.getItem('ahm-dock-max'), document.body.classList.contains('ex-full'), document.getElementById('dock').classList.contains('max'), document.getElementById('detail').hidden, ex.card.dataset.mode]));
+  }
+  eq([['dock', '0', false, false, false, 'dock'], ['full', '1', true, true, false, 'full'], ['dock', '0', false, false, false, 'dock'], ['full', '1', true, true, false, 'full']], modes, 'the modes');
+  // a place that the filters hide keeps its row at the top of the list
+  await E(pg, () => document.querySelector('#typeChips [data-t="city"]').click());
+  eq([EID, 'f1aec2d0-dde4-57b5-8138-af2bb2cee639'], await E(pg, () => [...document.querySelectorAll('#list > li')].slice(0, 2).map((l) => l.dataset.id)), 'the open place first, then the filtered list');
+  eq('ex-row on sel', await E(pg, () => document.querySelector('#list > li').className), 'its row is marked');
+  await E(pg, () => document.querySelector('#typeChips [data-t="city"]').click());
+  // close
+  await pg.locator('.ex-card [data-ex="close"]:visible').click();
+  eq({ cur: null, card: null, data: null, mode: 'inline', hash: '', selected: null, detailHidden: true, on: 0, full: false }, await E(pg, () => ({ cur, card: ex.card, data: ex.data, mode: ex.mode, hash: location.hash, selected: AHM.state.get('selected'), detailHidden: document.getElementById('detail').hidden, on: document.querySelectorAll('#list li.on').length, full: document.body.classList.contains('ex-full') })), 'closing the card');
+  // a visitor: no edit buttons, the lock line asks to log in, or says it is limited
+  const lock = await E(pg, async ([id]) => {
+    AHM_CONFIG.canEdit = false;
+    AHM_CONFIG.loggedIn = false;
+    AHM_CONFIG.loginUrl = '/login?x=1';
+    await show(id);
+    const c = ex.card,
+      out = { out: [c.querySelector('[data-lock]').hidden, c.querySelector('[data-lockmsg]').textContent, [...c.querySelectorAll('[data-lockmsg] a')].map((a) => [a.textContent, a.getAttribute('href')]), [...c.querySelectorAll('[data-can]')].map((e) => e.hidden)] };
+    AHM_CONFIG.loggedIn = true;
+    await show(id);
+    out.in = ex.card.querySelector('[data-lockmsg]').textContent;
+    return out;
+  }, [EID]);
+  eq({ out: [false, 'Adding places and notes is limited to administrators. Log in', [['Log in', '/login?x=1']], [true, true, true, true]], in: 'Adding places and notes is limited to administrators.' }, lock, 'the visitor lock line');
+});
+
+scenario('ui-explore: places - the point menu, its close, and a double click on a row', async (pg) => {
+  await recordMap(pg);
+  const calls = (names) => E(pg, (n) => window.__calls.filter((c) => n.includes(c[0])), names);
+  // a visitor who is logged in: add place is greyed, last, with the reason
+  await E(pg, () => {
+    AHM_CONFIG.canEdit = false;
+    AHM_CONFIG.loggedIn = true;
+    window.__calls = [];
+    pickPoint({ lon: 44.1, lat: 40.2 });
+  });
+  eq(
+    [
+      ['showMenu', [{ lon: 44.1, lat: 40.2 }, [{ id: 'from', icon: 'route-from', label: 'Route from here' }, { id: 'to', icon: 'route-to', label: 'Route to here' }, { id: 'add', icon: 'lock', label: 'Add place here', disabled: true }], 'Selected point', 'Adding places is limited to administrators.']],
+      ['setPick', [{ lon: 44.1, lat: 40.2 }]],
+    ],
+    await calls(['showMenu', 'setPick']),
+    'the menu of a visitor',
+  );
+  // an administrator, on a point inside a border: the border first, then add, from, to
+  const shapeId = await E(pg, () => {
+    AHM_CONFIG.canEdit = true;
+    window.__calls = [];
+    pickPoint({ lon: 44.1, lat: 40.2, name: 'Spot', shapes: [{ id: shapes[0].id }] });
+    return shapes[0].id;
+  });
+  const menu = (await calls(['showMenu']))[0][1];
+  eq(['border', 'add', 'from', 'to'], menu[1].map((a) => a.id), 'the menu of an administrator');
+  eq(['Open border: Urartu (schematic example)', 'Add place here', 'Route from here', 'Route to here'], menu[1].map((a) => a.label));
+  eq(['Spot', ''], [menu[2], menu[3]], 'title and hint');
+  ok(shapeId, 'the point is in a border');
+  // closing the menu drops the pin (every close calls setPick(null), also when there is no pick)
+  await E(pg, () => {
+    window.__calls = [];
+    AHM.emit('map:menu-close');
+    AHM.emit('map:menu-close');
+  });
+  eq([['setPick', [null]], ['setPick', [null]]], await calls(['setPick']), 'the pin is cleared on each close');
+  eq(null, await E(pg, () => pick), 'no pick any more');
+  // "add" goes to newPlace, every other action to act, both with the picked point
+  const routed = await E(pg, () => {
+    const got = [],
+      keep = [window.newPlace, window.act];
+    window.newPlace = (p) => got.push(['newPlace', p]);
+    window.act = (a, p) => got.push(['act', a, p]);
+    pickPoint({ lon: 44.1, lat: 40.2 });
+    AHM.emit('map:menu', { action: 'add' });
+    AHM.emit('map:menu', { action: 'from' });
+    [window.newPlace, window.act] = keep;
+    return got;
+  });
+  eq([['newPlace', { lon: 44.1, lat: 40.2 }], ['act', 'from', { lon: 44.1, lat: 40.2 }]], routed, 'the menu actions');
+  eq(true, await E(pg, () => typeof pick === 'object' && pick !== null), 'the pick stays after an action');
+  // the dialog closing drops the pin
+  await E(pg, () => {
+    window.__calls = [];
+    document.getElementById('dlg').dispatchEvent(new Event('close'));
+  });
+  eq([[ 'setPick', [null] ]], await calls(['setPick']), 'the dialog close clears the pin');
+  eq(null, await E(pg, () => pick), 'and the pick');
+  // a double click on a row opens the place and moves the map to it
+  await E(pg, (id) => {
+    closeDetail();
+    window.__calls = [];
+    document.querySelector(`#list li[data-id="${id}"]`).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+  }, EID);
+  await pg.waitForSelector('#list li.ex-open');
+  eq([['focusPlace', [EID]]], await calls(['focusPlace']), 'the map is moved to the place');
+  eq(EID, await E(pg, () => cur.id), 'and its card is open');
+});
+
+// ---- pinned before places.js and routes.js shared the route finder shortcut, and actions.js the new-place seed (refactor/simplify-sidebar) ----
+scenario('ui-explore: places - "Find a path" of the card and the shortcut [data-rtfrom] open the route finder with the start of the place', async (pg) => {
+  const state = () =>
+    E(pg, () => ({ tab: curTab, finder: document.getElementById('rtFinder').open, from: document.getElementById('rtFrom').value, open: rts.open }));
+  const start = await E(pg, (id) => [...rtKeys()].find(([, pid]) => pid === id)[0], EID);
+  ok(start, 'the finder knows the place');
+  await pg.locator(`#list li[data-id="${EID}"]`).click();
+  await pg.waitForSelector('#list li.ex-open .ex-card');
+  await E(pg, () => (rts.open = 'x')); // a route that is open must be closed by the shortcut
+  await E(pg, () => document.querySelector('.ex-card [data-ex="findpath"]').click());
+  eq({ tab: 'routes', finder: true, from: start, open: null }, await state(), 'the button of the card');
+  // the shortcut of #detail: another place, and a start that the finder does not know stays empty
+  await E(pg, () => {
+    tab('explore');
+    document.getElementById('rtFinder').open = false;
+    document.getElementById('rtFrom').value = 'old';
+    rts.open = 'x';
+    const b = document.createElement('button');
+    b.dataset.rtfrom = 'no-such-place';
+    document.getElementById('detail').append(b);
+    b.click();
+  });
+  eq({ tab: 'routes', finder: true, from: '', open: null }, await state(), 'the shortcut of #detail with an unknown place');
+});
+
+scenario('ui-explore: places - "Add place here" opens the new-place form with the point, type settlement and the name in the language of the filter', async (pg) => {
+  const form = () =>
+    E(pg, () => ({
+      lat: document.querySelector('[data-f=lat]').value,
+      lon: document.querySelector('[data-f=lon]').value,
+      type: document.querySelector('[data-type] .ahm-pills').dataset.value,
+      names: fields.readNames(document.querySelector('[data-names]')).map((n) => [n.lang, n.name]),
+      full: document.body.classList.contains('ex-full'),
+    }));
+  await E(pg, () => {
+    AHM_CONFIG.canEdit = true;
+    pickPoint({ lon: 44.1, lat: 40.2, name: 'Spot' });
+    AHM.emit('map:menu', { action: 'add' });
+  });
+  eq({ lat: '40.200000', lon: '44.100000', type: 'settlement', names: [['en', 'Spot']], full: true }, await form(), 'the form of the picked point');
+  await E(pg, () => {
+    document.querySelector('.ex-form [data-act="cancel"], [data-act="cancel"]').click();
+    document.getElementById('lang').value = 'ru';
+    pickPoint({ lon: 44.3, lat: 40.4, name: 'Тест' });
+    AHM.emit('map:menu', { action: 'add' });
+  });
+  eq({ lat: '40.400000', lon: '44.300000', type: 'settlement', names: [['ru', 'Тест']], full: true }, await form(), 'the second point, filter language ru');
 });
 
 // ---- the resizable side panel and the details dock (sidebar/layout.js): keyboard, mouse, limits, memory, reset, phone layout ----

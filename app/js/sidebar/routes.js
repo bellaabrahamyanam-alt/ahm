@@ -421,23 +421,16 @@ async function rtLayerChange(s, lid, op) {
 }
 
 /** Saves a change at once (the map is already showing it). */
-async function rtStyle(s, patch) {
-  const old = Object.fromEntries(Object.keys(patch).map((k) => [k, s[k]]));
-  Object.assign(s, patch);
-  shPush();
-  rtFillRanges();
-  setTimeout(() => AHM.map.previewShape(s.id, null), 500);
-  try {
-    await postJSON(shUrl().shapeSave, rtBody(s));
-    rtErr('');
-    if ('twoway' in patch) (rtRenderList(), rtRenderView());
-  } catch (e) {
-    Object.assign(s, old);
-    shPush();
-    rtRenderView();
-    rtErr(e.message);
-  }
+/** Opens the route finder with the start filled in from the place `id` (a start the finder does not know stays empty). */
+function rtFindFrom(id) {
+  rts.open = null;
+  tab('routes');
+  $('#rtFinder').open = true;
+  $('#rtFrom').value = ([...rtKeys()].find(([, pid]) => pid === id) || [''])[0];
+  $('#rtTo').focus();
 }
+const rtStyle = (s, patch) =>
+  shPatch(s, patch, { body: rtBody, err: rtErr, view: rtRenderView, before: rtFillRanges, after: (p) => 'twoway' in p && (rtRenderList(), rtRenderView()) });
 rtOn('#rtList', 'input', (e) => {
   const s = rtCur();
   if (!s) return;
@@ -483,18 +476,7 @@ async function rtCardClick(b) {
     } catch (err) {
       rtErr(err.message);
     }
-  } else if (act === 'delete') {
-    if (!(await dialogs.confirm('delete', { name: shapeName(s, $('#lang').value) }))) return;
-    try {
-      await postJSON(shUrl().shapeDelete, { id: s.id });
-      rts.open = null;
-      history.replaceState(null, '', location.pathname + location.search);
-      await rtReload();
-      await lyReload();
-    } catch (err) {
-      rtErr(err.message);
-    }
-  }
+  } else if (act === 'delete') shDelete(s, () => (rts.open = null), rtReload, rtErr);
 }
 rtOn('#rtList', 'click', (e) => {
   const b = e.target.closest('.rt-body [data-rtact]');
@@ -807,11 +789,5 @@ $('#detail').addEventListener('click', (e) => {
     tab('routes');
     rtStartDraw({ mode: 'new', startPlace: st.dataset.rtstart });
   } else if (o) rtOpen(o.dataset.rtopen, true);
-  else if (f) {
-    rts.open = null;
-    tab('routes');
-    $('#rtFinder').open = true;
-    $('#rtFrom').value = ([...rtKeys()].find(([, id]) => id === f.dataset.rtfrom) || [''])[0];
-    $('#rtTo').focus();
-  }
+  else if (f) rtFindFrom(f.dataset.rtfrom);
 });
