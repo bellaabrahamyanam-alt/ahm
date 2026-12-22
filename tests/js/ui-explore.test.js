@@ -1,4 +1,4 @@
-/* global AHM, newPlace, pickPoint, window */ // page globals, used inside pg.evaluate
+/* global AHM, newPlace, pickPoint, window, localStorage, innerHeight, innerWidth, places */ // page globals, used inside pg.evaluate
 // Explore tab (tasks/explore.md): the place card (inline, dock, whole panel), the list rows and the notes of a card.
 // Real browser (Chromium via Playwright, MapLibre stubbed), like ui-more.test.js.
 /* global Option, exLangBuild, Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, ex, noteText, exRender, document, getComputedStyle, AHM_CONFIG */
@@ -708,4 +708,116 @@ scenario('ui-explore: new place from the sidebar form and edit it (real dev serv
   ok((await save2).status() < 400, 'the edit saved');
   await pg.waitForFunction(() => /Testgrad II/.test(document.querySelector('.ex-card .ex-nm')?.textContent || ''));
   ok(await E(pg, () => !document.querySelector('#detail .ex-pf')), 'the form closed after saving');
+});
+
+// ---- the resizable side panel and the details dock (sidebar/layout.js): keyboard, mouse, limits, memory, reset, phone layout ----
+const sideWidth = (pg) => E(pg, () => Math.round(document.querySelector('#side').getBoundingClientRect().width));
+const lsGet = (pg, k) => E(pg, (k) => localStorage.getItem(k), k);
+const reloadPage = async (pg) => {
+  await pg.reload();
+  await pg.waitForSelector('#resizer', { state: 'attached' });
+  await pg.waitForTimeout(800);
+};
+
+scenario('ui-explore: panel size: the side panel: arrows nudge by 20 px, stay within 280..720, the size is remembered after a reload, double-click resets', async (pg) => {
+  await pg.setViewportSize({ width: 1280, height: 800 });
+  await reloadPage(pg);
+  await pg.evaluate(() => tab('explore'));
+  eq(380, await sideWidth(pg), 'the default width');
+  eq(null, await lsGet(pg, 'ahm-side-w'), 'nothing remembered before the first change');
+  await pg.focus('#resizer');
+  await pg.keyboard.press('ArrowRight');
+  eq(400, await sideWidth(pg), 'ArrowRight +20');
+  eq('400', await lsGet(pg, 'ahm-side-w'));
+  await pg.keyboard.press('ArrowLeft');
+  await pg.keyboard.press('ArrowLeft');
+  eq(360, await sideWidth(pg), 'ArrowLeft -20 twice');
+  await pg.keyboard.press('Home'); // not a resize key: nothing happens
+  eq(360, await sideWidth(pg), 'other keys do nothing');
+  for (let i = 0; i < 12; i++) await pg.keyboard.press('ArrowLeft');
+  eq(280, await sideWidth(pg), 'the lower limit');
+  eq('280', await lsGet(pg, 'ahm-side-w'), 'the clamped value is what is remembered');
+  for (let i = 0; i < 30; i++) await pg.keyboard.press('ArrowRight');
+  eq(720, await sideWidth(pg), 'the upper limit');
+  await reloadPage(pg);
+  eq(720, await sideWidth(pg), 'remembered after a reload');
+  await pg.dblclick('#resizer');
+  eq(380, await sideWidth(pg), 'double-click: the default again');
+  eq(null, await lsGet(pg, 'ahm-side-w'), 'and nothing is remembered');
+  await reloadPage(pg);
+  eq(380, await sideWidth(pg), 'the default after a reload');
+});
+
+scenario('ui-explore: panel size: the side panel: dragging the edge with the mouse sets the width and it is remembered; a narrow window caps it', async (pg) => {
+  await pg.setViewportSize({ width: 800, height: 700 });
+  await reloadPage(pg);
+  await pg.evaluate(() => tab('explore'));
+  const box = await pg.locator('#resizer').boundingBox();
+  const y = box.y + box.height / 2;
+  await pg.mouse.move(box.x + box.width / 2, y);
+  await pg.mouse.down();
+  await pg.mouse.move(500, y, { steps: 4 });
+  eq(true, await E(pg, () => document.body.classList.contains('resizing')), 'while dragging');
+  await pg.mouse.up();
+  eq(false, await E(pg, () => document.body.classList.contains('resizing')), 'after the drop');
+  const w = await sideWidth(pg);
+  ok(Math.abs(w - 500) <= 6, 'the edge follows the mouse: ' + w);
+  eq(String(w), await lsGet(pg, 'ahm-side-w'), 'remembered');
+  await pg.focus('#resizer');
+  for (let i = 0; i < 30; i++) await pg.keyboard.press('ArrowRight');
+  eq(800 - 240, await sideWidth(pg), 'in a window 800 px wide the panel leaves 240 px of map');
+});
+
+scenario('ui-explore: panel size: on a phone the panel is a bottom sheet: height in vh, 25..85, its own memory, 52 by default', async (pg) => {
+  await pg.setViewportSize({ width: 390, height: 800 });
+  await reloadPage(pg);
+  await pg.evaluate(() => tab('explore'));
+  const hvh = () => E(pg, () => Math.round((document.querySelector('#side').getBoundingClientRect().height / innerHeight) * 100));
+  eq(52, await hvh(), 'the default');
+  await pg.focus('#resizer');
+  await pg.keyboard.press('ArrowUp');
+  eq(55, await hvh(), 'ArrowUp +3');
+  eq('55', await lsGet(pg, 'ahm-side-h'), 'its own key');
+  eq(null, await lsGet(pg, 'ahm-side-w'), 'the width key is not touched');
+  for (let i = 0; i < 20; i++) await pg.keyboard.press('ArrowUp');
+  eq(85, await hvh(), 'the upper limit');
+  for (let i = 0; i < 40; i++) await pg.keyboard.press('ArrowDown');
+  eq(25, await hvh(), 'the lower limit');
+  await reloadPage(pg);
+  eq(25, await hvh(), 'remembered after a reload');
+  await pg.dblclick('#resizer');
+  eq(52, await hvh(), 'double-click: the default');
+  eq(null, await lsGet(pg, 'ahm-side-h'));
+});
+
+scenario('ui-explore: panel size: the details dock: arrows change its height by 24 px (not below 120), it is remembered and reset by double-click', async (pg) => {
+  await pg.setViewportSize({ width: 1280, height: 800 });
+  await reloadPage(pg);
+  await pg.evaluate(() => tab('explore'));
+  const id = await E(pg, () => places[0].id);
+  await E(pg, (id) => show(id, 'dock'), id);
+  await pg.waitForSelector('#dockResizer', { state: 'attached' });
+  await pg.waitForTimeout(500);
+  const h = () => E(pg, () => Math.round(document.querySelector('#dock').getBoundingClientRect().height));
+  const h0 = await h();
+  ok(h0 >= 120, 'the dock is open: ' + h0);
+  await pg.focus('#dockResizer');
+  await pg.keyboard.press('ArrowUp');
+  eq(h0 + 24, await h(), 'ArrowUp +24');
+  eq(String(h0 + 24), await lsGet(pg, 'ahm-dock-h'));
+  await pg.keyboard.press('ArrowRight'); // not a dock key
+  eq(h0 + 24, await h(), 'other keys do nothing');
+  for (let i = 0; i < 40; i++) await pg.keyboard.press('ArrowDown');
+  eq(120, await h(), 'the dock does not get smaller than 120 px');
+  eq('120px', await E(pg, () => document.querySelector('#dock').style.getPropertyValue('--dock-h')), 'the setting itself stops at 120 px (the CSS may add its own minimum)');
+  eq('120', await lsGet(pg, 'ahm-dock-h'), 'and 120 is what is remembered');
+  await pg.keyboard.press('ArrowUp');
+  const grown = await h();
+  await reloadPage(pg);
+  await E(pg, (id) => show(id, 'dock'), id);
+  await pg.waitForSelector('#dockResizer', { state: 'attached' });
+  await pg.waitForTimeout(500);
+  eq(grown, await h(), 'remembered after a reload');
+  await pg.dblclick('#dockResizer');
+  eq(null, await lsGet(pg, 'ahm-dock-h'), 'double-click forgets the height');
 });
