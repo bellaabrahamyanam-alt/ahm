@@ -1,10 +1,10 @@
 # Change log of the sidebar domain
 
 ## 2026-12-21 Simplify `places.js`, no change of behaviour (branch refactor/simplify-sidebar)
-- What: `places.js` only. Helpers `exLang()` (the filter language), `bump()` (counters of the chips), `toggleIn()` (the four add-or-remove-in-a-Set handlers), `placeFeature()` (the map point of a place, out of `update()`), `exFillEvidence()`, `exFillRoutes()` and `exFillLock()` (three blocks out of `exBuild()`); `placeDetail()` computes "full" once; the size button cycle is `ex.mode === "dock" ? "full" : "dock"`; an unused variable and a misplaced comment are gone. No rule, text, class or call order of the page changed.
-- Why: owner, in the chat: simplify the sidebar code, cover it by tests, no change of behaviour.
+- What: `places.js` only, 672 -> 648 lines (-24) and 664 bytes fewer. The click handlers of the type, certainty and source chips are one table-driven handler; `exLang()`, `bump()` and `toggleIn()` replace the repeated language read, counters and add-or-remove-in-a-Set; `dropPick()` is the one place that clears the grey pin; Reset clears its three Sets in one line; the never-read `id` of the card click handler, an unused variable, a misplaced doc comment and the `fc` temporary are gone; `placeDetail()` computes "full" once; the size button cycle is `ex.mode === "dock" ? "full" : "dock"`. No rule, text, class or call order of the page changed.
+- Why: owner, in the chat: simplify the sidebar code, cover it by tests, no change of behaviour, and the result must be less code.
 - Files: `app/js/sidebar/places.js`, `tests/js/ui-explore.test.js` (3 new tests), `app/dist/`, `graph/`, `context/`, `TODO.md`.
-- Verify: `node tests/js/run.js "ui-explore: places"` (3 tests; they pass on master too: `git stash; git checkout master -- app/js/sidebar/places.js`). Mutation check done by hand: 5 of 6 breaks are caught (the 6th is an equivalent change).
+- Verify: `node tests/js/run.js "ui-explore: places"` (3 tests; the same tests pass on the `places.js` of master). Mutation check by hand: every non-equivalent break of the changed code is caught.
 - Follow-ups: the "also called <old name>" line of a list row is always empty (template `data-also`, `kit.fill` fills `data-bind=also`); the check `$("#list .empty")` in `placeDetail()` never matches (the empty row is `.ex-emp`), so with an open place that the filters hide and no other result, the "No places match" row stays next to it. Both are kept as they were; each needs its own item.
 
 ## 2026-12-19 Notes: one form, one list for places, layers, borders, routes and rivers (branch feat/ui-notes)

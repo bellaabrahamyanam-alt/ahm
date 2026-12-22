@@ -1,10 +1,7 @@
 // Sidebar places: filters and the result list, the selected point, and the place card (inline in the list, in the dock, on the whole panel).
 // Rendering = clones of <template>s of the tpl-explore region (kit.tpl / kit.fill); no markup is built from strings here.
-/** The language of the filter ("" = all). */
-const exLang = () => $("#lang").value;
-/** Adds 1 to the counter `k` of the object `o`. */
+const exLang = () => $("#lang").value; // the language of the filter ("" = all)
 const bump = (o, k) => (o[k] = (o[k] || 0) + 1);
-/** Adds `v` to the Set `s`, or removes it when it is already in. */
 const toggleIn = (s, v) => (s.has(v) ? s.delete(v) : s.add(v));
 const exEl = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -67,12 +64,12 @@ function exLangBuild() {
 function exLangSync() {
   if (exLangNode && (exLangNode.selected()[0] || "") !== exLang()) exLangBuild();
 }
-/** One type filter chip, used by Explore, Borders and Routes: label, count, optional mark (a point type code or a node); on = selected. */
 function exSqMark(color) {
   const i = kit.tpl("t-sqmark");
   i.style.setProperty("--c", color);
   return i;
 }
+/** One type filter chip, used by Explore, Borders and Routes: label, count, optional mark (a point type code or a node); on = selected. */
 function exChip(label, count, on, key, val, type) {
   const b = kit.tpl("t-ex-tchip");
   kit.fill(b, { label, count });
@@ -222,22 +219,6 @@ function exPeriodText() {
     b = fields.dateSafe(periodNode("to"));
   return spanText(a && !a.error ? a : null, b && !b.error ? b : null);
 }
-/** The point of a place for the map (properties: what the map draws and labels). */
-const placeFeature = (p, l) => ({
-  type: "Feature",
-  geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-  properties: {
-    id: p.id,
-    name: label(p, l),
-    type: typeLabel(p.type, l),
-    type_code: p.type,
-    dates: placeWhen(p),
-    halo: lyHalo(p.id),
-    certainty: p.certainty || "", // T-046: the map draws a circle for approximate and disputed places
-    radius_m: p.radius_m || 0,
-    faded: timeLook(p) === "faded", // only possible at the moment of the time bar (T-040)
-  },
-});
 function update() {
   exLangSync();
   const r = run(searchOptions()),
@@ -247,8 +228,24 @@ function update() {
   exHeader(r.length, nf);
   if (typeof kit !== "undefined") $("#list").replaceChildren(...(r.length ? r.map(({ p, hits }) => exRow(p, hits, l, q)) : [kit.tpl("t-ex-none")]));
   placeDetail();
-  const fc = { type: "FeatureCollection", features: r.map(({ p }) => placeFeature(p, l)) };
-  AHM.map.setFeatures(fc);
+  AHM.map.setFeatures({
+    type: "FeatureCollection",
+    features: r.map(({ p }) => ({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [p.lon, p.lat] },
+      properties: {
+        id: p.id,
+        name: label(p, l),
+        type: typeLabel(p.type, l),
+        type_code: p.type,
+        dates: placeWhen(p),
+        halo: lyHalo(p.id),
+        certainty: p.certainty || "", // T-046: the map draws a circle for approximate and disputed places
+        radius_m: p.radius_m || 0,
+        faded: timeLook(p) === "faded", // only possible at the moment of the time bar (T-040)
+      },
+    })),
+  });
   shRefresh(); // the borders follow the same filters
 }
 $("#activeBar").addEventListener("click", (e) => {
@@ -280,48 +277,33 @@ $("#fbtn").addEventListener("click", () => {
   p.hidden = !p.hidden;
   $("#fbtn").setAttribute("aria-expanded", String(!p.hidden));
 });
-["q", "lang", "sort"].forEach((i) =>
-  $("#" + i).addEventListener("input", update),
-);
+["q", "lang", "sort"].forEach((i) => $("#" + i).addEventListener("input", update));
 // one format for both fields: a format chosen in one is copied to the other
-["from", "to"].forEach((which) =>
-  $(which === "from" ? "#fFrom" : "#fTo").addEventListener("change", () => {
-    const a = periodNode(which),
-      b = periodNode(which === "from" ? "to" : "from");
+[["from", "to", "#fFrom"], ["to", "from", "#fTo"]].forEach(([w, o, id]) =>
+  $(id).addEventListener("change", () => {
+    const a = periodNode(w),
+      b = periodNode(o);
     if (a && b && a.dataset.fmt !== b.dataset.fmt) fields.dateSetFmt(b, a.dataset.fmt);
   }),
 );
 // the period filter: two date fields
 initPeriod();
 ["#fFrom", "#fTo"].forEach((id) => ["input", "change"].forEach((ev) => $(id).addEventListener(ev, update)));
-$("#typeChips").addEventListener("click", (e) => {
-  const t = e.target.closest("[data-t]");
-  if (!t) return;
-  toggleIn(state.types, t.dataset.t);
-  fillTypes();
-  update();
-});
-$("#certChips").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-cert]");
-  if (!b) return;
-  toggleIn(state.certainty, b.dataset.cert);
-  fillEvidence();
-  update();
-});
-$("#srcChips").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-src]");
-  if (!b) return;
-  toggleIn(state.sources, b.dataset.src);
-  fillEvidence();
-  update();
-});
+// a click on a chip of the type, certainty or source filter toggles it in its Set
+[["#typeChips", "t", "types", fillTypes], ["#certChips", "cert", "certainty", fillEvidence], ["#srcChips", "src", "sources", fillEvidence]].forEach(([id, key, set, fill]) =>
+  $(id).addEventListener("click", (e) => {
+    const b = e.target.closest(`[data-${key}]`);
+    if (!b) return;
+    toggleIn(state[set], b.dataset[key]);
+    fill();
+    update();
+  }),
+);
 /** Clears the search and every filter (Clear all, Reset filters). */
 function exReset() {
   ["q", "lang"].forEach((i) => ($("#" + i).value = ""));
   initPeriod();
-  state.types.clear();
-  state.certainty.clear();
-  state.sources.clear();
+  [state.types, state.certainty, state.sources].forEach((x) => x.clear());
   lyClearFilters();
   $("#geo").replaceChildren();
   searchFieldSync();
@@ -378,66 +360,14 @@ AHM.on("map:menu", ({ action }) => {
     AHM.map.hideMenu();
     return shOpen(id);
   }
-  if (action === "add") {
-    newPlace(pick);
-  } else act(action, pick);
+  if (action === "add") newPlace(pick);
+  else act(action, pick);
 });
-AHM.on("map:menu-close", () => {
-  if (pickBusy) return;
-  pick = null;
-  AHM.map.setPick(null);
-});
-$("#dlg").addEventListener("close", () => {
-  pickBusy = false;
-  pick = null;
-  AHM.map.setPick(null);
-});
+const dropPick = () => ((pick = null), AHM.map.setPick(null));
+AHM.on("map:menu-close", () => pickBusy || dropPick());
+$("#dlg").addEventListener("close", () => ((pickBusy = false), dropPick()));
 // ---- the place card (one template, t-ex-card, in three places: s3/s71/s70 inline, s97 dock, s98 whole panel) ----
 const evCert = (p) => [p.certainty ? CERT_LABELS[p.certainty] : "", p.radius_m ? "about " + radiusText(p.radius_m) : ""].filter(Boolean).join(", ");
-/** Certainty, radius and sources of the card (T-046). Only http(s) sources are links. */
-function exFillEvidence(card, p) {
-  const cert = evCert(p),
-    srcs = (p.sources || []).map(sourceById).filter(Boolean),
-    certEl = card.querySelector("[data-cert]"),
-    srcEl = card.querySelector("[data-srcs]");
-  kit.show(certEl, !!cert);
-  certEl.textContent = cert ? "Certainty: " + cert : "";
-  kit.show(srcEl, !!srcs.length);
-  card.querySelector("[data-srclist]").append(
-    ...srcs.flatMap((s, i) => {
-      const x = /^https?:\/\//i.test(s.url || "") ? exEl("a", "", s.title) : exEl("span", "", s.title);
-      if (x.tagName === "A") Object.assign(x, { href: s.url, target: "_blank", rel: "noopener noreferrer" });
-      x.title = s.citation || "";
-      return i ? ["; ", x] : [x];
-    }),
-  );
-}
-/** The routes through the place, as chips (the route shortcuts are buttons of the template). */
-function exFillRoutes(card, p, l) {
-  const through = typeof shapes !== "undefined" ? routesThrough(shapes.filter(isRoute), p.id) : [];
-  card.querySelector("[data-rtchips]").append(
-    ...through.map((r) => {
-      const b = kit.tpl("t-ex-rtchip");
-      kit.fill(b, { label: shapeName(r, l) });
-      b.dataset.rid = r.id;
-      return b;
-    }),
-  );
-  kit.show(card.querySelector("[data-noroute]"), !through.length);
-}
-/** Visitors get the lock line instead of the add buttons. */
-function exFillLock(card, mode) {
-  const lock = card.querySelector("[data-lock]");
-  lock.hidden = AHM_CONFIG.canEdit || !lock.dataset.in.split(" ").includes(mode);
-  if (AHM_CONFIG.canEdit) return;
-  const msg = lock.querySelector("[data-lockmsg]");
-  if (AHM_CONFIG.loggedIn) msg.textContent = "Adding places and notes is limited to administrators.";
-  else {
-    const a = exEl("a", "", "Log in");
-    a.href = AHM_CONFIG.loginUrl;
-    msg.append("Adding places and notes is limited to administrators. ", a);
-  }
-}
 /** Fills the card for place p in the given mode from the cached notes (ex.data). */
 function exBuild(p, mode) {
   const l = exLang(),
@@ -464,7 +394,22 @@ function exBuild(p, mode) {
         return s;
       }),
   );
-  exFillEvidence(card, p);
+  // certainty, radius and sources (T-046)
+  const cert = evCert(p),
+    srcs = (p.sources || []).map(sourceById).filter(Boolean),
+    certEl = card.querySelector("[data-cert]"),
+    srcEl = card.querySelector("[data-srcs]");
+  kit.show(certEl, !!cert);
+  certEl.textContent = cert ? "Certainty: " + cert : "";
+  kit.show(srcEl, !!srcs.length);
+  card.querySelector("[data-srclist]").append(
+    ...srcs.flatMap((s, i) => {
+      const x = /^https?:\/\//i.test(s.url || "") ? exEl("a", "", s.title) : exEl("span", "", s.title);
+      if (x.tagName === "A") Object.assign(x, { href: s.url, target: "_blank", rel: "noopener noreferrer" });
+      x.title = s.citation || "";
+      return i ? ["; ", x] : [x];
+    }),
+  );
   // layers (chips with a colour dot and x) and the "Add to a layer" menu
   const mine = layers.filter((x) => lyMembers[x.id].has(p.id)),
     others = layers.filter((x) => !lyMembers[x.id].has(p.id));
@@ -474,7 +419,17 @@ function exBuild(p, mode) {
     { can, onOpen: (lid) => (closeDetail(), lyOpen(lid)), onLeave: (lid) => exLayerChange({ id: lid, op: "remove" }), onAdd: (lid) => exLayerChange({ id: lid, op: "add" }) },
   );
   card.querySelector("[data-layers]").replaceChildren(secs);
-  exFillRoutes(card, p, l);
+  // routes through the place, and the two route shortcuts
+  const through = typeof shapes !== "undefined" ? routesThrough(shapes.filter(isRoute), p.id) : [];
+  card.querySelector("[data-rtchips]").append(
+    ...through.map((r) => {
+      const b = kit.tpl("t-ex-rtchip");
+      kit.fill(b, { label: shapeName(r, l) });
+      b.dataset.rid = r.id;
+      return b;
+    }),
+  );
+  kit.show(card.querySelector("[data-noroute]"), !through.length);
   // notes of the place; when a layer is open only its notes are shown, with a line to show all
   const scopeEl = card.querySelector("[data-scope]");
   kit.show(scopeEl, !!scope);
@@ -487,7 +442,18 @@ function exBuild(p, mode) {
     after: exFit,
   });
   kit.show(card.querySelector("[data-nonotes]"), !ns.length);
-  exFillLock(card, mode);
+  // visitors: the lock line instead of the add buttons
+  const lock = card.querySelector("[data-lock]");
+  lock.hidden = can || !lock.dataset.in.split(" ").includes(mode);
+  if (!can) {
+    const msg = lock.querySelector("[data-lockmsg]");
+    if (AHM_CONFIG.loggedIn) msg.textContent = "Adding places and notes is limited to administrators.";
+    else {
+      const a = exEl("a", "", "Log in");
+      a.href = AHM_CONFIG.loginUrl;
+      msg.append("Adding places and notes is limited to administrators. ", a);
+    }
+  }
   return card;
 }
 let showSeq = 0;
@@ -608,8 +574,7 @@ const exPoint = () => ({ lon: cur.lon, lat: cur.lat, name: label(cur, exLang()) 
 $("#side").addEventListener("click", (e) => {
   const b = e.target.closest(".ex-card [data-ex]");
   if (!b || !cur) return;
-  const a = b.dataset.ex,
-    id = b.closest("[data-lid]") ? b.closest("[data-lid]").dataset.lid : b.dataset.lid;
+  const a = b.dataset.ex;
   if (a === "noteall") {
     e.preventDefault();
     lyState.noteAll = true;

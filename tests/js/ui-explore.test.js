@@ -729,7 +729,7 @@ const listState = () => {
   const fc = [...window.__calls].reverse().find((c) => c[0] === 'setFeatures')[1][0];
   const f = document.getElementById('fcount');
   return {
-    rows: [...document.querySelectorAll('#list > li')].map((li) => li.querySelector('.ex-nm').textContent.trim()),
+    rows: [...document.querySelectorAll('#list > li')].map((li) => li.querySelector('.ex-nm')?.textContent.trim() ?? ''),
     count: document.getElementById('count').textContent,
     badge: f.hidden ? '' : f.textContent,
     active: [...document.querySelectorAll('#fActive .ex-chip')].map((c) => c.textContent.trim()),
@@ -806,6 +806,12 @@ scenario('ui-explore: places - the list, the count line and the features sent to
   eq({ rows: ['Erebuni'], count: '1 of 10 places', badge: '1', active: ['Movses Khorenatsi, History of the Armenians'], features: ['Erebuni'] }, await S(listState), 'one source');
   await pg.locator('#fActive [data-clear]').click();
   eq({ rows: ALL, count: '10 places', badge: '', active: [], features: ALL }, await S(listState), 'the active chip removes the filter');
+  await pg.locator('#typeChips [data-t="city"]').click();
+  await pg.locator('#certChips [data-cert="exact"]').click();
+  await pg.locator(`#srcChips [data-src="${SRC1}"]`).click();
+  eq(3, (await S(listState)).active.length, 'a type, a certainty and a source are on');
+  await E(pg, () => exReset());
+  eq({ rows: ALL, count: '10 places', badge: '', active: [], features: ALL }, await S(listState), 'Reset clears types, certainty and sources');
   eq({ certainty: 'approximate', radius_m: 2500 }, await E(pg, () => (document.getElementById('fit').click(), { certainty: [...window.__calls].reverse().find((c) => c[0] === 'setFeatures')[1][0].features.find((f) => f.properties.name === 'Tushpa').properties.certainty, radius_m: [...window.__calls].reverse().find((c) => c[0] === 'setFeatures')[1][0].features.find((f) => f.properties.name === 'Tushpa').properties.radius_m })), 'the map gets certainty and radius');
   eq(10, await E(pg, () => window.__calls.filter((c) => c[0] === 'fitTo').pop()[1][0].length), 'Fit sends the points of the shown places');
 });
@@ -936,12 +942,27 @@ scenario('ui-explore: places - the point menu, its close, and a double click on 
   });
   eq([['setPick', [null]], ['setPick', [null]]], await calls(['setPick']), 'the pin is cleared on each close');
   eq(null, await E(pg, () => pick), 'no pick any more');
-  // a menu action "from" fills the route start from the picked point
-  await E(pg, () => {
+  // "add" goes to newPlace, every other action to act, both with the picked point
+  const routed = await E(pg, () => {
+    const got = [],
+      keep = [window.newPlace, window.act];
+    window.newPlace = (p) => got.push(['newPlace', p]);
+    window.act = (a, p) => got.push(['act', a, p]);
     pickPoint({ lon: 44.1, lat: 40.2 });
+    AHM.emit('map:menu', { action: 'add' });
     AHM.emit('map:menu', { action: 'from' });
+    [window.newPlace, window.act] = keep;
+    return got;
   });
-  eq(true, await E(pg, () => typeof pick === 'object' && pick !== null), 'the pick stays after a route action');
+  eq([['newPlace', { lon: 44.1, lat: 40.2 }], ['act', 'from', { lon: 44.1, lat: 40.2 }]], routed, 'the menu actions');
+  eq(true, await E(pg, () => typeof pick === 'object' && pick !== null), 'the pick stays after an action');
+  // the dialog closing drops the pin
+  await E(pg, () => {
+    window.__calls = [];
+    document.getElementById('dlg').dispatchEvent(new Event('close'));
+  });
+  eq([[ 'setPick', [null] ]], await calls(['setPick']), 'the dialog close clears the pin');
+  eq(null, await E(pg, () => pick), 'and the pick');
   // a double click on a row opens the place and moves the map to it
   await E(pg, (id) => {
     closeDetail();
