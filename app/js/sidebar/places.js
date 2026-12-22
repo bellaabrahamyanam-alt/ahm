@@ -1,5 +1,11 @@
 // Sidebar places: filters and the result list, the selected point, and the place card (inline in the list, in the dock, on the whole panel).
 // Rendering = clones of <template>s of the tpl-explore region (kit.tpl / kit.fill); no markup is built from strings here.
+/** The language of the filter ("" = all). */
+const exLang = () => $("#lang").value;
+/** Adds 1 to the counter `k` of the object `o`. */
+const bump = (o, k) => (o[k] = (o[k] || 0) + 1);
+/** Adds `v` to the Set `s`, or removes it when it is already in. */
+const toggleIn = (s, v) => (s.has(v) ? s.delete(v) : s.add(v));
 const exEl = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -24,7 +30,7 @@ function exIcon(type) {
 }
 // ---- filters and results ----
 function fillLangs() {
-  const v = $("#lang").value;
+  const v = exLang();
   const langs = [
     ...new Set([
       ...places.flatMap((p) => p.names.map((n) => n.lang)),
@@ -44,12 +50,12 @@ function exLangBuild() {
   if (typeof fields === "undefined" || typeof kit === "undefined") return;
   const host = $("#langFilter"),
     cnt = {};
-  places.forEach((p) => new Set([...p.names.map((n) => n.lang), ...(by[p.id] || []).map((n) => n.lang)]).forEach((c) => (cnt[c] = (cnt[c] || 0) + 1)));
+  places.forEach((p) => new Set([...p.names.map((n) => n.lang), ...(by[p.id] || []).map((n) => n.lang)]).forEach((c) => bump(cnt, c)));
   const open = !!(exLangNode && exLangNode.querySelector(".ahm-more").open),
     items = [...$("#lang").options].filter((o) => o.value).map((o) => ({ code: o.value, name: o.value, count: cnt[o.value] || 0 })),
-    node = fields.langFilter(items, $("#lang").value ? [$("#lang").value] : [], 5);
+    node = fields.langFilter(items, exLang() ? [exLang()] : [], 5);
   node.addEventListener("change", () => {
-    const prev = $("#lang").value;
+    const prev = exLang();
     $("#lang").value = node.selected().find((c) => c !== prev) || "";
     $("#lang").dispatchEvent(new Event("input", { bubbles: true }));
   });
@@ -59,7 +65,7 @@ function exLangBuild() {
 }
 /** The chips follow #lang when code changes it (Reset, a removed chip, another tab). */
 function exLangSync() {
-  if (exLangNode && (exLangNode.selected()[0] || "") !== $("#lang").value) exLangBuild();
+  if (exLangNode && (exLangNode.selected()[0] || "") !== exLang()) exLangBuild();
 }
 /** One type filter chip, used by Explore, Borders and Routes: label, count, optional mark (a point type code or a node); on = selected. */
 function exSqMark(color) {
@@ -83,8 +89,8 @@ function exChip(label, count, on, key, val, type) {
 function fillTypes() {
   if (typeof kit === "undefined") return;
   const c = {},
-    l = $("#lang").value;
-  places.forEach((p) => (c[p.type] = (c[p.type] || 0) + 1));
+    l = exLang();
+  places.forEach((p) => bump(c, p.type));
   $("#typeChips").replaceChildren(
     ...Object.keys(c)
       .sort((a, b) => typeLabel(a, l).localeCompare(typeLabel(b, l)))
@@ -99,8 +105,8 @@ function fillEvidence() {
   const cc = {},
     sc = {};
   places.forEach((p) => {
-    if (p.certainty) cc[p.certainty] = (cc[p.certainty] || 0) + 1;
-    (p.sources || []).forEach((s) => (sc[s] = (sc[s] || 0) + 1));
+    if (p.certainty) bump(cc, p.certainty);
+    (p.sources || []).forEach((s) => bump(sc, s));
   });
   $("#certChips").replaceChildren(...Object.keys(CERT_LABELS).map((k) => exChip(CERT_LABELS[k], cc[k] || 0, state.certainty.has(k), "cert", k)));
   const used = sources.filter((s) => sc[s.id]);
@@ -143,9 +149,10 @@ function placeDetail() {
   if (typeof kit === "undefined") return; // the node tests run these scripts with a stand-in DOM
   const d = $("#detail");
   document.querySelectorAll("#list li.on").forEach((x) => x.classList.remove("on", "sel", "ex-open"));
-  $("#dock").classList.toggle("max", !!cur && ex.mode === "full");
-  document.body.classList.toggle("ex-full", !!cur && ex.mode === "full");
-  document.body.classList.toggle("ex-form", !!cur && ex.mode === "full" && typeof editMk !== "undefined" && !!editMk);
+  const full = !!cur && ex.mode === "full";
+  $("#dock").classList.toggle("max", full);
+  document.body.classList.toggle("ex-full", full);
+  document.body.classList.toggle("ex-form", full && typeof editMk !== "undefined" && !!editMk);
   if (!cur) {
     d.hidden = true;
     d.replaceChildren();
@@ -158,7 +165,7 @@ function placeDetail() {
     // the place is filtered out of the list: show its row anyway, so the open place always has a row
     const e = $("#list .empty");
     if (e) e.remove();
-    $("#list").prepend(exRow(cur, [], $("#lang").value, ""));
+    $("#list").prepend(exRow(cur, [], exLang(), ""));
     li = $("#list li");
   }
   li.classList.add("on"); // the open place is marked in its row (inline: the row is the card)
@@ -179,11 +186,11 @@ function placeDetail() {
   revealRow(li);
 }
 /** What run() needs from the sidebar fields (INTERFACES.md I-3). */
-const searchOptions = () => ({ q: $("#q").value, lang: $("#lang").value, sort: $("#sort").value, period: periodBounds(), certainty: state.certainty, sources: state.sources });
+const searchOptions = () => ({ q: $("#q").value, lang: exLang(), sort: $("#sort").value, period: periodBounds(), certainty: state.certainty, sources: state.sources });
 /** The filter button badge, the removable chips with Clear all, and the count line "N places", "N of M places", "N places at c. 85 BCE" (s1, s2, s22, s60). */
 function exHeader(n, nf) {
   if (typeof kit === "undefined") return;
-  const l = $("#lang").value,
+  const l = exLang(),
     fc = $("#fcount"),
     chips = [
       ...[...state.types].map((t) => ["type:" + t, typeLabel(t, l)]),
@@ -215,33 +222,32 @@ function exPeriodText() {
     b = fields.dateSafe(periodNode("to"));
   return spanText(a && !a.error ? a : null, b && !b.error ? b : null);
 }
+/** The point of a place for the map (properties: what the map draws and labels). */
+const placeFeature = (p, l) => ({
+  type: "Feature",
+  geometry: { type: "Point", coordinates: [p.lon, p.lat] },
+  properties: {
+    id: p.id,
+    name: label(p, l),
+    type: typeLabel(p.type, l),
+    type_code: p.type,
+    dates: placeWhen(p),
+    halo: lyHalo(p.id),
+    certainty: p.certainty || "", // T-046: the map draws a circle for approximate and disputed places
+    radius_m: p.radius_m || 0,
+    faded: timeLook(p) === "faded", // only possible at the moment of the time bar (T-040)
+  },
+});
 function update() {
   exLangSync();
   const r = run(searchOptions()),
-    l = $("#lang").value,
+    l = exLang(),
     q = $("#q").value.trim();
   const nf = state.types.size + state.certainty.size + state.sources.size + (l ? 1 : 0) + (periodActive() ? 1 : 0) + lyFilterCount(); // the moment is not a filter: the count line says "at c. 85 BCE" (s22)
   exHeader(r.length, nf);
   if (typeof kit !== "undefined") $("#list").replaceChildren(...(r.length ? r.map(({ p, hits }) => exRow(p, hits, l, q)) : [kit.tpl("t-ex-none")]));
   placeDetail();
-  const fc = {
-    type: "FeatureCollection",
-    features: r.map(({ p }) => ({
-      type: "Feature",
-      geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-      properties: {
-        id: p.id,
-        name: label(p, l),
-        type: typeLabel(p.type, l),
-        type_code: p.type,
-        dates: placeWhen(p),
-        halo: lyHalo(p.id),
-        certainty: p.certainty || "", // T-046: the map draws a circle for approximate and disputed places
-        radius_m: p.radius_m || 0,
-        faded: timeLook(p) === "faded", // only possible at the moment of the time bar (T-040)
-      },
-    })),
-  };
+  const fc = { type: "FeatureCollection", features: r.map(({ p }) => placeFeature(p, l)) };
   AHM.map.setFeatures(fc);
   shRefresh(); // the borders follow the same filters
 }
@@ -258,7 +264,6 @@ $("#activeBar").addEventListener("click", (e) => {
   fillTypes();
   update();
 });
-// the filter button folds the panel of Filters
 // the sort button cycles the hidden #sort (A-Z, By date); its tooltip names the current order
 $("#sortBtn").addEventListener("click", () => {
   const s = $("#sort");
@@ -269,6 +274,7 @@ $("#sort").addEventListener("input", () => {
   const d = $("#sort").value === "date";
   $("#sortBtn").title = "Sort: " + (d ? "By date" : "A–Z") + " (click for " + (d ? "A–Z" : "By date") + ")";
 });
+// the filter button folds the panel of Filters
 $("#fbtn").addEventListener("click", () => {
   const p = $("#fpanel");
   p.hidden = !p.hidden;
@@ -291,23 +297,21 @@ initPeriod();
 $("#typeChips").addEventListener("click", (e) => {
   const t = e.target.closest("[data-t]");
   if (!t) return;
-  state.types.has(t.dataset.t)
-    ? state.types.delete(t.dataset.t)
-    : state.types.add(t.dataset.t);
+  toggleIn(state.types, t.dataset.t);
   fillTypes();
   update();
 });
 $("#certChips").addEventListener("click", (e) => {
   const b = e.target.closest("[data-cert]");
   if (!b) return;
-  state.certainty.has(b.dataset.cert) ? state.certainty.delete(b.dataset.cert) : state.certainty.add(b.dataset.cert);
+  toggleIn(state.certainty, b.dataset.cert);
   fillEvidence();
   update();
 });
 $("#srcChips").addEventListener("click", (e) => {
   const b = e.target.closest("[data-src]");
   if (!b) return;
-  state.sources.has(b.dataset.src) ? state.sources.delete(b.dataset.src) : state.sources.add(b.dataset.src);
+  toggleIn(state.sources, b.dataset.src);
   fillEvidence();
   update();
 });
@@ -354,7 +358,7 @@ $("#list").addEventListener("dblclick", (e) => {
 // ---- selected point on the map ----
 // A click on an empty point of the map opens a small menu at that point (map.js): add place, route from, route to.
 const pointActions = (p) => [
-  ...(p && p.shapes && p.shapes.length ? [{ id: "border", icon: "area", label: "Open border: " + shapeName(shapeById(p.shapes[0].id), $("#lang").value) }] : []),
+  ...(p && p.shapes && p.shapes.length ? [{ id: "border", icon: "area", label: "Open border: " + shapeName(shapeById(p.shapes[0].id), exLang()) }] : []),
   ...(AHM_CONFIG.canEdit ? [{ id: "add", icon: "plus", label: "Add place here" }] : []),
   { id: "from", icon: "route-from", label: "Route from here" },
   { id: "to", icon: "route-to", label: "Route to here" },
@@ -390,9 +394,53 @@ $("#dlg").addEventListener("close", () => {
 });
 // ---- the place card (one template, t-ex-card, in three places: s3/s71/s70 inline, s97 dock, s98 whole panel) ----
 const evCert = (p) => [p.certainty ? CERT_LABELS[p.certainty] : "", p.radius_m ? "about " + radiusText(p.radius_m) : ""].filter(Boolean).join(", ");
+/** Certainty, radius and sources of the card (T-046). Only http(s) sources are links. */
+function exFillEvidence(card, p) {
+  const cert = evCert(p),
+    srcs = (p.sources || []).map(sourceById).filter(Boolean),
+    certEl = card.querySelector("[data-cert]"),
+    srcEl = card.querySelector("[data-srcs]");
+  kit.show(certEl, !!cert);
+  certEl.textContent = cert ? "Certainty: " + cert : "";
+  kit.show(srcEl, !!srcs.length);
+  card.querySelector("[data-srclist]").append(
+    ...srcs.flatMap((s, i) => {
+      const x = /^https?:\/\//i.test(s.url || "") ? exEl("a", "", s.title) : exEl("span", "", s.title);
+      if (x.tagName === "A") Object.assign(x, { href: s.url, target: "_blank", rel: "noopener noreferrer" });
+      x.title = s.citation || "";
+      return i ? ["; ", x] : [x];
+    }),
+  );
+}
+/** The routes through the place, as chips (the route shortcuts are buttons of the template). */
+function exFillRoutes(card, p, l) {
+  const through = typeof shapes !== "undefined" ? routesThrough(shapes.filter(isRoute), p.id) : [];
+  card.querySelector("[data-rtchips]").append(
+    ...through.map((r) => {
+      const b = kit.tpl("t-ex-rtchip");
+      kit.fill(b, { label: shapeName(r, l) });
+      b.dataset.rid = r.id;
+      return b;
+    }),
+  );
+  kit.show(card.querySelector("[data-noroute]"), !through.length);
+}
+/** Visitors get the lock line instead of the add buttons. */
+function exFillLock(card, mode) {
+  const lock = card.querySelector("[data-lock]");
+  lock.hidden = AHM_CONFIG.canEdit || !lock.dataset.in.split(" ").includes(mode);
+  if (AHM_CONFIG.canEdit) return;
+  const msg = lock.querySelector("[data-lockmsg]");
+  if (AHM_CONFIG.loggedIn) msg.textContent = "Adding places and notes is limited to administrators.";
+  else {
+    const a = exEl("a", "", "Log in");
+    a.href = AHM_CONFIG.loginUrl;
+    msg.append("Adding places and notes is limited to administrators. ", a);
+  }
+}
 /** Fills the card for place p in the given mode from the cached notes (ex.data). */
 function exBuild(p, mode) {
-  const l = $("#lang").value,
+  const l = exLang(),
     can = AHM_CONFIG.canEdit,
     { ns, inLang, scope } = ex.data,
     card = kit.tpl("t-ex-card");
@@ -416,22 +464,7 @@ function exBuild(p, mode) {
         return s;
       }),
   );
-  // certainty, radius and sources (T-046)
-  const cert = evCert(p),
-    srcs = (p.sources || []).map(sourceById).filter(Boolean),
-    certEl = card.querySelector("[data-cert]"),
-    srcEl = card.querySelector("[data-srcs]");
-  kit.show(certEl, !!cert);
-  certEl.textContent = cert ? "Certainty: " + cert : "";
-  kit.show(srcEl, !!srcs.length);
-  card.querySelector("[data-srclist]").append(
-    ...srcs.flatMap((s, i) => {
-      const x = /^https?:\/\//i.test(s.url || "") ? exEl("a", "", s.title) : exEl("span", "", s.title);
-      if (x.tagName === "A") Object.assign(x, { href: s.url, target: "_blank", rel: "noopener noreferrer" });
-      x.title = s.citation || "";
-      return i ? ["; ", x] : [x];
-    }),
-  );
+  exFillEvidence(card, p);
   // layers (chips with a colour dot and x) and the "Add to a layer" menu
   const mine = layers.filter((x) => lyMembers[x.id].has(p.id)),
     others = layers.filter((x) => !lyMembers[x.id].has(p.id));
@@ -441,18 +474,7 @@ function exBuild(p, mode) {
     { can, onOpen: (lid) => (closeDetail(), lyOpen(lid)), onLeave: (lid) => exLayerChange({ id: lid, op: "remove" }), onAdd: (lid) => exLayerChange({ id: lid, op: "add" }) },
   );
   card.querySelector("[data-layers]").replaceChildren(secs);
-  const add = secs.querySelector("[data-addto] details");
-  // routes through the place, and the two route shortcuts
-  const through = typeof shapes !== "undefined" ? routesThrough(shapes.filter(isRoute), p.id) : [];
-  card.querySelector("[data-rtchips]").append(
-    ...through.map((r) => {
-      const b = kit.tpl("t-ex-rtchip");
-      kit.fill(b, { label: shapeName(r, l) });
-      b.dataset.rid = r.id;
-      return b;
-    }),
-  );
-  kit.show(card.querySelector("[data-noroute]"), !through.length);
+  exFillRoutes(card, p, l);
   // notes of the place; when a layer is open only its notes are shown, with a line to show all
   const scopeEl = card.querySelector("[data-scope]");
   kit.show(scopeEl, !!scope);
@@ -465,18 +487,7 @@ function exBuild(p, mode) {
     after: exFit,
   });
   kit.show(card.querySelector("[data-nonotes]"), !ns.length);
-  // visitors: the lock line instead of the add buttons
-  const lock = card.querySelector("[data-lock]");
-  lock.hidden = can || !lock.dataset.in.split(" ").includes(mode);
-  if (!can) {
-    const msg = lock.querySelector("[data-lockmsg]");
-    if (AHM_CONFIG.loggedIn) msg.textContent = "Adding places and notes is limited to administrators.";
-    else {
-      const a = exEl("a", "", "Log in");
-      a.href = AHM_CONFIG.loginUrl;
-      msg.append("Adding places and notes is limited to administrators. ", a);
-    }
-  }
+  exFillLock(card, mode);
   return card;
 }
 let showSeq = 0;
@@ -488,7 +499,7 @@ async function show(id, mode) {
   if (curTab !== "explore") tab("explore"); // the list lives in the Explore tab
   stopEditPlace();
   AHM.map.hideMenu(); // a chosen place replaces the point menu and its pin
-  const l = $("#lang").value,
+  const l = exLang(),
     scope = lyScope(id, true),
     inLang = (by[id] || []).filter((n) => !l || n.lang === l),
     ns = inLang
@@ -592,7 +603,7 @@ async function exLayerChange(body) {
     dialogs.toast(x.message, "error");
   }
 }
-const exPoint = () => ({ lon: cur.lon, lat: cur.lat, name: label(cur, $("#lang").value) });
+const exPoint = () => ({ lon: cur.lon, lat: cur.lat, name: label(cur, exLang()) });
 // one delegated handler for every button of the card, in whichever place it sits
 $("#side").addEventListener("click", (e) => {
   const b = e.target.closest(".ex-card [data-ex]");
@@ -605,7 +616,7 @@ $("#side").addEventListener("click", (e) => {
     show(cur.id);
   } else if (a === "head") {
     if (ex.mode === "inline" && !editMk) exFold(); // a second click on the open place folds it
-  } else if (a === "size") exMode(ex.mode === "inline" ? "dock" : ex.mode === "dock" ? "full" : "dock");
+  } else if (a === "size") exMode(ex.mode === "dock" ? "full" : "dock");
   else if (a === "close") closeDetail();
   else if (a === "edit") {
     exMode("dock");
@@ -627,7 +638,7 @@ $("#side").addEventListener("click", (e) => {
     $("#rtTo").focus();
   } else if (a === "more") {
     const n = b.closest(".ex-note");
-    noteOpen.has(n.dataset.nid) ? noteOpen.delete(n.dataset.nid) : noteOpen.add(n.dataset.nid);
+    toggleIn(noteOpen, n.dataset.nid);
     exFit();
   } else if (a === "expandall") {
     const open = [...ex.card.querySelectorAll(".ex-note")].some((n) => !noteOpen.has(n.dataset.nid));
@@ -638,7 +649,7 @@ $("#side").addEventListener("click", (e) => {
 /** The note form of the open place (s046 edit inline, s067 new note on the whole panel), in the notes of the card. */
 function exNoteForm(note) {
   if (!cur || !ex.card) return;
-  const l = $("#lang").value,
+  const l = exLang(),
     mine = layers.filter((x) => lyMembers[x.id].has(cur.id)).sort((a, b) => lyName(a, l).localeCompare(lyName(b, l))),
     ctx = [...(lyState.open ? [lyState.open] : []), ...lyState.only],
     o = {

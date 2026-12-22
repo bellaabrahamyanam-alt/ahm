@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-21 Simplify `places.js`, no change of behaviour (branch refactor/simplify-sidebar)
+- What: `places.js` only. Helpers `exLang()` (the filter language), `bump()` (counters of the chips), `toggleIn()` (the four add-or-remove-in-a-Set handlers), `placeFeature()` (the map point of a place, out of `update()`), `exFillEvidence()`, `exFillRoutes()` and `exFillLock()` (three blocks out of `exBuild()`); `placeDetail()` computes "full" once; the size button cycle is `ex.mode === "dock" ? "full" : "dock"`; an unused variable and a misplaced comment are gone. No rule, text, class or call order of the page changed.
+- Why: owner, in the chat: simplify the sidebar code, cover it by tests, no change of behaviour.
+- Files: `app/js/sidebar/places.js`, `tests/js/ui-explore.test.js` (3 new tests), `app/dist/`, `graph/`, `context/`, `TODO.md`.
+- Verify: `node tests/js/run.js "ui-explore: places"` (3 tests; they pass on master too: `git stash; git checkout master -- app/js/sidebar/places.js`). Mutation check done by hand: 5 of 6 breaks are caught (the 6th is an equivalent change).
+- Follow-ups: the "also called <old name>" line of a list row is always empty (template `data-also`, `kit.fill` fills `data-bind=also`); the check `$("#list .empty")` in `placeDetail()` never matches (the empty row is `.ex-emp`), so with an open place that the filters hide and no other result, the "No places match" row stays next to it. Both are kept as they were; each needs its own item.
+
 ## 2026-12-19 Notes: one form, one list for places, layers, borders, routes and rivers (branch feat/ui-notes)
 - What: the note dialog is gone for notes. One inline form (`t-ex-noteform`, `noteForm` / `noteFill` / `noteRead` in `actions.js`: language pills with "+N", shared date field, title, text, layer boxes for a place, red field + message, Esc and Cancel leave, focus in the form) and one list (`noteList`: language chips by count, sort, fold all, pages of 3, "Show more", edit and delete icons, none for a visitor). Layers, borders, routes and rivers share `lyNotes` / `lyNoteForm` / `lyDeleteNote` (`layers.js`); places use `exNoteForm` (`places.js`: edit inline, new note on the whole panel). The four per-tab note tool templates are replaced by `t-ex-noteact`. The dialog stays only for a new place (with its optional note, now the same form).
 - Why: owner task "NOTES implementation worker" (frames s045, s046, s067, s068 to s071, s074, s083, s086, s098).
