@@ -203,3 +203,249 @@ test('one look: every search input is the shared search field (searchfield.js), 
   ok(/<template id="t-ex-searchfield">/.test(html), 'the template of the shared field exists');
   ok(!/class="[^"]*\b(rt-search|ly-q|rv-search|bd-search)\b/.test(html), 'no tab has its own search box class');
 });
+
+/* global window */ // the page's window, used inside the functions that run in the browser
+
+// =====================================================================================================================
+// Black-box journeys of the sidebar. These tests know the sidebar only as a user (or a screen reader) does:
+//   - they find things by role and accessible name ("button Add note", "searchbox Search layers", "tab Borders") or by visible text;
+//   - they never call a function of the page, never read a CSS class, an id or a data- attribute;
+//   - they check the result in what is shown and in what is SAVED (the data files of the dev server), which is the public contract.
+// So the whole sidebar (templates, classes, script split, state handling) can be rewritten and these must stay green. When one of them
+// fails after a refactoring, something a user can see or something that is stored has changed: that is a finding, not test noise.
+// =====================================================================================================================
+const bb = (() => {
+  const fs = require('fs');
+  const path = require('path');
+  const { start } = require('./lib/devserver');
+  const ROOT = path.join(__dirname, '..', '..');
+  const ui = fs.readFileSync(path.join(__dirname, 'ui-layers.test.js'), 'utf8');
+  const STUB = new Function('return `' + ui.slice(ui.indexOf('const STUB = `') + 14, ui.indexOf('`;', ui.indexOf('const STUB = `'))).replace(/\\/g, '\\\\') + '`')();
+  const pwOf = () => {
+    try {
+      return require('playwright');
+    } catch (e) {
+      return null;
+    }
+  };
+  const daisy = () => [process.env.AHM_DAISYUI_CSS, path.join(ROOT, 'app', 'node_modules', 'daisyui', 'daisyui.css')].filter(Boolean).find((f) => fs.existsSync(f));
+
+  /** the page as the forum gives it to a visitor who may not edit: only AHM_BACKEND (the documented contract of the page controller) */
+  const GUEST_BACKEND = {
+    canEdit: false, loggedIn: false, loginUrl: '/login', canOverlay: false, canLanguage: false, canTypeAdmin: false, canLayerAdmin: false,
+    places: 'data/places.geojson', notesIndex: 'data/notes/index.json', note: 'data/notes/{place}/{id}.md', save: '/api/save',
+    languages: 'data/languages.json', languageSave: '/api/languages', types: 'data/types.json', typeSave: '/api/types', typeDelete: '/api/types/delete',
+    layers: 'data/layers.json', layerNotesIndex: 'data/layer-notes/index.json', categories: 'data/categories.json', layerSave: '/api/layer',
+    layerDelete: '/api/layer/delete', categorySave: '/api/categories', sources: 'data/sources.json', sourceSave: '/api/sources',
+    shapes: 'data/shapes.geojson', shapeSave: '/api/shape', shapeDelete: '/api/shape/delete', overlays: 'data/overlays.json',
+    overlayImage: 'data/overlays/{id}', overlaySave: '/api/overlay', overlayUpload: '/api/overlay/upload/{id}', overlayDelete: '/api/overlay/delete',
+    features: [],
+  };
+
+  /** runs fn(pg, S) on a fresh dev server and a fresh page; opts: {viewport, guest} */
+  function scenario(name, opts, fn) {
+    test(name, async () => {
+      const pw = pwOf();
+      if (process.env.AHM_NO_BROWSER || !pw) return console.log('    (browser tests skipped)');
+      const S = await start();
+      let browser;
+      try {
+        browser = await pw.chromium.launch();
+      } catch (e) {
+        await S.stop();
+        return console.log('    (Chromium not available: skipped)');
+      }
+      const pg = await browser.newPage({ viewport: opts.viewport || { width: 1280, height: 900 } });
+      pg.setDefaultTimeout(7000);
+      const errs = [];
+      pg.on('pageerror', (e) => errs.push('pageerror ' + e.message));
+      pg.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push('console ' + m.text()));
+      await pg.route('**/maplibre-gl*.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '/* stand-in */' }));
+      await pg.route((u) => !u.toString().startsWith(S.base) && !/maplibre-gl/.test(u.toString()), (r) => r.abort());
+      const dz = daisy();
+      if (dz) await pg.route('**/daisyui@*/daisyui.css', (r) => r.fulfill({ contentType: 'text/css', path: dz }));
+      await pg.addInitScript(STUB);
+      if (opts.guest) await pg.addInitScript((b) => (window.AHM_BACKEND = b), GUEST_BACKEND);
+      try {
+        await pg.goto(S.base + '/');
+        await pg.getByRole('tablist', { name: 'Sections' }).waitFor();
+        await pg.getByText(/^\d+ places?$/).waitFor();
+        await fn(pg, S);
+        eq([], errs, 'page errors');
+      } finally {
+        await browser.close();
+        await S.stop();
+      }
+    });
+  }
+
+  const side = (pg) => pg.getByRole('complementary');
+  /** waits (polling, up to 6 s) until fn() is truthy; a UI reacts a moment after the input, a test must not guess how long */
+  const until = async (fn, what) => {
+    const end = Date.now() + 6000;
+    let v;
+    while (Date.now() < end) {
+      v = await fn();
+      if (v) return v;
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    throw new Error('timed out waiting for: ' + what);
+  };
+  /** the number of places shown: "10 places", or "3 of 10 places" while a search or a filter is on */
+  const count = async (pg) => Number((await pg.getByText(/^\d+( of \d+)? places?$/).innerText()).match(/\d+/)[0]);
+  const rows = (pg) => side(pg).getByRole('listitem');
+  const tab = (pg, name) => pg.getByRole('tab', { name, exact: true });
+  const goTo = async (pg, name) => {
+    await tab(pg, name).click();
+    eq('true', await tab(pg, name).getAttribute('aria-selected'), name + ' is the selected section');
+  };
+  const english = (f) => (f.properties.names.find((n) => n.lang === 'en') || f.properties.names[0]).name;
+  const places = (S) => S.data('places.geojson').features;
+  const openPlace = async (pg, name) => {
+    await rows(pg).filter({ hasText: name }).first().click();
+    await pg.getByRole('button', { name: 'Edit place' }).or(pg.getByRole('button', { name: 'Show on map' })).first().waitFor();
+  };
+  return { scenario, side, until, count, rows, tab, goTo, english, places, openPlace, GUEST_BACKEND };
+})();
+
+bb.scenario('sidebar (black box): add a note to a place: Cancel stores nothing, Save shows it and stores it; then edit it', {}, async (pg, S) => {
+  const owner = bb.places(S)[0];
+  const stored = () => S.data('notes/index.json').notes.filter((n) => n.place === owner.properties.id);
+  const before = stored().length;
+  await bb.openPlace(pg, bb.english(owner));
+
+  await pg.getByRole('button', { name: 'Add note' }).click();
+  await pg.getByRole('textbox', { name: 'Note title' }).fill('Never saved');
+  await pg.getByRole('button', { name: 'Cancel' }).click();
+  eq(0, await pg.getByRole('heading', { name: 'Never saved' }).count(), 'a cancelled note is not shown');
+  eq(before, stored().length, 'and not stored');
+
+  await pg.getByRole('button', { name: 'Add note' }).click();
+  await pg.getByRole('textbox', { name: 'Note title' }).fill('A black-box note');
+  await pg.getByRole('textbox', { name: 'Note text' }).fill('Written by a user, found by a user.');
+  await pg.getByRole('button', { name: 'Save' }).click();
+  await pg.getByRole('heading', { name: 'A black-box note' }).waitFor();
+  await bb.until(() => stored().length === before + 1, 'the note is saved');
+  const saved = stored().find((n) => n.title === 'A black-box note');
+  eq('Written by a user, found by a user.', saved.text, 'its text is stored as typed');
+  ok(saved.lang && saved.id, 'with a language and an id');
+
+  // the next button "Edit note" after the heading in the page is the one of that note
+  const editOf = (title) => pg.getByRole('heading', { name: title }).locator('xpath=following::button[@title="Edit note" or @aria-label="Edit note"][1]');
+  await editOf('A black-box note').click();
+  const title = pg.getByRole('textbox', { name: 'Note title' });
+  eq('A black-box note', await title.inputValue(), 'the form opens with the stored title');
+  await title.fill('A renamed note');
+  await pg.getByRole('button', { name: 'Save' }).click();
+  await pg.getByRole('heading', { name: 'A renamed note' }).waitFor();
+  await bb.until(() => stored().some((n) => n.title === 'A renamed note'), 'the new title is stored');
+  eq(before + 1, stored().length, 'an edit changes the note, it does not add one');
+  eq(saved.id, stored().find((n) => n.title === 'A renamed note').id, 'the same note (same id)');
+  eq(0, await pg.getByRole('heading', { name: 'A black-box note' }).count(), 'the old title is gone from the screen');
+
+  // the user can find it again by what it says
+  await pg.getByRole('searchbox', { name: /Search places/ }).fill('found by a user');
+  await bb.until(async () => (await bb.count(pg)) === 1, 'the search finds the place by the new note');
+});
+
+bb.scenario('sidebar (black box): Layers: Cancel adds nothing, Save adds a layer that is listed and stored; the show / hide choice is one of three', {}, async (pg, S) => {
+  await bb.goTo(pg, 'Layers');
+  const n0 = S.data('layers.json').layers.length;
+  await pg.getByText(new RegExp(`^${n0} layers?$`)).waitFor();
+
+  await pg.getByRole('button', { name: 'Add layer' }).click();
+  await pg.getByRole('textbox', { name: 'Name' }).fill('Not saved');
+  await pg.getByRole('button', { name: 'Cancel' }).click();
+  await pg.getByText(new RegExp(`^${n0} layers?$`)).waitFor();
+  eq(n0, S.data('layers.json').layers.length, 'Cancel: nothing stored');
+
+  await pg.getByRole('button', { name: 'Add layer' }).click();
+  await pg.getByRole('textbox', { name: 'Name' }).fill('Silk Road campaigns');
+  await pg.getByRole('button', { name: 'Save' }).click();
+  await pg.getByText(new RegExp(`^${n0 + 1} layers?$`)).waitFor();
+  await pg.getByRole('button', { name: /^Silk Road campaigns/ }).waitFor();
+  await bb.until(() => S.data('layers.json').layers.length === n0 + 1, 'stored');
+  const l = S.data('layers.json').layers.find((x) => x.names.some((n) => n.name === 'Silk Road campaigns'));
+  ok(l && l.id, 'with an id');
+  eq('en', l.names[0].lang, 'in the language that was selected');
+
+  await pg.getByRole('searchbox', { name: /Search layers/ }).fill('silk');
+  await pg.getByText(/^1 of \d+ layers?$|^1 layer$/).waitFor();
+  eq(0, await pg.getByRole('button', { name: /^Urartian fortresses/ }).count(), 'the search leaves the other layer out');
+
+  const group = pg.getByRole('radiogroup', { name: 'Show this layer on the map' });
+  await bb.until(async () => (await group.count()) === 1, 'one layer left, with its choice');
+  const [show, only, hide] = [group.getByRole('radio', { name: 'Show on the map', exact: true }), group.getByRole('radio', { name: /^Only/ }), group.getByRole('radio', { name: /^Hide/ })];
+  eq(true, await show.isChecked(), 'shown by default');
+  await hide.check({ force: true }); // the radio is drawn as a segmented button: its input is not itself visible
+  eq([false, false, true], [await show.isChecked(), await only.isChecked(), await hide.isChecked()], 'Hide: exactly one of the three');
+  await only.check({ force: true });
+  eq([false, true, false], [await show.isChecked(), await only.isChecked(), await hide.isChecked()], 'Only: exactly one of the three');
+});
+
+bb.scenario('sidebar (black box): Borders: the list, its search and its count; the show / hide choice of one border', {}, async (pg, S) => {
+  await bb.goTo(pg, 'Borders');
+  const shapes = S.data('shapes.geojson').features;
+  const total = shapes.length;
+  await pg.getByText(`${total} of ${total} borders`).waitFor();
+  const name = shapes[0].properties.names[0].name;
+  await pg.getByRole('searchbox', { name: 'Search borders…' }).fill(name.slice(0, 7));
+  await pg.getByText(new RegExp(`^1 of ${total} borders$`)).waitFor();
+  await pg.getByRole('button', { name: new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).waitFor();
+  eq(1, await pg.getByRole('radiogroup', { name: 'Show on the map' }).count(), 'one border left, with its choice');
+  const hide = pg.getByRole('radio', { name: /^Hide/ });
+  const show = pg.getByRole('radio', { name: 'Show on the map', exact: true });
+  await hide.check({ force: true }); // drawn as a segmented button: the input itself is not visible
+  eq(true, await hide.isChecked());
+  eq(false, await show.isChecked(), 'hidden is not shown');
+  await show.check({ force: true });
+  eq(false, await hide.isChecked(), 'shown again');
+  await pg.getByRole('searchbox', { name: 'Search borders…' }).fill('zzzz');
+  await pg.getByText(new RegExp(`^0 of ${total} borders$`)).waitFor();
+  ok(true, 'a search without a result says 0');
+});
+
+bb.scenario('sidebar (black box): a visitor who may not edit can read everything and sees no way to change anything', { guest: true }, async (pg, S) => {
+  const owner = bb.places(S).find((p) => S.data('notes/index.json').notes.some((n) => n.place === p.properties.id));
+  await bb.openPlace(pg, bb.english(owner));
+  const note = S.data('notes/index.json').notes.find((n) => n.place === owner.properties.id);
+  await pg.getByRole('heading', { name: note.title }).waitFor();
+  ok(true, 'the notes can be read');
+  await pg.getByRole('button', { name: 'Show on map' }).waitFor();
+  const CHANGE = ['Edit place', 'Add note', 'Edit note', 'Delete note', 'Take this place out of the layer', 'Start a route here'];
+  for (const b of CHANGE) eq(0, await pg.getByRole('button', { name: b }).count(), `no "${b}" for a visitor`);
+  eq(0, await pg.getByText('Add to a layer', { exact: true }).count(), 'no "Add to a layer" for a visitor');
+  for (const [tabName, add] of [['Borders', 'Add border'], ['Routes', 'Add route'], ['Rivers', 'Add river'], ['Layers', 'Add layer']]) {
+    await bb.goTo(pg, tabName);
+    eq(0, await pg.getByRole('button', { name: add }).count(), `${tabName}: no "${add}" for a visitor`);
+  }
+  await bb.goTo(pg, 'Layers');
+  await pg.getByRole('button', { name: /^Urartian fortresses/ }).waitFor();
+  ok(true, 'but the layers can be looked at');
+});
+
+bb.scenario('sidebar (black box): the panel can be hidden and shown again; the "Resize panel" separator changes its width and the width is kept after a reload', { viewport: { width: 1280, height: 800 } }, async (pg) => {
+  const width = async () => Math.round((await bb.side(pg).boundingBox()).width);
+  const w0 = await width();
+  const sep = pg.getByRole('separator', { name: 'Resize panel' });
+  await sep.focus();
+  await sep.press('ArrowRight');
+  eq(w0 + 20, await width(), 'one arrow key widens the panel by 20 px');
+  await sep.press('ArrowLeft');
+  await sep.press('ArrowLeft');
+  eq(w0 - 20, await width(), 'and the other way');
+  await sep.press('ArrowRight');
+  await sep.press('ArrowRight');
+  await pg.reload();
+  await pg.getByRole('tablist', { name: 'Sections' }).waitFor();
+  eq(w0 + 20, await width(), 'the width is kept after a reload');
+  await pg.getByRole('separator', { name: 'Resize panel' }).dblclick();
+  eq(w0, await width(), 'a double click gives the default width back');
+
+  await pg.getByRole('button', { name: 'Hide panel' }).first().click();
+  await bb.until(async () => !(await pg.getByRole('tablist', { name: 'Sections' }).isVisible()), 'the panel is hidden');
+  const open = pg.getByRole('button', { name: /Show panel|Open panel|Show the panel/ });
+  await open.first().click();
+  await pg.getByRole('tablist', { name: 'Sections' }).waitFor({ state: 'visible' });
+  ok(true, 'and it comes back');
+});
