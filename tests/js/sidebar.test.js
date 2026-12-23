@@ -203,3 +203,226 @@ test('one look: every search input is the shared search field (searchfield.js), 
   ok(/<template id="t-ex-searchfield">/.test(html), 'the template of the shared field exists');
   ok(!/class="[^"]*\b(rt-search|ly-q|rv-search|bd-search)\b/.test(html), 'no tab has its own search box class');
 });
+
+/* global window */ // the page's window, used inside the functions that run in the browser
+
+// =====================================================================================================================
+// Black-box journeys of the sidebar. These tests know the sidebar only as a user (or a screen reader) does:
+//   - they find things by role and accessible name ("button Add note", "searchbox Search layers", "tab Borders") or by visible text;
+//   - they never call a function of the page, never read a CSS class, an id or a data- attribute;
+//   - they check the result in what is shown and in what is SAVED (the data files of the dev server), which is the public contract.
+// So the whole sidebar (templates, classes, script split, state handling) can be rewritten and these must stay green. When one of them
+// fails after a refactoring, something a user can see or something that is stored has changed: that is a finding, not test noise.
+// =====================================================================================================================
+const bb = (() => {
+  const fs = require('fs');
+  const path = require('path');
+  const { start } = require('./lib/devserver');
+  const ROOT = path.join(__dirname, '..', '..');
+  const ui = fs.readFileSync(path.join(__dirname, 'ui-layers.test.js'), 'utf8');
+  const STUB = new Function('return `' + ui.slice(ui.indexOf('const STUB = `') + 14, ui.indexOf('`;', ui.indexOf('const STUB = `'))).replace(/\\/g, '\\\\') + '`')();
+  const pwOf = () => {
+    try {
+      return require('playwright');
+    } catch (e) {
+      return null;
+    }
+  };
+  const daisy = () => [process.env.AHM_DAISYUI_CSS, path.join(ROOT, 'app', 'node_modules', 'daisyui', 'daisyui.css')].filter(Boolean).find((f) => fs.existsSync(f));
+
+  /** the page as the forum gives it to a visitor who may not edit: only AHM_BACKEND (the documented contract of the page controller) */
+  const GUEST_BACKEND = {
+    canEdit: false, loggedIn: false, loginUrl: '/login', canOverlay: false, canLanguage: false, canTypeAdmin: false, canLayerAdmin: false,
+    places: 'data/places.geojson', notesIndex: 'data/notes/index.json', note: 'data/notes/{place}/{id}.md', save: '/api/save',
+    languages: 'data/languages.json', languageSave: '/api/languages', types: 'data/types.json', typeSave: '/api/types', typeDelete: '/api/types/delete',
+    layers: 'data/layers.json', layerNotesIndex: 'data/layer-notes/index.json', categories: 'data/categories.json', layerSave: '/api/layer',
+    layerDelete: '/api/layer/delete', categorySave: '/api/categories', sources: 'data/sources.json', sourceSave: '/api/sources',
+    shapes: 'data/shapes.geojson', shapeSave: '/api/shape', shapeDelete: '/api/shape/delete', overlays: 'data/overlays.json',
+    overlayImage: 'data/overlays/{id}', overlaySave: '/api/overlay', overlayUpload: '/api/overlay/upload/{id}', overlayDelete: '/api/overlay/delete',
+    features: [],
+  };
+
+  /** runs fn(pg, S) on a fresh dev server and a fresh page; opts: {viewport, guest} */
+  function scenario(name, opts, fn) {
+    test(name, async () => {
+      const pw = pwOf();
+      if (process.env.AHM_NO_BROWSER || !pw) return console.log('    (browser tests skipped)');
+      const S = await start();
+      let browser;
+      try {
+        browser = await pw.chromium.launch();
+      } catch (e) {
+        await S.stop();
+        return console.log('    (Chromium not available: skipped)');
+      }
+      const pg = await browser.newPage({ viewport: opts.viewport || { width: 1280, height: 900 } });
+      pg.setDefaultTimeout(7000);
+      const errs = [];
+      pg.on('pageerror', (e) => errs.push('pageerror ' + e.message));
+      pg.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push('console ' + m.text()));
+      await pg.route('**/maplibre-gl*.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '/* stand-in */' }));
+      await pg.route((u) => !u.toString().startsWith(S.base) && !/maplibre-gl/.test(u.toString()), (r) => r.abort());
+      const dz = daisy();
+      if (dz) await pg.route('**/daisyui@*/daisyui.css', (r) => r.fulfill({ contentType: 'text/css', path: dz }));
+      await pg.addInitScript(STUB);
+      if (opts.guest) await pg.addInitScript((b) => (window.AHM_BACKEND = b), GUEST_BACKEND);
+      try {
+        await pg.goto(S.base + '/');
+        await pg.getByRole('tablist', { name: 'Sections' }).waitFor();
+        await pg.getByText(/^\d+ places?$/).waitFor();
+        await fn(pg, S);
+        eq([], errs, 'page errors');
+      } finally {
+        await browser.close();
+        await S.stop();
+      }
+    });
+  }
+
+  const side = (pg) => pg.getByRole('complementary');
+  /** waits (polling, up to 6 s) until fn() is truthy; a UI reacts a moment after the input, a test must not guess how long */
+  const until = async (fn, what) => {
+    const end = Date.now() + 6000;
+    let v;
+    while (Date.now() < end) {
+      v = await fn();
+      if (v) return v;
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    throw new Error('timed out waiting for: ' + what);
+  };
+  /** the number of places shown: "10 places", or "3 of 10 places" while a search or a filter is on */
+  const count = async (pg) => Number((await pg.getByText(/^\d+( of \d+)? places?$/).innerText()).match(/\d+/)[0]);
+  const rows = (pg) => side(pg).getByRole('listitem');
+  const tab = (pg, name) => pg.getByRole('tab', { name, exact: true });
+  const goTo = async (pg, name) => {
+    await tab(pg, name).click();
+    eq('true', await tab(pg, name).getAttribute('aria-selected'), name + ' is the selected section');
+  };
+  const english = (f) => (f.properties.names.find((n) => n.lang === 'en') || f.properties.names[0]).name;
+  const places = (S) => S.data('places.geojson').features;
+  const openPlace = async (pg, name) => {
+    await rows(pg).filter({ hasText: name }).first().click();
+    await pg.getByRole('button', { name: 'Edit place' }).or(pg.getByRole('button', { name: 'Show on map' })).first().waitFor();
+  };
+  return { scenario, side, until, count, rows, tab, goTo, english, places, openPlace, GUEST_BACKEND };
+})();
+
+bb.scenario('sidebar (black box): the six sections are tabs; each shows its own content and nothing of the others', {}, async (pg) => {
+  const SECTIONS = {
+    Explore: () => pg.getByRole('searchbox', { name: /Search places/ }),
+    Borders: () => pg.getByRole('button', { name: 'Add border' }),
+    Routes: () => pg.getByRole('button', { name: 'Add route' }),
+    Rivers: () => pg.getByRole('button', { name: 'Add river' }),
+    Layers: () => pg.getByRole('button', { name: 'Add layer' }),
+    More: () => pg.getByText('Languages', { exact: true }),
+  };
+  eq(Object.keys(SECTIONS), await pg.getByRole('tablist', { name: 'Sections' }).getByRole('tab').allInnerTexts(), 'the six sections, in this order');
+  for (const name of Object.keys(SECTIONS)) {
+    await bb.goTo(pg, name);
+    await SECTIONS[name]().waitFor({ state: 'visible' });
+    for (const other of Object.keys(SECTIONS)) {
+      if (other === name) continue;
+      eq(false, await SECTIONS[other]().isVisible(), `${name} is open: the content of ${other} is not shown`);
+      eq('false', await bb.tab(pg, other).getAttribute('aria-selected'), `${other} is not selected`);
+    }
+  }
+});
+
+bb.scenario('sidebar (black box): Explore search finds a place by name and by a word of its note; Clear brings every place back', {}, async (pg, S) => {
+  const all = await bb.count(pg);
+  eq(bb.places(S).length, all, 'the count is the number of stored places');
+  eq(all, await bb.rows(pg).count(), 'one row per place');
+  const box = pg.getByRole('searchbox', { name: /Search places/ });
+
+  const f = bb.places(S)[0];
+  const name = bb.english(f);
+  await box.fill(name.toUpperCase()); // case does not matter
+  await bb.until(async () => (await bb.count(pg)) < all, 'the list narrows');
+  ok((await bb.rows(pg).filter({ hasText: name }).count()) >= 1, 'the place is in the result');
+  ok((await bb.count(pg)) < all, 'and the others are not');
+
+  // a word that only occurs in the text of a note (the visitor does not know the place, only what the note says)
+  const note = S.data('notes/index.json').notes.find((n) => n.text);
+  const word = note.text.split(/[^\p{L}]+/u).sort((a, b) => b.length - a.length)[0];
+  const owner = bb.places(S).find((p) => p.properties.id === note.place);
+  await box.fill(word);
+  await bb.rows(pg).filter({ hasText: bb.english(owner) }).first().waitFor();
+  ok(true, `searching "${word}" (a word of a note) finds ${bb.english(owner)}`);
+
+  await box.fill('zzzz-no-such-thing');
+  await bb.until(async () => (await bb.count(pg)) === 0, 'nothing found');
+  await pg.getByText(/No places match/).first().waitFor();
+  eq(0, await pg.getByRole('list').getByRole('button', { expanded: true }).count(), 'nothing found: no place to open');
+
+  await pg.getByRole('button', { name: 'Clear' }).click();
+  await bb.until(async () => (await bb.count(pg)) === all, 'every place is back');
+  eq('', await box.inputValue(), 'the box is empty');
+  eq(all, await bb.rows(pg).count(), 'every place is back');
+  await box.fill('zzzz-no-such-thing');
+  await pg.getByRole('button', { name: 'Reset filters' }).click();
+  await bb.until(async () => (await bb.count(pg)) === all, 'Reset filters on the empty result brings every place back');
+});
+
+bb.scenario('sidebar (black box): a place opens on click and shows its names and notes; only one place is open at a time; it closes again', {}, async (pg, S) => {
+  const withNotes = S.data('notes/index.json').notes;
+  const first = bb.places(S).find((p) => withNotes.some((n) => n.place === p.properties.id));
+  const second = bb.places(S).find((p) => p.properties.id !== first.properties.id && bb.english(p) !== bb.english(first));
+  const nameOf = bb.english;
+  const header = (n) => pg.getByRole('button', { name: new RegExp('^' + nameOf({ properties: { names: [{ name: n }] } }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) });
+
+  await bb.openPlace(pg, nameOf(first));
+  eq('true', await header(nameOf(first)).first().getAttribute('aria-expanded'), 'the place is open');
+  for (const n of withNotes.filter((n) => n.place === first.properties.id)) {
+    await pg.getByRole('heading', { name: n.title }).first().waitFor();
+  }
+  ok(true, 'its notes are shown by title');
+  for (const nm of first.properties.names) await pg.getByText(nm.name, { exact: true }).first().waitFor();
+  ok(true, 'and its names, in every language');
+
+  const openOnes = () => pg.getByRole('list').getByRole('button', { expanded: true });
+  await bb.openPlace(pg, nameOf(second));
+  await bb.until(async () => (await openOnes().count()) === 1, 'exactly one place is open');
+  ok(await header(nameOf(second)).first().isVisible(), 'and it is the one clicked last');
+  eq(0, await header(nameOf(first)).count(), 'the first one has closed (only an open place has a header button)');
+
+  await openOnes().first().click();
+  await bb.until(async () => (await openOnes().count()) === 0, 'a second click closes the place');
+});
+
+bb.scenario('sidebar (black box): the period slider narrows the places; "Reset the period" brings them back and switches itself off', {}, async (pg) => {
+  const all = await bb.count(pg);
+  const reset = pg.getByRole('button', { name: /^Reset the period/ });
+  eq(true, await reset.isDisabled(), 'no period chosen: nothing to reset');
+  const from = pg.getByRole('slider', { name: 'Period from' });
+  await from.focus();
+  for (let i = 0; i < 4; i++) await from.press('PageUp');
+  await bb.until(async () => (await bb.count(pg)) < all, 'a later start leaves out the earlier places');
+  eq(false, await reset.isDisabled(), 'a period is chosen: it can be reset');
+  const some = await bb.count(pg);
+  const to = pg.getByRole('slider', { name: 'Period to' });
+  await to.focus();
+  await to.press('Home');
+  await bb.until(async () => (await bb.count(pg)) < some, 'an earlier end leaves out more');
+  await reset.click();
+  await bb.until(async () => (await bb.count(pg)) === all, 'every place is back');
+  eq(true, await reset.isDisabled(), 'and there is nothing to reset any more');
+});
+
+bb.scenario('sidebar (black box): a type filter keeps only that type, counts match what is stored, "Clear all" undoes it', {}, async (pg, S) => {
+  const all = await bb.count(pg);
+  const types = S.data('types.json');
+  const list = Array.isArray(types) ? types : types.types;
+  const code = bb.places(S)[0].properties.type;
+  const name = list.find((t) => t.code === code).names.find((n) => n.lang === 'en').name;
+  const n = bb.places(S).filter((p) => p.properties.type === code).length;
+  await pg.getByRole('button', { name: 'Filters', exact: true }).click();
+  const chip = pg.getByRole('button', { name: `${name} ${n}`, exact: true });
+  await chip.click();
+  await bb.until(async () => (await bb.count(pg)) === n, `only the ${n} places of the type "${name}"`);
+  eq('true', await chip.getAttribute('aria-pressed'), 'the chip is pressed');
+  await pg.getByRole('button', { name: 'Clear all' }).click();
+  await bb.until(async () => (await bb.count(pg)) === all, 'Clear all brings every place back');
+  eq('false', await chip.getAttribute('aria-pressed'), 'the chip is released');
+});
+
