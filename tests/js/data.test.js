@@ -168,3 +168,5 @@ test('config (forum): rights are booleans (a missing or empty value is false, ne
   eq([], guest.features, 'no features unless the backend sends them');
   eq(['x'], cfgLoad({ features: ['x'] }, '?features=y').features, 'the query string does not switch features on in the forum');
 });
+
+// CI control probe: comment only
