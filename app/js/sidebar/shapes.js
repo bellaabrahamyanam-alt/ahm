@@ -410,11 +410,7 @@ function shCardBody(s) {
   );
   kit.show(q('[data-widthrow]'), kind === 'line');
   q('[data-layers]').replaceChildren(
-    fields.layerSection(
-      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => shLayerChange(s, lid, 'remove'), onAdd: (lid) => shLayerChange(s, lid, 'add') },
-    ),
+    lyLayerSection(inLy, free, l, { can, onLeave: (lid) => shLayerChange(s, lid, 'remove'), onAdd: (lid) => shLayerChange(s, lid, 'add') }),
   );
   lyNotes(q('[data-notes]'), s, { can, l });
   kit.show(q('[data-osm]'), !!osm);
@@ -485,16 +481,7 @@ $('#tab-shapes').addEventListener('change', async (e) => {
   else if (e.target.id === 'shLabel') shStyle(s, { label: e.target.checked });
 });
 /** Puts the shown border into a layer, or takes it out (op = add | remove). */
-async function shLayerChange(s, lid, op) {
-  try {
-    await postJSON(shUrl().layerSave, { layer_members: { id: lid, [op]: [s.id] } });
-    await lyReload();
-    shRenderList();
-    shRenderView();
-  } catch (err) {
-    shErr(err.message);
-  }
-}
+const shLayerChange = (s, lid, op) => lySaveMembers(lid, { [op]: [s.id] }, () => (shRenderList(), shRenderView()), shErr);
 $('#tab-shapes').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-shact]');
   if (!b) return;
@@ -632,11 +619,7 @@ function shOpenForm(f) {
 function shReadForm() {
   const root = $('#shForm'),
     r = sh.formRefs,
-    names = fields.readNames(root.querySelector('[data-names]'));
-  if (!names.length) throw Error('Give the border at least one name.');
-  names.forEach((n) => {
-    if (!languages.some((l) => l.code === n.lang)) throw Error(`The language “${n.lang || '?'}” is not in the list. Ask an administrator to add it.`);
-  });
+    names = checkedNames(root.querySelector('[data-names]'), 'border');
   const type = r.type.dataset.value;
   if (!type) throw Error('Choose a type. If there is none, an administrator adds one in More > Types.');
   const from = fields.dateRead(r.from, 'Began'),

@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-23 Duplicated sidebar code merged, no behaviour change (branch refactor/sidebar-dedupe)
+- What: one helper each for layer member saves (`lySaveMembers`), the "In layers" block of route and border cards (`lyLayerSection`), layer checkbox rows (`checkRows`), typed name checks of routes and borders (`checkedNames`), category options (`lyOption`). `places.js` not touched.
+- Why: owner request (simplify the sidebar code, same behaviour and UI).
+- Files: `app/js/sidebar/{actions,layers,placeform,routes,shapes}.js`, `tests/js/sidebar.test.js`, `app/dist/`, `graph/`.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: PRs #77 and #89 change the same files; merging one needs a rebase of the others.
+
 ## 2026-12-19 Notes: one form, one list for places, layers, borders, routes and rivers (branch feat/ui-notes)
 - What: the note dialog is gone for notes. One inline form (`t-ex-noteform`, `noteForm` / `noteFill` / `noteRead` in `actions.js`: language pills with "+N", shared date field, title, text, layer boxes for a place, red field + message, Esc and Cancel leave, focus in the form) and one list (`noteList`: language chips by count, sort, fold all, pages of 3, "Show more", edit and delete icons, none for a visitor). Layers, borders, routes and rivers share `lyNotes` / `lyNoteForm` / `lyDeleteNote` (`layers.js`); places use `exNoteForm` (`places.js`: edit inline, new note on the whole panel). The four per-tab note tool templates are replaced by `t-ex-noteact`. The dialog stays only for a new place (with its optional note, now the same form).
 - Why: owner task "NOTES implementation worker" (frames s045, s046, s067, s068 to s071, s074, s083, s086, s098).
