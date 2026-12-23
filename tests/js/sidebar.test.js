@@ -2,6 +2,20 @@
 // (tests/js/domains.test.js requires every registered file to exist). `sidebar-tdd: task 007` fills it
 // (tasks/007-sidebar-fixes.md); tasks 012 and 014 add to it.
 
+// TEMPORARY CI PROBE: repeat failures as GitHub annotations (readable through the API when the log is not)
+{
+  const log = console.log;
+  let more = 0;
+  console.log = (...a) => {
+    const s = a.join(' ');
+    if (/^\s*FAIL |^FAILED|\d+ passed, [1-9]\d* failed/.test(s)) more = 3;
+    if (more > 0) {
+      more--;
+      process.stdout.write('::error::' + s.replace(/\x1b\[[0-9;]*m/g, '').replace(/%/g, '%25').replace(/\r?\n/g, '%0A').slice(0, 900) + '\n');
+    }
+    log(...a);
+  };
+}
 const { test, ok, eq, J } = require('./lib/harness');
 const { load, UI_STANDINS } = require('./lib/ctx');
 
