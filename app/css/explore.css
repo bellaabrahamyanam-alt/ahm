@@ -107,13 +107,10 @@ body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
 #side .ex-cnt { flex: 1; font-size: 12px; line-height: 17.4px; color: var(--ahm-muted); }
 #side .ex-cnt b { color: var(--content-color); }
 #side .ex-sm { width: 32px; height: 32px; }
-#side .ex-sortsel { appearance: none; width: auto; padding: 0 10px; font: 13px var(--font-ui); }
 #side .ex-emp { list-style: none; display: grid; justify-items: center; gap: 6px; padding: 32px 16px; text-align: center; color: var(--ahm-muted); }
 #side .ex-bigmk { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #edeada; }
 #side .ex-bigmk .ex-i { width: 26px; height: 26px; }
 #side .ex-emp b { color: var(--content-color); }
-/* the "Add to a layer" list is in flow, inside the card: nothing here depends on anchor positioning */
-#side .ex-ldot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--ahm-muted)); }
 
 /* ---- stage 3: the place form (s64, s65, s66) ---- */
 #side .ex-pf { display: grid; gap: 8px; }

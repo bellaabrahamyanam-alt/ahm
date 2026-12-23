@@ -314,7 +314,6 @@ body.collapsed .ahm-rail { display: flex; flex-direction: column; align-items: c
    the old global dialog rule must not paint it. */
 dialog.modal { background: transparent; box-shadow: none; color: inherit; padding: 0; }
 dialog.modal::backdrop { background: rgb(0 0 0 / 0.45); }
-dialog.modal > .modal-backdrop > button { background: transparent !important; border: 0 !important; box-shadow: none !important; cursor: default; } /* the global button style must not paint the click-away layer */
 
 /* One dropdown: the grey menu (.ahm-dd > .ahm-menu) is the date format, the "+N" pickers, "Add to a layer" and every select. */
 :is(#side, #dlg) .ahm-dd > .ahm-menu { max-width: min(300px, calc(var(--pin-w, 100vw) - 56px)); }

@@ -292,6 +292,8 @@ Waits for T-108 and T-109. One item = one pull request, in this order.
 
 ## Done
 
+- [x] T-123 refactor(css): remove the rules of 117 unused classes, `app/css` 3514 -> 2757 lines, no change of behaviour (2026-12-22)
+  Static scan plus a run-time class recorder over the whole test suite; `build.test.js` size guard 6 % -> 10 %; see `changes/sidebar.md`.
 - [x] T-107 feat(notes): one inline note form and one note list for places, layers, borders, routes and rivers, with shared UI fixes and T-094 from v2 (2026-12-21, #73)
   Stored note data, HTTP answers and `service/store.php` unchanged. Accepted gaps: no server delete for place notes (error toast), delete is an inline question bar, new note opens inline.
   Approved: 2026-12-21 owner, in the chat: "approve it" and "I want you to merge it" (covers the protected files touched: `tools/domains.json` (first approved in the chat on 2026-12-18), `.github/CODEOWNERS`, `AGENTS.md`, `tests/js/contract.test.js`).

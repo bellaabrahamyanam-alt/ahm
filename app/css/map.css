@@ -46,17 +46,6 @@ body:not(.collapsed) .maplibregl-ctrl-bottom-left {
   align-items: center;
   margin-top: 3px;
 }
-.ovpanel {
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-color: var(--a);
-}
-.ovpanel .row {
-  margin: 3px 0;
-}
-.ovpanel input[type="number"] {
-  width: 70px;
-}
 .ovh {
   width: 16px;
   height: 16px;
@@ -157,16 +146,11 @@ body:not(.collapsed) .maplibregl-ctrl-bottom-left {
 #base-credit { margin-top: 4px; font-size: 11px; line-height: 1.35; opacity: 0.8; overflow-wrap: anywhere; }
 #more-maps > .fold-body > label, #view-terrain-opts label { display: flex; align-items: center; gap: 6px; margin: 2px 0; font-size: 12px; }
 #more-maps input[type="range"] { flex: 1; min-width: 0; }
-#more-maps > .fold-body > .rbtns { display: flex; gap: 4px; margin: 4px 0; }
 #relief-opts { margin-top: 6px; font-size: 12px; }
 #relief-opts summary { cursor: pointer; font-weight: 600; }
 #relief-opts label { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
 #relief-opts select { width: 100%; margin: 3px 0; }
 #relief-opts input[type="range"] { flex: 1; min-width: 0; }
-#relief-opts .rrow { display: flex; align-items: center; gap: 4px; margin: 2px 0; }
-#relief-opts .rrow input[type="number"] { width: 64px; }
-#relief-opts .rrow input[type="color"] { width: 34px; height: 22px; padding: 0; }
-#relief-opts .rbtns { display: flex; gap: 4px; margin-top: 4px; }
 #relief-legend { height: 12px; border: 1px solid #888; border-radius: 3px; margin-top: 6px; }
 #relief-ticks { display: flex; justify-content: space-between; font-size: 10px; }
 #relief-profile { width: 100%; height: auto; margin-top: 4px; }
