@@ -42,8 +42,9 @@ test('build: the minified style keeps every custom property and class name of th
   eq([], [...props].filter((p) => !min.includes(p)));
   eq([], [...classes].filter((c) => !min.includes('.' + c)));
   // the minifier writes every :is(#side, #dlg) rule out for both roots (the forms of the dialogs share the look of the side panel), so the
-  // bundle may be a little larger than the sources without their comments: it must stay within 6 %
-  ok(min.length < src.length * 1.06, 'the style is not larger than the sources: ' + min.length + ' / ' + src.length);
+  // bundle may be a little larger than the sources without their comments: it must stay within 10 % (the doubled rules are a fixed
+  // cost: it was 6 % until the 164 rules that matched nothing were removed from the sources, which made the sources 12 KB smaller)
+  ok(min.length < src.length * 1.1, 'the style is not larger than the sources: ' + min.length + ' / ' + src.length);
 });
 
 test('build: the manifest lists the files and sizes of the bundle', () => {

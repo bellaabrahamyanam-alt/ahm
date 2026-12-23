@@ -59,7 +59,7 @@ function rtKeys() {
   if (rtHasKit())
     $('#rtPlaceList').replaceChildren(
       ...[...map.keys()].map((k) => {
-        const o = kit.tpl('t-rt-opt');
+        const o = kit.tpl('t-mr-opt');
         o.value = k;
         return o;
       })
@@ -365,8 +365,6 @@ function rtCardNode(s, l) {
     can = rtCan(),
     others = s.names.filter((x) => x.name !== shapeName(s, l)),
     versions = shapeVersions(s),
-    inLy = layers.filter((ly) => lyMembers[ly.id] && lyMembers[ly.id].has(s.id)),
-    free = layers.filter((ly) => !inLy.includes(ly)),
     st = rtStops(s),
     freePts = Math.max(0, geomPoints(s.geometry).length - rtVertexIds(geomLines(s.geometry)[0] || []).filter(Boolean).length), // the points that are not on a place
     allRoutes = shapes.filter(isRoute),
@@ -391,13 +389,7 @@ function rtCardNode(s, l) {
   q('joins').hidden = !joins.length;
   q('jlist').replaceChildren(...joins.slice(0, 12).map((r) => rtRouteChip(r, shapeName(r, l))));
   q('look').replaceChildren(fields.look({ prefix: 'rt', color: s.color, opacity: s.opacity, width: s.width || shapeType(s.type).width, label: s.label, disabled: !can }));
-  q('layers').replaceChildren(
-    fields.layerSection(
-      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => rtLayerChange(s, lid, 'remove'), onAdd: (lid) => rtLayerChange(s, lid, 'add') },
-    ),
-  );
+  q('layers').replaceChildren(lyShapeSection(s, l, can, rtRenderView, rtErr));
   const count = lyNotes(q('notes'), s, { can, l });
   q('nonotes').hidden = !!count;
   q('can').hidden = !can;
@@ -410,15 +402,6 @@ const rtFillRanges = () => ['#rtOp', '#rtWidth'].forEach((id) => $(id) && typeof
 const rtNative = () => !!window.HTMLButtonElement && 'commandForElement' in window.HTMLButtonElement.prototype && !!window.CSS && window.CSS.supports('anchor-name: --a');
 /** Without them the menu is a plain block under its button (routes.css), opened by the click handler below. */
 /** Puts the shown route into a layer, or takes it out (op = add | remove). */
-async function rtLayerChange(s, lid, op) {
-  try {
-    await postJSON(shUrl().layerSave, { layer_members: { id: lid, [op]: [s.id] } });
-    await lyReload();
-    rtRenderView();
-  } catch (err) {
-    rtErr(err.message);
-  }
-}
 
 /** Saves a change at once (the map is already showing it). */
 async function rtStyle(s, patch) {

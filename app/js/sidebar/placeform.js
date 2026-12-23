@@ -2,14 +2,6 @@
 // One body, built from <template id="t-ex-pf"> and the Foundation fields; used in the sidebar (edit) and inside the new-place dialog.
 const MAX_HEIGHT_M = 9000;
 
-/** <option>s of the language dictionary (sorted by name). A code that is not in the dictionary is kept visible, not lost. */
-const langOptions = (cur) => {
-  const list = languages.slice().sort((a, b) => a.name.localeCompare(b.name));
-  return (
-    (!cur || list.some((l) => l.code === cur) ? '' : `<option value="${esc(cur)}" selected>${esc(cur)} (not in the list)</option>`) +
-    list.map((l) => `<option value="${esc(l.code)}"${l.code === cur ? ' selected' : ''}>${esc(l.name)} (${esc(l.code)})</option>`).join('')
-  );
-};
 /**
  * Turns the text of an SVG file into one path and the size of its box: the paths, rectangles, circles, ellipses and
  * polygons of the file are joined (colours and everything else are ignored). `path` is '' when there is nothing to draw or the
@@ -103,6 +95,16 @@ const pfTypes = (cur, l) => {
   if (cur && !list.includes(cur)) list.push(cur);
   return list.sort((a, b) => typeLabel(a, l).localeCompare(typeLabel(b, l))).map((c) => ({ code: c, name: typeLabel(c, l) }));
 };
+/** The "belongs to layers" boxes of a form: items = [{ id, name }], ticked = the ids that start ticked. */
+const pfLayerRows = (items, ticked) =>
+  items.map((x) => {
+    const r = kit.tpl('t-ex-pflayer'),
+      i = r.querySelector('input');
+    i.value = x.id;
+    i.checked = ticked.includes(x.id);
+    kit.fill(r, { title: x.name });
+    return r;
+  });
 /** The source rows of the form: a checkbox with title and citation; ticked = ids that start ticked. */
 function pfSources(host, ticked) {
   host.replaceChildren(
@@ -153,17 +155,10 @@ function placeFormBody(p, o = {}) {
     const ctx = [...(lyState.open ? [lyState.open] : []), ...lyState.only];
     kit.show(q('[data-layers]'), true);
     q('[data-lylist]').replaceChildren(
-      ...layers
-        .map((x) => [lyName(x, L), x.id])
-        .sort((a, b) => a[0].localeCompare(b[0]))
-        .map(([name, id]) => {
-          const r = kit.tpl('t-ex-pflayer'),
-            i = r.querySelector('input');
-          i.value = id;
-          i.checked = ctx.includes(id);
-          kit.fill(r, { title: name });
-          return r;
-        }),
+      ...pfLayerRows(
+        layers.map((x) => ({ id: x.id, name: lyName(x, L) })).sort((a, b) => a.name.localeCompare(b.name)),
+        ctx,
+      ),
     );
   }
   fields.nameList(q('[data-names]'), pfLangs(), p.names && p.names.length ? p.names : [{ lang: L || 'en', name: '' }]);

@@ -74,13 +74,7 @@ $("#langAdmin").addEventListener("click", async (e) => {
   const err = $("#lgErr");
   try {
     err.textContent = "Saving…";
-    const r = await fetch(AHM_CONFIG.url.languageSave, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: $("#lgCode").value, name: $("#lgName").value, native: $("#lgNative").value, ...(lgEditing ? { edit: true } : {}) }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw Error("Save failed: " + (j.error || r.status));
+    await postJSON(AHM_CONFIG.url.languageSave, { code: $("#lgCode").value, name: $("#lgName").value, native: $("#lgNative").value, ...(lgEditing ? { edit: true } : {}) });
     languages = await loadLanguages();
     fillLangs();
     lgClose();
@@ -105,14 +99,8 @@ const typeUsage = () => {
   shapes.forEach((s) => (n[s.type] = (n[s.type] || 0) + 1));
   return n;
 };
-// The small picture of a shape type: the <img> that shapes.js made, taken over as an element.
-const mrShapeImg = (code) => {
-  const m = /src="([^"]+)"/.exec(shIcon(code)),
-    i = document.createElement("img");
-  i.alt = "";
-  if (m) i.src = m[1];
-  return i;
-};
+// The small picture of a shape type (the marker that shapes.js draws), as an element.
+const mrShapeImg = (code) => Object.assign(document.createElement("img"), { alt: "", src: shIconSrc(code) });
 function renderTypes() {
   if (typeof kit === "undefined") return;
   mrState("more-types", null);
@@ -354,12 +342,6 @@ function tySet(list) {
   fillTypes();
   if (typeof update === "function") update();
 }
-async function tyPost(url, body) {
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Error("Save failed: " + (j.error || r.status));
-  return j;
-}
 const tyShowErr = (msg) => kit.fill($("#tyErr"), { msg });
 $("#typeList").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tyedit]");
@@ -378,13 +360,13 @@ $("#mr-sheet").addEventListener("click", async (e) => {
     if (e.target.closest("[data-del]")) {
       if (!(await dialogs.confirm("remove-type", { name: typeLabel(tyEditing, $("#lang").value) }))) return;
       tyShowErr("Removing…");
-      await tyPost(AHM_CONFIG.url.typeDelete, { code: tyEditing });
+      await postJSON(AHM_CONFIG.url.typeDelete, { code: tyEditing });
     } else if (e.target.closest("#tyAdd")) {
       tyShowErr("Saving…");
       const d = tyRead(),
         old = types.find((x) => x.code === tyEditing);
       if (tyGeo === "area" && old && old.style && old.style.outline && old.style.outline.opacity != null) d.style.outline.opacity = old.style.outline.opacity;
-      await tyPost(AHM_CONFIG.url.typeSave, { ...(tyEditing ? { code: tyEditing, edit: true } : {}), geometry: tyGeo, names: tyReadNames(), color: d.color, style: d.style });
+      await postJSON(AHM_CONFIG.url.typeSave, { ...(tyEditing ? { code: tyEditing, edit: true } : {}), geometry: tyGeo, names: tyReadNames(), color: d.color, style: d.style });
     } else return;
     tySet(await loadTypes());
     tyCloseEditor();

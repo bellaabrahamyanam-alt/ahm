@@ -12,21 +12,6 @@
   align-items: center;
   gap: 6px;
 }
-.sh-eye {
-  margin-left: auto;
-  display: inline-flex;
-  cursor: pointer;
-}
-.sh-banner {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 10px 0;
-  padding: 10px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  background: var(--bg2-bg-color);
-}
 .ahm-vtx {
   width: 14px;
   height: 14px;
@@ -79,52 +64,16 @@
 }
 
 /* Routes: the start and end places of the card */
-.rt-ends {
-  align-items: center;
-}
 #rtForm input[list] {
   width: 100%;
   box-sizing: border-box;
 }
 
 /* Routes: the path finder */
-.rt-find {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  margin: 6px 0;
-}
-.rt-find input {
-  flex: 1;
-  min-width: 0;
-}
 #rtFinder summary {
   font-weight: bold;
   cursor: pointer;
   margin: 6px 0;
-}
-.rt-found,
-.rt-legs {
-  list-style: none;
-  padding: 0;
-  margin: 4px 0;
-}
-.rt-found > li {
-  padding: 6px 8px;
-  margin-bottom: 4px;
-  border: 1px solid var(--li-row-border-bottom-color);
-  border-radius: 6px;
-  cursor: pointer;
-}
-.rt-found > li.on {
-  border-color: #1d6fd1;
-  box-shadow: inset 3px 0 0 #1d6fd1;
-}
-.rt-legs li {
-  padding: 2px 0;
-}
-#tab-routes.rt-drawing > :not(#rtAdd) {
-  display: none;
 }
 
 /* Borders tab (owner: borders; frames s073-s077, s033). Prefix bd-, every rule starts with #side (wins over sidebar.css);
@@ -138,10 +87,8 @@
 #side .bd-introtxt { margin: 0; text-wrap: pretty; }
 #side .bd-more { display: inline; padding: 0; min-height: 0; height: auto; font-weight: 600; text-decoration: none; }
 #side .bd-types { margin-top: 10px; }
-#side .bd-n { font-size: 11px; opacity: 0.65; }
 #side .bd-countline { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 4px; font-size: 13px; color: var(--ahm-muted); }
 #side .bd-countline b { color: var(--color-base-content); font-weight: 600; }
-#side .bd-fit { width: 28px; height: 28px; min-height: 0; padding: 0; color: var(--color-primary); }
 
 /* ---- rows and the open card (s073, s074) ---- */
 #side .bd-list { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
@@ -178,30 +125,23 @@
 #side .bd-headcard p { margin: 0; font-size: 12px; color: var(--ahm-muted); }
 #side .bd-seg > .btn:first-child { background: var(--color-base-100); }
 #side .bd-keys { margin: 0; font-size: 13px; line-height: 22px; color: var(--ahm-muted); }
-#side .bd-addname { align-self: flex-start; }
 /* the frames of this tab show the pinned bar (Add border / Save / Cancel / Finish) in place of the Period footer */
 .pane:has(#tab-shapes:not([hidden])) #foot { display: none; }
 #tab-shapes:not([hidden]) { display: flex; flex-direction: column; min-height: 100%; }
 #bdMain { display: flex; flex-direction: column; flex: 1; }
 #bdMain > #shAdd { margin-top: auto; }
 
-#side .bd-lrow { display: flex; align-items: center; gap: 10px; font-size: 13px; min-height: 28px; }
-#side .bd-lrow > span:first-child { flex: none; width: 6.5rem; color: var(--color-base-content); }
-#side .bd-check { cursor: pointer; }
-#side .bd-check > span { flex: 1; }
 #bdMain:has(.bd-open) > .bd-intro { display: none; }
 /* the open card is an li: sidebar.css recolours every <b> in a hovered li (the blinking "unknown"); here hovering changes nothing */
 #side .bd-item { --a-hover: var(--a); --row-hover-bg: transparent; }
 /* notes inside the card (the Foundation note template, restyled for this tab only) */
 #side .bd-notes .ahm-hint { margin: 4px 0 0; font-size: 12px; color: var(--ahm-muted); }
 #side .bd-notes .badge { height: 18px; border: 0; background: var(--color-base-300); color: var(--color-base-content); font-size: 11px; }
-#side .bd-notes .ahm-text { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--color-base-content); }
 #side .bd-in .bd-vlist .btn.rounded-full { padding: 0 12px; font-size: 12px; }
 /* add a border (s075) */
 #side .bd-find { display: flex; gap: 8px; margin-top: 8px; }
 #side .bd-results { display: flex; flex-direction: column; gap: 2px; }
 #side .bd-geo .bd-title { font-size: 15px; }
-#side .bd-plus { color: var(--color-primary); }
 #side .bd-seg { display: flex; padding: 3px; border-radius: 12px; background: var(--bd-track); gap: 2px; margin: 0; }
 #side .bd-seg > .btn { flex: none; height: 30px; min-height: 0; border: 0; background: transparent; box-shadow: none; color: var(--color-primary); width: 36px; padding: 0; border-radius: 8px; }
 #bdPanel:not([hidden]) { display: flex; flex-direction: column; min-height: 100%; flex: 1; }
@@ -223,7 +163,6 @@
 #side .bd-ev { display: flex; flex-direction: column; gap: 8px; }
 #side .bd-ev .mr-cap { margin-top: 8px; }
 #side .bd-ev .select, #side .bd-ev .collapse { width: 100%; }
-#side .bd-form-hint { margin-top: 4px; }
 
 /* ---- the date field, its Year menu and the "+N" pickers of the borders forms: the same rules as the layers form (layers.css), scoped to the borders form.
    They belong in the Foundation CSS (request in the report). ---- */
@@ -256,11 +195,8 @@
 #side #tab-shapes.rv-on .bd-countline { margin: 12px 0 4px; gap: 2px; }
 #side #tab-shapes.rv-on .bd-countline > output { margin-right: auto; }
 #side #tab-shapes.rv-on .bd-countline > .btn { width: 32px; height: 32px; }
-#side #tab-shapes .rv-ib { width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 8px; color: var(--color-primary); }
-#side #tab-shapes .rv-ib[aria-pressed="true"] { background: var(--color-base-300); }
 /* the rectangle tool sits in the shared count line, left of "fit" */
 #side #tab-shapes .rv-block { position: relative; }
-#side #tab-shapes .rv-tool { position: absolute; top: -36px; right: 34px; }
 #side #tab-shapes.rv-none .bd-countline, #side #tab-shapes.rv-none .rv-tool { display: none; }
 /* a river card open: the intro and the count line give way (s105, s107) */
 #side #tab-shapes.rv-on #bdMain:has(.bd-open) > .bd-countline, #side #tab-shapes.rv-on #bdMain:has(.bd-open) .rv-tool { display: none; }

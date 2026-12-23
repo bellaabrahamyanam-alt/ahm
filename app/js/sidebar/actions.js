@@ -164,16 +164,7 @@ function noteFill(host, note, o = {}) {
     ly = o.layers || [];
   q("[data-lang]").append(fields.pills(pfLangs(), note ? note.lang : $("#lang").value || "en"));
   kit.show(q('[data-g="layers"]'), !!ly.length);
-  q("[data-lylist]").replaceChildren(
-    ...ly.map((x) => {
-      const r = kit.tpl("t-ex-pflayer"),
-        i = r.querySelector("input");
-      i.value = x.id;
-      i.checked = (o.checked || []).includes(x.id);
-      kit.fill(r, { title: x.name });
-      return r;
-    }),
-  );
+  q("[data-lylist]").replaceChildren(...pfLayerRows(ly, o.checked || []));
   q("[data-date]").append(fields.date(note ? note.date : null));
   q('[data-f="title"]').value = note ? note.title : "";
   q('[data-f="text"]').value = note ? (noteText[note.id] || note.text).trim() : "";
@@ -387,25 +378,14 @@ function noteFit(host) {
   host.querySelectorAll("[data-note]").forEach((a) => fields.noteFit(a, st.open.has(a.dataset.nid)));
 }
 
+/** The empty place form of a new place at the picked point `p`. */
+const blankPlace = (p) => ({ lat: p.lat.toFixed(6), lon: p.lon.toFixed(6), type: "settlement", date_from: null, date_to: null, height_m: null, names: [{ lang: $("#lang").value || "en", name: p.name || "" }] });
 /** The new-place dialog: the place form and an optional note (the note is the same form as everywhere). */
 function openDlg(mode, p) {
   dlg = { mode, p };
   $("#dErr").textContent = "";
   $("#dTitle").textContent = "New place";
-  $("#dPlaceForm").replaceChildren(
-    placeFormBody(
-      {
-        lat: p.lat.toFixed(6),
-        lon: p.lon.toFixed(6),
-        type: "settlement",
-        date_from: null,
-        date_to: null,
-        height_m: null,
-        names: [{ lang: $("#lang").value || "en", name: p.name || "" }],
-      },
-      { note: true },
-    ),
-  );
+  $("#dPlaceForm").replaceChildren(placeFormBody(blankPlace(p), { note: true }));
   lyDlgLayers();
   noteFill($("#dNote"), null);
   $("#dlg").showModal();
@@ -489,12 +469,7 @@ function newPlace(p) {
   AHM.map.setPick(p);
   const f = fields.form("New place"),
     err = kit.tpl("t-ex-pferr");
-  f.querySelector("[data-body]").append(
-    placeFormBody(
-      { lat: p.lat.toFixed(6), lon: p.lon.toFixed(6), type: "settlement", date_from: null, date_to: null, height_m: null, names: [{ lang: $("#lang").value || "en", name: p.name || "" }] },
-      { note: true, layers: true },
-    ),
-  );
+  f.querySelector("[data-body]").append(placeFormBody(blankPlace(p), { note: true, layers: true }));
   f.querySelector("[data-body]").after(err);
   f.querySelector('[data-act="save"]').onclick = saveNewPlace;
   f.querySelector('[data-act="cancel"]').onclick = endNewPlace;
@@ -514,7 +489,7 @@ async function saveNewPlace() {
   err.textContent = "";
   try {
     const body = { place: readPlaceForm($("#detail .ex-pf")) },
-      tagged = [...document.querySelectorAll("#detail [data-lylist] input:checked")].map((i) => i.value);
+      tagged = noteLayers($("#detail"));
     if (tagged.length) body.layer_ids = tagged;
     err.textContent = "Saving…";
     await saveAndShow(body);
