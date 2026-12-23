@@ -59,7 +59,7 @@ function rtKeys() {
   if (rtHasKit())
     $('#rtPlaceList').replaceChildren(
       ...[...map.keys()].map((k) => {
-        const o = kit.tpl('t-rt-opt');
+        const o = kit.tpl('t-mr-opt');
         o.value = k;
         return o;
       })
