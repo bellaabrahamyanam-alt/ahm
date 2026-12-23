@@ -210,23 +210,38 @@ function lyFillDetail(li, ly, l) {
   kit.show(q('[data-login]'), !can);
   q('[data-err]').textContent = '';
 }
+const lyOption = (value, text) => {
+  const o = kit.tpl('t-mr-opt');
+  o.value = value;
+  o.textContent = text;
+  return o;
+};
+/** Adds or removes members of a layer (change = { add | remove: ids }), reloads, then runs `done`. */
+async function lySaveMembers(id, change, done, fail = (m) => alert(m)) {
+  try {
+    await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id, ...change } });
+    await lyReload();
+    if (done) done();
+  } catch (x) {
+    fail(x.message);
+  }
+}
+/** The "In layers" block of a route or border card; o = { can, onLeave(layerId), onAdd(layerId) }. */
+const lyLayerSection = (inLy, free, l, o) => {
+  const item = (ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color });
+  return fields.layerSection(inLy.map(item), free.map(item), { label: 'In layers', onOpen: lyOpen, ...o });
+};
 function lyFillCats() {
   if (!lyHasKit()) return;
   const sel = $('#lyCat'),
     v = sel.value,
-    l = $('#lang').value,
-    opt = (value, text) => {
-      const o = kit.tpl('t-mr-opt');
-      o.value = value;
-      o.textContent = text;
-      return o;
-    };
+    l = $('#lang').value;
   sel.replaceChildren(
-    opt('', 'All categories'),
+    lyOption('', 'All categories'),
     ...categories
       .slice()
       .sort((a, b) => catName(a, l).localeCompare(catName(b, l)))
-      .map((c) => opt(c.id, catName(c, l)))
+      .map((c) => lyOption(c.id, catName(c, l)))
   );
   sel.value = categories.some((c) => c.id === v) ? v : '';
 }
@@ -376,14 +391,8 @@ function lyOpenForm(ly) {
     q('[data-descs]').append(r);
   };
   (ly ? ly.descriptions : []).forEach(addDesc);
-  const cat = q('#lyFCat'),
-    opt = (value, text) => {
-      const o = kit.tpl('t-mr-opt');
-      o.value = value;
-      o.textContent = text;
-      return o;
-    };
-  cat.replaceChildren(opt('', '— none —'), ...categories.map((c) => opt(c.id, catName(c, l))));
+  const cat = q('#lyFCat');
+  cat.replaceChildren(lyOption('', '— none —'), ...categories.map((c) => lyOption(c.id, catName(c, l))));
   cat.value = ly && ly.category ? ly.category : '';
   // dates: Unknown | Exact as in the frame; a stored approximate or range date keeps all four modes so nothing is lost
   const dopts = (d) => (d && (d.mode === 'approx' || d.mode === 'range') ? {} : { modes: ['none', 'exact'] });
@@ -505,14 +514,8 @@ $('#lyList').addEventListener('click', async (e) => {
   else if (act === 'editplaces') lyStartEdit();
   else if (act === 'more') (lyMore.has(ly.id) ? lyMore.delete(ly.id) : lyMore.add(ly.id), lyRenderList());
   else if (act === 'addnote') lyNoteForm(ly, null, lyNoteHost(a));
-  else if (act === 'leave') {
-    try {
-      await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: ly.id, remove: [row.dataset.pid] } });
-      await lyReload();
-    } catch (x) {
-      lyShowErr(x.message);
-    }
-  } else if (act === 'delete' && (await dialogs.confirm('delete-layer', { name: lyName(ly, l) }))) {
+  else if (act === 'leave') await lySaveMembers(ly.id, { remove: [row.dataset.pid] }, null, lyShowErr);
+  else if (act === 'delete' && (await dialogs.confirm('delete-layer', { name: lyName(ly, l) }))) {
     try {
       await postJSON(AHM_CONFIG.url.layerDelete, { id: ly.id });
       lyClose();
@@ -550,25 +553,11 @@ $('#detail').addEventListener('click', async (e) => {
     const id = a.dataset.lid;
     closeDetail();
     lyOpen(id);
-  } else if (act === 'leave') {
-    try {
-      await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: a.dataset.lid, remove: [cur.id] } });
-      await lyReload();
-      show(cur.id);
-    } catch (x) {
-      alert(x.message);
-    }
-  }
+  } else if (act === 'leave') await lySaveMembers(a.dataset.lid, { remove: [cur.id] }, () => show(cur.id));
 });
 $('#detail').addEventListener('change', async (e) => {
   if (e.target.id !== 'lyJoin' || !e.target.value || !cur) return;
-  try {
-    await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: e.target.value, add: [cur.id] } });
-    await lyReload();
-    show(cur.id);
-  } catch (x) {
-    alert(x.message);
-  }
+  await lySaveMembers(e.target.value, { add: [cur.id] }, () => show(cur.id));
 });
 lyRenderState();
 lyRenderView();
@@ -635,16 +624,7 @@ function lyDlgLayers() {
     box = $('#dLayersPlace'),
     ids = layers.map((x) => x.id).sort((a, b) => lyName(lyById(a), l).localeCompare(lyName(lyById(b), l)));
   box.hidden = !ids.length;
-  box.querySelector('[data-lylist]').replaceChildren(
-    ...ids.map((id) => {
-      const r = kit.tpl('t-ex-pflayer'),
-        i = r.querySelector('input');
-      i.value = id;
-      i.checked = ctx.includes(id);
-      kit.fill(r, { title: lyName(lyById(id), l) });
-      return r;
-    })
-  );
+  checkRows(box.querySelector('[data-lylist]'), ids.map((id) => ({ id, name: lyName(lyById(id), l) })), ctx);
 }
 const lyDlgChecked = () => [...document.querySelectorAll('#dLayersPlace input:checked')].map((i) => i.value);
 // ahm:legacy-end

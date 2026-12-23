@@ -203,3 +203,103 @@ test('one look: every search input is the shared search field (searchfield.js), 
   ok(/<template id="t-ex-searchfield">/.test(html), 'the template of the shared field exists');
   ok(!/class="[^"]*\b(rt-search|ly-q|rv-search|bd-search)\b/.test(html), 'no tab has its own search box class');
 });
+
+// ---- helpers shared by the sidebar files ----
+/** The source of one top-level helper of a sidebar file, run alone with the given stand-ins. */
+function helper(file, name, stubs) {
+  const fs = require('fs'),
+    path = require('path'),
+    src = fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'js', 'sidebar', file), 'utf8'),
+    code = src.match(new RegExp(`^(async function ${name}\\b|function ${name}\\b|const ${name} =)[\\s\\S]*?^\\};?$`, 'm'))[0];
+  return new Function(...Object.keys(stubs), `${code}\nreturn ${name};`)(...Object.values(stubs));
+}
+
+test('layer members: saves, reloads, then runs done; a failure goes to fail (alert by default)', async () => {
+  const log = [];
+  let broken = '';
+  const lySaveMembers = helper('layers.js', 'lySaveMembers', {
+    AHM_CONFIG: { url: { layerSave: 'save' } },
+    postJSON: async (url, body) => {
+      if (broken) throw Error(broken);
+      log.push([url, body]);
+    },
+    lyReload: async () => log.push('reload'),
+    alert: (m) => log.push(['alert', m]),
+  });
+  await lySaveMembers('a', { add: ['p'] }, () => log.push('done'));
+  await lySaveMembers('a', { remove: ['p'] });
+  eq([['save', { layer_members: { id: 'a', add: ['p'] } }], 'reload', 'done', ['save', { layer_members: { id: 'a', remove: ['p'] } }], 'reload'], log);
+  log.length = 0;
+  broken = 'no';
+  await lySaveMembers('a', {}, () => log.push('done'));
+  await lySaveMembers('a', {}, null, (m) => log.push(['own', m]));
+  eq([['alert', 'no'], ['own', 'no']], log);
+});
+
+test('typed names: at least one name, only known languages', () => {
+  let typed = [];
+  const checkedNames = helper('actions.js', 'checkedNames', { fields: { readNames: () => typed }, languages: [{ code: 'en' }] });
+  const err = () => {
+    try {
+      checkedNames(null, 'route');
+    } catch (e) {
+      return e.message;
+    }
+  };
+  eq('Give the route at least one name.', err());
+  typed = [{ lang: 'en', name: 'A' }, { lang: 'xx', name: 'B' }];
+  eq('The language “xx” is not in the list. Ask an administrator to add it.', err());
+  typed.pop();
+  eq(typed, checkedNames(null, 'route'));
+});
+
+test('checkbox rows: one per layer, the given ids ticked', () => {
+  let rows;
+  const checkRows = helper('actions.js', 'checkRows', {
+    kit: {
+      tpl: () => {
+        const i = {};
+        return { i, querySelector: () => i };
+      },
+      fill: (r, v) => (r.title = v.title),
+    },
+  });
+  checkRows({ replaceChildren: (...c) => (rows = c) }, [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], ['b']);
+  eq([['a', 'A', false], ['b', 'B', true]], rows.map((r) => [r.i.value, r.title, r.i.checked]));
+});
+
+test('layer change of a route and of a border card: the layer gets or loses the shown line, then the card is drawn again', () => {
+  const fs = require('fs'),
+    path = require('path');
+  for (const [file, name, redraw, errName] of [
+    ['routes.js', 'rtLayerChange', ['rtRenderView'], 'rtErr'],
+    ['shapes.js', 'shLayerChange', ['shRenderList', 'shRenderView'], 'shErr'],
+  ]) {
+    const line = fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'js', 'sidebar', file), 'utf8').match(new RegExp(`^const ${name} = .*$`, 'm'))[0],
+      drawn = [],
+      fail = () => {};
+    let call;
+    const stubs = { lySaveMembers: (...a) => (call = a), [errName]: fail };
+    redraw.forEach((r) => (stubs[r] = () => drawn.push(r)));
+    new Function(...Object.keys(stubs), `${line}\nreturn ${name};`)(...Object.values(stubs))({ id: 's1' }, 'L', 'remove');
+    const [lid, change, done, onError] = call;
+    eq(['L', { remove: ['s1'] }], [lid, change]);
+    done();
+    eq(redraw, drawn);
+    ok(onError === fail, 'the card shows the error');
+  }
+});
+
+test('"In layers" block of a card: names and colours of the layers, the card\'s handlers, open goes to the layer', () => {
+  let got;
+  const lyOpen = () => {},
+    onAdd = () => {},
+    section = helper('layers.js', 'lyLayerSection', {
+      fields: { layerSection: (...a) => (got = a) },
+      lyName: (ly, l) => `${ly.id}-${l}`,
+      lyOpen,
+    });
+  section([{ id: 'a', color: 'red' }], [{ id: 'b' }], 'en', { can: true, onAdd });
+  eq([[{ id: 'a', name: 'a-en', color: 'red' }], [{ id: 'b', name: 'b-en', color: undefined }]], got.slice(0, 2));
+  ok(got[2].label === 'In layers' && got[2].can && got[2].onAdd === onAdd && got[2].onOpen === lyOpen);
+});

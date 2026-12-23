@@ -157,6 +157,29 @@ const NOTE_PAGE = 3; // notes per page
 const noteUi = new Map(); // owner key -> what the reader chose: { lang, desc, page, open: Set of note ids }
 const noteState = (key) => noteUi.get(key) || (noteUi.set(key, { lang: "", desc: false, page: 0, open: new Set() }), noteUi.get(key));
 
+/** One checkbox row per layer in `list`: items [{ id, name }], checked = the ticked ids. */
+function checkRows(list, items, checked = []) {
+  list.replaceChildren(
+    ...items.map((x) => {
+      const r = kit.tpl("t-ex-pflayer"),
+        i = r.querySelector("input");
+      i.value = x.id;
+      i.checked = checked.includes(x.id);
+      kit.fill(r, { title: x.name });
+      return r;
+    }),
+  );
+}
+/** The names typed into a name list; `what` names the object in the error. */
+function checkedNames(box, what) {
+  const names = fields.readNames(box);
+  if (!names.length) throw Error(`Give the ${what} at least one name.`);
+  names.forEach((n) => {
+    if (!languages.some((l) => l.code === n.lang)) throw Error(`The language “${n.lang || "?"}” is not in the list. Ask an administrator to add it.`);
+  });
+  return names;
+}
+
 /** Puts the fields of a note into `host` (a copy of t-ex-noteform). o.layers = [{ id, name }] adds the "belongs to layers" boxes, o.checked = the ticked ids. */
 function noteFill(host, note, o = {}) {
   const body = kit.tpl("t-ex-noteform"),
@@ -164,16 +187,7 @@ function noteFill(host, note, o = {}) {
     ly = o.layers || [];
   q("[data-lang]").append(fields.pills(pfLangs(), note ? note.lang : $("#lang").value || "en"));
   kit.show(q('[data-g="layers"]'), !!ly.length);
-  q("[data-lylist]").replaceChildren(
-    ...ly.map((x) => {
-      const r = kit.tpl("t-ex-pflayer"),
-        i = r.querySelector("input");
-      i.value = x.id;
-      i.checked = (o.checked || []).includes(x.id);
-      kit.fill(r, { title: x.name });
-      return r;
-    }),
-  );
+  checkRows(q("[data-lylist]"), ly, o.checked);
   q("[data-date]").append(fields.date(note ? note.date : null));
   q('[data-f="title"]').value = note ? note.title : "";
   q('[data-f="text"]').value = note ? (noteText[note.id] || note.text).trim() : "";

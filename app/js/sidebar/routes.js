@@ -392,11 +392,7 @@ function rtCardNode(s, l) {
   q('jlist').replaceChildren(...joins.slice(0, 12).map((r) => rtRouteChip(r, shapeName(r, l))));
   q('look').replaceChildren(fields.look({ prefix: 'rt', color: s.color, opacity: s.opacity, width: s.width || shapeType(s.type).width, label: s.label, disabled: !can }));
   q('layers').replaceChildren(
-    fields.layerSection(
-      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => rtLayerChange(s, lid, 'remove'), onAdd: (lid) => rtLayerChange(s, lid, 'add') },
-    ),
+    lyLayerSection(inLy, free, l, { can, onLeave: (lid) => rtLayerChange(s, lid, 'remove'), onAdd: (lid) => rtLayerChange(s, lid, 'add') }),
   );
   const count = lyNotes(q('notes'), s, { can, l });
   q('nonotes').hidden = !!count;
@@ -410,15 +406,7 @@ const rtFillRanges = () => ['#rtOp', '#rtWidth'].forEach((id) => $(id) && typeof
 const rtNative = () => !!window.HTMLButtonElement && 'commandForElement' in window.HTMLButtonElement.prototype && !!window.CSS && window.CSS.supports('anchor-name: --a');
 /** Without them the menu is a plain block under its button (routes.css), opened by the click handler below. */
 /** Puts the shown route into a layer, or takes it out (op = add | remove). */
-async function rtLayerChange(s, lid, op) {
-  try {
-    await postJSON(shUrl().layerSave, { layer_members: { id: lid, [op]: [s.id] } });
-    await lyReload();
-    rtRenderView();
-  } catch (err) {
-    rtErr(err.message);
-  }
-}
+const rtLayerChange = (s, lid, op) => lySaveMembers(lid, { [op]: [s.id] }, rtRenderView, rtErr);
 
 /** Saves a change at once (the map is already showing it). */
 async function rtStyle(s, patch) {
@@ -584,11 +572,7 @@ function rtOpenForm(f) {
 }
 function rtReadForm() {
   const root = $('#rtForm'),
-    names = fields.readNames(root.querySelector('#rtNames'));
-  if (!names.length) throw Error('Give the route at least one name.');
-  names.forEach((n) => {
-    if (!languages.some((l) => l.code === n.lang)) throw Error(`The language “${n.lang || '?'}” is not in the list. Ask an administrator to add it.`);
-  });
+    names = checkedNames(root.querySelector('#rtNames'), 'route');
   const from = fields.dateRead(root.querySelector('[data-from] .ahm-date'), 'Began'),
     to = fields.dateRead(root.querySelector('[data-to] .ahm-date'), 'Ended');
   dateOrderCheck(from, to);

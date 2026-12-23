@@ -152,19 +152,8 @@ function placeFormBody(p, o = {}) {
   if (o.layers && typeof layers !== 'undefined' && layers.length) {
     const ctx = [...(lyState.open ? [lyState.open] : []), ...lyState.only];
     kit.show(q('[data-layers]'), true);
-    q('[data-lylist]').replaceChildren(
-      ...layers
-        .map((x) => [lyName(x, L), x.id])
-        .sort((a, b) => a[0].localeCompare(b[0]))
-        .map(([name, id]) => {
-          const r = kit.tpl('t-ex-pflayer'),
-            i = r.querySelector('input');
-          i.value = id;
-          i.checked = ctx.includes(id);
-          kit.fill(r, { title: name });
-          return r;
-        }),
-    );
+    const items = layers.map((x) => ({ id: x.id, name: lyName(x, L) })).sort((a, b) => a.name.localeCompare(b.name));
+    checkRows(q('[data-lylist]'), items, ctx);
   }
   fields.nameList(q('[data-names]'), pfLangs(), p.names && p.names.length ? p.names : [{ lang: L || 'en', name: '' }]);
   const tp = fields.typePills(pfTypes(p.type, L), p.type),
