@@ -445,3 +445,38 @@ scenario('ui-routes browser: the date format menus of the save form open inside 
     });
   eq([true, true], out);
 });
+
+/* global layers, lyMembers */
+// pinned before the list events and the layer section became shared helpers (refactor/shared-card); passes before and after
+scenario('ui-routes browser: list events: click opens and folds, double click zooms, leave a layer', async (pg) => {
+
+  const E = (f, a) => pg.evaluate(f, a);
+  await E(() => {
+    window.__fits = [];
+    window.__posts = [];
+    AHM.map.fitTo = (p) => window.__fits.push(p.length);
+    window.postJSON = async (url, body) => (window.__posts.push(body), { ok: true });
+    window.lyReload = window.shReload = window.rtReload = async () => {};
+  });
+  const row = pg.locator('#rtList li[data-sid]').first(),
+    sid = await row.getAttribute('data-sid'),
+    head = pg.locator(`#rtList li[data-sid="${sid}"] .rt-row`);
+  await head.click();
+  eq(sid, await E(() => rts.open), 'a click opens the card');
+  await pg.waitForTimeout(600); // the next click must not count as a double click
+  await head.click();
+  eq(null, await E(() => rts.open), 'a second click folds it');
+  await pg.waitForTimeout(600);
+  await head.dispatchEvent('dblclick'); // sent to the row itself: the list may shift between two real clicks
+  eq(sid, await E(() => rts.open), 'a double click leaves it open');
+  ok((await E(() => window.__fits.length)) > 0, 'and moves the map to it');
+  const lid = await E((id) => {
+    const lid = layers[0].id;
+    lyMembers[lid].add(id);
+    rtRenderView();
+    return lid;
+  }, sid);
+  await pg.locator(`#rtList [data-lid="${lid}"] [data-ex="leave"]`).click();
+  await pg.waitForFunction(() => window.__posts.length === 1);
+  eq({ id: lid, remove: [sid] }, await E(() => window.__posts[0].layer_members), 'leaving a layer');
+});

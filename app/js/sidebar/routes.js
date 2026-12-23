@@ -154,34 +154,9 @@ function rtFillRow(li, s, l, open) {
   body.replaceChildren(...(open ? [rtCardNode(s, l)] : []));
 }
 // the rows (click opens, double click also moves the map), the eye, the type chips, search, fit, reset
-rtOn('#rtList', 'click', (e) => {
-  if (e.target.closest('.ahm-tri') || e.target.closest('.rt-body')) return;
-  const row = e.target.closest('.rt-row');
-  if (!row || e.detail > 1) return;
-  const id = row.parentElement.dataset.sid;
-  rts.open === id ? rtClose() : rtOpen(id);
-});
-rtOn('#rtList', 'keydown', (e) => {
-  if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.classList.contains('rt-ht')) return;
-  e.preventDefault();
-  const id = e.target.closest('li').dataset.sid;
-  rts.open === id ? rtClose() : rtOpen(id);
-});
-rtOn('#rtList', 'dblclick', (e) => {
-  const row = e.target.closest('.rt-row');
-  if (row && !e.target.closest('.ahm-tri')) rtOpen(row.parentElement.dataset.sid, true);
-});
-rtOn('#rtList', 'change', (e) => {
-  const id = e.target.dataset.vis;
-  if (!id) return;
-  e.target.value === 'show' ? rts.hidden.delete(id) : rts.hidden.add(id);
-  shPush();
-});
-rtOn('#rtTypes', 'click', (e) => {
-  const b = e.target.closest('[data-t]');
-  if (!b) return;
-  rts.types.has(b.dataset.t) ? rts.types.delete(b.dataset.t) : rts.types.add(b.dataset.t);
-  shRefresh();
+shWireList({
+  list: '#rtList', types: '#rtTypes', row: '.rt-row', body: '.rt-body', head: 'rt-ht', state: rts,
+  isOpen: (id) => rts.open === id, open: (id, fit) => rtOpen(id, fit), close: () => rtClose(),
 });
 rtOn('#rtQ', 'input', () => {
   if (rts.open) rtClose(); // searching goes back to the list
@@ -365,8 +340,6 @@ function rtCardNode(s, l) {
     can = rtCan(),
     others = s.names.filter((x) => x.name !== shapeName(s, l)),
     versions = shapeVersions(s),
-    inLy = layers.filter((ly) => lyMembers[ly.id] && lyMembers[ly.id].has(s.id)),
-    free = layers.filter((ly) => !inLy.includes(ly)),
     st = rtStops(s),
     freePts = Math.max(0, geomPoints(s.geometry).length - rtVertexIds(geomLines(s.geometry)[0] || []).filter(Boolean).length), // the points that are not on a place
     allRoutes = shapes.filter(isRoute),
@@ -391,13 +364,7 @@ function rtCardNode(s, l) {
   q('joins').hidden = !joins.length;
   q('jlist').replaceChildren(...joins.slice(0, 12).map((r) => rtRouteChip(r, shapeName(r, l))));
   q('look').replaceChildren(fields.look({ prefix: 'rt', color: s.color, opacity: s.opacity, width: s.width || shapeType(s.type).width, label: s.label, disabled: !can }));
-  q('layers').replaceChildren(
-    fields.layerSection(
-      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => rtLayerChange(s, lid, 'remove'), onAdd: (lid) => rtLayerChange(s, lid, 'add') },
-    ),
-  );
+  q('layers').replaceChildren(shLayerSection(s, l, can, rtLayerChange).node);
   const count = lyNotes(q('notes'), s, { can, l });
   q('nonotes').hidden = !!count;
   q('can').hidden = !can;

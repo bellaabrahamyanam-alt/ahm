@@ -602,3 +602,38 @@ scenario('borders (browser): form: "+N" is an outlined pill; the date message ne
   eq(await look(0), idle, 'hovering the unchecked segment changes nothing');
   ok(!/\.ahm-(modes|seg)[^{]*:hover/.test(require('fs').readFileSync(require('path').join(__dirname, '../../app/css/shapes.css'), 'utf8')), 'shapes.css has no :hover rule on the mode track');
 });
+
+/* global AHM, layers, lyMembers */
+// pinned before the list events and the layer section became shared helpers (refactor/shared-card); passes before and after
+scenario('borders (browser): list events: click opens and folds, double click zooms, leave a layer', async (pg, S) => {
+  await open(pg, S);
+  const E = (f, a) => pg.evaluate(f, a);
+  await E(() => {
+    window.__fits = [];
+    window.__posts = [];
+    AHM.map.fitTo = (p) => window.__fits.push(p.length);
+    window.postJSON = async (url, body) => (window.__posts.push(body), { ok: true });
+    window.lyReload = window.shReload = window.rtReload = async () => {};
+  });
+  const row = pg.locator('#shList li[data-sid]').first(),
+    sid = await row.getAttribute('data-sid'),
+    head = pg.locator(`#shList li[data-sid="${sid}"] .bd-ht`);
+  await head.click();
+  eq(sid, await E(() => sh.open), 'a click opens the card');
+  await pg.waitForTimeout(600); // the next click must not count as a double click
+  await head.click();
+  eq(null, await E(() => sh.open), 'a second click folds it');
+  await pg.waitForTimeout(600);
+  await head.dispatchEvent('dblclick'); // sent to the row itself: the list may shift between two real clicks
+  eq(sid, await E(() => sh.open), 'a double click leaves it open');
+  ok((await E(() => window.__fits.length)) > 0, 'and moves the map to it');
+  const lid = await E((id) => {
+    const lid = layers[0].id;
+    lyMembers[lid].add(id);
+    shRenderList();
+    return lid;
+  }, sid);
+  await pg.locator(`#shList [data-lid="${lid}"] [data-ex="leave"]`).click();
+  await pg.waitForFunction(() => window.__posts.length === 1);
+  eq({ id: lid, remove: [sid] }, await E(() => window.__posts[0].layer_members), 'leaving a layer');
+});

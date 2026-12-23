@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-23 Pilot: one list wiring and one layer section for borders and routes (branch refactor/shared-card)
+- What: `shWireList()` holds the list events (click, keys, double click, eye, type chips) of the border / river list and the route list; `shLayerSection()` builds "In layers" of both cards. `app/js`: 52 lines added, 74 removed (net -22). No change of behaviour.
+- Why: owner, in the chat: approved a pilot to measure what a shared card saves.
+- Files: `app/js/sidebar/{shapes,routes}.js`, `tests/js/{ui-borders,ui-routes}.test.js`, `app/dist/`, `graph/`.
+- Verify: `node tests/js/run.js "list events"` (also passes on the code of master).
+- Follow-ups: not pushed; no `TODO.md` item yet.
+
 ## 2026-12-19 Notes: one form, one list for places, layers, borders, routes and rivers (branch feat/ui-notes)
 - What: the note dialog is gone for notes. One inline form (`t-ex-noteform`, `noteForm` / `noteFill` / `noteRead` in `actions.js`: language pills with "+N", shared date field, title, text, layer boxes for a place, red field + message, Esc and Cancel leave, focus in the form) and one list (`noteList`: language chips by count, sort, fold all, pages of 3, "Show more", edit and delete icons, none for a visitor). Layers, borders, routes and rivers share `lyNotes` / `lyNoteForm` / `lyDeleteNote` (`layers.js`); places use `exNoteForm` (`places.js`: edit inline, new note on the whole panel). The four per-tab note tool templates are replaced by `t-ex-noteact`. The dialog stays only for a new place (with its optional note, now the same form).
 - Why: owner task "NOTES implementation worker" (frames s045, s046, s067, s068 to s071, s074, s083, s086, s098).

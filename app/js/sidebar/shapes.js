@@ -251,34 +251,44 @@ function shRenderList() {
     })
   );
 }
-$('#shList').addEventListener('click', (e) => {
-  if (e.target.closest('.ahm-tri') || e.target.closest('.bd-body')) return;
-  const li = e.target.closest('li[data-sid]');
-  if (!li || e.detail > 1) return;
-  sh.open === li.dataset.sid && !sh.form ? shClose() : shOpen(li.dataset.sid);
-});
-$('#shList').addEventListener('keydown', (e) => {
-  if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.classList.contains('bd-ht')) return;
-  e.preventDefault();
-  const li = e.target.closest('li[data-sid]');
-  sh.open === li.dataset.sid && !sh.form ? shClose() : shOpen(li.dataset.sid);
-  $('#shList li[data-sid="' + li.dataset.sid + '"] .bd-ht')?.focus();
-});
-$('#shList').addEventListener('dblclick', (e) => {
-  const li = e.target.closest('li[data-sid]');
-  if (li && !e.target.closest('.ahm-tri') && !e.target.closest('.bd-body')) shOpen(li.dataset.sid, true);
-});
-$('#shList').addEventListener('change', (e) => {
-  const id = e.target.dataset.vis;
-  if (!id) return;
-  e.target.value === 'show' ? sh.hidden.delete(id) : sh.hidden.add(id);
-  shPush();
-});
-$('#shTypes').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-t]');
-  if (!b) return;
-  sh.types.has(b.dataset.t) ? sh.types.delete(b.dataset.t) : sh.types.add(b.dataset.t);
-  shRefresh();
+/** The events of a list of shape cards (borders, rivers, routes): a row opens or folds its card, a double click also
+ *  moves the map, the eye hides the shape, a type chip filters. `row` is the clickable head, `body` the card. */
+function shWireList({ list, types, row, body, head, state, isOpen, open, close, refocus }) {
+  const on = (sel, ev, fn) => $(sel)?.addEventListener(ev, fn),
+    idOf = (el) => el.closest('li').dataset.sid,
+    toggle = (id) => (isOpen(id) ? close() : open(id)),
+    inside = (e) => e.target.closest('.ahm-tri') || e.target.closest(body);
+  on(list, 'click', (e) => {
+    const r = !inside(e) && e.target.closest(row);
+    if (r && !(e.detail > 1)) toggle(idOf(r));
+  });
+  on(list, 'keydown', (e) => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.classList.contains(head)) return;
+    e.preventDefault();
+    const id = idOf(e.target);
+    toggle(id);
+    if (refocus) $(`${list} li[data-sid="${id}"] .${head}`)?.focus();
+  });
+  on(list, 'dblclick', (e) => {
+    const r = !inside(e) && e.target.closest(row);
+    if (r) open(idOf(r), true);
+  });
+  on(list, 'change', (e) => {
+    const id = e.target.dataset.vis;
+    if (!id) return;
+    e.target.value === 'show' ? state.hidden.delete(id) : state.hidden.add(id);
+    shPush();
+  });
+  on(types, 'click', (e) => {
+    const b = e.target.closest('[data-t]');
+    if (!b) return;
+    state.types.has(b.dataset.t) ? state.types.delete(b.dataset.t) : state.types.add(b.dataset.t);
+    shRefresh();
+  });
+}
+shWireList({
+  list: '#shList', types: '#shTypes', row: 'li[data-sid]', body: '.bd-body', head: 'bd-ht', state: sh, refocus: true,
+  isOpen: (id) => sh.open === id && !sh.form, open: (id, fit) => shOpen(id, fit), close: () => shClose(),
 });
 document.addEventListener('input', (e) => e.target.id === 'shQ' && shRefresh());
 function shIntroText(t) {
@@ -360,6 +370,14 @@ function shVersionNodes(s) {
     return b;
   });
 }
+/** "In layers" of a card: the layers the shape is in and the "Add to a layer" menu. */
+function shLayerSection(s, l, can, change) {
+  const inLy = layers.filter((ly) => lyMembers[ly.id] && lyMembers[ly.id].has(s.id)),
+    free = layers.filter((ly) => !inLy.includes(ly)),
+    item = (ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color }),
+    node = fields.layerSection(inLy.map(item), free.map(item), { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => change(s, lid, 'remove'), onAdd: (lid) => change(s, lid, 'add') });
+  return { node, free };
+}
 /** The card of a shape (it unfolds inside its row): names, versions, look (saved at once), layers, notes. */
 function shCardBody(s) {
   const l = $('#lang').value,
@@ -368,8 +386,7 @@ function shCardBody(s) {
     can = shCan(),
     others = s.names.filter((n) => n.name !== shapeName(s, l)),
     vs = shapeVersions(s),
-    inLy = layers.filter((ly) => lyMembers[ly.id] && lyMembers[ly.id].has(s.id)),
-    free = layers.filter((ly) => !inLy.includes(ly)),
+    { node: layerNode, free } = shLayerSection(s, l, can, shLayerChange),
     osm = /^osm:(node|way|relation)\/(\d+)$/.exec(s.source || ''),
     srcs = (s.sources || []).map(sourceById).filter(Boolean),
     cert = [s.certainty ? CERT_LABELS[s.certainty] : '', s.radius_m ? 'about ' + radiusText(s.radius_m) : ''].filter(Boolean).join(', '),
@@ -409,13 +426,7 @@ function shCardBody(s) {
     fields.look({ prefix: 'sh', color: s.color, opacity: s.opacity, opLabel: kind === 'area' ? 'Fill opacity' : 'Line opacity', minOpacity: 0, width: w, label: s.label, disabled: !can }),
   );
   kit.show(q('[data-widthrow]'), kind === 'line');
-  q('[data-layers]').replaceChildren(
-    fields.layerSection(
-      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => shLayerChange(s, lid, 'remove'), onAdd: (lid) => shLayerChange(s, lid, 'add') },
-    ),
-  );
+  q('[data-layers]').replaceChildren(layerNode);
   lyNotes(q('[data-notes]'), s, { can, l });
   kit.show(q('[data-osm]'), !!osm);
   if (osm) q('[data-osmlink]').href = `https://www.openstreetmap.org/${osm[1]}/${osm[2]}`;
