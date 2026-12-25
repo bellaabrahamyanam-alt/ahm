@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-25 T-124 (second slice): the path finder is a Solid view (branch refactor/t-124-routes)
+- What: "Find a path between places" renders from `tabs/routes/view/PathFinder.jsx`; `routes.js` reaches it through `window.rtPath` (`tabs/routes/bridge.js`). Same ids and classes.
+- Why: T-124, one self-contained part at a time.
+- Files: `app/js/sidebar/tabs/routes/`, `app/js/sidebar/effects.routes.js`, `app/js/sidebar/routes.js`, `app/js/main.jsx`, `app/index.html`, `app/css/routes.css`, `app/dist/`, `tests/js/sidebar.test.js`, `graph/`.
+- Verify: `node tests/js/run.js ui-routes`.
+- Follow-ups: list, card, form and drawing of T-124; delete `routes.js`; measure the 35% gate. The architecture test reads the word "places" in JSX text as the old global, so such text is written as a string.
+
 ## 2026-12-25 T-124 (first slice): pure route logic (branch refactor/t-124-routes)
 - What: `tabs/routes/logic/route.mjs` (stops, length text, saved body, place names). Nothing uses it yet; `routes.js` is unchanged.
 - Why: T-124, logic before views.

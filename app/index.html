@@ -322,17 +322,7 @@
 <datalist id="rtPlaceList"></datalist>
 <div id="rtMain">
 <div class="rt-intro" id="rtIntro"><svg class="mr-i" aria-hidden="true"><use href="#rt-info"/></svg><p><span>Historical routes: trade routes, marches, migrations, journeys and roads. One-way routes have arrows.</span> <span id="rtIntroMore" hidden>A route runs through places and free waypoints; routes that share a place chain into journeys. They can belong to layers and follow the period filter of Explore.</span> <button type="button" id="rtMore" class="link link-primary rt-more" aria-expanded="false">More</button></p></div>
-<details class="collapse mr-card" id="rtFinder" open>
-<summary class="collapse-title mr-head"><span class="mr-tile"><svg class="mr-i" aria-hidden="true"><use href="#rt-path"/></svg></span><span class="mr-ht"><span class="mr-title">Find a path between places</span><span class="mr-sub" id="rtFindSub">Chains routes that share a place</span></span><svg class="mr-i mr-chev" aria-hidden="true"><use href="#mr-chev"/></svg></summary>
-<div class="collapse-content mr-body">
-<div class="rt-pair"><label class="input rt-in"><span class="mr-dot mr-a"></span><input id="rtFrom" list="rtPlaceList" placeholder="From (a place)" aria-label="From" autocomplete="off"></label><button type="button" class="ex-ib" title="Swap" aria-label="Swap" id="rtSwap"><svg class="ex-i" aria-hidden="true"><use href="#rt-swap"/></svg></button><label class="input rt-in"><span class="mr-dot mr-b"></span><input id="rtTo" list="rtPlaceList" placeholder="To (a place)" aria-label="To" autocomplete="off"></label><button type="button" class="ex-ib" title="Clear the destination" aria-label="Clear the destination" id="rtToClear"><svg class="ex-i" aria-hidden="true"><use href="#mr-x"/></svg></button></div>
-<p class="rt-ferr" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtFindErr"></span></p>
-<div class="rt-two"><button type="button" id="rtFind" class="btn btn-primary">Find path</button><button type="button" id="rtFindClear" class="btn btn-neutral">Clear</button></div>
-<p class="mr-hint" id="rtFindHelp">Chains the routes that pass a common place, in the direction they allow, for the period chosen in Explore.</p>
-<p class="mr-hint rt-nopath" id="rtNoPath" hidden></p>
-<p class="mr-hint" id="rtWayCount" hidden></p>
-<ul id="rtFound" class="rt-ways"></ul>
-</div></details>
+<div id="rtFinderHost"></div>
 <div data-searchfield="rtQ" data-placeholder="Search routes…" data-label="Search routes"></div>
 <div id="rtTypes" class="ex-chips"></div>
 <div class="rt-countline"><output id="rtCount"><b data-bind="n"></b> <span data-bind="rest"></span></output><button type="button" class="ex-ib" title="Zoom the map to the routes in the list" aria-label="Zoom the map to the routes in the list" id="rtFit"><svg class="ex-i" aria-hidden="true"><use href="#mr-fit"/></svg></button></div>
@@ -688,8 +678,6 @@
     <template id="t-rt-arrow"><span class="rt-sep" aria-hidden="true">→</span></template>
     <template id="t-rt-km"><span class="rt-km" data-bind="km"></span></template>
     <template id="t-rt-none"><span class="mr-hint">No place on the way: it runs between free points.</span></template>
-    <template id="t-rt-way"><li class="rt-way"><button type="button" class="rt-wpick"><b data-bind="title"></b><span data-bind="sum"></span></button><ol data-legs></ol></li></template>
-    <template id="t-rt-leg"><li class="rt-leg"><button type="button" class="btn btn-sm rounded-full rt-chip" data-rtact="open"><svg class="mr-i" aria-hidden="true"><use href="#rt-line"/></svg><span data-bind="route"></span></button><span data-bind="ends"></span><span class="rt-km" data-bind="km"></span></li></template>
     <template id="t-rt-typeico"><svg class="mr-i rt-tico" aria-hidden="true"><use href="#rt-line"/></svg></template>
     <template id="t-rt-fields"><div class="rt-fields">
       <div class="rt-banner"><h3 class="rt-title" data-bind="title"></h3><p class="mr-hint" data-bind="sub"></p><p class="mr-hint" data-vnote hidden data-bind="vnote"></p></div>

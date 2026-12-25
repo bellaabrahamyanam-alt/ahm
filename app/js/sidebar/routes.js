@@ -11,7 +11,6 @@ const rts = {
   hidden: new Set(), // routes switched off in the list (this session only)
   form: null, // { id | null, ...fields } while the form is shown
   draw: null, // { mode: 'new' | 'edit', id, ctl, body } while the drawing tool is on
-  found: null, // { a, b, paths, pick } the path search of the finder
   loadError: '', // the data could not be loaded (rtFail)
   asking: false, // a "discard" question is open
   keys: null, // place name → id for the inputs, see rtKeys
@@ -66,16 +65,6 @@ function rtKeys() {
     );
   return map;
 }
-/** The id of the place typed into an input ('' when empty); throws a message when it is not a place of the map. */
-function rtPlaceIn(input, word) {
-  const v = input.value.trim();
-  if (!v) return '';
-  const keys = rtKeys(),
-    hit = keys.get(v) || [...keys].find(([k]) => norm(k) === norm(v));
-  if (!hit) throw Object.assign(Error(`“${v}” is not a place of the map. Choose the ${word} from the list.`), { field: input });
-  return Array.isArray(hit) ? hit[1] : hit;
-}
-
 async function rtReload() {
   shapes = await loadShapes();
   sh.loaded = true;
@@ -101,13 +90,13 @@ function rtLayout(rows, all) {
     loading = !sh.loaded && !rts.loadError,
     ready = sh.loaded && !rts.loadError,
     none = ready && !all,
-    result = !!rts.found && $('#rtFinder').open && !open;
+    result = !!window.rtPath?.active() && $('#rtFinder').open && !open;
   kit.show($('#rtMain'), view === 'list');
   kit.show($('#rtAdd'), view !== 'form');
   kit.show($('#rtDrawView'), view === 'draw');
   kit.show($('#rtFormView'), view === 'form');
   kit.show($('#rtIntro'), !open && !result);
-  kit.show($('#rtFinder'), ready && !!all && !open);
+  window.rtPath?.show(ready && !!all && !open);
   kit.show($('#rtQ').closest('.ex-search'), !none && !result && (ready || loading));
   kit.show($('#rtTypes'), ready && !!all && !result);
   kit.show($('.rt-countline'), ready && !!all && !result);
@@ -134,7 +123,7 @@ function rtRenderList() {
   $('#rtTypes').replaceChildren(...chips.map((t) => exChip(SHAPE_TYPES[t].label, c[t] || 0, rts.types.has(t), 't', t, exSqMark(SHAPE_TYPES[t].color))));
   kit.fill($('#rtCount'), { n: visible.length, rest: 'of ' + all.length + ' routes' });
   kit.list($('#rtList'), sh.loaded ? rows.map((s) => ({ id: s.id, s })) : [], 't-rt-row', (li, { s }) => rtFillRow(li, s, l, !!open && s.id === open.id));
-  if (rts.found && !open) rtFindRun(); // the period or the routes changed: the path may be another one
+  if (!open) window.rtPath?.run(); // the period or the routes changed: the path may be another one
   rtLayout(visible.length, all.length);
   if (open) rtFillRanges();
 }
@@ -202,109 +191,6 @@ $('#rtMore').onclick = () => {
   $('#rtMore').textContent = more.hidden ? 'More' : 'Less';
   $('#rtMore').setAttribute('aria-expanded', String(!more.hidden));
 };
-
-// ---- find a path: the routes that share a place chain into a journey (core/routes.js) ----
-function rtFindRun() {
-  const f = rts.found;
-  if (!f) return;
-  const routes = shapesRun({ period: periodBounds(), group: 'route' });
-  f.paths = findRoutePaths(routes, placeById, f.a, f.b);
-  f.pick = Math.min(f.pick || 0, Math.max(0, f.paths.length - 1));
-  rtFindRender();
-}
-function rtFindRender() {
-  if (!rtHasKit()) return;
-  const f = rts.found,
-    l = $('#lang').value,
-    paths = f ? f.paths : [];
-  $('#rtFindSub').textContent = !f ? 'Chains routes that share a place' : paths.length ? `${rtName(f.a)} → ${rtName(f.b)}` : 'No path';
-  kit.show($('#rtFindHelp'), !f);
-  kit.show($('#rtNoPath'), !!f && !paths.length);
-  kit.show($('#rtWayCount'), !!paths.length);
-  $('#rtNoPath').textContent =
-    f && !paths.length
-      ? `No chain of routes leads from ${rtName(f.a)} to ${rtName(f.b)}${periodBounds()[0] === null ? '' : ' in this period'}. A route joins another one only at a place that both pass, and a one-way route only runs in its own direction.`
-      : '';
-  $('#rtWayCount').textContent = paths.length ? `${paths.length} way${paths.length > 1 ? 's' : ''}, shortest first.` : '';
-  kit.list($('#rtFound'), paths.map((p, i) => ({ id: i, p })), 't-rt-way', (li, { id, p }) => {
-    li.dataset.pi = id;
-    li.classList.toggle('rt-on', id === f.pick);
-    li.querySelector('.rt-wpick').setAttribute('aria-pressed', String(id === f.pick));
-    kit.fill(li.querySelector('.rt-wpick'), { title: p.stops.map(rtName).join(' → '), sum: `${rtKm(p.km) || '< 1 km'} · ${p.legs.length} route${p.legs.length > 1 ? 's' : ''}` });
-    li.querySelector('[data-legs]').replaceChildren(
-      ...p.legs.map((g) => {
-        const via = g.stops.length > 2 ? 'via ' + g.stops.slice(1, -1).map(rtName).join(', ') : '',
-          n = rtClone('t-rt-leg', { route: shapeName(g.route, l), ends: `${rtName(g.from)} → ${rtName(g.to)}`, km: [rtKm(g.km), via].filter(Boolean).join(' · ') });
-        n.querySelector('[data-rtact]').dataset.sid = g.route.id;
-        return n;
-      })
-    );
-  });
-  const p = paths[f ? f.pick : 0];
-  AHM.map.showFound(p ? { type: 'MultiLineString', coordinates: p.legs.map((g) => g.coords) } : null);
-}
-/** The red field and the line under the pair; an empty message clears both. */
-function rtFindError(message, input) {
-  $('#rtFindErr').textContent = message;
-  kit.show($('.rt-ferr'), !!message);
-  ['#rtFrom', '#rtTo'].forEach((id) => {
-    const bad = !!input && $(id) === input;
-    $(id).parentElement.classList.toggle('input-error', bad);
-    $(id).setAttribute('aria-invalid', String(bad));
-  });
-}
-function rtFind(fit = true) {
-  rtFindError('');
-  try {
-    const a = rtPlaceIn($('#rtFrom'), 'start'),
-      b = rtPlaceIn($('#rtTo'), 'end');
-    if (!a || !b) throw Object.assign(Error('Choose both places.'), { field: $(a ? '#rtTo' : '#rtFrom') });
-    if (a === b) throw Error('The start and the end are the same place.');
-    rts.found = { a, b, paths: [], pick: 0 };
-    rtFindRun();
-    rtRenderList();
-    const p = rts.found.paths[0];
-    if (fit && p) AHM.map.fitTo(p.legs.flatMap((g) => g.coords));
-  } catch (e) {
-    rtForget();
-    rtFindError(e.message, e.field);
-  }
-}
-/** Drops the search result (the inputs stay). */
-function rtForget() {
-  rts.found = null;
-  rtFindRender();
-  rtRenderList();
-}
-$('#rtFind').onclick = () => rtFind();
-$('#rtFindClear').onclick = () => {
-  $('#rtFrom').value = $('#rtTo').value = '';
-  rtFindError('');
-  rtForget();
-};
-$('#rtToClear').onclick = () => {
-  $('#rtTo').value = '';
-  rtFindError('');
-  rtForget();
-  $('#rtTo').focus();
-};
-$('#rtSwap').onclick = () => {
-  const a = $('#rtFrom').value;
-  $('#rtFrom').value = $('#rtTo').value;
-  $('#rtTo').value = a;
-  if (rts.found) rtFind();
-};
-['#rtFrom', '#rtTo'].forEach((id) => rtOn(id, 'keydown', (e) => e.key === 'Enter' && rtFind()));
-rtOn('#rtFinder', 'toggle', () => rtRenderList());
-rtOn('#rtFound', 'click', (e) => {
-  const b = e.target.closest('[data-rtact="open"]');
-  if (b) return rtOpen(b.dataset.sid, true);
-  const li = e.target.closest('.rt-way');
-  if (!li || !rts.found) return;
-  rts.found.pick = +li.dataset.pi;
-  rtFindRender();
-  AHM.map.fitTo(rts.found.paths[rts.found.pick].legs.flatMap((g) => g.coords));
-});
 
 // ---- the card ----
 function rtOpen(id, fit) {

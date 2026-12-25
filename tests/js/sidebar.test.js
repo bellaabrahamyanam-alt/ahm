@@ -289,3 +289,15 @@ test('routes logic: two places with one name are told apart, a typed name finds 
   const low = (s) => s.toLowerCase();
   eq(['c', '', null], [placeFor(' van ', keys, low), placeFor('  ', keys, low), placeFor('Ani', keys, low)]);
 });
+
+test('routes logic: the finder view gives the ways, or says why there is none', async () => {
+  const { findView } = await import('../../app/js/sidebar/tabs/routes/logic/finder.mjs');
+  const words = { name: (id) => id.toUpperCase(), routeName: (r) => r.id, dated: true };
+  const path = { km: 12, stops: ['a', 'b', 'c'], legs: [{ route: { id: 'r' }, from: 'a', to: 'c', km: 12, coords: [[1, 2]], stops: ['a', 'b', 'c'] }] };
+  const v = findView('a', 'c', [path], 5, words);
+  eq(['A → C', '1 way, shortest first.', 0, ''], [v.sub, v.count, v.pick, v.noPath]);
+  eq(['A → B → C', '12 km · 1 route', '12 km · via B'], [v.ways[0].title, v.ways[0].sum, v.ways[0].legs[0].km]);
+  const none = findView('a', 'c', [], 0, words);
+  eq(['No path', ''], [none.sub, none.count]);
+  ok(none.noPath.startsWith('No chain of routes leads from A to C in this period.'), 'no path text');
+});
