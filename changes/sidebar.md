@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-25 T-124 (fourth slice): the drawing panel is a Solid view (branch refactor/t-124-routes)
+- What: `DrawPanel.jsx` renders into `#rtAdd`; `routes.js` sets its state through `window.rtPanel`. The drawing tool itself stays in `routes.js`.
+- Why: T-124; the owner answered T-135 with option 1 in the chat.
+- Files: `app/js/sidebar/tabs/routes/`, `app/js/sidebar/routes.js`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `tests/js/sidebar.test.js`, `TODO.md`.
+- Verify: `node tests/js/run.js ui-routes`.
+- Follow-ups: the form, event handlers into commands, `EntityTab`, delete `routes.js`.
+
 ## 2026-12-25 T-124 (third slice): route list and card are Solid views (branch refactor/t-124-routes)
 - What: `RouteList.jsx` renders into `#rtList`, `RouteCard.jsx` the open card; `routes.js` calls `window.rtList.render`. Clicks and changes are still handled in `routes.js`.
 - Why: T-124.

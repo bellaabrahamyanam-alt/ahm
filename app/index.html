@@ -332,19 +332,7 @@
 <div id="rtNone" class="rt-none" hidden><span class="rt-bigico"><svg class="mr-i" aria-hidden="true"><use href="#mr-nav"/></svg></span><b>No routes yet</b><p>Draw a route through places or along rivers. You can also find a path between two places once routes exist.</p></div>
 <div id="rtNoMatch" class="rt-nomatch" hidden><span class="rt-midico"><svg class="mr-i" aria-hidden="true"><use href="#rt-search"/></svg></span><b>No routes match.</b><p>Try fewer filters.</p><button type="button" id="rtReset" class="btn btn-neutral rt-sm">Reset filters</button></div>
 </div>
-<div id="rtAdd">
-<div id="rtDrawView" class="rt-view" hidden>
-<div class="rt-banner"><h3 id="rtDrawTitle">Drawing the route</h3><p class="mr-hint" id="rtDrawSub" hidden>The path you started from is not changed. Move the points to the path for the other time, then press Next to give its dates.</p></div>
-<div class="rt-live"><output id="rtDrawInfo" aria-live="polite"></output></div>
-<label class="rt-check"><input type="checkbox" id="rtRoads" class="checkbox checkbox-primary checkbox-sm"><span>Follow modern roads between the points I click</span></label>
-<div class="rt-steps"><p><kbd>Click</kbd><span>a place to make it a stop (green), or anywhere else for a free point.</span></p><p><kbd>Drag</kbd><span>a point to move it; drop it on a place to make it a stop. Drag the small handle in a segment to insert a point.</span></p><p><kbd>Right-click</kbd><span>a point to remove it. Backspace undoes.</span></p><p><kbd>Enter</kbd><span>or a double click finishes. Esc cancels.</span></p></div>
-<div class="alert alert-error alert-soft rt-alert" role="alert" id="rtNeed" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtAddMsg">A route needs a start and at least one more point.</span></div>
-<div class="alert alert-error alert-soft rt-alert" role="alert" id="rtNoRoad" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span id="rtRoadMsg">No road between these two points: a straight line was used.</span></div>
-<div><button type="button" class="btn btn-neutral rt-sm" data-rtadd="undo"><svg class="mr-i" aria-hidden="true"><use href="#rt-undo"/></svg>Undo</button></div>
-</div>
-<div class="ahm-pin" id="rtPinAdd" hidden><button type="button" class="btn btn-primary" data-rtadd="new"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add route</button></div>
-<div class="ahm-pin" id="rtPinDraw" hidden><button type="button" class="btn btn-primary" id="rtFinish" data-rtadd="finish">Finish</button><button type="button" class="btn btn-neutral" data-rtadd="canceldraw">Cancel</button></div>
-</div>
+<div id="rtAdd"></div>
 <div id="rtFormView" class="rt-view bd-form" hidden></div>
         </section>
         <!-- /ahm:region tab-routes -->

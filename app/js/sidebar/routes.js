@@ -93,7 +93,6 @@ function rtLayout(rows, all) {
     result = !!window.rtPath?.active() && $('#rtFinder').open && !open;
   kit.show($('#rtMain'), view === 'list');
   kit.show($('#rtAdd'), view !== 'form');
-  kit.show($('#rtDrawView'), view === 'draw');
   kit.show($('#rtFormView'), view === 'form');
   kit.show($('#rtIntro'), !open && !result);
   window.rtPath?.show(ready && !!all && !open);
@@ -106,8 +105,7 @@ function rtLayout(rows, all) {
   kit.show($('#rtLoading'), loading);
   kit.show($('#rtLoadErr'), !!rts.loadError);
   $('#rtLoadErrText').textContent = rts.loadError;
-  kit.show($('#rtPinAdd'), view === 'list' && rtCan() && !result);
-  kit.show($('#rtPinDraw'), view === 'draw');
+  window.rtPanel?.set({ view: view === 'draw', add: view === 'list' && rtCan() && !result });
 }
 function rtRenderList() {
   if (!rtHasKit()) return;
@@ -486,25 +484,20 @@ async function rtRoad(a, b) {
   if (!rts.roads) return null;
   try {
     const leg = simplifyGeometry((await route({ lon: a[0], lat: a[1] }, { lon: b[0], lat: b[1] })).geometry, 30).coordinates;
-    rtDrawError('#rtNoRoad', false);
+    rtDrawError('noRoad', false);
     return leg.slice(1, -1);
   } catch (e) {
-    rtDrawError('#rtNoRoad', true); // the routing service is down or finds no road
+    rtDrawError('noRoad', true); // the routing service is down or finds no road
     return null;
   }
 }
-const rtDrawError = (id, on) => rtHasKit() && kit.show($(id), on);
+const rtDrawError = (key, on) => window.rtPanel?.set({ [key]: on });
 function rtDrawInfo() {
   const d = rts.draw;
   if (!d || !rtHasKit()) return;
   const n = d.ctl.count();
-  $('#rtDrawInfo').textContent = !n
-    ? 'Click the map to set the start (A).'
-    : n === 1
-      ? 'Start set. Click the map to add the next point.'
-      : `${n} points · ${rtKm(lineKm(d.ctl.points())) || '< 1 km'}. The last point is the destination (B): keep clicking to continue.`;
-  $('#rtFinish').disabled = n < 2;
-  if (n >= 2) rtDrawError('#rtNeed', false);
+  window.rtPanel?.info(n, n < 2 ? 0 : lineKm(d.ctl.points()));
+  if (n >= 2) rtDrawError('need', false);
 }
 /** mode 'version': the line of route `id` as the start of a new version of it (T-041); mode 'new': a fresh line (pending: the points of a line that came back from the form; startPlace: a place to start from); mode 'edit': the line of route `id`. */
 function rtStartDraw({ mode, id, pending, startPlace }) {
@@ -529,7 +522,7 @@ function rtStartDraw({ mode, id, pending, startPlace }) {
 async function rtFinishDraw() {
   const d = rts.draw;
   await d.ctl.ready(); // a click that is still asking for its road
-  if (d.ctl.count() < 2) return rtDrawError('#rtNeed', true);
+  if (d.ctl.count() < 2) return rtDrawError('need', true);
   const coords = d.ctl.points(),
     ids = d.ctl.ids(),
     road = d.ctl.flags().includes('road');
@@ -574,12 +567,9 @@ AHM.on('draw:cancel', () => rts.draw && rtCancelDraw());
 function rtRenderDraw() {
   const d = rts.draw;
   if (!d || !rtHasKit()) return;
-  $('#rtDrawTitle').textContent = d.mode === 'version' ? 'New version: move the points' : d.mode === 'edit' ? 'Editing the path' : 'Drawing the route';
-  kit.show($('#rtDrawSub'), d.mode === 'version');
-  $('#rtFinish').textContent = d.mode === 'version' ? 'Next: dates' : d.mode === 'edit' ? 'Save path' : 'Finish';
-  $('#rtRoads').checked = rts.roads;
-  rtDrawError('#rtNeed', false);
-  rtDrawError('#rtNoRoad', false);
+  window.rtPanel?.set({ mode: d.mode, roads: rts.roads });
+  rtDrawError('need', false);
+  rtDrawError('noRoad', false);
   rtDrawInfo();
 }
 rtOn('#rtAdd', 'click', (e) => {

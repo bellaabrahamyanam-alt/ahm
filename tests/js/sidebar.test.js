@@ -303,3 +303,11 @@ test('routes logic: the finder view gives the ways, or says why there is none', 
   eq(['No path', ''], [none.sub, none.count]);
   ok(none.noPath.startsWith('No chain of routes leads from A to C in this period.'), 'no path text');
 });
+
+test('routes logic: the drawing panel says what to click next', async () => {
+  const { drawInfo } = await import('../../app/js/sidebar/tabs/routes/logic/draw.mjs');
+  ok(drawInfo(0, 0).startsWith('Click the map'), 'start');
+  ok(drawInfo(1, 0).startsWith('Start set.'), 'one point');
+  ok(drawInfo(3, 12.4).startsWith('3 points · 12 km.'), 'length');
+  ok(drawInfo(2, 0.2).startsWith('2 points · < 1 km.'), 'short');
+});
