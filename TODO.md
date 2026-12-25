@@ -127,14 +127,19 @@ Approvals for T-122 to T-132 (section 1 of `SIDEBAR_REFACTOR_PLAN.md`, attached 
 
 - [ ] A. View of the whole map page = Solid 2.0.6 + JSX + build step; daisyUI. Reverses the 2026-11-24 decision (static `<template>` + `kit`) and "no build step in development".
   State: Agreed in chat 2026-12-24. `Approved:` line still needed (`AGENTS.md` section 4 is protected).
+  Approved: 2026-12-25 yes
 - [ ] B. `tools/ci.sh` (protected) installs `app/` packages before building.
   State: Not asked yet.
+  Approved: 2026-12-25 yes
 - [ ] C. Tests may change how they seed data, which internal functions they call, and selectors for ids that Borders and Rivers share; the minimum script count in `build.test.js` (20 now) may drop; `map.test.js` reads tooltip text from a DOM node, not an HTML string. Other assertions do not change.
   State: Not asked yet.
+  Approved: 2026-12-25 yes
 - [ ] D. Agent may read `solid-js/CHEATSHEET.md` and `skills/`.
   State: Not asked yet.
+  Approved: 2026-12-25 yes
 - [ ] E. Protected files: `tools/domains.json` gets `app/js/main.jsx` (shared); `contract.test.js` drops `searchfield.js` from its two load lists.
   State: Not asked yet.
+  Approved: 2026-12-25 yes
 
 ## Next (builder)
 
@@ -315,6 +320,7 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
 - [ ] T-123 (Agent 1) Section 3; `main.jsx`, `sidebar/index.jsx`, `store.js`, `legacy.js`; architecture test for all folders of section 4.
   Done when: One Solid element renders from `dist/ui.js` in a browser test; PHP test for `?v=`; CI green.
   Contract: no.
+  Approved: 2026-12-25 A, B, E (AGENTS.md, tools/ci.sh, tools/domains.json)
 - [ ] T-124 (Agent 1) Pilot: Routes tab, with `EntityTab`, `route` kind, the commands it needs, its bridge.
   Done when: `ui-routes` assertions pass; `routes.js` deleted. **Gate:** Routes code (JS + markup bytes) at least 35% smaller, else stop and tell the owner.
   Contract: no.
@@ -339,8 +345,13 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
 - [ ] T-129 (Agent 1) Footer, time bar, shell, shared dialogs. Start when T-125, T-127, T-132 are merged.
   Done when: No old sidebar script left except `period.js`; `searchfield.js` deleted.
   Contract: no.
+  Approved: 2026-12-25 E (tests/js/contract.test.js, tools/domains.json, including removal of deleted files)
 - [ ] T-130 (Agent 1) Tooltips without HTML strings; `index.html` cut to head, `#map`, mount point, scripts; remove bridges with no caller. Update `tools/context.json` (its `ahm:region` markers disappear).
   Done when: No sidebar markup in `index.html`; docs updated.
+  Contract: no.
+- [ ] T-133 (Agent 1) Release: branch `feat/solid-map` from `dev`, PR into `master`.
+  Done when: CI green; merged into `master`.
+  Approved: 2026-12-25 release of T-122 to T-132, protected files included
   Contract: no.
 
 ## Done
