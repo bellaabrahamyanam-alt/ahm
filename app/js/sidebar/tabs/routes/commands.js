@@ -4,7 +4,7 @@ import { fitWay, showWay } from '../../effects.routes.js';
 import { legacy } from './legacy.js';
 import { findView } from './logic/finder.mjs';
 import { placeFor } from './logic/route.mjs';
-import { found, setError, setFound, setShown } from './store.js';
+import { found, setError, setFound, setRows, setShown } from './store.js';
 
 let ends = null; // [from id, to id] of the search on screen
 
@@ -67,3 +67,8 @@ export function pickWay(pick) {
 
 export const openRoute = (id) => legacy.open(id);
 export const toggled = () => legacy.render();
+
+export function list(routes, openId) {
+  setRows(routes.map((r) => legacy.row(r, r.id === openId)));
+  flush();
+}

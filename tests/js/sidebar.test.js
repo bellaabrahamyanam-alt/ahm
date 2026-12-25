@@ -187,7 +187,9 @@ test('foundation v2: pillFit leaves room for "+N" and keeps the selected pill vi
 test('one look: every "Add note" button is the Explore one, "Add to a layer" has one class, date blocks are not restyled per tab', () => {
   const fs = require('fs'), path = require('path');
   const html = fs.readFileSync(path.join(__dirname, '../../app/index.html'), 'utf8');
-  const notes = html.match(/<button[^>]*data-(?:ex|shact|rtact|lyact)="addnote"[^>]*>/g) || [];
+  const dir = path.join(__dirname, '../../app/js');
+  const views = fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.jsx')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
+  const notes = [html, ...views].join('\n').match(/<button[^>]*data-(?:ex|shact|rtact|lyact)="addnote"[^>]*>/g) || [];
   ok(notes.length >= 4, 'the four "Add note" buttons exist: ' + notes.length);
   for (const b of notes) ok(/class="ex-btn ex-primary"/.test(b), 'an Add note button uses the Explore look: ' + b.slice(0, 80));
   ok(/<summary class="ahm-addly-btn">/.test(html), 'the "Add to a layer" button has its own class, not daisyUI colour classes that tab CSS can override');

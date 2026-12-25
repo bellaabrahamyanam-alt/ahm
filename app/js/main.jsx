@@ -3,6 +3,10 @@ import { render } from '@solidjs/web';
 import { Sidebar } from './sidebar/index.jsx';
 import { bridge } from './sidebar/tabs/routes/bridge.js';
 import { PathFinder } from './sidebar/tabs/routes/view/PathFinder.jsx';
+import { RouteList } from './sidebar/tabs/routes/view/RouteList.jsx';
 
 render(() => <Sidebar />, document.body.appendChild(document.createElement('div')));
-bridge((host) => render(() => <PathFinder />, host));
+bridge(
+  (host) => render(() => <PathFinder />, host),
+  (host) => render(() => <RouteList />, host)
+);

@@ -122,25 +122,10 @@ function rtRenderList() {
   const chips = ROUTE_TYPE_LIST.filter((t) => c[t] || rts.types.has(t));
   $('#rtTypes').replaceChildren(...chips.map((t) => exChip(SHAPE_TYPES[t].label, c[t] || 0, rts.types.has(t), 't', t, exSqMark(SHAPE_TYPES[t].color))));
   kit.fill($('#rtCount'), { n: visible.length, rest: 'of ' + all.length + ' routes' });
-  kit.list($('#rtList'), sh.loaded ? rows.map((s) => ({ id: s.id, s })) : [], 't-rt-row', (li, { s }) => rtFillRow(li, s, l, !!open && s.id === open.id));
+  window.rtList?.render(sh.loaded ? rows : [], open && open.id);
   if (!open) window.rtPath?.run(); // the period or the routes changed: the path may be another one
   rtLayout(visible.length, all.length);
   if (open) rtFillRanges();
-}
-function rtFillRow(li, s, l, open) {
-  const t = shapeType(s.type),
-    st = rtStops(s),
-    km = open ? rtKm(geomLengthKm(s.geometry)) : '',
-    ends = !open && st.length > 1 ? `${rtName(st[0])} → ${rtName(st[st.length - 1])}` : '',
-    body = li.querySelector('.rt-body');
-  li.dataset.sid = s.id;
-  li.classList.toggle('rt-open', open);
-  li.style.setProperty('--c', s.color);
-  kit.fill(li.querySelector('.rt-row'), { name: shapeName(s, l), sub: [t.label, !open && !s.twoway ? 'one way' : '', km, ends, shapeWhen(s)].filter(Boolean).join(' · ') });
-  li.querySelector('.rt-ht').setAttribute('aria-expanded', String(open));
-  li.querySelector('[data-tri]').replaceChildren(fields.tri({ name: 'vis-' + s.id, value: rts.hidden.has(s.id) ? 'hide' : 'show', id: s.id }));
-  kit.show(body, open);
-  body.replaceChildren(...(open ? [rtCardNode(s, l)] : []));
 }
 // the rows (click opens, double click also moves the map), the eye, the type chips, search, fit, reset
 rtOn('#rtList', 'click', (e) => {
@@ -216,79 +201,6 @@ function rtRenderView() {
   const s = rtCur();
   if (curTab === 'routes') AHM.map.highlightShape(s && !rts.form ? s.id : null);
   rtRenderList();
-}
-/** The chain of a route: place › place km … */
-function rtChain(box, s) {
-  const segs = routeSegments(s, placeById),
-    st = rtStops(s),
-    nodes = [];
-  st.forEach((id, i) => {
-    const b = rtClone('t-rt-chip', { label: rtName(id) });
-    b.dataset.rtact = 'place';
-    b.dataset.pid = id;
-    b.title = 'Show on the map';
-    if (i) nodes.push(kit.tpl('t-rt-next'));
-    nodes.push(b);
-    const g = i && segs.find((x) => x.from === st[i - 1] && x.to === id);
-    if (g && rtKm(g.km)) nodes.push(rtClone('t-rt-km', { km: rtKm(g.km) }));
-  });
-  box.replaceChildren(...nodes);
-  return st.length;
-}
-function rtRouteChip(r, label, current) {
-  const b = rtClone('t-rt-chip', { label });
-  b.dataset.rtact = 'open';
-  b.dataset.sid = r.id;
-  if (current) {
-    b.classList.add('btn-primary');
-    b.setAttribute('aria-current', 'true');
-  }
-  return b;
-}
-function rtCardNode(s, l) {
-  const n = kit.tpl('t-rt-card'),
-    q = (a) => n.querySelector(`[data-${a}]`),
-    can = rtCan(),
-    others = s.names.filter((x) => x.name !== shapeName(s, l)),
-    versions = shapeVersions(s),
-    inLy = layers.filter((ly) => lyMembers[ly.id] && lyMembers[ly.id].has(s.id)),
-    free = layers.filter((ly) => !inLy.includes(ly)),
-    st = rtStops(s),
-    freePts = Math.max(0, geomPoints(s.geometry).length - rtVertexIds(geomLines(s.geometry)[0] || []).filter(Boolean).length), // the points that are not on a place
-    allRoutes = shapes.filter(isRoute),
-    joins = [...new Set(st.flatMap((id) => routesThrough(allRoutes, id).filter((r) => r.id !== s.id).map((r) => r.id)))].map(shapeById);
-  ['edit', 'editpath', 'addversion', 'reverse', 'delete'].forEach((a) => {
-    const b = n.querySelector(`.rt-tools [data-rtact="${a}"]`);
-    b.hidden = !can || ((a === 'editpath' || a === 'addversion') && !geomToDraw(s.geometry));
-  });
-  q('names').replaceChildren(...others.map((x) => rtClone('t-rt-name', { name: x.name, lang: x.lang.toUpperCase() })));
-  q('names').hidden = !others.length;
-  if (versions.length) {
-    const list = [...versions, s].sort((a, b) => dateKey(a.date_from) - dateKey(b.date_from));
-    q('versions').hidden = false;
-    kit.fill(n, { vtitle: 'Versions in time · ' + list.length });
-    q('vlist').replaceChildren(...list.map((v) => rtRouteChip(v, shapeWhen(v) || 'no dates', v.id === s.id)));
-  }
-  q('nostops').hidden = !!rtChain(q('chain'), s);
-  if (freePts) {
-    q('free').hidden = false;
-    kit.fill(n, { free: `and ${freePts} free waypoint${freePts > 1 ? 's' : ''} that only give the line its course.` });
-  }
-  q('joins').hidden = !joins.length;
-  q('jlist').replaceChildren(...joins.slice(0, 12).map((r) => rtRouteChip(r, shapeName(r, l))));
-  q('look').replaceChildren(fields.look({ prefix: 'rt', color: s.color, opacity: s.opacity, width: s.width || shapeType(s.type).width, label: s.label, disabled: !can }));
-  q('layers').replaceChildren(
-    fields.layerSection(
-      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => rtLayerChange(s, lid, 'remove'), onAdd: (lid) => rtLayerChange(s, lid, 'add') },
-    ),
-  );
-  const count = lyNotes(q('notes'), s, { can, l });
-  q('nonotes').hidden = !!count;
-  q('can').hidden = !can;
-  q('osm').hidden = !/^osrm:/.test(s.source || '');
-  return n;
 }
 const rtFillRanges = () => ['#rtOp', '#rtWidth'].forEach((id) => $(id) && typeof mrFill === 'function' && mrFill($(id)));
 

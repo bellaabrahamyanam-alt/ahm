@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-25 T-124 (third slice): route list and card are Solid views (branch refactor/t-124-routes)
+- What: `RouteList.jsx` renders into `#rtList`, `RouteCard.jsx` the open card; `routes.js` calls `window.rtList.render`. Clicks and changes are still handled in `routes.js`.
+- Why: T-124.
+- Files: `app/js/sidebar/tabs/routes/`, `app/js/sidebar/routes.js`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `tests/js/sidebar.test.js` (the "Add note" check reads `.jsx` files too; assertions unchanged).
+- Verify: `node tests/js/run.js ui-routes`.
+- Follow-ups: form, drawing panel, event handlers into commands, delete `routes.js`. Measure the 35% gate before going on.
+
 ## 2026-12-25 T-124 (second slice): the path finder is a Solid view (branch refactor/t-124-routes)
 - What: "Find a path between places" renders from `tabs/routes/view/PathFinder.jsx`; `routes.js` reaches it through `window.rtPath` (`tabs/routes/bridge.js`). Same ids and classes.
 - Why: T-124, one self-contained part at a time.

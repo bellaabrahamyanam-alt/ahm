@@ -2,12 +2,8 @@
 import { For, Show } from 'solid-js';
 import { find, forget, openRoute, pickWay, toggled } from '../commands.js';
 import { error, found, shown } from '../store.js';
+import { Icon } from './Icon.jsx';
 
-const Icon = (props) => (
-  <svg class={props.class} aria-hidden="true">
-    <use href={props.href} />
-  </svg>
-);
 
 export function PathFinder() {
   let from, to;
