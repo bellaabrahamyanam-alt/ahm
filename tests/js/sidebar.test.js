@@ -311,3 +311,98 @@ test('routes logic: the drawing panel says what to click next', async () => {
   ok(drawInfo(3, 12.4).startsWith('3 points · 12 km.'), 'length');
   ok(drawInfo(2, 0.2).startsWith('2 points · < 1 km.'), 'short');
 });
+
+// ---- the state machine and the rule table of the list tabs (T-136, docs/15) ----
+const machine = async () => ({
+  ...(await import('../../app/js/sidebar/logic/machine.mjs')),
+  ...(await import('../../app/js/sidebar/logic/rules.mjs')),
+});
+const EDITOR = { canEdit: true, path: true, count: 2 };
+const where = (s) => [s.name, s.id, s.mode];
+/** Walks events from the start: each is [event, data]. */
+const walk = (m, ...events) => events.reduce((s, [event, data]) => m.step(s, event, { ...EDITOR, ...data }), m.start);
+
+test('machine: an event that the state does not have, or that the rules refuse, returns the same state', async () => {
+  const m = await machine();
+  for (const event of ['close', 'save', 'finish', 'back', 'discard', 'cancel', 'edit', 'remove', 'nonsense'])
+    ok(m.step(m.start, event, EDITOR) === m.start, event + ' from the list');
+  for (const event of ['draw', 'redraw', 'newVersion', 'add'])
+    ok(m.step(m.start, event, { canEdit: false, id: 'a' }) === m.start, event + ' by a visitor');
+  const drawing = walk(m, ['draw']);
+  ok(m.step(drawing, 'finish', { ...EDITOR, count: 1 }) === drawing, 'a line of one point is not finished');
+  ok(m.step(drawing, 'open', { ...EDITOR, id: 'b' }) === drawing, 'no card opens over a drawing');
+});
+
+test('machine: list, card, form and back', async () => {
+  const m = await machine();
+  eq(['list', null, null], where(m.start));
+  const card = walk(m, ['open', { id: 'a' }]);
+  eq(['card', 'a', null], where(card));
+  eq(['card', 'b', null], where(m.step(card, 'open', { ...EDITOR, id: 'b' })));
+  eq(['list', null, null], where(m.step(card, 'close', EDITOR)));
+  eq(['list', null, null], where(m.step(card, 'remove', EDITOR)));
+  const form = m.step(card, 'edit', EDITOR);
+  eq(['form', 'a', 'edit'], where(form));
+  eq(['card', 'a', null], where(m.step(form, 'discard', EDITOR)));
+  eq(['card', 'a', null], where(m.step(form, 'save', { ...EDITOR, id: 'a' })));
+  ok(m.step(form, 'back', EDITOR) === form, 'no drawn line to go back to');
+});
+
+test('machine: a new line goes drawing, form, back to drawing, saved card', async () => {
+  const m = await machine(),
+    line = { coords: [[1, 2]] };
+  const form = walk(m, ['draw'], ['finish', { pending: line }]);
+  eq(['form', null, 'new', line], [...where(form), form.pending]);
+  const back = m.step(form, 'back', EDITOR);
+  eq(['drawing', null, 'new', line], [...where(back), back.pending]);
+  eq(['list', null, null], where(m.step(form, 'discard', EDITOR)));
+  const saved = m.step(form, 'save', { ...EDITOR, id: 'n' });
+  eq(['card', 'n', null, null], [...where(saved), saved.pending]);
+});
+
+test('machine: the path of a card is edited without a form; a version of it has one; both return to the card', async () => {
+  const m = await machine(),
+    edit = walk(m, ['open', { id: 'a' }], ['redraw', { id: 'a' }]),
+    version = walk(m, ['open', { id: 'a' }], ['newVersion', { id: 'a' }]);
+  eq(['drawing', 'a', 'edit'], where(edit));
+  eq(['card', 'a', null], where(m.step(edit, 'finish', EDITOR)));
+  eq(['card', 'a', null], where(m.step(edit, 'cancel', EDITOR)));
+  const form = m.step(version, 'finish', { ...EDITOR, pending: {} });
+  eq(['form', 'a', 'version'], where(form));
+  eq(['card', 'a', null], where(m.step(form, 'discard', EDITOR)));
+  // an outline that the tool cannot draw: the version is taken over as it is and only the details are asked
+  eq(['form', 'a', 'version'], where(m.step(walk(m, ['open', { id: 'a' }]), 'newVersion', { ...EDITOR, id: 'a', path: false })));
+});
+
+test('machine: the add panel', async () => {
+  const m = await machine(),
+    adding = walk(m, ['add']);
+  eq('adding', adding.name);
+  eq(['list', null, null], where(m.step(adding, 'close', EDITOR)));
+  eq(['card', 'n', null], where(m.step(adding, 'added', { ...EDITOR, id: 'n' })));
+  eq(['drawing', null, 'new'], where(m.step(adding, 'draw', EDITOR)));
+});
+
+test('machine: one question at a time', async () => {
+  const m = await machine(),
+    asked = m.step(walk(m, ['draw']), 'ask', EDITOR);
+  ok(asked.asking, 'a question is open');
+  ok(m.step(asked, 'ask', EDITOR) === asked, 'no second question');
+  eq(false, m.step(asked, 'answered', EDITOR).asking);
+});
+
+test('rules: one table answers for the card tools, the buttons and the questions', async () => {
+  const m = await machine(),
+    card = walk(m, ['open', { id: 'a' }]);
+  const tools = ['fit', 'edit', 'redraw', 'newVersion', 'reverse', 'remove', 'note'];
+  eq(tools, tools.filter((a) => m.can(a, card, EDITOR)));
+  eq(['fit'], tools.filter((a) => m.can(a, card, { canEdit: false, path: true })));
+  ok(!m.can('redraw', card, { canEdit: true, path: false }), 'no path to edit');
+  ok(m.can('finish', walk(m, ['draw']), { count: 2 }) && !m.can('finish', walk(m, ['draw']), { count: 1 }), 'two points');
+  // only a drawn line asks before it is thrown away
+  eq(true, m.asks('cancel', walk(m, ['draw']), { count: 2 }));
+  eq(false, m.asks('cancel', walk(m, ['draw']), { count: 1 }));
+  eq(false, m.asks('cancel', walk(m, ['open', { id: 'a' }], ['redraw', { id: 'a' }]), { count: 5 }));
+  eq(true, m.asks('discard', walk(m, ['draw'], ['finish', { pending: {} }]), {}));
+  eq(false, m.asks('discard', walk(m, ['open', { id: 'a' }], ['edit']), {}));
+});
