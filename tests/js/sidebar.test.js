@@ -187,7 +187,9 @@ test('foundation v2: pillFit leaves room for "+N" and keeps the selected pill vi
 test('one look: every "Add note" button is the Explore one, "Add to a layer" has one class, date blocks are not restyled per tab', () => {
   const fs = require('fs'), path = require('path');
   const html = fs.readFileSync(path.join(__dirname, '../../app/index.html'), 'utf8');
-  const notes = html.match(/<button[^>]*data-(?:ex|shact|rtact|lyact)="addnote"[^>]*>/g) || [];
+  const dir = path.join(__dirname, '../../app/js');
+  const views = fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.jsx')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
+  const notes = [html, ...views].join('\n').match(/<button[^>]*data-(?:ex|shact|rtact|lyact)="addnote"[^>]*>/g) || [];
   ok(notes.length >= 4, 'the four "Add note" buttons exist: ' + notes.length);
   for (const b of notes) ok(/class="ex-btn ex-primary"/.test(b), 'an Add note button uses the Explore look: ' + b.slice(0, 80));
   ok(/<summary class="ahm-addly-btn">/.test(html), 'the "Add to a layer" button has its own class, not daisyUI colour classes that tab CSS can override');
@@ -254,4 +256,58 @@ test('solid: the new sidebar and map view files keep the layers apart', () => {
   );
   for (const f of ['main.jsx', 'sidebar/index.jsx', 'sidebar/store.js', 'sidebar/legacy.js']) ok(files[f], f + ' exists');
   eq([], archViolations(files));
+});
+
+// ---- routes: the pure part of the tab (T-124) ----
+const routeLogic = () => import('../../app/js/sidebar/tabs/routes/logic/route.mjs');
+const STOPS = [
+  { id: 'a', lon: 44, lat: 40 },
+  { id: 'b', lon: 45, lat: 41 },
+];
+
+test('routes logic: a point on a place is a stop, a place is not listed twice in a row', async () => {
+  const { vertexIds, stopsOf } = await routeLogic();
+  eq(['a', null, 'b'], vertexIds([[44, 40], [44.5, 40.5], [45.000001, 41]], STOPS));
+  eq(['a', 'b', 'a'], stopsOf(['a', null, 'a', 'b', null, 'a']));
+});
+
+test('routes logic: the length text is empty under 1 km', async () => {
+  const { kmText } = await routeLogic();
+  eq(['', '1,235 km'], [kmText(0.4), kmText(1234.6)]);
+});
+
+test('routes logic: the saved body keeps stops, direction and width, and takes a change', async () => {
+  const { routeBody } = await routeLogic();
+  const base = { id: 'r' };
+  eq({ id: 'r', stops: [], twoway: true }, routeBody({ twoway: true }, base));
+  eq({ id: 'r', stops: ['a'], twoway: false, width: 3, color: '#000' }, routeBody({ stops: ['a'], twoway: false, width: 3 }, base, { color: '#000' }));
+});
+
+test('routes logic: two places with one name are told apart, a typed name finds its place', async () => {
+  const { placeKeys, placeFor } = await routeLogic();
+  const list = [...STOPS, { id: 'c', lon: 46, lat: 42 }];
+  const keys = placeKeys(list, (p) => (p.id === 'c' ? 'Van' : 'Ani'), () => 'City');
+  eq(['Ani (City, 40.00, 44.00)', 'Ani (City, 41.00, 45.00)', 'Van'], [...keys.keys()]);
+  const low = (s) => s.toLowerCase();
+  eq(['c', '', null], [placeFor(' van ', keys, low), placeFor('  ', keys, low), placeFor('Ani', keys, low)]);
+});
+
+test('routes logic: the finder view gives the ways, or says why there is none', async () => {
+  const { findView } = await import('../../app/js/sidebar/tabs/routes/logic/finder.mjs');
+  const words = { name: (id) => id.toUpperCase(), routeName: (r) => r.id, dated: true };
+  const path = { km: 12, stops: ['a', 'b', 'c'], legs: [{ route: { id: 'r' }, from: 'a', to: 'c', km: 12, coords: [[1, 2]], stops: ['a', 'b', 'c'] }] };
+  const v = findView('a', 'c', [path], 5, words);
+  eq(['A → C', '1 way, shortest first.', 0, ''], [v.sub, v.count, v.pick, v.noPath]);
+  eq(['A → B → C', '12 km · 1 route', '12 km · via B'], [v.ways[0].title, v.ways[0].sum, v.ways[0].legs[0].km]);
+  const none = findView('a', 'c', [], 0, words);
+  eq(['No path', ''], [none.sub, none.count]);
+  ok(none.noPath.startsWith('No chain of routes leads from A to C in this period.'), 'no path text');
+});
+
+test('routes logic: the drawing panel says what to click next', async () => {
+  const { drawInfo } = await import('../../app/js/sidebar/tabs/routes/logic/draw.mjs');
+  ok(drawInfo(0, 0).startsWith('Click the map'), 'start');
+  ok(drawInfo(1, 0).startsWith('Start set.'), 'one point');
+  ok(drawInfo(3, 12.4).startsWith('3 points · 12 km.'), 'length');
+  ok(drawInfo(2, 0.2).startsWith('2 points · < 1 km.'), 'short');
 });

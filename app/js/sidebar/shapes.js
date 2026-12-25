@@ -60,7 +60,7 @@ function shIconSrc(type) {
   }
   return (shIcons['src:' + type] = c.toDataURL());
 }
-/** The same marker as an <img> string (routes.js and admin.js still build markup from strings). */
+/** The same marker as an <img> string (admin.js still builds markup from strings). */
 function shIcon(type) {
   return shIcons[type] || (shIcons[type] = `<img class="ti" alt="" width="16" height="16" src="${shIconSrc(type)}">`);
 }
@@ -161,15 +161,15 @@ async function shReload() {
 /** Called by update(): the filters, the language or the layers changed. */
 function shRefresh() {
   shRenderList();
-  rtRenderList(); // the routes follow the same filters (routes.js)
+  window.rtRenderList?.(); // the routes follow the same filters (tabs/routes)
   shPush();
 }
 /** Gives the map every visible shape with its look resolved (the map knows nothing about types). */
 function shPush() {
   const l = $('#lang').value,
     out = [];
-  [...shVisibleOf('borders'), ...shVisibleOf('rivers').filter((s) => !(sh.rOnly && sh.rsel.size) || sh.rsel.has(s.id))].filter((s) => !sh.hidden.has(s.id)).concat(rtVisible().filter((s) => !rts.hidden.has(s.id))) // borders, rivers and routes (routes.js)
-    .filter((s) => !(sh.draw && sh.draw.id === s.id) && !(rts.draw && rts.draw.id === s.id)) // the shape whose outline is being redrawn is drawn by the tool
+  [...shVisibleOf('borders'), ...shVisibleOf('rivers').filter((s) => !(sh.rOnly && sh.rsel.size) || sh.rsel.has(s.id))].filter((s) => !sh.hidden.has(s.id)).concat((window.rtVisible?.() ?? []).filter((s) => !rts.hidden.has(s.id))) // borders, rivers and routes (tabs/routes)
+    .filter((s) => !(sh.draw && sh.draw.id === s.id) && window.rts?.draw?.id !== s.id) // the shape whose outline is being redrawn is drawn by the tool
     .sort((a, b) => bboxArea(shBox(b)) - bboxArea(shBox(a))) // big first: small shapes end on top
     .forEach((s) => {
       const t = shapeType(s.type),
@@ -302,7 +302,7 @@ function shFit(id) {
 // ---- the card ----
 function shOpen(id, fit) {
   if (!shapeById(id)) return;
-  if (isRoute(shapeById(id))) return rtOpen(id, fit); // a route has its own tab and card (routes.js)
+  if (isRoute(shapeById(id))) return rtOpen(id, fit); // a route has its own tab and card (tabs/routes)
   shCancelForm();
   if (sh.adding) ((sh.adding = false), AHM.map.showPreview(null), shRenderAdd());
   sh.open = id;
@@ -425,7 +425,7 @@ function shCardBody(s) {
 /** Keeps the map and the open row in step with sh.open. */
 function shRenderView() {
   const s = sh.open && shapeById(sh.open);
-  if (!(rts.open && curTab === 'routes')) AHM.map.highlightShape(s && shOnTab() ? s.id : null); // a route card owns the highlight (routes.js)
+  if (!(window.rts?.open && curTab === 'routes')) AHM.map.highlightShape(s && shOnTab() ? s.id : null); // a route card owns the highlight (tabs/routes)
   if (sh.form) return; // the form (in its row or full view) owns the row
   const li = s && shOnTab() ? $(`#shList li[data-sid=\"${s.id}\"]`) : null;
   document.querySelectorAll('#shList .bd-open').forEach((x) => x !== li && shFold(x));
@@ -689,7 +689,7 @@ function shStartDraw(kind, existing, version = null) {
   const part = sh.mode === 'rivers' && sh.river.part && kind === 'line' && !existing;
   sh.river.part = false;
   shCancelForm();
-  if (rts.draw) rtCancelDraw();
+  if (window.rts?.draw) rtCancelDraw();
   if (sh.draw) sh.draw.ctl.remove();
   sh.open = null;
   sh.adding = false;

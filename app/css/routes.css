@@ -16,6 +16,7 @@
 #side .rt-intro p { margin: 0; }
 #side .rt-intro .mr-i { width: 14px; height: 14px; margin-top: 2px; color: var(--color-primary); }
 #side .rt-more { padding: 0; border: 0; background: none; min-height: 0; font: 600 12px var(--font-ui); text-decoration: none; cursor: pointer; }
+#side #rtFinderHost { display: contents; }
 #side #rtFinder { flex: none; margin-bottom: 8px; }
 #side #rtFinder .mr-title { font-size: 14px; font-weight: 400; }
 #side #tab-routes #rtFinder > .mr-head { margin: 0; height: 58px; min-height: 0; padding-top: 10px; padding-bottom: 10px; }

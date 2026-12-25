@@ -15,6 +15,8 @@ function eslint() {
   }
   return null;
 }
+// published on window by app/js/sidebar/tabs/routes/bridge.js (in dist/ui.js)
+const PUBLISHED = ['rts', 'rtOpen', 'rtStartDraw', 'rtKeys', 'rtRenderView', 'rtRenderList', 'rtVisible', 'rtCancelDraw', 'rtFail'];
 const BROWSER = ['CSS', 'MutationObserver', 'XMLHttpRequest', 'window', 'document', 'location', 'history', 'fetch', 'localStorage', 'matchMedia', 'navigator', 'console', 'setTimeout', 'clearTimeout',
   'requestAnimationFrame', 'maplibregl', 'alert', 'confirm', 'URL', 'FormData', 'Image', 'Blob', 'FileReader', 'AbortController', 'innerWidth', 'innerHeight',
   'getComputedStyle', 'HTMLElement', 'Event', 'module', 'devicePixelRatio', 'createImageBitmap', 'OffscreenCanvas', 'Path2D', 'DOMMatrix', 'Promise', 'Intl', 'performance', 'ResizeObserver', 'cancelAnimationFrame'];
@@ -47,7 +49,7 @@ test('lint: the browser scripts, as one program in index.html order, have no und
     const s = [...starts].reverse().find(([l]) => line >= l);
     return `${s[1]}:${line - s[0] + 1}`;
   };
-  const msgs = (await lint(code, 'all.js', BROWSER)).map((m) => m.replace(/^all\.js:(\d+):\d+/, (_, l) => where(+l)));
+  const msgs = (await lint(code, 'all.js', [...BROWSER, ...PUBLISHED])).map((m) => m.replace(/^all\.js:(\d+):\d+/, (_, l) => where(+l)));
   ok(msgs.length === 0, '\n    ' + msgs.join('\n    '));
 });
 

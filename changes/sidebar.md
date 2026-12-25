@@ -1,5 +1,40 @@
 # Change log of the sidebar domain
 
+## 2026-12-25 T-124: the Routes tab is Solid, routes.js is gone (branch refactor/t-124-routes)
+- What: route form, list shell (`view/EntityTab.jsx`), route kind, commands and map effects moved to `tabs/routes/`; `bridge.js` keeps the old `rt*` names; classic callers guard them with `window.`.
+- Why: T-124, plan section 4; size gate dropped (T-135, option 1).
+- Files: `app/js/sidebar/{view,logic,tabs/routes}/`, `effects.routes.js`, `shapes.js`, `layout.js`, `ui.js`, `app/index.html`, `app/dist/`, `tests/js/{lint,layers,ui-routes}.test.js` (file lists only).
+- Verify: `node tests/js/run.js`, `php tests/php/run.php`.
+- Follow-ups: T-131.
+
+## 2026-12-25 T-124 (fourth slice): the drawing panel is a Solid view (branch refactor/t-124-routes)
+- What: `DrawPanel.jsx` renders into `#rtAdd`; `routes.js` sets its state through `window.rtPanel`. The drawing tool itself stays in `routes.js`.
+- Why: T-124; the owner answered T-135 with option 1 in the chat.
+- Files: `app/js/sidebar/tabs/routes/`, `app/js/sidebar/routes.js`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `tests/js/sidebar.test.js`, `TODO.md`.
+- Verify: `node tests/js/run.js ui-routes`.
+- Follow-ups: the form, event handlers into commands, `EntityTab`, delete `routes.js`.
+
+## 2026-12-25 T-124 (third slice): route list and card are Solid views (branch refactor/t-124-routes)
+- What: `RouteList.jsx` renders into `#rtList`, `RouteCard.jsx` the open card; `routes.js` calls `window.rtList.render`. Clicks and changes are still handled in `routes.js`.
+- Why: T-124.
+- Files: `app/js/sidebar/tabs/routes/`, `app/js/sidebar/routes.js`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `tests/js/sidebar.test.js` (the "Add note" check reads `.jsx` files too; assertions unchanged).
+- Verify: `node tests/js/run.js ui-routes`.
+- Follow-ups: form, drawing panel, event handlers into commands, delete `routes.js`. Measure the 35% gate before going on.
+
+## 2026-12-25 T-124 (second slice): the path finder is a Solid view (branch refactor/t-124-routes)
+- What: "Find a path between places" renders from `tabs/routes/view/PathFinder.jsx`; `routes.js` reaches it through `window.rtPath` (`tabs/routes/bridge.js`). Same ids and classes.
+- Why: T-124, one self-contained part at a time.
+- Files: `app/js/sidebar/tabs/routes/`, `app/js/sidebar/effects.routes.js`, `app/js/sidebar/routes.js`, `app/js/main.jsx`, `app/index.html`, `app/css/routes.css`, `app/dist/`, `tests/js/sidebar.test.js`, `graph/`.
+- Verify: `node tests/js/run.js ui-routes`.
+- Follow-ups: list, card, form and drawing of T-124; delete `routes.js`; measure the 35% gate. The architecture test reads the word "places" in JSX text as the old global, so such text is written as a string.
+
+## 2026-12-25 T-124 (first slice): pure route logic (branch refactor/t-124-routes)
+- What: `tabs/routes/logic/route.mjs` (stops, length text, saved body, place names). Nothing uses it yet; `routes.js` is unchanged.
+- Why: T-124, logic before views.
+- Files: `app/js/sidebar/tabs/routes/logic/route.mjs`, `tests/js/{sidebar,ui-rules}.test.js` (ui-rules now reads only the `.js` files of `sidebar/`, as before the new folder), `app/dist/manifest.json`, `graph/`, `context/`.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: the rest of T-124: `EntityTab`, route kind, commands, views, bridge, delete `routes.js`, 35% gate.
+
 ## 2026-12-25 T-123: Solid build, app/dist/ui.js (branch feat/solid-build)
 - What: Solid 2.0.6 build step; `dist/ui.js` mounts one hidden element; architecture test for the new view folders; `?v=` on `ui.js`.
 - Why: T-123, plan section 3.

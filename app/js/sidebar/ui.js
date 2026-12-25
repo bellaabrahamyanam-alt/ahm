@@ -32,10 +32,10 @@ Promise.all([loadPlaces(), loadNotesIndex(), loadLanguages(), loadLayers(), load
     if (location.hash.startsWith("#place-")) show(location.hash.slice(7));
     else if (location.hash.startsWith("#layer-")) lyOpen(location.hash.slice(7));
     else if (location.hash.startsWith("#border-")) shOpen(location.hash.slice(8), true);
-    else if (location.hash.startsWith("#route-")) rtOpen(location.hash.slice(7), true);
+    else if (location.hash.startsWith("#route-")) window.rtOpen?.(location.hash.slice(7), true);
   })
   .catch(
     (e) =>
-      (rtFail(e),
+      (window.rtFail ? window.rtFail(e) : (window.rtFailed = e),
       ($("#count").textContent = "Could not load data (" + e.message + ")."), ($("#list").innerHTML = stateHtml("error", "Could not load the data (" + e.message + ").", true))),
   );

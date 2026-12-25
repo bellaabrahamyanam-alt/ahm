@@ -51,7 +51,7 @@ test('ui-rules (c): the 14 region markers of index.html are present and paired, 
 });
 
 test('ui-rules (d): every data-bind of a template or dialog is used by the code that fills it', () => {
-  const code = fs.readdirSync(path.join(ROOT, 'app/js/sidebar')).map((f) => read('app/js/sidebar/' + f)).join('\n');
+  const code = fs.readdirSync(path.join(ROOT, 'app/js/sidebar')).filter((f) => f.endsWith('.js')).map((f) => read('app/js/sidebar/' + f)).join('\n');
   const blocks = [...HTML.matchAll(/<template[\s\S]*?<\/template>|<dialog id="ahm-[\s\S]*?<\/dialog>/g)].map((m) => m[0]);
   const missing = new Set();
   for (const b of blocks) for (const m of b.matchAll(/data-bind="([\w-]+)"/g)) if (!new RegExp(`\\b${m[1]}\\b`).test(code)) missing.add(m[1]);
