@@ -675,3 +675,10 @@ scenario('browser: the panel reopens at its width with its logo, and Borders kee
   eq(id, await pg.evaluate(() => sh.open), 'the open border is still open after a visit to Rivers');
 });
 
+
+scenario('solid: dist/ui.js renders one element, hidden, that reads the store', null, async (pg, S) => {
+  await pg.goto(S.base);
+  await pg.waitForSelector('[data-ahm-ui="explore"]', { state: 'attached' });
+  eq(1, await pg.locator('[data-ahm-ui]').count());
+  ok(!(await pg.locator('[data-ahm-ui]').isVisible()), 'no visible change');
+});

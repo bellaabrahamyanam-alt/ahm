@@ -17,6 +17,7 @@ async function start(prepare) {
   fs.mkdirSync(path.join(root, 'app'));
   execSync(`cp -r ${JSON.stringify(path.join(ROOT, 'app', 'js'))} ${JSON.stringify(path.join(ROOT, 'app', 'css'))} ${JSON.stringify(path.join(ROOT, 'app', 'index.html'))} ${JSON.stringify(path.join(root, 'app'))}`);
   if (fs.existsSync(path.join(ROOT, 'app', 'features'))) execSync(`cp -r ${JSON.stringify(path.join(ROOT, 'app', 'features'))} ${JSON.stringify(path.join(root, 'app'))}`);
+  execSync(`cp -r ${JSON.stringify(path.join(ROOT, 'app', 'dist'))} ${JSON.stringify(path.join(root, 'app'))}`);
   if (prepare) prepare(root);
   const mw = require(path.join(root, 'dev', 'save-handler.js'));
   const server = http.createServer((req, res) =>

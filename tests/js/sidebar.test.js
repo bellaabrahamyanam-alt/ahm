@@ -203,3 +203,55 @@ test('one look: every search input is the shared search field (searchfield.js), 
   ok(/<template id="t-ex-searchfield">/.test(html), 'the template of the shared field exists');
   ok(!/class="[^"]*\b(rt-search|ly-q|rv-search|bd-search)\b/.test(html), 'no tab has its own search box class');
 });
+
+// ---- architecture of the Solid view (T-123; plan section 4 and 6.3) ----
+const archViolations = (() => {
+  const DOM = /\b(querySelector|getElementById|classList|innerHTML|getBoundingClientRect|offsetWidth|offsetHeight|ResizeObserver|MutationObserver)\b|addEventListener\(|\.slice\(\)\.sort\(|\.length - 1\]/;
+  const isNew = (f) => /\.(jsx|mjs)$/.test(f) || /\/(view|logic|tabs)\//.test(f) || /^sidebar\/(index|store|commands|legacy|effects[\w.]*)\.js$/.test(f);
+  // [rule, applies to, forbidden]; comments and strings are removed first, import paths are checked on the raw text
+  const RULES = [
+    ['view', (f) => /\/view\//.test(f) && f !== 'map/view/engine.js', /\bfetch\b|\bAHM\b|\bhistory\b|\blocalStorage\b|\bset(Ui|At)\b/],
+    ['view imports legacy', (f) => /\/view\//.test(f), /from\s+['"][^'"]*legacy\.js['"]/, true],
+    ['dom', (f) => /\.jsx$|\/view\//.test(f) && !/\/view\/dom\/|^map\/view\/engine\.js$/.test(f), DOM],
+    ['logic', (f) => /\/logic\//.test(f), /\bdocument\b|\bwindow\b/],
+    ['logic fetch', (f) => /\/logic\//.test(f) && !/\/api\.mjs$/.test(f), /\bfetch\b/],
+    ['logic package import', (f) => /\/logic\//.test(f), /from\s+['"][^.'"]/, true],
+    ['old globals', (f) => !/(^|\/)(legacy|bridge)\.js$|^map\/view\/engine\.js$/.test(f), /(?<![.\w])(places|shapes|layers|lyState)\b(?!\s*:)/],
+    ['AHM.map', (f) => !/(^|\/)effects[\w.]*\.js$|^map\/view\/engine\.js$/.test(f), /\bAHM\.map\b/],
+    ['AHM events in jsx', (f) => /\.jsx$/.test(f), /\bAHM\.(on|emit)\b/],
+    ['sidebar imports map', (f) => f.startsWith('sidebar/'), /from\s+['"][^'"]*\/map\//, true],
+    ['map imports sidebar', (f) => f.startsWith('map/'), /from\s+['"][^'"]*\/sidebar\//, true],
+    ['tab imports tab', (f) => /^sidebar\/tabs\//.test(f), /from\s+['"](\.\.\/)+(tabs\/)?(routes|borders|rivers|explore|layers|more)\//, true],
+  ];
+  const strip = (t) => t.replace(/\/\*[\s\S]*?\*\/|(?<!:)\/\/.*$/gm, '').replace(/'[^'\n]*'|"[^"\n]*"/g, "''");
+  return (files) =>
+    Object.entries(files)
+      .filter(([f]) => isNew(f))
+      .flatMap(([f, text]) => RULES.filter(([, on, re, raw]) => on(f) && re.test(raw ? text : strip(text))).map(([rule]) => `${f}: ${rule}`));
+})();
+
+test('solid: the architecture check finds each kind of violation', () => {
+  const bad = {
+    'sidebar/view/a.jsx': 'fetch(u)',
+    'sidebar/view/b.jsx': "import { legacy } from '../legacy.js';",
+    'sidebar/view/c.jsx': 'el.querySelector(x)',
+    'sidebar/tabs/routes/logic/d.mjs': "import { createMemo } from 'solid-js';",
+    'sidebar/store.js': 'const n = places.length;',
+    'sidebar/commands.js': 'AHM.map.fit()',
+    'map/view/e.jsx': "import x from '../../sidebar/store.js';",
+    'sidebar/tabs/routes/f.js': "import x from '../layers/store.js';",
+  };
+  for (const [f, t] of Object.entries(bad)) ok(archViolations({ [f]: t }).length, f + ' must be refused');
+  eq([], archViolations({ 'sidebar/view/dom/g.js': 'el.classList.add(1)', 'sidebar/legacy.js': 'places', 'sidebar/store.js': "const t = { tab: 'layers' }; // places" }));
+});
+
+test('solid: the new sidebar and map view files keep the layers apart', () => {
+  const fs = require('fs'),
+    path = require('path'),
+    dir = path.join(__dirname, '..', '..', 'app', 'js');
+  const files = Object.fromEntries(
+    fs.readdirSync(dir, { recursive: true }).filter((f) => /\.(js|jsx|mjs)$/.test(f)).map((f) => [f.split(path.sep).join('/'), fs.readFileSync(path.join(dir, f), 'utf8')])
+  );
+  for (const f of ['main.jsx', 'sidebar/index.jsx', 'sidebar/store.js', 'sidebar/legacy.js']) ok(files[f], f + ' exists');
+  eq([], archViolations(files));
+});
