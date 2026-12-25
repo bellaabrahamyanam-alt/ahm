@@ -39,6 +39,26 @@ The table is the shape, not the full truth: `cancel`, `discard` and `close` retu
 4. Move Borders onto it; delete the Borders-only code of `shapes.js`.
 5. Measure and report.
 
+## Borders-only code of `shapes.js` (step 1, at `7c61036`)
+Rivers runs on the same list, card, form and drawing code, so most of `shapes.js` is not Borders-only.
+
+| Borders-only code | Lines in `shapes.js` | Count |
+|---|---|---|
+| `shRenderGeo`, `shSearch`, `shOsmNames` (OpenStreetMap search) | 893-930 | 38 |
+| `shAddOsm` | 935-948 | 14 |
+| `shRenderAdd`: the add panel and "Add border" branches | 875-883 | 9 |
+| `#tab-shapes` listeners: result preview, `closeadd`, `search`, `geoadd`, `drawarea`, `drawline`, Enter in `#shGeoQ` | 976, 978-982, 986, 987, 989-991, 999 | 12 |
+| `SH_TEXT.borders`, `sh.geo`, `sh.geoQ` | 109, 15, 16 | 3 |
+| **Total** | | **76** |
+
+Not Borders-only, because Rivers calls them: `shImport`, `shMsg`, `shCreate`, `data-shadd="open"`, `"import"`, `"undo"`, `"finish"`, `"canceldraw"`.
+
+What this means for the gate:
+- Before = 1497 + 132 + 76 = 1705. 80% is 1364.
+- Routes + shared are 1629 today. The first condition needs them to lose at least 265 lines **and** the Borders tab to take 0.
+- Removing 76 lines and the Borders-only templates cannot pay for a Borders tab, so the second condition fails too.
+- Both conditions fail as long as Rivers keeps the shared code. A Borders tab on the machine would also be a second path next to it.
+
 ## Gate
 Counted with `wc -l` on the sources (not `app/dist`), in the repository's usual formatting; joining lines does not count.
 
