@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136 (step 3, rest of the rules): Routes views ask the rule table (branch refactor/t-136-list-machine)
+- What: the card tools, "Add note", "Add route" and "Finish" ask `can()` instead of repeating the condition.
+- Why: T-136, docs/15, part 3.
+- Files: `app/js/sidebar/tabs/routes/`, `app/dist/`, `TODO.md`.
+- Verify: `node tests/js/run.js ui-routes`.
+- Follow-ups: one shared view per state is not done; step 4 waits for T-137.
+
 ## 2026-12-26 T-136 (step 3, part): Routes keeps its state in the machine (branch refactor/t-136-list-machine)
 - What: `rts.state` replaces the `open`, `form`, `draw`, `pending` and `asking` flags; `rts.open`, `rts.form`, `rts.draw` are read from it. `open` is now refused while a line is drawn (rule table).
 - Why: T-136, docs/15.

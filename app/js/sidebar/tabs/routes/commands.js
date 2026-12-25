@@ -2,7 +2,7 @@
 import { flush } from 'solid-js';
 import { drawLine, fit, fitWay, focus, highlight, preview, setHash, showWay } from '../../effects.routes.js';
 import { start, step } from '../../logic/machine.mjs';
-import { asks } from '../../logic/rules.mjs';
+import { asks, can } from '../../logic/rules.mjs';
 import { legacy } from './legacy.js';
 import { drawInfo } from './logic/draw.mjs';
 import { findView } from './logic/finder.mjs';
@@ -148,7 +148,7 @@ function layout(count, all) {
     none: ready && !all.length,
     nomatch: some && !count && !card && !result,
   });
-  setPanel((now) => ({ ...now, view: panel === 'draw', add: panel === 'list' && legacy.can() && !result }));
+  setPanel((now) => ({ ...now, view: panel === 'draw', add: panel === 'list' && can('draw', rts.state, { canEdit: legacy.can() }) && !result }));
   flush();
 }
 
@@ -426,7 +426,7 @@ export const undo = () => ctl.undo();
 function drawChanged() {
   if (!rts.draw) return;
   const count = ctl.count();
-  panel({ info: drawInfo(count, legacy.length(count, ctl)), short: count < 2, ...(count >= 2 ? { need: false } : {}) });
+  panel({ info: drawInfo(count, legacy.length(count, ctl)), short: !can('finish', rts.state, { count }), ...(count >= 2 ? { need: false } : {}) });
 }
 
 /** mode 'new': a fresh line (pending: a line that came back from the form; startPlace: a place to start from);

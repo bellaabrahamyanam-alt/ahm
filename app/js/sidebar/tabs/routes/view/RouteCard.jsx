@@ -1,17 +1,19 @@
 // The card of the open route. A new card object gives a new card: the list makes one on every change.
 // The buttons say what they do in data-rtact; the look controls are told apart by their ids.
 import { For } from 'solid-js';
+import { can } from '../../../logic/rules.mjs';
 import { Icon } from '../../../view/Icon.jsx';
 import { cardClick, lookChange, lookInput } from '../commands.js';
 
 const LAYER_HOST = { 'data-layers': '' };
+// [icon, title, rule of logic/rules.mjs]; no rule: anyone may
 const TOOLS = {
-  edit: ['#mr-pencil', 'Edit names, type and dates'],
-  editpath: ['#rt-nodes', 'Edit path', true],
-  addversion: ['#rt-history', 'New version…: move the points to the path for another time', true],
-  reverse: ['#rt-swap', 'Reverse: run the other way'],
+  edit: ['#mr-pencil', 'Edit names, type and dates', 'edit'],
+  editpath: ['#rt-nodes', 'Edit path', 'redraw'],
+  addversion: ['#rt-history', 'New version…: move the points to the path for another time', 'redraw'],
+  reverse: ['#rt-swap', 'Reverse: run the other way', 'reverse'],
   fit: ['#mr-fit', 'Fit map'],
-  delete: ['#ex-trash', 'Delete this route'],
+  delete: ['#ex-trash', 'Delete this route', 'remove'],
 };
 const CLASSES = { delete: 'ex-ib ex-danger rt-del' };
 
@@ -51,6 +53,7 @@ const Step = (props) => {
 
 export function RouteCard(props) {
   const card = props.card;
+  const may = (rule) => can(rule, null, { canEdit: card.can, path: card.path });
   return (
     <div
       class="rt-card"
@@ -64,7 +67,7 @@ export function RouteCard(props) {
       <div class="rt-tools" role="toolbar" aria-label="Actions">
         <For each={card.tools}>
           {(act) => {
-            const [icon, title, needsPath] = TOOLS[act];
+            const [icon, title, rule] = TOOLS[act];
             return (
               <button
                 type="button"
@@ -72,7 +75,7 @@ export function RouteCard(props) {
                 title={title}
                 aria-label={act === 'addversion' ? undefined : title}
                 data-rtact={act}
-                hidden={act !== 'fit' && (!card.can || (needsPath && !card.path))}
+                hidden={!may(rule)}
               >
                 <Icon class="ex-i" href={icon} />
                 {act === 'addversion' ? <span class="ahm-sr">{'New version…'}</span> : null}
@@ -126,7 +129,7 @@ export function RouteCard(props) {
         <p class="mr-hint" hidden={!card.noNotes}>
           No notes yet.
         </p>
-        <button type="button" class="ex-btn ex-primary" data-rtact="addnote" hidden={!card.can}>
+        <button type="button" class="ex-btn ex-primary" data-rtact="addnote" hidden={!may('note')}>
           <Icon class="mr-i" href="#mr-plus" />
           Add note
         </button>

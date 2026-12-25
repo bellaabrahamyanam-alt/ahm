@@ -36,6 +36,11 @@ Item format: `- [ ] T-NNN Title` then indented lines: `Done when:` (what can be 
 
 ### History and time
 
+- [ ] T-137 Decide: T-136 step 4 (Borders) is blocked
+  Rivers runs on the same list, card, drawing and form code of `shapes.js` as Borders. Moving Borders alone adds a second path, which docs/15 forbids, and only 76 lines can be deleted, so the gate fails. 1. stop the trial and leave the branch unmerged; 2. widen the trial to Borders and Rivers together, so the shared code of `shapes.js` can be deleted. Recommendation: 1 (Routes + shared grew, so there is no evidence yet that 2 would pass).
+  Done when: you write `Approved: <date> 1` or `2`.
+  Contract: no.
+
 Decisions for the time and history block (T-040 to T-047).
 
 - [ ] T-049 Decide: objects with no dates when the time slider is on (T-040)
