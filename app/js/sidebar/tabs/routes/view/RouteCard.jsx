@@ -1,17 +1,18 @@
 // The card of the open route. A new card object gives a new card: the list makes one on every change.
-// The clicks and changes are still read by routes.js on #rtList (data-rtact, the ids of the look controls).
+// The buttons say what they do in data-rtact; the look controls are told apart by their ids.
 import { For } from 'solid-js';
-import { Icon } from './Icon.jsx';
+import { Icon } from '../../../view/Icon.jsx';
+import { cardClick, lookChange, lookInput } from '../commands.js';
 
 const LAYER_HOST = { 'data-layers': '' };
-const TOOLS = [
-  ['edit', '#mr-pencil', 'Edit names, type and dates'],
-  ['editpath', '#rt-nodes', 'Edit path', true],
-  ['addversion', '#rt-history', 'New version…: move the points to the path for another time', true],
-  ['reverse', '#rt-swap', 'Reverse: run the other way'],
-  ['fit', '#mr-fit', 'Fit map'],
-  ['delete', '#ex-trash', 'Delete this route'],
-];
+const TOOLS = {
+  edit: ['#mr-pencil', 'Edit names, type and dates'],
+  editpath: ['#rt-nodes', 'Edit path', true],
+  addversion: ['#rt-history', 'New version…: move the points to the path for another time', true],
+  reverse: ['#rt-swap', 'Reverse: run the other way'],
+  fit: ['#mr-fit', 'Fit map'],
+  delete: ['#ex-trash', 'Delete this route'],
+};
 const CLASSES = { delete: 'ex-ib ex-danger rt-del' };
 
 const RouteChip = (props) => (
@@ -51,22 +52,33 @@ const Step = (props) => {
 export function RouteCard(props) {
   const card = props.card;
   return (
-    <div class="rt-card">
+    <div
+      class="rt-card"
+      onClick={(e) => {
+        const button = e.target.closest('[data-rtact]');
+        if (button) cardClick(button);
+      }}
+      onInput={(e) => lookInput(e.target)}
+      onChange={(e) => lookChange(e.target)}
+    >
       <div class="rt-tools" role="toolbar" aria-label="Actions">
-        <For each={TOOLS}>
-          {([act, icon, title, needsPath]) => (
-            <button
-              type="button"
-              class={CLASSES[act] ?? 'ex-ib'}
-              title={title}
-              aria-label={act === 'addversion' ? undefined : title}
-              data-rtact={act}
-              hidden={act !== 'fit' && (!card.can || (needsPath && !card.path))}
-            >
-              <Icon class="ex-i" href={icon} />
-              {act === 'addversion' ? <span class="ahm-sr">{'New version…'}</span> : null}
-            </button>
-          )}
+        <For each={card.tools}>
+          {(act) => {
+            const [icon, title, needsPath] = TOOLS[act];
+            return (
+              <button
+                type="button"
+                class={CLASSES[act] ?? 'ex-ib'}
+                title={title}
+                aria-label={act === 'addversion' ? undefined : title}
+                data-rtact={act}
+                hidden={act !== 'fit' && (!card.can || (needsPath && !card.path))}
+              >
+                <Icon class="ex-i" href={icon} />
+                {act === 'addversion' ? <span class="ahm-sr">{'New version…'}</span> : null}
+              </button>
+            );
+          }}
         </For>
       </div>
       <div class="rt-names" hidden={!card.names.length}>

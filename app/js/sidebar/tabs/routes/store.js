@@ -15,6 +15,22 @@ export const [panel, setPanel] = createSignal({
 
 export const [rows, setRows] = createSignal([]); // the list; the open row carries its card
 
-export const [shown, setShown] = createSignal(false); // routes.js says when the finder belongs in the list
+export const [shown, setShown] = createSignal(false); // the list says when the finder belongs in it
 export const [error, setError] = createSignal({ text: '', field: null }); // field: 'from' | 'to'
 export const [found, setFound] = createSignal(null); // { sub, noPath, count, ways, pick }
+
+export const [form, setForm] = createSignal(null); // the model of the open form
+export const [view, setView] = createSignal({
+  view: 'list', // 'list' | 'draw' | 'form'
+  intro: true,
+  search: true,
+  types: false,
+  chips: [],
+  count: 0,
+  rest: '',
+  loading: true,
+  error: '',
+  list: false,
+  none: false,
+  nomatch: false,
+});

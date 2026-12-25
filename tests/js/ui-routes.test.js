@@ -20,8 +20,8 @@ test('ui-routes: the markup scan finds planted violations', () => {
   ok(!markupFromStrings("const a = n.outerHTML; if (x < y) b = 'c'; // <li> in a comment"), 'clean code passes');
 });
 
-test('ui-routes: routes.js and core/routes.js build no markup from strings; the regions have no inline style or handler; no <section> in a template; the css is scoped', () => {
-  for (const f of ['app/js/sidebar/routes.js', 'app/js/core/routes.js']) ok(!markupFromStrings(read(f)), f);
+test('ui-routes: tabs/routes and core/routes.js build no markup from strings; the regions have no inline style or handler; no <section> in a template; the css is scoped', () => {
+  for (const f of ['app/js/sidebar/tabs/routes/commands.js', 'app/js/sidebar/tabs/routes/legacy.js', 'app/js/sidebar/tabs/routes/bridge.js', 'app/js/core/routes.js']) ok(!markupFromStrings(read(f)), f);
   const html = read('app/index.html'),
     region = (n) => html.slice(html.indexOf(`<!-- ahm:region ${n} -->`), html.indexOf(`<!-- /ahm:region ${n} -->`)),
     own = region('tab-routes') + region('tpl-routes');

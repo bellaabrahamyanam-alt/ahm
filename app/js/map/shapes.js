@@ -102,7 +102,7 @@ function shapesInit() {
     AHM.emit('box:select', { bbox: b });
   });
   document.addEventListener('keydown', (e) => e.key === 'Escape' && boxTool && !boxTool.done && endBox(true));
-  // the path found between two places (sidebar/routes.js): a bold line over the routes, with a white casing
+  // the path found between two places (sidebar/tabs/routes): a bold line over the routes, with a white casing
   map.addSource('ahm-found', { type: 'geojson', data: foundNow || EMPTY });
   add({ id: 'ahm-found-casing', type: 'line', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 9, 'line-opacity': 0.9 } }, 'ahm-found');
   add({ id: 'ahm-found-line', type: 'line', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#1d6fd1', 'line-width': 5, 'line-opacity': 0.9 } }, 'ahm-found');

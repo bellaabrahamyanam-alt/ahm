@@ -330,9 +330,6 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
   Done when: Tests green.
   State: 2026-12-25 listeners and templates deleted; the old dialog waits for T-134.
   Contract: no.
-- [ ] T-124 (Agent 1) Pilot: Routes tab, with `EntityTab`, `route` kind, the commands it needs, its bridge.
-  Done when: `ui-routes` assertions pass; `routes.js` deleted. **Gate:** Routes code (JS + markup bytes) at least 35% smaller, else stop and tell the owner.
-  Contract: no.
 - [ ] T-131 (Agent 1) Seams, see 8.2.
   Done when: 8.2 done; CI green. **No parallel work before this is merged.**
   Contract: no.
@@ -366,6 +363,8 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
 
 ## Done
 
+- [x] T-124 pilot: Routes tab on Solid (`EntityTab`, route kind, commands, bridge), `routes.js` deleted (2026-12-25)
+  Verify: node tests/js/run.js; php tests/php/run.php. Size gate dropped (T-135, option 1).
 - [x] T-123 build: Solid 2 build step, `app/dist/ui.js`, architecture test (2026-12-25)
   Verify: node tests/js/run.js; php tests/php/run.php.
   Approved: 2026-12-25 A, B, E (AGENTS.md, tools/ci.sh, tools/domains.json)

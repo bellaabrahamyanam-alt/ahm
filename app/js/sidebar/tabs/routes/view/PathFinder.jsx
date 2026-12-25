@@ -2,7 +2,7 @@
 import { For, Show } from 'solid-js';
 import { find, forget, openRoute, pickWay, toggled } from '../commands.js';
 import { error, found, shown } from '../store.js';
-import { Icon } from './Icon.jsx';
+import { Icon } from '../../../view/Icon.jsx';
 
 
 export function PathFinder() {

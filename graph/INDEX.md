@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1656 | `app/js/sidebar/fields.js` (676) |
-| sidebar | 22 | 5363 | `app/js/sidebar/shapes.js` (1100) |
+| sidebar | 21 | 5442 | `app/js/sidebar/shapes.js` (1100) |
 | map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -26,21 +26,23 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 ## Cross-domain uses of top-level names (not through `AHM.*`; compare with the contract)
 
-- core -> data: 2 names (path, save)
-- core -> sidebar: 4 names (ends, lang, search +1)
+- campaigns -> sidebar: 1 name (body)
+- core -> data: 1 name (path)
+- core -> sidebar: 6 names (ends, lang, name +3)
 - data -> core: 9 names (dateBounds, dateClean, dateOrderCheck +6)
-- data -> sidebar: 2 names (MAX_RADIUS_M, lang)
+- data -> sidebar: 6 names (MAX_RADIUS_M, body, lang +3)
 - map -> core: 5 names (label, places, route +2)
-- map -> data: 5 names (ovDelete, ovSave, path +2)
-- map -> sidebar: 7 names (ends, focusPlace, markers +4)
+- map -> data: 4 names (ovDelete, ovSave, path +1)
+- map -> sidebar: 14 names (active, body, current +11)
 - sidebar -> core: 89 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +86)
-- sidebar -> data: 4 names (layerIds, layerSave, path +1)
+- sidebar -> data: 3 names (layerIds, layerSave, path)
 - sidebar -> map: 5 names (drawShape, hideMenu, locate +2)
 - state -> core: 1 name (state)
+- state -> sidebar: 1 name (place)
 
 ## Where to look (by file name)
 
-- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +24
+- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +23
 - map: app/js/map/map.js, app/js/map/overlays.js, app/js/map/shapes.js +1
 - layer: app/js/core/layer-rules.js, app/js/sidebar/layers.js
 - search: app/js/core/search.js, app/js/sidebar/searchfield.js
@@ -49,7 +51,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 - campaign: app/features/campaigns/main.js
 - type: app/js/map/typeicons.js, docs/prototype/sidebar.js
 - shape: app/js/core/shapes.js, app/js/map/shapes.js, app/js/sidebar/shapes.js
-- route: app/js/core/routes.js, app/js/sidebar/effects.routes.js, app/js/sidebar/routes.js +4
+- route: app/js/core/routes.js, app/js/sidebar/effects.routes.js, app/js/sidebar/tabs/routes/bridge.js +3
 - place: app/js/sidebar/placeform.js, app/js/sidebar/places.js
 - overlay: app/js/map/overlays.js
 - language: language/en/common.php

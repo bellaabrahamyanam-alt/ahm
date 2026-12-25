@@ -1,6 +1,6 @@
 // The Period | Moment footer (foundation v2, frames s001 s022 s049). Markup is static in the footer region of index.html;
 // this file only sets values, classes and `hidden`, and handles events. Logic stays in period.js (periodBounds ...) and timebar.js (tb*).
-// The Period lives in the two Filters fields (#fFrom, #fTo); the footer reads and writes them, so places.js, shapes.js and routes.js keep calling periodBounds().
+// The Period lives in the two Filters fields (#fFrom, #fTo); the footer reads and writes them, so places.js, shapes.js and tabs/routes keep calling periodBounds().
 // The Moment lives in AHM.state 'time'. Moment on => Moment is drawn, the Period fields stay as they were.
 const FT_STEPS = 48;
 let ftSelf = false; // true while the footer itself writes the fields: no redraw under the hand that drags

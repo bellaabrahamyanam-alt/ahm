@@ -30,7 +30,7 @@ function tab(n) {
   lyRenderDetail(); // the layer sheet belongs to the Layers tab
   shSetMode(top === "rivers" ? "rivers" : "borders");
   shRenderView(); // and the border card to the Borders tab
-  rtRenderView(); // and the route card to the Routes tab
+  window.rtRenderView?.(); // and the route card to the Routes tab
 }
 document.querySelector(".tabs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tab]"); // the click may land on the icon or the label inside the button

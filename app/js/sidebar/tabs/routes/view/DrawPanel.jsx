@@ -1,6 +1,7 @@
-// The panel while a line is drawn, and the pinned buttons. routes.js reads the clicks on #rtAdd.
+// The panel while a line is drawn, and the pinned buttons.
+import { cancelDraw, finishDraw, setRoads, startDraw, undo } from '../commands.js';
 import { panel } from '../store.js';
-import { Icon } from './Icon.jsx';
+import { Icon } from '../../../view/Icon.jsx';
 
 const TITLES = { new: 'Drawing the route', edit: 'Editing the path', version: 'New version: move the points' };
 const FINISH = { new: 'Finish', edit: 'Save path', version: 'Next: dates' };
@@ -39,7 +40,9 @@ export function DrawPanel() {
           </output>
         </div>
         <label class="rt-check">
-          <input type="checkbox" id="rtRoads" class="checkbox checkbox-primary checkbox-sm" checked={panel().roads} />
+          <input type="checkbox" id="rtRoads" class="checkbox checkbox-primary checkbox-sm" checked={panel().roads}
+            onChange={(e) => setRoads(e.target.checked)}
+          />
           <span>Follow modern roads between the points I click</span>
         </label>
         <div class="rt-steps">
@@ -53,23 +56,23 @@ export function DrawPanel() {
         <Alert id="rtNeed" on={panel().need} text="A route needs a start and at least one more point." />
         <Alert id="rtNoRoad" on={panel().noRoad} text="No road between these two points: a straight line was used." />
         <div>
-          <button type="button" class="btn btn-neutral rt-sm" data-rtadd="undo">
+          <button type="button" class="btn btn-neutral rt-sm" data-rtadd="undo" onClick={() => undo()}>
             <Icon class="mr-i" href="#rt-undo" />
             Undo
           </button>
         </div>
       </div>
       <div class="ahm-pin" id="rtPinAdd" hidden={!panel().add}>
-        <button type="button" class="btn btn-primary" data-rtadd="new">
+        <button type="button" class="btn btn-primary" data-rtadd="new" onClick={() => startDraw({ mode: 'new' })}>
           <Icon class="mr-i" href="#mr-plus" />
           Add route
         </button>
       </div>
       <div class="ahm-pin" id="rtPinDraw" hidden={!panel().view}>
-        <button type="button" class="btn btn-primary" id="rtFinish" data-rtadd="finish" disabled={panel().short}>
+        <button type="button" class="btn btn-primary" id="rtFinish" data-rtadd="finish" onClick={() => finishDraw()} disabled={panel().short}>
           {FINISH[panel().mode]}
         </button>
-        <button type="button" class="btn btn-neutral" data-rtadd="canceldraw">
+        <button type="button" class="btn btn-neutral" data-rtadd="canceldraw" onClick={() => cancelDraw()}>
           Cancel
         </button>
       </div>

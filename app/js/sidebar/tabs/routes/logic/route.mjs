@@ -1,4 +1,4 @@
-// The pure part of the Routes tab: stops, length text, saved body, place names for the inputs. Same rules as routes.js, which T-124 replaces.
+// The pure part of the Routes tab: stops, length text, saved body, place names for the inputs.
 
 /** The id of the place each point of a line sits on (null for a free point), in the order of the points. */
 export function vertexIds(coords, list) {

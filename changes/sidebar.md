@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-25 T-124: the Routes tab is Solid, routes.js is gone (branch refactor/t-124-routes)
+- What: route form, list shell (`view/EntityTab.jsx`), route kind, commands and map effects moved to `tabs/routes/`; `bridge.js` keeps the old `rt*` names; classic callers guard them with `window.`.
+- Why: T-124, plan section 4; size gate dropped (T-135, option 1).
+- Files: `app/js/sidebar/{view,logic,tabs/routes}/`, `effects.routes.js`, `shapes.js`, `layout.js`, `ui.js`, `app/index.html`, `app/dist/`, `tests/js/{lint,layers,ui-routes}.test.js` (file lists only).
+- Verify: `node tests/js/run.js`, `php tests/php/run.php`.
+- Follow-ups: T-131.
+
 ## 2026-12-25 T-124 (fourth slice): the drawing panel is a Solid view (branch refactor/t-124-routes)
 - What: `DrawPanel.jsx` renders into `#rtAdd`; `routes.js` sets its state through `window.rtPanel`. The drawing tool itself stays in `routes.js`.
 - Why: T-124; the owner answered T-135 with option 1 in the chat.
