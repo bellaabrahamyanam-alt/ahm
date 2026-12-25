@@ -255,3 +255,37 @@ test('solid: the new sidebar and map view files keep the layers apart', () => {
   for (const f of ['main.jsx', 'sidebar/index.jsx', 'sidebar/store.js', 'sidebar/legacy.js']) ok(files[f], f + ' exists');
   eq([], archViolations(files));
 });
+
+// ---- routes: the pure part of the tab (T-124) ----
+const routeLogic = () => import('../../app/js/sidebar/tabs/routes/logic/route.mjs');
+const STOPS = [
+  { id: 'a', lon: 44, lat: 40 },
+  { id: 'b', lon: 45, lat: 41 },
+];
+
+test('routes logic: a point on a place is a stop, a place is not listed twice in a row', async () => {
+  const { vertexIds, stopsOf } = await routeLogic();
+  eq(['a', null, 'b'], vertexIds([[44, 40], [44.5, 40.5], [45.000001, 41]], STOPS));
+  eq(['a', 'b', 'a'], stopsOf(['a', null, 'a', 'b', null, 'a']));
+});
+
+test('routes logic: the length text is empty under 1 km', async () => {
+  const { kmText } = await routeLogic();
+  eq(['', '1,235 km'], [kmText(0.4), kmText(1234.6)]);
+});
+
+test('routes logic: the saved body keeps stops, direction and width, and takes a change', async () => {
+  const { routeBody } = await routeLogic();
+  const base = { id: 'r' };
+  eq({ id: 'r', stops: [], twoway: true }, routeBody({ twoway: true }, base));
+  eq({ id: 'r', stops: ['a'], twoway: false, width: 3, color: '#000' }, routeBody({ stops: ['a'], twoway: false, width: 3 }, base, { color: '#000' }));
+});
+
+test('routes logic: two places with one name are told apart, a typed name finds its place', async () => {
+  const { placeKeys, placeFor } = await routeLogic();
+  const list = [...STOPS, { id: 'c', lon: 46, lat: 42 }];
+  const keys = placeKeys(list, (p) => (p.id === 'c' ? 'Van' : 'Ani'), () => 'City');
+  eq(['Ani (City, 40.00, 44.00)', 'Ani (City, 41.00, 45.00)', 'Van'], [...keys.keys()]);
+  const low = (s) => s.toLowerCase();
+  eq(['c', '', null], [placeFor(' van ', keys, low), placeFor('  ', keys, low), placeFor('Ani', keys, low)]);
+});

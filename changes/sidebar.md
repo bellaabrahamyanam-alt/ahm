@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-25 T-124 (first slice): pure route logic (branch refactor/t-124-routes)
+- What: `tabs/routes/logic/route.mjs` (stops, length text, saved body, place names). Nothing uses it yet; `routes.js` is unchanged.
+- Why: T-124, logic before views.
+- Files: `app/js/sidebar/tabs/routes/logic/route.mjs`, `tests/js/{sidebar,ui-rules}.test.js` (ui-rules now reads only the `.js` files of `sidebar/`, as before the new folder), `app/dist/manifest.json`, `graph/`, `context/`.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: the rest of T-124: `EntityTab`, route kind, commands, views, bridge, delete `routes.js`, 35% gate.
+
 ## 2026-12-25 T-123: Solid build, app/dist/ui.js (branch feat/solid-build)
 - What: Solid 2.0.6 build step; `dist/ui.js` mounts one hidden element; architecture test for the new view folders; `?v=` on `ui.js`.
 - Why: T-123, plan section 3.
