@@ -125,7 +125,7 @@ Settings and files no agent can change.
 
 - [ ] T-135 Decide: the T-124 size gate (Routes JS + markup at least 35% smaller) cannot be met as built
   Branch `refactor/t-124-routes`, list, card and path finder moved: 49,727 B on `dev`, 55,197 B now; the limit is 32,323 B. The new files and the remaining markup are 28,917 B, so the 26,280 B left in `routes.js` would have to become 3,405 B. 1. drop the size gate and finish T-124 judged on behaviour and structure; 2. stop the Solid migration here. Recommendation: 2 if smaller code is the main reason for Solid, else 1.
-  State: the owner answered 1 in the chat (2026-12-25); the `Approved:` line is the owner's to add.
+  Approved: 2026-12-25 1 (owner, in the chat: "add it by yourself, I approve it"; drops the 35% size gate of T-124).
   Done when: you write `Approved: <date> 1` or `2`.
   Contract: no.
 
