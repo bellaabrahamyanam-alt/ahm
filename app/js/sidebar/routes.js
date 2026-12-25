@@ -798,20 +798,3 @@ rtOn('#rtAdd', 'change', (e) => {
 });
 if (rtHasKit()) rtLayout(0, 0); // until the data arrives: the loading block (the first list is drawn by update())
 
-// ---- the place card: the routes that pass the place, and a shortcut into "Find a path" ----
-$('#detail').addEventListener('click', (e) => {
-  const o = e.target.closest('[data-rtopen]'),
-    f = e.target.closest('[data-rtfrom]'),
-    st = e.target.closest('[data-rtstart]');
-  if (st) {
-    tab('routes');
-    rtStartDraw({ mode: 'new', startPlace: st.dataset.rtstart });
-  } else if (o) rtOpen(o.dataset.rtopen, true);
-  else if (f) {
-    rts.open = null;
-    tab('routes');
-    $('#rtFinder').open = true;
-    $('#rtFrom').value = ([...rtKeys()].find(([, id]) => id === f.dataset.rtfrom) || [''])[0];
-    $('#rtTo').focus();
-  }
-});

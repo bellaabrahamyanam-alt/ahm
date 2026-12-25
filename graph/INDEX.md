@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1656 | `app/js/sidebar/fields.js` (676) |
-| sidebar | 15 | 5410 | `app/js/sidebar/shapes.js` (1100) |
+| sidebar | 15 | 5359 | `app/js/sidebar/shapes.js` (1100) |
 | map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -18,9 +18,9 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 - `app/js/map/map.js` has 1516 lines (limit 600); owner: map
 - `app/js/sidebar/fields.js` has 676 lines (limit 600); owner: shared
-- `app/js/sidebar/layers.js` has 650 lines (limit 600); owner: sidebar
+- `app/js/sidebar/layers.js` has 616 lines (limit 600); owner: sidebar
 - `app/js/sidebar/places.js` has 672 lines (limit 600); owner: sidebar
-- `app/js/sidebar/routes.js` has 817 lines (limit 600); owner: sidebar
+- `app/js/sidebar/routes.js` has 800 lines (limit 600); owner: sidebar
 - `app/js/sidebar/shapes.js` has 1100 lines (limit 600); owner: sidebar
 - `dev/save-handler.js` has 1250 lines (limit 600); owner: data
 - `service/store.php` has 2074 lines (limit 600); owner: data
