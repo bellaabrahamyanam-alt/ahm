@@ -24,6 +24,7 @@ An interactive, historical map of the Armenian Highlands, built as a **phpBB ext
 12. [Licences of the data and services](docs/12-licences-of-the-data-and-services.md)
 13. [Known limitations and ideas](docs/13-known-limitations-and-ideas.md)
 14. [Verification status](docs/14-verification-status.md)
+15. [List tab state machine](docs/15-list-tab-machine.md)
 
 ---
 
@@ -47,3 +48,4 @@ The description is split into one file per section, so a reader (or an agent) op
 | 12 | [Licences of the data and services](docs/12-licences-of-the-data-and-services.md) | Map data and library licences |
 | 13 | [Known limitations and ideas](docs/13-known-limitations-and-ideas.md) | Open limits and ideas |
 | 14 | [Verification status](docs/14-verification-status.md) | What was verified and what was not |
+| 15 | [List tab state machine](docs/15-list-tab-machine.md) | Spec of the trial T-136 |
