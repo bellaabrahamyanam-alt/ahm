@@ -12,7 +12,6 @@ const sh = {
   form: null, // { id | null, kind, geometry, source } while the form is shown
   draw: null, // { mode: 'new' | 'edit', kind, id, ctl } while the drawing tool is on
   adding: false, // the add panel is open
-  geo: [], // results of the OpenStreetMap search
   geoQ: '',
   loaded: false, // the data has arrived (until then the list shows a loading skeleton)
   rsel: new Set(), // the selected rivers (T-057), by id; this session only
@@ -877,7 +876,7 @@ function shRenderAdd() {
     shView(searchFieldsIn(kit.tpl('t-bd-add')));
     $('#shGeoQ').value = sh.geoQ;
     searchFieldSync();
-    shRenderGeo();
+    window.bdSearch?.mount($('#shGeoRes'));
   } else {
     shView(null);
     box.replaceChildren(kit.tpl('t-bd-addbtn'));
@@ -890,61 +889,9 @@ const shMsg = (m, info) => {
   el.classList.toggle('alert-info', !!info);
   el.classList.toggle('alert-error', !info);
 };
-function shRenderGeo() {
-  const box = $('#shGeoRes');
-  if (!box) return;
-  box.replaceChildren(
-    ...sh.geo.map((r, i) => {
-      const n = kit.tpl('t-bd-geo'),
-        ty = guessShapeType(r),
-        parts = r.name.split(',').map((x) => x.trim());
-      n.dataset.i = i;
-      n.querySelector('[data-shadd="geoadd"]').dataset.i = i;
-      n.querySelector('[data-icon]').append(shIconNode(ty, 'area'));
-      kit.fill(n, { title: parts[0], sub: SHAPE_TYPES[ty].label + (parts.length > 1 ? ' · ' + parts[parts.length - 1] : '') });
-      return n;
-    })
-  );
-}
-async function shSearch() {
-  const q = $('#shGeoQ').value.trim(),
-    box = $('#shGeoRes');
-  sh.geoQ = q;
-  if (!q) return;
-  sh.geo = [];
-  kit.state(box, 'loading', 'Searching…');
-  try {
-    sh.geo = await geocodeShapes(q, $('#lang').value);
-    if (!sh.geo.length) return kit.state(box, 'empty', 'Nothing with an outline found. Try another spelling, or draw it.');
-    shRenderGeo();
-  } catch (e) {
-    kit.state(box, 'down', e.message, shSearch);
-  }
-}
-/** Names for a search result: every language of the dictionary that OpenStreetMap knows, or the plain name. */
-function shOsmNames(r) {
-  const codes = languages.map((l) => l.code),
-    out = codes.filter((c) => r.names['name:' + c]).map((c) => ({ lang: c, name: r.names['name:' + c] }));
-  if (!out.length) out.push({ lang: codes.includes('en') ? 'en' : codes[0], name: r.names.name || r.name.split(',')[0] });
-  return out;
-}
 async function shCreate(body) {
   const d = shapeDefaults(body.type, shapeKind(body.geometry));
   return (await postJSON(shUrl().shapeSave, { ...d, ...body })).id;
-}
-async function shAddOsm(i) {
-  const r = sh.geo[i];
-  shMsg('Adding…', true);
-  try {
-    const id = await shCreate({ names: shOsmNames(r), type: guessShapeType(r), date_from: null, date_to: null, source: 'osm:' + r.osm, geometry: simplifyGeometry(r.geometry) });
-    AHM.map.showPreview(null);
-    sh.adding = false;
-    await shReload();
-    shRenderAdd();
-    shOpen(id, true);
-  } catch (e) {
-    shMsg(e.message);
-  }
 }
 async function shImport(file) {
   try {
@@ -973,20 +920,13 @@ async function shImport(file) {
   }
 }
 $('#tab-shapes').addEventListener('click', (e) => {
-  const li = e.target.closest('#shGeoRes .bd-geo');
   const b = e.target.closest('[data-shadd]');
-  if (!b && li) {
-    const r = sh.geo[li.dataset.i];
-    AHM.map.showPreview(r.geometry);
-    return AHM.map.fitTo(bboxCorners(geomBBox(r.geometry)));
-  }
   if (!b) return;
   const a = b.dataset.shadd;
   if (a === 'open') (sh.adding = true), shRenderAdd();
   else if (a === 'closeadd') (sh.adding = false), AHM.map.showPreview(null), shRenderAdd();
-  else if (a === 'search') shSearch();
+  else if (a === 'search') window.bdSearch?.run($('#shGeoQ').value);
   else if (a === 'riverfind') shRiverFind($('#shRiverQ').value);
-  else if (a === 'geoadd') shAddOsm(+b.dataset.i);
   else if (a === 'drawarea') shStartDraw('area');
   else if (a === 'drawline') shStartDraw('line');
   else if (a === 'import') $('#shFile').click();
@@ -996,7 +936,7 @@ $('#tab-shapes').addEventListener('click', (e) => {
 });
 $('#tab-shapes').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
-  if (e.target.id === 'shGeoQ') shSearch();
+  if (e.target.id === 'shGeoQ') window.bdSearch?.run(e.target.value);
   else if (e.target.id === 'shRiverQ') e.stopPropagation(), shRiverFind(e.target.value);
 });
 $('#tab-shapes').addEventListener('change', (e) => {

@@ -406,3 +406,11 @@ test('rules: one table answers for the card tools, the buttons and the questions
   eq(true, m.asks('discard', walk(m, ['draw'], ['finish', { pending: {} }]), {}));
   eq(false, m.asks('discard', walk(m, ['open', { id: 'a' }], ['edit']), {}));
 });
+
+test('borders logic: the names and the words of an OpenStreetMap result', async () => {
+  const { osmNames, osmText } = await import('../../app/js/sidebar/tabs/borders/logic/osm.mjs');
+  const r = { name: 'Lori Province, Armenia', names: { 'name:hy': 'Լոռի', name: 'Lori' } };
+  eq([{ lang: 'hy', name: 'Լոռի' }], osmNames(r, ['en', 'hy']));
+  eq([{ lang: 'en', name: 'Lori' }], osmNames(r, ['ru', 'en']));
+  eq({ title: 'Lori Province', sub: 'Area · Armenia' }, osmText(r.name, 'Area'));
+});

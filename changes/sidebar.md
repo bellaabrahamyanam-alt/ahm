@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136 (step 4, first part): the OpenStreetMap search of Borders is a Solid view (branch refactor/t-136-list-machine)
+- What: search, results and "Add this border" moved from `shapes.js` to `sidebar/tabs/borders/`; map calls in `effects.borders.js`.
+- Why: T-136, docs/15, step 4.
+- Files: `app/js/sidebar/{shapes.js,effects.borders.js,tabs/borders/}`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `tests/js/sidebar.test.js`, `tests/js/ui-borders.test.js` (the source checks now end at `shImport` and no longer ask for `t-bd-geo`; browser assertions unchanged).
+- Verify: `node tests/js/run.js ui-borders`.
+- Follow-ups: list, card, form, drawing and import of Borders and Rivers.
+
 ## 2026-12-26 T-136 (step 3, rest of the rules): Routes views ask the rule table (branch refactor/t-136-list-machine)
 - What: the card tools, "Add note", "Add route" and "Finish" ask `can()` instead of repeating the condition.
 - Why: T-136, docs/15, part 3.

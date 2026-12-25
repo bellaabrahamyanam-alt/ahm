@@ -45,6 +45,7 @@ Item format: `- [ ] T-NNN Title` then indented lines: `Done when:` (what can be 
   They require code in `shapes.js` and templates in `index.html` that the move deletes (list in docs/15). 1. allow replacing those source checks with the same checks on `tabs/borders/`, `tabs/rivers/` and the JSX files; browser assertions stay unchanged. 2. stop the trial. Recommendation: 2, because 1502 lines of Borders and Rivers code would have to fit in 805.
   Done when: you write `Approved: <date> 1` or `2`.
   Contract: no.
+  State: 2026-12-26 the owner wrote "do real job!" in the chat; taken as option 1. No `Approved:` line written.
 
 Decisions for the time and history block (T-040 to T-047).
 
