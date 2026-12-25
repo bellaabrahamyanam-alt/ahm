@@ -1,6 +1,8 @@
 // The commands of the Routes tab. The classic scripts read `rts`; the views read store.js.
 import { flush } from 'solid-js';
 import { drawLine, fit, fitWay, focus, highlight, preview, setHash, showWay } from '../../effects.routes.js';
+import { start, step } from '../../logic/machine.mjs';
+import { asks } from '../../logic/rules.mjs';
 import { legacy } from './legacy.js';
 import { drawInfo } from './logic/draw.mjs';
 import { findView } from './logic/finder.mjs';
@@ -8,18 +10,40 @@ import { routeKind } from './logic/kind.mjs';
 import { placeFor, stopsOf } from './logic/route.mjs';
 import { found, setError, setForm, setFound, setPanel, setRows, setShown, setView } from './store.js';
 
+// What the tab is doing is one value of the machine (docs/15). These two hold what the value cannot: the fields of
+// the open form and the drawing tool.
+let fields = null, // { id | null, ...fields }
+  ctl = null;
+
 export const rts = {
-  open: null, // id of the route whose card is open
+  state: start,
   types: new Set(), // type filter
   hidden: new Set(), // routes switched off in the list (this session only)
-  form: null, // { id | null, ...fields } while the form is shown
-  draw: null, // { mode: 'new' | 'edit' | 'version', id, ctl } while the drawing tool is on
   loadError: '',
-  asking: false, // a "discard" question is open
   keys: null, // cache of keys()
-  pending: null, // { coords, ids, road }: the line just drawn, while its form is open
   roads: false, // follow modern roads between the clicks
+  get open() {
+    const { name, mode, id } = this.state;
+    return name === 'card' || (name === 'form' && mode === 'edit') ? id : null;
+  },
+  set open(none) {
+    if (!none && this.open) this.state = start; // places.js leaves the card
+  },
+  get form() {
+    return this.state.name === 'form' ? fields : null;
+  },
+  get draw() {
+    return this.state.name === 'drawing' ? { mode: this.state.mode, id: this.state.id, ctl } : null;
+  },
 };
+
+/** Moves the machine; false when the state or the rules refuse the event. */
+function send(event, data = {}) {
+  const next = step(rts.state, event, { canEdit: legacy.can(), ...data });
+  if (next === rts.state) return false;
+  rts.state = next;
+  return true;
+}
 
 export const keys = () => legacy.keys(rts);
 export const visible = () => legacy.visible(rts.types);
@@ -175,7 +199,7 @@ export function setVisible(id, value) {
 export function open(id, move) {
   if (!legacy.get(id)) return;
   cancelForm();
-  rts.open = id;
+  if (!send('open', { id })) return;
   legacy.tab();
   renderView();
   legacy.reveal();
@@ -184,7 +208,7 @@ export function open(id, move) {
 }
 export function close() {
   cancelForm();
-  rts.open = null;
+  send('close');
   renderView();
   setHash('');
 }
@@ -258,7 +282,7 @@ async function remove(route) {
   if (!(await legacy.confirmDelete(route))) return;
   await guarded(async () => {
     await legacy.remove(route.id);
-    rts.open = null;
+    send('remove');
     setHash('');
     await legacy.published.reload();
     await legacy.reloadLayers();
@@ -273,7 +297,7 @@ export function cardClick(button) {
   if (!route) return;
   if (act === 'fit') fit(legacy.corners([route]));
   else if (act === 'addnote') legacy.addNote(route, button);
-  else if (act === 'edit') openForm({ ...route });
+  else if (act === 'edit') send('edit') && openForm({ ...route });
   else if (act === 'editpath') startDraw({ mode: 'edit', id: route.id });
   else if (act === 'addversion') startDraw({ mode: 'version', id: route.id });
   else if (act === 'reverse') reverse(route);
@@ -281,10 +305,10 @@ export function cardClick(button) {
 }
 
 // ---- the form ----
-/** f: a route being edited ({ id, ... }) or { id: null } for the line just drawn (rts.pending). */
+/** f: a route being edited ({ id, ... }) or { id: null } for the line just drawn (the state's pending). */
 function openForm(f) {
-  rts.form = f;
-  setForm(legacy.formModel(f, f.id ? null : rts.pending));
+  fields = f;
+  setForm(legacy.formModel(f, f.id ? null : rts.state.pending));
   legacy.tab();
   renderList();
 }
@@ -297,12 +321,12 @@ async function save(button) {
     button.disabled = true;
     if (f.id) {
       await legacy.save(body(legacy.get(f.id), input));
-      rts.form = null;
+      send('save', { id: f.id });
       setForm(null);
       await legacy.published.reload();
       return open(f.id);
     }
-    const line = rts.pending,
+    const line = rts.state.pending,
       prev = f.prevId && legacy.get(f.prevId);
     if (prev && !prev.series) await legacy.save(body(prev, { series: f.series })); // the route we started from joins the series first
     await create(
@@ -326,8 +350,7 @@ async function save(button) {
 async function create(data, previous) {
   const { id } = await legacy.save(data);
   if (previous?.end) await legacy.save(body(previous.prev, { date_to: previous.end })); // ends the day before the new one
-  rts.form = null;
-  rts.pending = null;
+  send('save', { id });
   setForm(null);
   await legacy.published.reload();
   open(id, true);
@@ -336,8 +359,7 @@ async function create(data, previous) {
 export function cancelForm() {
   if (!rts.form) return;
   const back = rts.form.prevId;
-  rts.form = null;
-  rts.pending = null;
+  send('discard');
   setForm(null);
   renderView();
   if (back && legacy.get(back)) open(back);
@@ -345,19 +367,18 @@ export function cancelForm() {
 
 /** Asks before a drawn line is thrown away (one question at a time). */
 async function askDiscard(kind) {
-  if (rts.asking) return false;
-  rts.asking = true;
+  if (!send('ask')) return false;
   try {
     return await legacy.confirmDiscard(kind);
   } finally {
-    rts.asking = false;
+    send('answered');
   }
 }
 
 /** A line that was just drawn is only lost after a confirmation. */
 async function discardForm() {
   const f = rts.form;
-  if (rts.pending && !(await askDiscard(f?.prevId ? 'rt-discard-version' : 'discard-route'))) return;
+  if (asks('discard', rts.state) && !(await askDiscard(f?.prevId ? 'rt-discard-version' : 'discard-route'))) return;
   if (rts.form === f) cancelForm();
 }
 
@@ -371,9 +392,10 @@ export function formClick(target) {
   else if (act === 'place') showPlace(button.dataset.pid);
   else if (act === 'back') {
     const prevId = rts.form?.prevId;
-    rts.form = null; // not through cancelForm: it would go back to the card
+    const { pending } = rts.state;
+    send('back'); // not through cancelForm: it would go back to the card
     setForm(null);
-    startDraw({ mode: prevId ? 'version' : 'new', id: prevId, pending: rts.pending });
+    startDraw({ mode: prevId ? 'version' : 'new', id: prevId, pending });
   }
 }
 
@@ -399,25 +421,24 @@ export async function road(a, b) {
 export const setRoads = (on) => {
   rts.roads = on;
 };
-export const undo = () => rts.draw.ctl.undo();
+export const undo = () => ctl.undo();
 
 function drawChanged() {
   if (!rts.draw) return;
-  const count = rts.draw.ctl.count();
-  panel({ info: drawInfo(count, legacy.length(count, rts.draw.ctl)), short: count < 2, ...(count >= 2 ? { need: false } : {}) });
+  const count = ctl.count();
+  panel({ info: drawInfo(count, legacy.length(count, ctl)), short: count < 2, ...(count >= 2 ? { need: false } : {}) });
 }
 
 /** mode 'new': a fresh line (pending: a line that came back from the form; startPlace: a place to start from);
  *  'edit': the line of route `id`; 'version': that line as the start of a new version of the route. */
 export function startDraw({ mode, id, pending, startPlace }) {
   cancelForm();
-  if (rts.draw) rts.draw.ctl.remove();
+  if (rts.draw) ctl.remove();
   legacy.cancelShapeDraw();
-  const line = legacy.startLine(id, startPlace, pending),
-    ctl = drawLine({ kind: 'line', ...line, snap: true, locate: legacy.locate, labels: true, expand: road }, drawChanged);
-  rts.open = null;
-  rts.draw = { mode, id, ctl };
-  rts.pending = null;
+  const line = legacy.startLine(id, startPlace, pending);
+  ctl = drawLine({ kind: 'line', ...line, snap: true, locate: legacy.locate, labels: true, expand: road }, drawChanged);
+  // the caller chose to draw on this line, so for the rules its path is there
+  send({ new: 'draw', edit: 'redraw', version: 'newVersion' }[mode], { id, path: true });
   panel({ mode, roads: rts.roads, need: false, noRoad: false });
   drawChanged();
   renderView();
@@ -433,11 +454,8 @@ export async function finishDraw() {
     ids = d.ctl.ids(),
     onRoad = d.ctl.flags().includes('road');
   d.ctl.remove();
-  rts.draw = null;
-  if (d.mode !== 'edit') {
-    rts.pending = { coords, ids, road: onRoad };
-    return openForm(d.mode === 'new' ? { id: null } : legacy.nextVersion(d.id));
-  }
+  send('finish', { count: coords.length, pending: { coords, ids, road: onRoad } });
+  if (d.mode !== 'edit') return openForm(d.mode === 'new' ? { id: null } : legacy.nextVersion(d.id));
   const route = legacy.get(d.id);
   let failed = '';
   try {
@@ -459,10 +477,10 @@ export async function finishDraw() {
 export async function cancelDraw() {
   const d = rts.draw;
   if (!d) return;
-  if (d.mode === 'new' && d.ctl.count() >= 2 && !(await askDiscard('discard-route'))) return;
-  if (rts.draw !== d) return;
+  if (asks('cancel', rts.state, { count: d.ctl.count() }) && !(await askDiscard('discard-route'))) return;
+  if (rts.draw?.ctl !== d.ctl) return;
   d.ctl.remove();
-  rts.draw = null;
+  send('cancel');
   legacy.push();
   renderView();
   if (d.id) open(d.id);

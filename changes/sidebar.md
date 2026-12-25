@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136 (step 3, part): Routes keeps its state in the machine (branch refactor/t-136-list-machine)
+- What: `rts.state` replaces the `open`, `form`, `draw`, `pending` and `asking` flags; `rts.open`, `rts.form`, `rts.draw` are read from it. `open` is now refused while a line is drawn (rule table).
+- Why: T-136, docs/15.
+- Files: `app/js/sidebar/tabs/routes/commands.js`, `app/dist/`, `graph/`, `context/`.
+- Verify: `node tests/js/run.js ui-routes`.
+- Follow-ups: shared views per state and Routes views asking `can()` (rest of step 3), Borders (step 4). The gate cannot pass (docs/15), so not for merge.
+
 ## 2026-12-25 T-124: the Routes tab is Solid, routes.js is gone (branch refactor/t-124-routes)
 - What: route form, list shell (`view/EntityTab.jsx`), route kind, commands and map effects moved to `tabs/routes/`; `bridge.js` keeps the old `rt*` names; classic callers guard them with `window.`.
 - Why: T-124, plan section 4; size gate dropped (T-135, option 1).

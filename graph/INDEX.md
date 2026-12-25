@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1656 | `app/js/sidebar/fields.js` (676) |
-| sidebar | 21 | 5442 | `app/js/sidebar/shapes.js` (1100) |
+| sidebar | 21 | 5460 | `app/js/sidebar/shapes.js` (1100) |
 | map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -23,6 +23,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 - `app/js/sidebar/shapes.js` has 1100 lines (limit 600); owner: sidebar
 - `dev/save-handler.js` has 1250 lines (limit 600); owner: data
 - `service/store.php` has 2074 lines (limit 600); owner: data
+- `fields` is defined in app/js/sidebar/fields.js, app/js/sidebar/tabs/routes/commands.js
 
 ## Cross-domain uses of top-level names (not through `AHM.*`; compare with the contract)
 
@@ -32,7 +33,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 - data -> core: 9 names (dateBounds, dateClean, dateOrderCheck +6)
 - data -> sidebar: 6 names (MAX_RADIUS_M, body, lang +3)
 - map -> core: 5 names (label, places, route +2)
-- map -> data: 4 names (ovDelete, ovSave, path +1)
+- map -> data: 3 names (ovDelete, ovSave, path)
 - map -> sidebar: 14 names (active, body, current +11)
 - sidebar -> core: 89 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +86)
 - sidebar -> data: 3 names (layerIds, layerSave, path)
