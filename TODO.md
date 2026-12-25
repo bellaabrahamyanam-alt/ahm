@@ -126,6 +126,7 @@ Settings and files no agent can change.
 - [ ] T-134 Decide: the old new-place dialog (`openDlg`, `#dlg`, `#dSave`, `lyDlgLayers`, `lyDlgChecked`), rest of T-122
   The app cannot reach it, but `browser.test.js` and `ui-layers.test.js` drive it. The sidebar new-place form has no note field, so the assertion "new place + note, note tagged with the layer" has nothing to move to, and approval C does not allow dropping it. 1. delete the dialog, move the tests to `newPlace`, drop the note-at-creation assertions; 2. keep the dialog until T-127 rewrites the place forms. Recommendation: 2 (no test is weakened, and T-127 decides the new form once).
   Done when: you write `Approved: <date> 1` or `2`.
+  Approved: 2026-12-25 2 (owner, in the chat: "do it yourself").
   Contract: no.
 
 Approvals for T-122 to T-132 (section 1 of `SIDEBAR_REFACTOR_PLAN.md`, attached to each session, not in the repository).
@@ -341,6 +342,7 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
   Contract: no.
 - [ ] T-126 (Agent 3) Layers.
   Done when: `layers.js` deleted.
+  Note: bridge.js also publishes lyDlgLayers and lyDlgChecked while actions.js exists (T-134).
   Contract: no.
 - [ ] T-128 (Agent 3) Maps fold in `map/view/`, into the existing `#more-maps`. Before T-132: `overlays.js` binds these elements at load.
   Done when: No control binding left in `map.js` / `overlays.js`.
