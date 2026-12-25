@@ -40,6 +40,11 @@ Item format: `- [ ] T-NNN Title` then indented lines: `Done when:` (what can be 
   Rivers runs on the same list, card, drawing and form code of `shapes.js` as Borders. Moving Borders alone adds a second path, which docs/15 forbids, and only 76 lines can be deleted, so the gate fails. 1. stop the trial and leave the branch unmerged; 2. widen the trial to Borders and Rivers together, so the shared code of `shapes.js` can be deleted. Recommendation: 1 (Routes + shared grew, so there is no evidence yet that 2 would pass).
   Done when: you write `Approved: <date> 1` or `2`.
   Contract: no.
+  State: the owner answered 2 in the chat (2026-12-26).
+- [ ] T-138 Decide: the source-reading tests of `ui-borders` and `ui-rivers` block T-136 step 4
+  They require code in `shapes.js` and templates in `index.html` that the move deletes (list in docs/15). 1. allow replacing those source checks with the same checks on `tabs/borders/`, `tabs/rivers/` and the JSX files; browser assertions stay unchanged. 2. stop the trial. Recommendation: 2, because 1502 lines of Borders and Rivers code would have to fit in 805.
+  Done when: you write `Approved: <date> 1` or `2`.
+  Contract: no.
 
 Decisions for the time and history block (T-040 to T-047).
 

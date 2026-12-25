@@ -59,6 +59,15 @@ What this means for the gate:
 - Removing 76 lines and the Borders-only templates cannot pay for a Borders tab, so the second condition fails too.
 - Both conditions fail as long as Rivers keeps the shared code. A Borders tab on the machine would also be a second path next to it.
 
+## Widened to Borders and Rivers (owner answered T-137 with 2, in the chat)
+Rivers moves with Borders, so the shared code of `shapes.js` can be deleted. The gate, counted the same way:
+- Before = 1497 (Routes) + 132 (shared) + 1100 (`shapes.js`) + 402 (`rivers.js`) = 3131. 80% is 2504.
+- Routes + shared are 1699 now, so Borders, Rivers and any new shared code have 805 lines to replace 1502.
+
+Tests that pin the old place of the code, and must change before it can be deleted (T-138):
+- `ui-borders`: more than 20 functions between two markers of `shapes.js`, the `t-bd-*` templates and `data-searchfield="shGeoQ"` in `index.html`.
+- `ui-rivers`: at least 8 rivers functions in `shapes.js`, none building markup from strings.
+
 ## Gate
 Counted with `wc -l` on the sources (not `app/dist`), in the repository's usual formatting; joining lines does not count.
 
