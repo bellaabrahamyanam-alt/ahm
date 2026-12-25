@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-25 T-122 (part): dead listeners and templates deleted (branch refactor/t-122-dead-code)
+- What: removed the `#detail` listeners of `layers.js` and `routes.js` and the templates `t-ex-lyempty`, `t-bd-edithead`, `t-rt-place`, `t-rt-pchip`.
+- Why: T-122; nothing in the app renders the elements they act on.
+- Files: `app/js/sidebar/{layers,routes}.js`, `app/index.html`, `app/dist/`, `graph/`, `TODO.md`.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: the old dialog stays until the owner answers T-134.
+
 ## 2026-12-19 Notes: one form, one list for places, layers, borders, routes and rivers (branch feat/ui-notes)
 - What: the note dialog is gone for notes. One inline form (`t-ex-noteform`, `noteForm` / `noteFill` / `noteRead` in `actions.js`: language pills with "+N", shared date field, title, text, layer boxes for a place, red field + message, Esc and Cancel leave, focus in the form) and one list (`noteList`: language chips by count, sort, fold all, pages of 3, "Show more", edit and delete icons, none for a visitor). Layers, borders, routes and rivers share `lyNotes` / `lyNoteForm` / `lyDeleteNote` (`layers.js`); places use `exNoteForm` (`places.js`: edit inline, new note on the whole panel). The four per-tab note tool templates are replaced by `t-ex-noteact`. The dialog stays only for a new place (with its optional note, now the same form).
 - Why: owner task "NOTES implementation worker" (frames s045, s046, s067, s068 to s071, s074, s083, s086, s098).

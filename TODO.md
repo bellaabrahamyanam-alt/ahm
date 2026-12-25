@@ -123,6 +123,11 @@ Settings and files no agent can change.
 
 ### Map page on Solid
 
+- [ ] T-134 Decide: the old new-place dialog (`openDlg`, `#dlg`, `#dSave`, `lyDlgLayers`, `lyDlgChecked`), rest of T-122
+  The app cannot reach it, but `browser.test.js` and `ui-layers.test.js` drive it. The sidebar new-place form has no note field, so the assertion "new place + note, note tagged with the layer" has nothing to move to, and approval C does not allow dropping it. 1. delete the dialog, move the tests to `newPlace`, drop the note-at-creation assertions; 2. keep the dialog until T-127 rewrites the place forms. Recommendation: 2 (no test is weakened, and T-127 decides the new form once).
+  Done when: you write `Approved: <date> 1` or `2`.
+  Contract: no.
+
 Approvals for T-122 to T-132 (section 1 of `SIDEBAR_REFACTOR_PLAN.md`, attached to each session, not in the repository).
 
 - [ ] A. View of the whole map page = Solid 2.0.6 + JSX + build step; daisyUI. Reverses the 2026-11-24 decision (static `<template>` + `kit`) and "no build step in development".
@@ -316,6 +321,7 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
 
 - [ ] T-122 (Agent 1) Delete the dead code.
   Done when: Tests green.
+  State: 2026-12-25 listeners and templates deleted; the old dialog waits for T-134.
   Contract: no.
 - [ ] T-123 (Agent 1) Section 3; `main.jsx`, `sidebar/index.jsx`, `store.js`, `legacy.js`; architecture test for all folders of section 4.
   Done when: One Solid element renders from `dist/ui.js` in a browser test; PHP test for `?v=`; CI green.

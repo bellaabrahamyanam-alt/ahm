@@ -536,40 +536,6 @@ $('#lyActive').addEventListener('click', (e) => {
   const b = e.target.closest('[data-lyact="unfilter"]');
   if (b) lyToggleFilter(b.dataset.kind, b.dataset.lid);
 });
-// place details: layers of the place
-$('#detail').addEventListener('click', async (e) => {
-  const a = e.target.closest('[data-lyact]');
-  if (!a || !cur) return;
-  const act = a.dataset.lyact;
-  if (act === 'noteall') {
-    e.preventDefault();
-    lyState.noteAll = true;
-    show(cur.id);
-  } else if (act === 'goto') {
-    e.preventDefault();
-    const id = a.dataset.lid;
-    closeDetail();
-    lyOpen(id);
-  } else if (act === 'leave') {
-    try {
-      await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: a.dataset.lid, remove: [cur.id] } });
-      await lyReload();
-      show(cur.id);
-    } catch (x) {
-      alert(x.message);
-    }
-  }
-});
-$('#detail').addEventListener('change', async (e) => {
-  if (e.target.id !== 'lyJoin' || !e.target.value || !cur) return;
-  try {
-    await postJSON(AHM_CONFIG.url.layerSave, { layer_members: { id: e.target.value, add: [cur.id] } });
-    await lyReload();
-    show(cur.id);
-  } catch (x) {
-    alert(x.message);
-  }
-});
 lyRenderState();
 lyRenderView();
 
