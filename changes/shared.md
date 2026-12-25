@@ -8,6 +8,13 @@ One entry per change, newest last: date, what, why, files, how to verify, open f
 
 > Older entries (#1 to #22) are in `changes/archive/shared-001-022.md`; the history before the domain logs is `changes/archive/AGENT_CHANGES.md`. Open them only when you need them.
 
+## 2026-12-25 T-136: spec of the list tab machine (branch docs/t-136-list-machine)
+- What: `docs/15-list-tab-machine.md` and the TODO item; T-131 and T-125 wait.
+- Why: the owner asked for less code through a state machine, data and rules.
+- Files: `docs/15-list-tab-machine.md`, `TODO.md`.
+- Verify: read; docs only.
+- Follow-ups: T-136.
+
 ## 2026-12-25 T-123: Solid build, app/dist/ui.js (branch feat/solid-build)
 - What: Solid 2.0.6 build step; `dist/ui.js` mounts one hidden element; architecture test for the new view folders; `?v=` on `ui.js`.
 - Why: T-123, plan section 3.

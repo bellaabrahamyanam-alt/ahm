@@ -1,0 +1,57 @@
+# 15. One state machine for the list tabs (T-136, trial)
+
+Owner's technique: describe the state machine, the data and the rules; render from them. Trial on Routes and Borders only.
+
+## Why
+Each tab keeps its own flags and flows (`rts` in `tabs/routes/commands.js`; Borders inside `shapes.js`), so the same list, card, drawing and form code is written per tab and the code keeps growing.
+
+## Three parts
+1. **Machine**, one for every tab, pure, in `app/js/sidebar/logic/machine.mjs`: `step(state, event, data) -> state`. It returns the same state when the event is not allowed. No DOM, no map, no server.
+2. **Kinds**, data only, one per tab in `tabs/<kind>/`: texts, fields, card tools, drawing options, server body, special slots.
+3. **Rules**, one table: `can(action, state, data)`. Views (hidden, disabled, error text) and `step` ask the same table. No second copy of a condition anywhere.
+
+```js
+const next = {
+  list:    { open: 'card', draw: 'drawing', add: 'adding' },
+  adding:  { draw: 'drawing', added: 'card', close: 'list' },
+  card:    { close: 'list', edit: 'form', redraw: 'drawing', newVersion: 'drawing', remove: 'list' },
+  drawing: { finish: 'form', cancel: 'list' },
+  form:    { save: 'card', back: 'drawing', discard: 'list' },
+};
+```
+
+State is one value: `{ name, id, mode, pending, asking }`. It replaces `open`, `form`, `draw`, `pending`, `asking`.
+
+The table is the shape, not the full truth: `cancel`, `discard` and `close` return to the card they came from when there is one, "Edit path" goes from `drawing` to a save without the form, and `discard`/`cancel` of a drawn line ask first. The tests of today's behaviour decide.
+
+## Rules of the code
+- One view per state (`list`, `adding`, `card`, `drawing`, `form`) in `sidebar/view/`; side effects (map, history, server) run on transitions, in `effects*.js` and the one command file.
+- No `if (kind === ...)` in shared code. A difference is a field of the kind or a slot the kind fills.
+- Special parts stay special: the path finder (Routes); OpenStreetMap search, file import and river segments (Borders).
+- Old code is deleted in the same PR that replaces it. No second path, no option "for later".
+- The layer rules of `tests/js/sidebar.test.js` hold. A tab never imports another tab.
+- Classic callers keep their names through a `bridge.js`; search for callers before removing a name.
+
+## Order of work
+1. Before any code: list the Borders-only functions of `shapes.js` and their line count, and write it here. Code that Rivers or Routes also use is not Borders-only.
+2. Machine and rules with Node tests.
+3. Move Routes onto it; delete what it replaces.
+4. Move Borders onto it; delete the Borders-only code of `shapes.js`.
+5. Measure and report.
+
+## Gate
+Counted with `wc -l` on the sources (not `app/dist`), in the repository's usual formatting; joining lines does not count.
+
+Baseline at `ecd69b2`: Routes (`tabs/routes/`, `effects.routes.js`) 1497 lines; shared `sidebar/view/` and `sidebar/logic/` 132; `shapes.js` 1100; all of `app/js` and `app/index.html` 12131.
+
+The trial passes only if both hold:
+- Routes + Borders after (with all new shared code) is at most 80% of Routes + shared + Borders-only before.
+- All of `app/js` + `app/index.html` is smaller than 12131.
+
+If either fails: do not merge; push the branch and tell the owner the numbers.
+
+## Done when
+`ui-routes` and `ui-borders` assertions pass unchanged, CI is green, the gate holds, and no replaced code is left.
+
+## Not in the trial
+Rivers, Explore, Layers, More. No new features, no change to the server or to stored data.
