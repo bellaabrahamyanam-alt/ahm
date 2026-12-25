@@ -1,5 +1,12 @@
 # Change log of the data domain
 
+## 2026-12-25 T-123: Solid build, app/dist/ui.js (branch feat/solid-build)
+- What: Solid 2.0.6 build step; `dist/ui.js` mounts one hidden element; architecture test for the new view folders; `?v=` on `ui.js`.
+- Why: T-123, plan section 3.
+- Files: `controller/main.php`, `tests/php/ControllerTest.php`.
+- Verify: `cd app && bun install && cd .. && bun tools/build.js`, `node tests/js/run.js`, `php tests/php/run.php`.
+- Follow-ups: T-124.
+
 ## 2026-11-10 — #1 Two PHP tests follow the borders (shapes) work of commit 51e13445
 **What:** `tests/php/RoutingTest.php`: the data route now offers `shapes` as well (the list the test expects). `tests/php/LayerTest.php`: the sample layer has 3 places and 1 border (`{ shape: id }`) as members, so the test expects 4 members and checks the border member's id. No code and no data file changed.
 **Why:** commit `51e13445` (owner's hotfix, `[skip ci]`) added the borders to `service/store.php`, `controller/main.php` and `config/routing.yml`; the sample layer already held a border. Two tests were not updated, so job `tests` was red on `master` and every later merge request.

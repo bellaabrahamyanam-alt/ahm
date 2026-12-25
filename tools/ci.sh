@@ -31,6 +31,7 @@ fi
 if [ -n "$mr" ]; then
   if ! node tools/build.js --check >/dev/null 2>&1; then
     npm install -g --no-fund --no-audit bun@1.4.4 # the version of app/bun.lock; app/dist/ is rebuilt only when its sources changed
+    (cd app && bun install --frozen-lockfile) # Solid and its Babel plugin, for app/dist/ui.js
     bun tools/build.js
   fi
   node tools/make-graph.js

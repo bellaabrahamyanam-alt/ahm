@@ -6,7 +6,11 @@
     "build:check": "node ../tools/build.js --check"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@babel/core": "7.29.21",
+    "@solidjs/babel-plugin": "2.0.5",
+    "@solidjs/web": "2.0.6",
+    "@types/bun": "latest",
+    "solid-js": "2.0.6"
   },
   "peerDependencies": {
     "typescript": "^7.0.2"
