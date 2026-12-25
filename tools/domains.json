@@ -23,6 +23,7 @@
       "app/index.html",
       "app/js/config.js",
       "app/js/ahm.js",
+      "app/js/main.jsx",
       "app/js/features.js",
       "app/js/sidebar/kit.js",
       "app/js/sidebar/fields.js",

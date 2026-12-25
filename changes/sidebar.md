@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-25 T-123: Solid build, app/dist/ui.js (branch feat/solid-build)
+- What: Solid 2.0.6 build step; `dist/ui.js` mounts one hidden element; architecture test for the new view folders; `?v=` on `ui.js`.
+- Why: T-123, plan section 3.
+- Files: `app/js/sidebar/{index.jsx,store.js,legacy.js}`, `tests/js/sidebar.test.js`.
+- Verify: `cd app && bun install && cd .. && bun tools/build.js`, `node tests/js/run.js`, `php tests/php/run.php`.
+- Follow-ups: T-124.
+
 ## 2026-12-25 T-122 (part): dead listeners and templates deleted (branch refactor/t-122-dead-code)
 - What: removed the `#detail` listeners of `layers.js` and `routes.js` and the templates `t-ex-lyempty`, `t-bd-edithead`, `t-rt-place`, `t-rt-pchip`.
 - Why: T-122; nothing in the app renders the elements they act on.

@@ -136,6 +136,7 @@ class main
                 '<script src="dist/app.min.js' . $v . '"></script>',
                 $html
             );
+            $html = str_replace('src="dist/ui.js"', 'src="dist/ui.js' . $v . '"', $html);
             $first = 'dist/app.min.js';
         }
         $html = str_replace(

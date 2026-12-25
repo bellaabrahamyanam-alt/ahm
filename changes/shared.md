@@ -8,6 +8,13 @@ One entry per change, newest last: date, what, why, files, how to verify, open f
 
 > Older entries (#1 to #22) are in `changes/archive/shared-001-022.md`; the history before the domain logs is `changes/archive/AGENT_CHANGES.md`. Open them only when you need them.
 
+## 2026-12-25 T-123: Solid build, app/dist/ui.js (branch feat/solid-build)
+- What: Solid 2.0.6 build step; `dist/ui.js` mounts one hidden element; architecture test for the new view folders; `?v=` on `ui.js`.
+- Why: T-123, plan section 3.
+- Files: `tools/{build.js,ci.sh,domains.json}`, `AGENTS.md`, `app/{package.json,bun.lock,index.html,js/main.jsx,dist/}`, `tests/js/{browser.test.js,lib/devserver.js}`, `docs/{04,09}`.
+- Verify: `cd app && bun install && cd .. && bun tools/build.js`, `node tests/js/run.js`, `php tests/php/run.php`.
+- Follow-ups: T-124.
+
 ## 2026-11-23 Shared foundation fixes after a browser check
 - Fixed: daisyUI owns the class `.stack` (panel layout collapsed to 20 px): renamed `.pane`; `.label`, `.tabs`, `.badge` reset. Footer is the last item of the panel and hidden while a form is open. Date format popup (s47), name Period row Set / Edit / Done (s28), list row, note, form frame, confirm, toast, offline toast. Browser tests added.
 - Files: `app/js/sidebar/` (components, datefield, placeform, period, layout, ui), `app/css/sidebar.css`, `app/index.html`, `tests/js/`.

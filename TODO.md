@@ -324,10 +324,6 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
   Done when: Tests green.
   State: 2026-12-25 listeners and templates deleted; the old dialog waits for T-134.
   Contract: no.
-- [ ] T-123 (Agent 1) Section 3; `main.jsx`, `sidebar/index.jsx`, `store.js`, `legacy.js`; architecture test for all folders of section 4.
-  Done when: One Solid element renders from `dist/ui.js` in a browser test; PHP test for `?v=`; CI green.
-  Contract: no.
-  Approved: 2026-12-25 A, B, E (AGENTS.md, tools/ci.sh, tools/domains.json)
 - [ ] T-124 (Agent 1) Pilot: Routes tab, with `EntityTab`, `route` kind, the commands it needs, its bridge.
   Done when: `ui-routes` assertions pass; `routes.js` deleted. **Gate:** Routes code (JS + markup bytes) at least 35% smaller, else stop and tell the owner.
   Contract: no.
@@ -364,6 +360,9 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
 
 ## Done
 
+- [x] T-123 build: Solid 2 build step, `app/dist/ui.js`, architecture test (2026-12-25)
+  Verify: node tests/js/run.js; php tests/php/run.php.
+  Approved: 2026-12-25 A, B, E (AGENTS.md, tools/ci.sh, tools/domains.json)
 - [x] T-107 feat(notes): one inline note form and one note list for places, layers, borders, routes and rivers, with shared UI fixes and T-094 from v2 (2026-12-21, #73)
   Stored note data, HTTP answers and `service/store.php` unchanged. Accepted gaps: no server delete for place notes (error toast), delete is an inline question bar, new note opens inline.
   Approved: 2026-12-21 owner, in the chat: "approve it" and "I want you to merge it" (covers the protected files touched: `tools/domains.json` (first approved in the chat on 2026-12-18), `.github/CODEOWNERS`, `AGENTS.md`, `tests/js/contract.test.js`).

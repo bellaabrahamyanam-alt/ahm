@@ -284,6 +284,13 @@ namespace ahm\map\tests {
         ok(strpos($html, 'maplibre-gl.js') !== false && strpos($html, 'maplibre-gl.css') !== false, 'the map library still comes from its CDN');
     });
 
+    test('page: dist/ui.js comes after the bundle, with the cache-busting hash', function () {
+        $html = visitor(forum_root(), 'members', 2, true)->page()->content;
+        $m = json_decode(file_get_contents(__DIR__ . '/../../app/dist/manifest.json'), true);
+        $v = substr($m['hash'], 0, 12);
+        ok(preg_match('#app\.min\.js\?v=' . $v . '"></script>.*<script src="[^"]*ext/ahm/map/app/dist/ui\.js\?v=' . $v . '"></script>#s', $html) === 1, 'ui.js with ?v=');
+    });
+
     test('page: a manifest without its bundle files serves the sources (a partial copy must not break the page)', function () {
         $dist = __DIR__ . '/../../app/dist/';
         foreach (['app.min.js', 'app.min.css'] as $f) {
