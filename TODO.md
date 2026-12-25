@@ -121,6 +121,21 @@ Settings and files no agent can change.
   Approved: 2026-12-21 1 (owner, in the chat: "yeh, yeh, approve it"; the recommendation).
   Contract: no.
 
+### Map page on Solid
+
+Approvals for T-122 to T-132 (section 1 of `SIDEBAR_REFACTOR_PLAN.md`, attached to each session, not in the repository).
+
+- [ ] A. View of the whole map page = Solid 2.0.6 + JSX + build step; daisyUI. Reverses the 2026-11-24 decision (static `<template>` + `kit`) and "no build step in development".
+  State: Agreed in chat 2026-12-24. `Approved:` line still needed (`AGENTS.md` section 4 is protected).
+- [ ] B. `tools/ci.sh` (protected) installs `app/` packages before building.
+  State: Not asked yet.
+- [ ] C. Tests may change how they seed data, which internal functions they call, and selectors for ids that Borders and Rivers share; the minimum script count in `build.test.js` (20 now) may drop; `map.test.js` reads tooltip text from a DOM node, not an HTML string. Other assertions do not change.
+  State: Not asked yet.
+- [ ] D. Agent may read `solid-js/CHEATSHEET.md` and `skills/`.
+  State: Not asked yet.
+- [ ] E. Protected files: `tools/domains.json` gets `app/js/main.jsx` (shared); `contract.test.js` drops `searchfield.js` from its two load lists.
+  State: Not asked yet.
+
 ## Next (builder)
 
 ### 0. One component per concern (before other work)
@@ -288,6 +303,44 @@ Waits for T-108 and T-109. One item = one pull request, in this order.
   Needs: T-110, T-116, T-117.
   What: deleting an object closes its topic and moves it as T-110 says, and takes the object out of the `members` of layers (a revision on each layer); restoring undoes it from the last revision. "Delete for good" is for admins only (moderators get no `m_delete` in the forums "Map") and removes the object, its revisions, its topic, posts, `ahm_note_meta` and note revisions. `core.delete_post_after` with `is_soft = false` removes the `ahm_note_meta` and the revisions of that note; a soft delete keeps them. A nightly task removes what the events missed (meta and revisions whose post is gone, a `topic_id` whose topic is gone) and stops without deleting when phpBB's tables cannot be read.
   Done when: tests for soft and hard delete of a note, for deleting the last note (the topic stays), for delete and restore of an object, for delete for good, and for the nightly task including the "cannot read" stop.
+  Contract: no.
+
+### 8. Map page on Solid
+
+Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-124 (gate), T-131; then in parallel Agent 1: T-125, Agent 2: T-127, Agent 3: T-126, T-128, T-132; then T-129, T-130. Each item is done only when the rows of section 6.2 for its files are applied.
+
+- [ ] T-122 (Agent 1) Delete the dead code.
+  Done when: Tests green.
+  Contract: no.
+- [ ] T-123 (Agent 1) Section 3; `main.jsx`, `sidebar/index.jsx`, `store.js`, `legacy.js`; architecture test for all folders of section 4.
+  Done when: One Solid element renders from `dist/ui.js` in a browser test; PHP test for `?v=`; CI green.
+  Contract: no.
+- [ ] T-124 (Agent 1) Pilot: Routes tab, with `EntityTab`, `route` kind, the commands it needs, its bridge.
+  Done when: `ui-routes` assertions pass; `routes.js` deleted. **Gate:** Routes code (JS + markup bytes) at least 35% smaller, else stop and tell the owner.
+  Contract: no.
+- [ ] T-131 (Agent 1) Seams, see 8.2.
+  Done when: 8.2 done; CI green. **No parallel work before this is merged.**
+  Contract: no.
+- [ ] T-125 (Agent 1) Borders and Rivers.
+  Done when: `shapes.js`, `rivers.js` deleted; no `sh.park`.
+  Contract: no.
+- [ ] T-127 (Agent 2) Explore list, place card, place forms.
+  Done when: `places.js`, `actions.js`, `placeform.js` deleted.
+  Contract: no.
+- [ ] T-126 (Agent 3) Layers.
+  Done when: `layers.js` deleted.
+  Contract: no.
+- [ ] T-128 (Agent 3) Maps fold in `map/view/`, into the existing `#more-maps`. Before T-132: `overlays.js` binds these elements at load.
+  Done when: No control binding left in `map.js` / `overlays.js`.
+  Contract: no.
+- [ ] T-132 (Agent 3) More tab; it receives the Maps fold as a prop.
+  Done when: `admin.js` deleted.
+  Contract: no.
+- [ ] T-129 (Agent 1) Footer, time bar, shell, shared dialogs. Start when T-125, T-127, T-132 are merged.
+  Done when: No old sidebar script left except `period.js`; `searchfield.js` deleted.
+  Contract: no.
+- [ ] T-130 (Agent 1) Tooltips without HTML strings; `index.html` cut to head, `#map`, mount point, scripts; remove bridges with no caller. Update `tools/context.json` (its `ahm:region` markers disappear).
+  Done when: No sidebar markup in `index.html`; docs updated.
   Contract: no.
 
 ## Done
