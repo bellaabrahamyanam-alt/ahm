@@ -345,6 +345,10 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
 - [ ] T-136 (Agent 1) Trial: one state machine, data kinds and a rule table for the Routes and Borders tabs.
   Done when: `docs/15-list-tab-machine.md`, "Done when" and "Gate". T-131 and T-125 wait for its result.
   Contract: no.
+- [ ] T-139 A double click on a closed route row does not move the map.
+  The first click opens the card and hides the finder and the intro, so the second click lands on another element. Seen by agent B, the same at `7b45ebc`.
+  Done when: a real double click (not a dispatched event) on a closed route row opens it and moves the map.
+  Contract: no.
 - [ ] T-131 (Agent 1) Seams, see 8.2.
   Done when: 8.2 done; CI green. **No parallel work before this is merged.**
   Contract: no.

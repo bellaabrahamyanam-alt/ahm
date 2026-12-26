@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B): browser tests for every button and key of the tab
+- What: two ui-routes scenarios walk the card, row, finder and form handlers. Checked on a `--dev` build: no console warnings in ui-routes. Found: T-139 (double click on a closed row).
+- Verify: `node tests/js/run.js ui-routes`.
+
 ## 2026-12-27 T-136 (agent A): what is left
 - Done: `view/Tab.jsx`; the Borders and Rivers panel renders through it.
 - Left: the list and the forms of Borders and Rivers onto `Tab` (`shView`, parked forms, `shRenderAdd`, `shRenderList`); delete `shapes.js` and `rivers.js`; cleanup; B's `window.rtFindFrom` request (needs B's side first); final PR update.

@@ -518,3 +518,76 @@ scenario('ui-routes browser: the date format menus of the save form open inside 
     });
   eq([true, true], out);
 });
+
+/** Records what the tab asks the map to do. */
+const spyMap = (pg) =>
+  pg.evaluate(() => {
+    window.__map = [];
+    for (const k of ['fitTo', 'focusPoint', 'previewShape', 'highlightShape', 'showFound']) AHM.map[k] = (...a) => window.__map.push([k, ...a]);
+  });
+const mapCalls = (pg, name) => pg.evaluate((n) => window.__map.filter((c) => c[0] === n).length, name);
+
+scenario('ui-routes browser: card and row: fit, place and join chips, look sliders, add note, double click, keyboard, search closes', async (pg) => {
+  await spyMap(pg);
+  await pg.click('#rtFit');
+  eq(1, await mapCalls(pg, 'fitTo'), 'fit the list');
+  // the event itself: a real double click lands elsewhere, since the first click moves the rows (TODO.md)
+  await pg.locator('#rtList [data-sid="ro"] .rt-row').dispatchEvent('dblclick');
+  eq('ro', await pg.evaluate(() => rts.open));
+  eq(2, await mapCalls(pg, 'fitTo'), 'a double click moves the map');
+  const card = '#rtList li.rt-open ';
+  await pg.click(card + '[data-rtact="fit"]');
+  await pg.locator(card + '[data-rtact="place"]').first().click();
+  eq(1, await mapCalls(pg, 'focusPoint'), 'a place chip shows the place');
+  await pg.locator(card + '#rtOp').fill('0.5');
+  eq('50%', await pg.locator(card + '#rtOpVal').textContent()); // inputValue would read the slider of the label
+  await pg.waitForFunction(() => window.__posts.length === 1);
+  eq(0.5, (await posts(pg))[0].body.opacity);
+  ok((await mapCalls(pg, 'previewShape')) >= 1, 'the look is previewed');
+  await pg.click(card + '[data-rtact="addnote"]');
+  ok((await pg.locator(card + '.rt-notes textarea').count()) >= 1, 'a note form');
+  const join = pg.locator(card + '.rt-card > div:not([data-vlist]) [data-rtact="open"]').first();
+  const to = await join.getAttribute('data-sid');
+  await join.click();
+  eq(to, await pg.evaluate(() => rts.open), 'a join chip opens that route');
+  await pg.locator('#rtList li.rt-open .rt-ht').press('Enter');
+  eq(null, await pg.evaluate(() => rts.open), 'Enter folds the card');
+  await pg.locator('#rtList [data-sid="mt"] .rt-ht').press(' ');
+  eq('mt', await pg.evaluate(() => rts.open), 'Space opens it');
+  await pg.fill('#rtQ', 'road');
+  eq(null, await pg.evaluate(() => rts.open), 'searching goes back to the list');
+});
+
+scenario('ui-routes browser: finder ways and legs, form names and places, Edit path and New version', async (pg) => {
+  await spyMap(pg);
+  await pg.fill('#rtFrom', 'Van');
+  await pg.fill('#rtTo', 'Artashat');
+  await pg.click('#rtFind');
+  await pg.locator('#rtFound .rt-way').nth(1).locator('.rt-wpick').click();
+  eq('true', await pg.locator('#rtFound .rt-way').nth(1).locator('.rt-wpick').getAttribute('aria-pressed'));
+  await pg.locator('#rtFound .rt-way .rt-chip').first().click();
+  ok(await pg.evaluate(() => !!rts.open), 'a leg opens its route');
+  await pg.evaluate(() => rtOpen('mt'));
+  await pg.click('#rtList li.rt-open [data-rtact="edit"]');
+  const names = await pg.locator('#rtNames .ahm-name').count();
+  await pg.click('#rtForm [data-rtact="addname"]');
+  eq(names + 1, await pg.locator('#rtNames .ahm-name').count());
+  const focused = await mapCalls(pg, 'focusPoint');
+  await pg.locator('#rtForm [data-rtact="place"]').first().click();
+  eq(focused + 1, await mapCalls(pg, 'focusPoint'), 'a place of the form is shown once');
+  await pg.click('#rtForm [data-rtact="cancel"]');
+  await pg.click('#rtList li.rt-open [data-rtact="editpath"]');
+  eq('Editing the path', await text(pg, '#rtDrawTitle'));
+  await draw(pg, 4);
+  await pg.click('#rtFinish');
+  await pg.waitForFunction(() => window.__posts.length === 1);
+  eq(4, (await posts(pg))[0].body.geometry.coordinates.length);
+  await pg.waitForSelector('#rtList li.rt-open');
+  await pg.click('#rtList li.rt-open [data-rtact="addversion"]');
+  eq('Next: dates', await text(pg, '#rtFinish'));
+  await draw(pg, 4);
+  await pg.click('#rtFinish');
+  ok(/New version of “March of Tigranes”/.test(await text(pg, '#rtForm')), 'the version form');
+  await pg.click('#rtForm [data-rtact="save"]');
+  await pg.waitForFunction(() => window.__posts.length >= 2);
+});
