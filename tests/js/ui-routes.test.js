@@ -205,6 +205,29 @@ scenario('ui-routes browser: path finder: ways found, collapsed subtitle, no pat
   ok(await shown(pg, '#rtFindHelp'), 'help is back');
 });
 
+scenario('ui-routes browser: path finder: values written by another tab are swapped and cleared; the place list follows the places', async (pg) => {
+  const names = () => pg.evaluate(() => [...document.querySelectorAll('#rtPlaceList option')].map((o) => o.value));
+  ok((await names()).includes('Van'), 'place names offered');
+  await pg.evaluate(() => (document.getElementById('rtFrom').value = 'Van')); // places.js writes the start like this
+  await pg.click('#rtSwap');
+  eq(['', 'Van'], [await pg.inputValue('#rtFrom'), await pg.inputValue('#rtTo')]);
+  await pg.click('#rtFindClear');
+  eq(['', ''], [await pg.inputValue('#rtFrom'), await pg.inputValue('#rtTo')]);
+  await pg.evaluate(() => (document.getElementById('rtTo').value = 'Dvin'));
+  await pg.click('#rtToClear');
+  eq('', await pg.inputValue('#rtTo'));
+  await pg.evaluate(() => (document.getElementById('rtFrom').value = 'Van'));
+  await pg.fill('#rtTo', 'Nowhere');
+  await pg.click('#rtFind');
+  eq(['Van', 'Nowhere'], [await pg.inputValue('#rtFrom'), await pg.inputValue('#rtTo')], 'an error keeps both texts');
+  await pg.evaluate(() => {
+    places = places.filter((p) => p.id !== 'van');
+    rts.keys = null;
+    rtRenderList();
+  });
+  ok(!(await names()).includes('Van'), 'a removed place leaves the list');
+});
+
 scenario('ui-routes browser: list, search, type chips, eye, intro More, no results and Reset filters', async (pg) => {
   const rows = pg.locator('#rtList .rt-item');
   eq(7, await rows.count());

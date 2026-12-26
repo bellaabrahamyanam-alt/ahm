@@ -17,6 +17,8 @@ export const [rows, setRows] = createSignal([]); // the list; the open row carri
 
 export const [shown, setShown] = createSignal(false); // the list says when the finder belongs in it
 export const [error, setError] = createSignal({ text: '', field: null }); // field: 'from' | 'to'
+export const [ends, setEnds] = createSignal({ from: '', to: '' }); // the finder inputs, as the last command saw or set them
+export const [placeNames, setPlaceNames] = createSignal([]); // offered in every place input
 export const [found, setFound] = createSignal(null); // { sub, noPath, count, ways, pick }
 
 export const [form, setForm] = createSignal(null); // the model of the open form

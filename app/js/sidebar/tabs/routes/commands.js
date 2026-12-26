@@ -9,7 +9,7 @@ import { findView } from './logic/finder.mjs';
 import { routeKind } from './logic/kind.mjs';
 import { placeFor, stopsOf } from './logic/route.mjs';
 import { screen } from './logic/screen.mjs';
-import { found, setError, setForm, setFound, setPanel, setRows, setShown, setView } from './store.js';
+import { found, setEnds, setError, setForm, setFound, setPanel, setPlaceNames, setRows, setShown, setView } from './store.js';
 
 // What the tab is doing is one value of the machine (docs/15). These two hold what the value cannot: the fields of
 // the open form and the drawing tool.
@@ -46,14 +46,23 @@ function send(event, data = {}) {
   return true;
 }
 
-export const keys = () => legacy.keys(rts);
+let listed = null; // the names the place inputs offer now
+export function keys() {
+  const map = legacy.keys(rts);
+  if (map !== listed) {
+    listed = map;
+    setPlaceNames([...map.keys()]);
+    flush();
+  }
+  return map;
+}
 export const visible = () => legacy.visible(rts.types);
 const current = () => rts.open && legacy.get(rts.open);
 const body = (route, patch) => routeKind.toBody(route, legacy.body(route), patch);
 const hashOf = (id) => `#${routeKind.hash}-${id}`;
 
 // ---- the path finder ----
-let ends = null; // [from id, to id] of the search on screen
+let searched = null; // [from id, to id] of the search on screen
 
 const publish = (result) => {
   setFound(result);
@@ -61,17 +70,17 @@ const publish = (result) => {
   showWay(result?.ways[result.pick]);
 };
 const searchWay = (pick) =>
-  publish(findView(...ends, legacy.paths(...ends), pick, { ...legacy, dated: legacy.dated() }));
+  publish(findView(...searched, legacy.paths(...searched), pick, { ...legacy, dated: legacy.dated() }));
 const fail_ = (text, field = null) => {
   setError({ text, field });
   flush();
 };
 /** The period, the routes or the language changed: the way may be another one. */
-const runWay = () => ends && searchWay(found()?.pick ?? 0);
+const runWay = () => searched && searchWay(found()?.pick ?? 0);
 
 /** Drops the search result (the inputs stay). */
 export function forget() {
-  ends = null;
+  searched = null;
   fail_('');
   publish(null);
   renderList();
@@ -85,13 +94,15 @@ function placeIn(text, field, word) {
 }
 
 export function find(fromText, toText, move = true) {
+  setEnds({ from: fromText, to: toText }); // the inputs are redrawn with the error line: the signal must hold their text
+  flush();
   fail_('');
   try {
     const a = placeIn(fromText, 'from', 'start'),
       b = placeIn(toText, 'to', 'end');
     if (!a || !b) throw Object.assign(Error('Choose both places.'), { field: a ? 'to' : 'from' });
     if (a === b) throw Error('The start and the end are the same place.');
-    ends = [a, b];
+    searched = [a, b];
     searchWay(0);
     renderList();
     if (move && found()?.ways.length) fitWay(found().ways[found().pick]);
@@ -101,8 +112,16 @@ export function find(fromText, toText, move = true) {
   }
 }
 
+/** Sets the finder inputs: the signal first takes what they show (the user or another tab wrote it), then `next`. */
+export function putEnds(now, next) {
+  setEnds(now);
+  flush();
+  setEnds(next);
+  flush();
+}
+
 export function pickWay(pick) {
-  if (!ends) return;
+  if (!searched) return;
   searchWay(pick);
   fitWay(found().ways[found().pick]);
 }
@@ -135,7 +154,7 @@ function layout(count, all) {
     card: !!current(),
     total: all.length,
     count,
-    result: !!ends && legacy.finderOpen(),
+    result: !!searched && legacy.finderOpen(),
   });
   setView({
     ...parts,

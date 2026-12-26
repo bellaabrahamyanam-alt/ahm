@@ -169,7 +169,7 @@ export const legacy = {
       exChip(SHAPE_TYPES[t].label, count[t] || 0, on.has(t), 't', t, exSqMark(SHAPE_TYPES[t].color))
     );
   },
-  /** Place name → id, for every input that takes a place (the datalist #rtPlaceList). Cached in `state.keys`. */
+  /** Place name → id, for every input that takes a place. Cached in `state.keys`. */
   keys(state) {
     const l = lang(),
       sig = places.length + '|' + l + '|' + (places[0] ? places[0].id : '');
@@ -180,9 +180,6 @@ export const legacy = {
       (p) => typeLabel(p.type, l)
     );
     state.keys = { sig, map };
-    $('#rtPlaceList').replaceChildren(
-      ...[...map.keys()].map((k) => Object.assign(kit.tpl('t-rt-opt'), { value: k }))
-    );
     return map;
   },
   routeName: (route) => shapeName(route, lang()),

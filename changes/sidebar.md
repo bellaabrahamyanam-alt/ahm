@@ -1,5 +1,11 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B): finder inputs and place list are reactive
+- What: PathFinder.jsx renders the datalist and sets its inputs through a signal (commands.putEnds, find); the DOM writes of the inputs and of legacy.keys and the template t-rt-opt are gone. places.js still writes #rtFrom directly, so the commands take the input texts before they redraw.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes` (new scenario: values written by another tab).
+- Needs from A or the owner of places.js: a `window.rtFindFrom?.(placeId)` call instead of writing #rtFrom and rts.open would let the finder keep its own state.
+
 ## 2026-12-27 T-136 Routes (agent B): card and form buttons call commands, gated by can()
 - What: the card has no delegated click handler; its buttons call cardTool, openRoute, showPlace; a tool and startDraw run only when logic/rules.mjs allows; the eye control is built in legacy.js. The tool buttons are data in logic/kind.mjs.
 - Why: T-136, "the technique" of docs/15.
