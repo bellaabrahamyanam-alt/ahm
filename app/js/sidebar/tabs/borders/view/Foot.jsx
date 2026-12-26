@@ -2,6 +2,7 @@
 import { createSignal, flush, Match, Switch } from 'solid-js';
 import { addSelected, cancelSelect } from '../commands.js';
 import { select } from '../store.js';
+import { keep, remove } from '../river.commands.js';
 
 const [foot, setFoot] = createSignal({ show: null });
 
@@ -45,10 +46,10 @@ export const Foot = () => (
         <span>
           <b>Delete this river?</b> <span>{foot().body}</span>
         </span>
-        <button type="button" class="btn btn-error ahm-cbar-ok" data-rvact="dodelete">
+        <button type="button" class="btn btn-error ahm-cbar-ok" data-rvact="dodelete" onClick={remove}>
           Delete
         </button>
-        <button type="button" class="ahm-cbar-lnk" data-rvact="keep">
+        <button type="button" class="ahm-cbar-lnk" data-rvact="keep" onClick={keep}>
           Cancel
         </button>
       </div>

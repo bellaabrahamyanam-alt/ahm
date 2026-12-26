@@ -1,5 +1,6 @@
-// The add panel of Rivers: find a river by name, or draw freehand, or import. rivers.js reads the clicks on #tab-shapes.
+// The add panel of Rivers: find a river by name, or draw freehand, or import. the buttons call river.commands.js.
 import { Message } from './Message.jsx';
+import { draw, find as search, leave, retry, show, unshow } from '../river.commands.js';
 import { createSignal, flush, For } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
 
@@ -29,7 +30,14 @@ export function AddRiver() {
         <p class="rv-hint" id="rvAddHint" hidden={!!find().status && !done()}>
           Search OpenStreetMap by name. A found river is shown in blue; draw the part you need to save it.
         </p>
-        <form class="rv-find" id="rvFindForm">
+        <form
+          class="rv-find"
+          id="rvFindForm"
+          onSubmit={(e) => {
+            e.preventDefault();
+            search();
+          }}
+        >
           {searchField('shRvQ', 'River name, e.g. Araks', 'River name', { required: true })}
           <button type="submit" class="btn btn-primary">
             Find
@@ -54,7 +62,7 @@ export function AddRiver() {
       <div id="rvDown" class="rv-errb" role="alert" hidden={find().status !== 'down'}>
         <Icon class="mr-i" href="#bd-info" />
         <span>The search service did not answer.</span>
-        <button type="button" class="rv-retry" data-rvact="retry">
+        <button type="button" class="rv-retry" data-rvact="retry" onClick={retry}>
           Try again
         </button>
       </div>
@@ -80,6 +88,7 @@ export function AddRiver() {
                   type="button"
                   class="ex-ib"
                   data-rvact="show"
+                  onClick={() => show(r.id)}
                   title="Show this river"
                   aria-label="Show this river"
                   aria-pressed={r.on ? 'true' : 'false'}
@@ -106,7 +115,7 @@ export function AddRiver() {
                   <b>{r.name}</b>
                 </div>
                 <span class="rv-tag">not saved</span>
-                <button type="button" class="ex-ib" data-rvact="unshow" title="Remove from the map" aria-label="Remove from the map">
+                <button type="button" class="ex-ib" data-rvact="unshow" onClick={() => unshow(r.id)} title="Remove from the map" aria-label="Remove from the map">
                   <Icon class="ex-i" href="#mr-x" />
                 </button>
               </li>
@@ -115,7 +124,7 @@ export function AddRiver() {
         </ul>
       </div>
       <div id="rvPartSec" hidden={!find().can || !find().shown.length}>
-        <button type="button" class="btn btn-primary rv-wide" data-rvact="drawpart">
+        <button type="button" class="btn btn-primary rv-wide" data-rvact="drawpart" onClick={() => draw(true)}>
           <Icon class="mr-i" href="#rv-pen" />
           Draw the part you need
         </button>
@@ -124,7 +133,7 @@ export function AddRiver() {
       <div id="rvOr" hidden={!find().can || find().status === 'busy'}>
         <h4 class="rv-sec">Or</h4>
         <div class="rv-two">
-          <button type="button" class="btn btn-neutral" data-rvact="freehand">
+          <button type="button" class="btn btn-neutral" data-rvact="freehand" onClick={() => draw(false)}>
             <Icon class="mr-i" href="#rv-pen" />
             Draw freehand
           </button>
@@ -141,7 +150,7 @@ export function AddRiver() {
       </p>
       <Message class="rv-hint" role="status" />
       <div class="ahm-pin">
-        <button type="button" class="btn btn-neutral" data-rvact="close">
+        <button type="button" class="btn btn-neutral" data-rvact="close" onClick={leave}>
           Close
         </button>
       </div>

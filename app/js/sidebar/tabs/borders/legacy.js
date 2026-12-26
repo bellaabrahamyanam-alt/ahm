@@ -22,6 +22,7 @@ function card(id) {
     area = shapeKind(s.geometry) === 'area';
   return {
     kind,
+    onDelete: isRiver(s) ? () => river.askDelete(true) : undefined, // a border asks in a dialog (shapes.js)
     can,
     path: !!geomToDraw(s.geometry),
     names: kind.names(s.names, shapeName(s, l)),
@@ -258,5 +259,49 @@ export const legacy = {
     await shReload();
     shRenderAdd();
     shOpen(id, true);
+  },
+};
+
+/** What the river commands take from the classic scripts. */
+export const river = {
+  find: () => shRiverFind(document.getElementById('shRvQ').value),
+  retry: () => shRiverFind(sh.river.q),
+  leave() {
+    shLeaveAdding();
+    shRenderAdd();
+  },
+  show(i) {
+    shRiverShow(i);
+    return bboxCorners(geomBBox(sh.river.lines[i]));
+  },
+  unshow(i) {
+    sh.river.shown.delete(i);
+    shRiverPaint();
+    rvRenderFind();
+  },
+  draw(follow) {
+    Object.assign(sh.river, { on: follow, part: follow, from: '' });
+    shStartDraw('line');
+  },
+  restart() {
+    Object.assign(sh.river, { clicks: [], bad: null });
+    rvRestartDraw([]);
+  },
+  askDelete(on) {
+    rvs.del = on ? sh.open : null;
+    shRenderAdd();
+  },
+  async remove() {
+    const s = shapeById(rvs.del);
+    if (!s) return;
+    try {
+      await postJSON(shUrl().shapeDelete, { id: s.id });
+      rvs.del = null;
+      shClose();
+      await window.shReload();
+      await window.lyReload();
+    } catch (e) {
+      shErr(e.message);
+    }
   },
 };

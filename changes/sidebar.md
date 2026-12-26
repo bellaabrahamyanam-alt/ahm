@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136 step 2: river buttons call commands (branch refactor/t-136-list-machine)
+- What: the buttons of the river panels, footer and card call tabs/borders/river.commands.js; the delegated handlers and rvDeleteRiver of rivers.js are deleted. The owner chose to accept the larger code.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-26 T-136 step 2: river search rows and list states are pure logic (branch refactor/t-136-list-machine)
 - What: rivers.js no longer decides them; tabs/borders/logic/found.mjs does, with a test.
 - Why: T-136, step 2.

@@ -2,6 +2,7 @@
 import { createSignal, flush, For } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
 import { riverGuide } from '../logic/guide.mjs';
+import { restart } from '../river.commands.js';
 
 const [guide, setGuide] = createSignal(
   riverGuide({ count: 0, follow: true, bad: false, snapped: '', river: '', msg: '', complete: false })
@@ -47,7 +48,7 @@ export const RiverGuide = () => (
         <Icon class="mr-i" href="#bd-undo" />
         Undo
       </button>
-      <button type="button" class="btn btn-neutral rv-sm" data-rvact="restart" disabled={!guide().canUndo}>
+      <button type="button" class="btn btn-neutral rv-sm" data-rvact="restart" onClick={restart} disabled={!guide().canUndo}>
         Start again
       </button>
     </div>

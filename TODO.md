@@ -46,6 +46,7 @@ Item format: `- [ ] T-NNN Title` then indented lines: `Done when:` (what can be 
   Done when: you write `Approved: <date> 1` or `2`.
   Contract: no.
   State: 2026-12-26 the owner wrote "do real job!" in the chat; taken as option 1. No `Approved:` line written.
+  State: 2026-12-26 the owner chose in the chat to finish T-136 for its structure and accept that the code grows (13516 lines against 12131).
 
 Decisions for the time and history block (T-040 to T-047).
 

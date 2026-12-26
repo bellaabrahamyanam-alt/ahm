@@ -51,6 +51,7 @@ export function ShapeCard(props) {
                   title={label}
                   aria-label={label}
                   {...{ [act === 'delete' ? kind.deleteMark : 'data-shact']: act }}
+                  onClick={act === 'delete' ? card.onDelete : undefined}
                   hidden={!may(rule)}
                 >
                   <Icon class="ex-i" href={icon ?? kind.editIcon} />
