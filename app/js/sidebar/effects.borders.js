@@ -1,3 +1,10 @@
-// The map calls of the Borders search.
+// The map calls of the Borders search and of the river selection.
 export const previewOutline = (geometry) => AHM.map.showPreview(geometry);
 export const fitOutline = (corners) => AHM.map.fitTo(corners);
+export const selectBox = (on) => AHM.map.selectBox(on);
+export const highlightRivers = (ids) => AHM.map.highlightRivers(ids);
+export const baseRivers = () => AHM.map.baseRivers();
+export const onBox = (selected, cancelled) => {
+  AHM.on('box:select', ({ bbox }) => selected(bbox));
+  AHM.on('box:cancel', cancelled);
+};

@@ -530,3 +530,23 @@ test('list tab footer: what it shows comes from the tab data and the rights', as
   eq('selected', footOf(riverTab, { canEdit: true, selecting: true }).show);
   eq(true, footOf(riverTab, { canEdit: true, deleting: { more: true } }).body.startsWith('This version'));
 });
+
+const selectLogic = () => import('../../app/js/sidebar/tabs/borders/logic/select.mjs');
+
+test('select rivers logic: the first three rows, the rest behind "+ N more"; "all" falls back when there are few', async () => {
+  const { selectionList } = await selectLogic();
+  const rows = ['a', 'b', 'c', 'd', 'e'];
+  eq({ rows: ['a', 'b', 'c'], all: false, more: '+ 2 more' }, selectionList(rows, false));
+  eq({ rows, all: true, more: 'Show fewer' }, selectionList(rows, true));
+  eq({ rows: ['a', 'b', 'c'], all: false, more: '' }, selectionList(['a', 'b', 'c'], true));
+});
+
+test('select rivers logic: the message counts the new ones; the base map is named; the button counts what is not saved', async () => {
+  const { addLabel, foundMessage } = await selectLogic();
+  eq('1 new of 2 rivers found.', foundMessage(1, { ids: ['a', 'b'], base: 0 }));
+  eq(
+    '0 new of 1 rivers found for Lori. Base-map rivers: only named ones loaded in the view; zoom to the area first.',
+    foundMessage(0, { ids: ['b:x'], base: 1 }, 'Lori')
+  );
+  eq(['Add 0 rivers', 'Add 1 river', 'Adding…'], [addLabel(0), addLabel(1), addLabel(2, true)]);
+});

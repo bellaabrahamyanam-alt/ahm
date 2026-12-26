@@ -9,10 +9,11 @@ import { ShapeDraw } from './sidebar/view/ShapeDraw.jsx';
 import { ShapeBanner, ShapeFields } from './sidebar/view/ShapeForm.jsx';
 import { bridgeBorders } from './sidebar/tabs/borders/bridge.js';
 import { RiverGuide, showGuide } from './sidebar/tabs/borders/view/RiverGuide.jsx';
-import { Foot, showFoot, showPicked } from './sidebar/tabs/borders/view/Foot.jsx';
+import { Foot, showFoot } from './sidebar/tabs/borders/view/Foot.jsx';
 import { AddBorders } from './sidebar/tabs/borders/view/AddBorders.jsx';
 import { AddRiver, showFind } from './sidebar/tabs/borders/view/AddRiver.jsx';
 import { RiverStates, showStates } from './sidebar/tabs/borders/view/RiverStates.jsx';
+import { RiverSelect } from './sidebar/tabs/borders/view/RiverSelect.jsx';
 import { bridge } from './sidebar/tabs/routes/bridge.js';
 import { RoutesTab } from './sidebar/tabs/routes/index.jsx';
 
@@ -49,9 +50,19 @@ bridgeBorders(
     draw: (model) => once(() => <ShapeDraw model={model} />),
     banner: (title, sub) => once(() => <ShapeBanner title={title} sub={sub} />),
     river: { panel: panel(AddRiver, 'bd-view rv-view rv-addview'), show: showFind },
-    states: { mount: (host) => render(() => <RiverStates />, host), show: showStates },
+    states: { show: showStates },
+    rivers: (host) =>
+      render(
+        () => (
+          <>
+            <RiverSelect />
+            <RiverStates />
+          </>
+        ),
+        host
+      ),
     guide: { panel: panel(RiverGuide, 'bd-view rv-view'), show: showGuide },
-    foot: { mount: (host) => render(() => <Foot />, host), show: showFoot, picked: showPicked },
+    foot: { mount: (host) => render(() => <Foot />, host), show: showFoot },
   },
   { show: showIntro, mount: (host) => render(() => <Intro />, host) },
   {

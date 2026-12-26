@@ -140,7 +140,9 @@ function readForm(root, refs) {
 function drawModel(d) {
   const river = sh.river,
     line = d.kind === 'line' && d.mode === 'new',
-    loaded = river.lines.length ? river.lines.length + ' river lines loaded (blue). Click near the start, then near the end. ' : '';
+    loaded = river.lines.length
+      ? river.lines.length + ' river lines loaded (blue). Click near the start, then near the end. '
+      : '';
   return {
     title:
       d.mode === 'version'
@@ -180,7 +182,51 @@ const fileImport = {
     }),
 };
 
+/** What the river selection asks of the classic scripts. */
+const rivers = {
+  get: (id) => shapeById(id),
+  name: (id) => shapeName(shapeById(id), lang()),
+  canEdit: () => shCan(),
+  areas: (text) =>
+    areasByName(shapes, text)
+      .slice(0, 8)
+      .map((a) => ({ id: a.id, name: shapeName(a, lang()), kind: shapeType(a.type).label.toLowerCase() })),
+  touching: (area, mode) => riversTouching(shapes.filter(isRiver), area, mode),
+  touchingOf: (list, area, mode) => riversTouching(list, area, mode),
+  /** A test of a name: no saved river has it yet. */
+  unsaved() {
+    const own = new Set(shapes.filter(isRiver).flatMap((s) => s.names.map((n) => norm(n.name))));
+    return (name) => !own.has(norm(name));
+  },
+  /** Of a saved river, or of one of the base map (`base`). */
+  corners: (river, base) => bboxCorners(base ? geomBBox(river.geometry) : shBox(river)),
+  /** One shape per river, the course simplified like an imported file. */
+  create: (river) =>
+    shCreate({
+      names: [{ lang: fileImport.nameLang(), name: river.name.slice(0, 200) }],
+      type: RIVER_TYPE_LIST[0],
+      date_from: null,
+      date_to: null,
+      source: '',
+      geometry: simplifyGeometry(river.geometry),
+    }),
+  reload: () => shReload(),
+  push: () => shPush(),
+  toast: (text, kind) => dialogs.toast(text, kind),
+  /** The tool takes the place of the add panel and of an open card. */
+  closeViews() {
+    shLeaveAdding();
+    if (sh.open) shClose();
+  },
+  renderTab() {
+    shRenderList();
+    shRenderAdd();
+  },
+  open: (id) => shOpen(id, true),
+};
+
 export const legacy = {
+  rivers,
   card,
   drawModel,
   file: fileImport,

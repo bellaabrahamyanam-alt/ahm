@@ -289,21 +289,6 @@
           <!-- ahm:region tab-rivers -->
           <div id="rvSel" class="rv-block" hidden>
             <svg class="mr-sprite" aria-hidden="true" focusable="false"><defs><symbol id="rv-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1" stroke-dasharray="3 3"/></symbol><symbol id="rv-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol><symbol id="rv-pen" viewBox="0 0 24 24"><path d="M4 20c4-1 5-4 8-7M14 5l5 5-9 9H5v-5z"/></symbol><symbol id="rv-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="rv-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol><symbol id="rv-line" viewBox="0 0 24 24"><path d="M4 18c5-10 10 2 16-12"/></symbol></defs></svg>
-            <button type="button" id="rvTool" class="ex-ib" title="Select rivers on the map" aria-label="Select rivers on the map" aria-pressed="false" aria-controls="rvCard"><svg class="ex-i" aria-hidden="true"><use href="#rv-rect"/></svg></button>
-            <details id="rvCard" class="rv-card" name="rv-fold" hidden>
-              <summary class="rv-head"><span>Select rivers</span><svg class="mr-i rv-chev" aria-hidden="true"><use href="#mr-chev"/></svg></summary>
-              <div class="rv-body">
-                <div class="join rv-seg" role="group" aria-label="How to select"><button type="button" id="rvBox" class="btn join-item" aria-pressed="false"><svg class="mr-i" aria-hidden="true"><use href="#rv-rect"/></svg>Rectangle</button><button type="button" id="rvByArea" class="btn join-item" aria-pressed="true"><svg class="mr-i" aria-hidden="true"><use href="#rv-pin"/></svg>Area name</button></div>
-                <div id="rvRectPane" hidden><p class="rv-hint" id="rvRectHint"></p></div>
-                <input type="text" id="rvArea" class="input rv-field" placeholder="Select by area: type a name (Lori, Syunik …)" aria-label="Area name" autocomplete="off">
-                <div id="rvAreaRes" class="rv-chips"></div>
-                <label class="rv-inside" id="rvInsideRow"><input type="checkbox" id="rvInside" class="checkbox checkbox-primary checkbox-sm"><span>Only rivers fully inside</span></label>
-                <p id="rvMsg" class="rv-hint" role="status"></p>
-                <div class="rv-selhead"><output id="rvCount">0 selected</output><button type="button" class="ex-ib" id="rvOnly" aria-pressed="false" title="Show only these" aria-label="Show only these"><svg class="ex-i" aria-hidden="true"><use href="#bd-eye"/></svg></button><button type="button" class="ex-ib" id="rvZoom" title="Zoom to the selection" aria-label="Zoom to the selection"><svg class="ex-i" aria-hidden="true"><use href="#mr-fit"/></svg></button><button type="button" class="ex-ib" id="rvClear" title="Clear" aria-label="Clear"><svg class="ex-i" aria-hidden="true"><use href="#mr-x"/></svg></button></div>
-                <ul id="rvSelList" class="rv-list"></ul>
-                <button type="button" id="rvMore" class="rv-moreln" hidden></button>
-              </div>
-            </details>
           </div>
           <!-- /ahm:region tab-rivers -->
           <ul id="shList" class="bd-list"></ul>
@@ -577,8 +562,6 @@
     <!-- /ahm:region tpl-routes -->
     <!-- ahm:region tpl-rivers -->
     <template id="t-confirmbar"><div class="ahm-pin ahm-cbar ahm-cbar-float" role="alertdialog" aria-live="assertive"><span><b data-bind="title"></b> <span data-bind="body"></span></span><button type="button" class="btn ahm-cbar-ok" data-ok data-bind="ok"></button><button type="button" class="ahm-cbar-lnk" data-cancel>Cancel</button></div></template>
-    <template id="t-rv-selrow"><li data-sid><span class="rv-tile rv-blue"><svg class="mr-i" aria-hidden="true"><use href="#rv-line"/></svg></span><div class="rv-tx"><b data-bind="name"></b><span>River · line</span></div><span class="rv-tag" data-base>base map</span><button type="button" class="ex-ib" data-rvdel title="Remove from the selection" aria-label="Remove from the selection"><svg class="ex-i" aria-hidden="true"><use href="#mr-x"/></svg></button></li></template>
-    <template id="t-rv-area"><button type="button" class="btn rv-chip" data-area><span data-bind="name"></span><small data-bind="kind"></small></button></template>
     <!-- /ahm:region tpl-rivers -->
     <!-- ahm:region tpl-layers -->
 <template id="t-ly-card"><li class="ly-card"><div class="ly-head"><button type="button" class="ly-title" data-lyact="toggle"><b class="ly-name" data-bind="name"></b><span class="ly-catname" data-bind="cat"></span><span class="ly-meta" data-bind="meta"></span></button><span data-tri></span></div>

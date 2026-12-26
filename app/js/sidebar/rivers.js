@@ -2,30 +2,23 @@
 // drawing tool are shared with sidebar/shapes.js; the markup is static in app/index.html (regions tab-rivers and tpl-rivers).
 const rvs = {
   del: null, // id of the river whose delete bar is up
-  allSel: false, // the whole selection is listed (not only the first RV_SEL_ROWS)
-  adding: false, // the selected base-map rivers are being saved
   list: {}, // which state the list shows (RiverStates.jsx)
 };
-const RV_SEL_ROWS = 3;
 const RV_SEARCH_DOWN = 'down';
-const rvOn = () => typeof kit !== 'undefined' && !!$('#rvCard');
+const rvOn = () => typeof kit !== 'undefined' && !!$('#rvSel');
 const rvShort = (r) => r.name.split(',')[0].trim();
-const rvCardOpen = () => rvOn() && !$('#rvCard').hidden;
+const rvCardOpen = () => rvOn() && !!window.rvSelect?.open(); // tabs/borders: the selection tool
 
 /** shSetMode(): the Rivers tab is entered or left. */
 function rvMode(m) {
   if (!rvOn()) return;
   $('#tab-shapes').classList.toggle('rv-on', m === 'rivers');
   rvs.del = null;
-  rvs.adding = false;
-  rvOpenSel(false);
-  const tool = $('#rvTool');
-  tool.hidden = m !== 'rivers';
 }
 /** Another card opens or closes: the selection card and the delete bar give way. */
 function rvResetFoot() {
   rvs.del = null;
-  if (sh.open) rvOpenSel(false);
+  if (sh.open) window.rvSelect?.close();
   shRenderAdd();
 }
 
@@ -43,7 +36,7 @@ function rvListState(rows, all) {
 $('#rvSel').addEventListener('click', (e) => {
   const id = e.target.closest('button')?.id;
   if (id === 'rvRetry') location.reload(); // the first load failed: places and layers are missing too
-  else if (id === 'rvEmptySel') rvToggleSel(true);
+  else if (id === 'rvEmptySel') window.rvSelect?.show(true);
   else if (id === 'rvReset') {
     $('#shQ').value = '';
     sh.modes.rivers.q = '';
@@ -53,131 +46,13 @@ $('#rvSel').addEventListener('click', (e) => {
   }
 });
 
-// ---- select rivers (s101) ----
-function rvOpenSel(on) {
-  if (!rvOn()) return;
-  const card = $('#rvCard');
-  if (card.hidden === !on) return;
-  card.hidden = !on;
-  card.open = on;
-  $('#rvTool').setAttribute('aria-pressed', String(on));
-  $('#tab-shapes').classList.toggle('rv-selecting', on);
-  if (!on && sh.boxOn) AHM.map.selectBox(false), (sh.boxOn = false);
-}
-function rvToggleSel(on) {
-  if (on) {
-    shLeaveAdding();
-    if (sh.open) shClose();
-  }
-  rvOpenSel(on);
-  if (on) rvRenderMode(true); // Rectangle | Area name opens on the rectangle (s101)
-  rvRenderSel();
-  rvRenderAreas();
-  shRenderList();
-  shRenderAdd();
-}
-$('#rvTool').addEventListener('click', () => rvToggleSel($('#rvCard').hidden));
-// the fold closed by its own header
-$('#rvCard').addEventListener('toggle', () => !$('#rvCard').open && !$('#rvCard').hidden && rvToggleSel(false));
-/** Rectangle | Area name. The rectangle tool itself is switched by shapes.js (#rvBox). */
-function rvRenderMode(rect = sh.boxOn || $('#rvBox').getAttribute('aria-pressed') === 'true') {
-  if (!rvOn()) return;
-  $('#rvBox').setAttribute('aria-pressed', String(rect));
-  $('#rvByArea').setAttribute('aria-pressed', String(!rect));
-  kit.show($('#rvRectPane'), rect);
-  kit.show($('#rvArea'), !rect);
-  kit.show($('#rvAreaRes'), !rect);
-  kit.show($('#rvInsideRow'), rect || $('#rvInside').checked); // a ticked box stays in sight: it applies to areas too
-  $('#rvRectHint').textContent = sh.boxOn ? 'Drag on the map: every river that touches the rectangle is added. Esc cancels.' : 'Press Rectangle, then drag on the map: every river that touches it is added.';
-}
-$('#rvBox').addEventListener('click', () => rvRenderMode(true));
-$('#rvByArea').addEventListener('click', () => {
-  if (sh.boxOn) AHM.map.selectBox(false), (sh.boxOn = false);
-  rvRenderMode(false);
-  $('#rvArea').focus();
-});
-function rvRenderAreas() {
-  if (!rvOn()) return;
-  kit.list($('#rvAreaRes'), rvAreaMatches($('#rvArea').value), 't-rv-area', (b, a) => {
-    kit.fill(b, { name: a.name, kind: a.kind.toLowerCase() });
-    b.dataset.area = a.id;
-    b.classList.toggle('btn-primary', sh.rpick === a.id);
-    b.setAttribute('aria-pressed', String(sh.rpick === a.id));
-  });
-}
-/** The selected rivers of the base map that are not saved under the same name yet. */
-function rvToAdd() {
-  const own = new Set(shapes.filter(isRiver).flatMap((s) => s.names.map((n) => norm(n.name))));
-  return [...sh.rsel].filter((id) => rvIsBase(id) && !own.has(norm(sh.rbase.get(id).name))).map((id) => sh.rbase.get(id));
-}
-function rvRenderSel() {
-  if (!rvOn()) return;
-  const all = rvSelection();
-  if (all.length <= RV_SEL_ROWS) rvs.allSel = false;
-  kit.list($('#rvSelList'), rvs.allSel ? all : all.slice(0, RV_SEL_ROWS), 't-rv-selrow', (li, r) => {
-    li.dataset.sid = r.id;
-    kit.fill(li, { name: r.name });
-    li.querySelector('b').title = r.name;
-    kit.show(li.querySelector('[data-base]'), r.base);
-    li.querySelector('[data-rvdel]').dataset.rvdel = r.id;
-    li.classList.toggle('rv-click', !r.base);
-  });
-  const rest = all.length - RV_SEL_ROWS;
-  kit.show($('#rvMore'), rest > 0);
-  $('#rvMore').textContent = rvs.allSel ? 'Show fewer' : `+ ${rest} more`;
-  $('#rvOnly').setAttribute('aria-pressed', String(sh.rOnly));
-  $('#rvOnly').title = sh.rOnly ? 'Show all rivers' : 'Show only these';
-  $('#rvOnly').setAttribute('aria-label', $('#rvOnly').title);
-  [$('#rvOnly'), $('#rvZoom'), $('#rvClear')].forEach((b) => (b.disabled = !all.length));
-  rvRenderMode();
-  rvRenderSelFoot();
-}
-$('#rvMore').addEventListener('click', () => {
-  rvs.allSel = !rvs.allSel;
-  rvRenderSel();
-});
-$('#rvInside').addEventListener('change', () => rvRenderMode());
-function rvRenderSelFoot() {
-  const n = rvToAdd().length;
-  window.bdFoot?.picked({
-    label: rvs.adding ? 'Adding…' : `Add ${n} river${n === 1 ? '' : 's'}`,
-    off: !n || rvs.adding,
-    hidden: !shCan(),
-  });
-}
-/** Saves the selected base-map rivers as rivers of this map (one shape each, the course simplified like an imported file). */
-async function rvAddSelected() {
-  const list = rvToAdd(),
-    lang = languages.some((l) => l.code === 'en') ? 'en' : languages[0].code;
-  if (!list.length || rvs.adding) return;
-  rvs.adding = true;
-  rvRenderSelFoot();
-  let n = 0;
-  try {
-    for (const r of list) {
-      await shCreate({ names: [{ lang, name: r.name.slice(0, 200) }], type: RIVER_TYPE_LIST[0], date_from: null, date_to: null, source: '', geometry: simplifyGeometry(r.geometry) });
-      sh.rsel.delete(r.id);
-      n++;
-    }
-  } catch (e) {
-    dialogs.toast(`Added ${n} of ${list.length} rivers. ${e.message}`, 'error');
-  }
-  rvs.adding = false;
-  await shReload();
-  rvSync();
-  if (n === list.length) {
-    dialogs.toast(`Added ${n} river${n === 1 ? '' : 's'}.`, 'ok');
-    rvToggleSel(false);
-  }
-}
-
 // ---- the footer and the add panel (s079, s103) ----
 /** The Rivers tab's part of shRenderAdd(): the add panel, or the pinned footer under the list. */
 function rvRenderAdd() {
   if (!rvOn()) return;
   if (sh.adding) {
     window.bdFoot?.clear();
-    rvOpenSel(false);
+    window.rvSelect?.close();
     if (!window.rvPanel) return; // ui.js is not there yet
     shView(window.rvPanel.panel());
     $('#shRvQ').value = sh.river.q;
@@ -193,7 +68,7 @@ function rvRenderAdd() {
     selecting,
     deleting: deleting ? { more: !!shapeVersions(river).length || layerNotes.some((n) => n.layer === river.id) } : null,
   });
-  if (selecting) rvRenderSelFoot();
+  if (selecting) window.rvSelect?.render();
 }
 /** The state of the search and what it found. */
 function rvRenderFind() {
@@ -301,11 +176,7 @@ $('#tab-shapes').addEventListener('click', (e) => {
   if (!b) return;
   const a = b.dataset.rvact,
     i = +(b.closest('li[data-i]') || { dataset: {} }).dataset.i;
-  if (a === 'addsel') rvAddSelected();
-  else if (a === 'selcancel') {
-    $('#rvClear').click();
-    rvToggleSel(false);
-  } else if (a === 'close') {
+  if (a === 'close') {
     shLeaveAdding();
     AHM.map.showPreview(null);
     shRenderAdd();

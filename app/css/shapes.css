@@ -265,7 +265,7 @@
 /* a river card open: the intro and the count line give way (s105, s107) */
 #side #tab-shapes.rv-on #bdMain:has(.bd-open) > .bd-countline, #side #tab-shapes.rv-on #bdMain:has(.bd-open) .rv-tool { display: none; }
 #side #tab-shapes.rv-on #bdMain:has(.bd-open) .bd-list { margin-top: 8px; }
-#side #tab-shapes.rv-selecting #bdMain > .bd-intro, #side #tab-shapes.rv-selecting .bd-list { display: none; }
+#side #tab-shapes:has(#rvCard:not([hidden])) #bdMain > .bd-intro, #side #tab-shapes:has(#rvCard:not([hidden])) .bd-list { display: none; }
 #side #tab-shapes.rv-on .bd-title { font-family: var(--rv-serif); line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #side #tab-shapes.rv-on .bd-sub { margin-top: 3px; line-height: 17px; }
 #side #tab-shapes.rv-on .bd-sub + .bd-sub { margin-top: 0; }

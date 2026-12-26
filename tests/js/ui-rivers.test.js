@@ -20,7 +20,7 @@ function markupIn(code) {
 /** Top-level functions of a source file: name -> text (a function ends at the first line that is only "}"). */
 function fnBodies(src) {
   const out = {};
-  for (const m of src.matchAll(/^(?:async )?function (\w+)\s*\(/gm)) out[m[1]] = src.slice(m.index, src.indexOf('\n}\n', m.index) + 3);
+  for (const m of src.matchAll(/^(?:export )?(?:async )?function (\w+)\s*\(/gm)) out[m[1]] = src.slice(m.index, src.indexOf('\n}\n', m.index) + 3);
   return out;
 }
 test('rivers (node): the guard itself finds markup built from strings', () => {
@@ -34,8 +34,9 @@ test('rivers (node): the guard itself finds markup built from strings', () => {
 });
 test('rivers (node): rivers.js and every rivers function of shapes.js build no markup from strings', () => {
   eq([], markupIn(read('app/js/sidebar/rivers.js')), 'rivers.js');
-  const fns = fnBodies(read('app/js/sidebar/shapes.js'));
-  const mine = Object.keys(fns).filter((n) => /^(rv|shRiver|shRenderRivers)/.test(n));
+  const moved = fnBodies(read('app/js/sidebar/tabs/borders/commands.js')); // the river selection left shapes.js (T-136)
+  const fns = { ...fnBodies(read('app/js/sidebar/shapes.js')), ...moved };
+  const mine = Object.keys(fns).filter((n) => /^(rv|shRiver|shRenderRivers)/.test(n) || n in moved);
   ok(mine.length >= 8, 'rivers functions found in shapes.js: ' + mine.join());
   const bad = {};
   for (const n of mine) if (markupIn(fns[n]).length) bad[n] = markupIn(fns[n]);
@@ -45,9 +46,11 @@ test('rivers (node): the markup is static, inside the two regions; the rivers sc
   const html = read('app/index.html');
   const tabR = html.slice(html.indexOf('<!-- ahm:region tab-rivers -->'), html.indexOf('<!-- /ahm:region tab-rivers -->'));
   const tpl = html.slice(html.indexOf('<!-- ahm:region tpl-rivers -->'), html.indexOf('<!-- /ahm:region tpl-rivers -->'));
-  ok(tabR.length > 500 && tpl.length > 500, 'both regions exist');
-  for (const id of ['rvSel', 'rvCard', 'rvBox', 'rvByArea', 'rvArea', 'rvAreaRes', 'rvCount', 'rvOnly', 'rvZoom', 'rvClear', 'rvSelList']) ok(tabR.includes(`id="${id}"`), '#' + id);
-  for (const id of ['t-rv-selrow', 't-rv-area']) ok(tpl.includes(`<template id="${id}">`), 'template ' + id);
+  const tool = read('app/js/sidebar/tabs/borders/view/RiverSelect.jsx'); // the selection tool is a view (T-136)
+  ok(tabR.length > 500 && (tpl + tool).length > 500, 'both regions exist');
+  ok(tabR.includes('id="rvSel"'), '#rvSel');
+  for (const id of ['rvTool', 'rvCard', 'rvBox', 'rvByArea', 'rvArea', 'rvAreaRes', 'rvCount', 'rvOnly', 'rvZoom', 'rvClear', 'rvSelList']) ok(tool.includes(`id="${id}"`), '#' + id);
+  for (const part of ['<For each={select().rows}', '<For each={select().areas}']) ok(tool.includes(part), 'the view renders ' + part);
   ok(!/<section/.test(tabR + tpl), 'no <section> in a template (tab() hides it)');
   ok(html.includes('<script src="js/sidebar/rivers.js"></script>') && html.indexOf('sidebar/shapes.js') < html.indexOf('sidebar/rivers.js'), 'rivers.js is loaded after shapes.js');
   const css = read('app/css/shapes.css'),
@@ -418,4 +421,156 @@ scenario('rivers (browser): modern CSS: support check, and the screen works with
   ok(/[1-9]/.test(sep), 'a divider is drawn between rows: ' + sep);
   await pg.click('#shAdd [data-shadd=open]');
   eq(true, await pg.evaluate(() => !!document.querySelector('#rvFindForm')), 'the add panel opens');
+});
+
+// ---- Select rivers (T-057), moved here from layers.test.js (T-136): the Rivers tab holds a selection; rectangle and area add to it ----
+const RV_BASE = { color: '#1e88e5', opacity: 1, width: 3, label: false, source: '', date_from: null, date_to: null };
+const river = (id, name, coordinates) => ({ ...RV_BASE, id, names: [{ lang: 'en', name }], type: 'waterway', geometry: { type: 'LineString', coordinates } });
+const square = (w, s, e, n) => ({ type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
+const SEL_SHAPES = [
+  river('r1', 'Debed', [[43.5, 41], [45.5, 41]]),
+  river('r2', 'Aghstev', [[47, 40], [48, 40]]),
+  river('r3', 'Arax', [[46, 39], [46.5, 39.5]]),
+  { ...RV_BASE, id: 'a1', names: [{ lang: 'en', name: 'Lori' }, { lang: 'ru', name: 'Лори' }], type: 'province', geometry: square(44, 40.5, 45, 41.5) },
+  { ...RV_BASE, id: 'a2', names: [{ lang: 'en', name: 'Syunik' }], type: 'province', geometry: square(45.5, 38.8, 46.8, 39.8) },
+];
+const ZANGU = { id: 'b:Zangu', name: 'Zangu', geometry: { type: 'MultiLineString', coordinates: [[[44.2, 41], [44.8, 41.2]]] } };
+const FAR = { id: 'b:Far', name: 'Far', geometry: { type: 'MultiLineString', coordinates: [[[60, 10], [61, 11]]] } };
+/** The Rivers tab with exactly these shapes; the map stand-in records what the tool asks of it. */
+const selection = async (pg, S, base = []) => {
+  await pg.goto(S.base + '/');
+  await pg.waitForTimeout(1200);
+  await pg.addStyleTag({ content: '.campaigns-badge { display: none !important; }' });
+  await pg.evaluate(() => { globalThis.AHM.map.showPreview = () => {}; tab('rivers'); });
+  await pg.evaluate(MAP);
+  await pg.evaluate(([list, rivers]) => {
+    const M = globalThis.AHM.map;
+    M.baseRivers = () => rivers;
+    M.fitTo = (corners) => globalThis.__rec.push(['fit', corners.length]);
+    M.setShapes = (fc) => globalThis.__rec.push(['set', fc.features.map((f) => f.properties.id)]);
+    shapes = list;
+    shRenderList();
+  }, [SEL_SHAPES, base]);
+};
+const last = (pg, kind) => pg.evaluate((k) => globalThis.__rec.filter((r) => r[0] === k).pop(), kind);
+const box = (pg, bbox) => pg.evaluate((b) => globalThis.AHM.emit('box:select', { bbox: b }), bbox);
+const count = (pg) => pg.locator('#rvCount').textContent();
+const chips = (pg) => pg.locator('#rvAreaRes [data-area]').evaluateAll((els) => els.map((e) => e.dataset.area));
+
+scenario('rivers (browser): select rivers: a rectangle adds the rivers that touch it, a second one keeps the first result, and the map gets the ids', async (pg, S) => {
+  await selection(pg, S);
+  await box(pg, [44, 40.5, 45, 41.5]);
+  eq(['hl', ['r1']], await last(pg, 'hl'));
+  const names = await pg.evaluate(() => rvSelection().map((r) => r.name));
+  ok(names.includes('Debed') && !names.includes('Arax'), names.join());
+  await box(pg, [45.9, 38.9, 46.6, 39.6]);
+  eq(['hl', ['r1', 'r3']], await last(pg, 'hl'), 'the earlier result is kept');
+  eq('2 selected', await count(pg));
+  await box(pg, [40, 10, 41, 11]);
+  eq('2 selected', await count(pg), 'a box with no river changes nothing');
+});
+
+scenario('rivers (browser): select rivers: "only fully inside" takes a river only when all of it is in the box', async (pg, S) => {
+  await selection(pg, S);
+  await pg.click('#rvTool');
+  await pg.check('#rvInside');
+  await box(pg, [44, 40.5, 46, 41.5]);
+  eq('0 selected', await count(pg), 'the river reaches out of the box on the west');
+  await box(pg, [43, 40.5, 46, 41.5]);
+  eq(['hl', ['r1']], await last(pg, 'hl'));
+});
+
+scenario('rivers (browser): select rivers: an area name finds the area; choosing it adds every river that crosses it', async (pg, S) => {
+  await selection(pg, S);
+  await pg.click('#rvTool');
+  await pg.click('#rvByArea');
+  await pg.fill('#rvArea', 'syun');
+  eq(['a2'], await chips(pg));
+  await pg.click('#rvAreaRes [data-area="a2"]');
+  eq(['hl', ['r3']], await last(pg, 'hl'));
+  eq('syun', await pg.locator('#rvArea').inputValue(), 'the field keeps the text, the chosen area is marked (frame s101)');
+  eq('true', await pg.locator('#rvAreaRes [data-area="a2"]').getAttribute('aria-pressed'));
+  ok(/1/.test(await pg.locator('#rvMsg').textContent()), await pg.locator('#rvMsg').textContent());
+  await pg.fill('#rvArea', 'Лори');
+  eq(['a1'], await chips(pg), 'a name in another language');
+});
+
+scenario('rivers (browser): select rivers: a cross removes one river, Clear removes all; the map follows', async (pg, S) => {
+  await selection(pg, S);
+  await box(pg, [40, 38, 50, 42]);
+  eq(['hl', ['r1', 'r2', 'r3']], await last(pg, 'hl'));
+  await pg.click('#rvTool');
+  await pg.click('#rvSelList li[data-sid="r2"] [data-rvdel]');
+  eq(['hl', ['r1', 'r3']], await last(pg, 'hl'));
+  await pg.click('#rvClear');
+  eq(['hl', []], await last(pg, 'hl'));
+  eq('0 selected', await count(pg));
+});
+
+scenario('rivers (browser): select rivers: "Show only these" gives the map only the selected rivers; the same button shows all again; Clear ends it', async (pg, S) => {
+  await selection(pg, S);
+  const sent = async () => (await last(pg, 'set'))[1].filter((id) => /^r/.test(id)).sort();
+  await box(pg, [44, 40.5, 45, 41.5]);
+  await pg.click('#rvTool');
+  await pg.click('#rvOnly');
+  eq(['r1'], await sent());
+  await pg.click('#rvOnly');
+  eq(['r1', 'r2', 'r3'], await sent());
+  await pg.click('#rvOnly');
+  eq(['r1'], await sent());
+  await pg.click('#rvClear');
+  eq(['r1', 'r2', 'r3'], await sent(), 'with nothing selected every river is shown');
+});
+
+scenario('rivers (browser): select rivers: Zoom to the selection fits the map to the selected rivers; the rectangle button starts and stops the tool', async (pg, S) => {
+  await selection(pg, S);
+  await box(pg, [44, 40.5, 45, 41.5]);
+  await pg.click('#rvTool');
+  await pg.click('#rvZoom');
+  eq(['fit', 2], await last(pg, 'fit'), 'the two corners of the box of the one river');
+  await pg.click('#rvBox');
+  eq(['box', true], await last(pg, 'box'));
+  await pg.click('#rvBox');
+  eq(['box', false], await last(pg, 'box'));
+  await pg.click('#rvBox');
+  await box(pg, [44, 40.5, 45, 41.5]);
+  await pg.click('#rvBox');
+  eq(['box', true], await last(pg, 'box'), 'after a box the button starts the tool again (the map ended it)');
+});
+
+scenario('rivers (browser): select rivers: the rivers of the base map that touch the rectangle are selected too, listed as "map", and sent to the map as b: ids', async (pg, S) => {
+  await selection(pg, S, [ZANGU, FAR]);
+  await box(pg, [44, 40.5, 45, 41.5]);
+  eq(['hl', ['r1', 'b:Zangu']], await last(pg, 'hl'), 'your rivers first, then the base-map ones');
+  eq('2 selected', await count(pg));
+  const list = await pg.evaluate(() => rvSelection());
+  ok(list.some((r) => r.name === 'Zangu' && r.base) && !list.some((r) => r.name === 'Far'), JSON.stringify(list));
+});
+
+scenario('rivers (browser): select rivers: an area adds the base-map rivers that cross it; "only fully inside" applies to them too; the message says they are only those in the view', async (pg, S) => {
+  await selection(pg, S, [ZANGU]);
+  await pg.click('#rvTool');
+  await pg.click('#rvByArea');
+  await pg.fill('#rvArea', 'lori');
+  await pg.click('#rvAreaRes [data-area="a1"]');
+  eq(['hl', ['r1', 'b:Zangu']], await last(pg, 'hl'));
+  ok(/in the view/.test(await pg.locator('#rvMsg').textContent()), await pg.locator('#rvMsg').textContent());
+  await pg.click('#rvClear');
+  await pg.click('#rvBox');
+  await pg.check('#rvInside');
+  await box(pg, [44.1, 40.9, 44.9, 41.3]);
+  eq(['hl', ['b:Zangu']], await last(pg, 'hl'), 'Zangu lies wholly inside this box, the Debed does not');
+});
+
+scenario('rivers (browser): select rivers: a base-map river can be removed, zoomed to, and Clear removes it', async (pg, S) => {
+  await selection(pg, S, [ZANGU]);
+  await box(pg, [44, 40.5, 45, 41.5]);
+  await pg.click('#rvTool');
+  await pg.click('#rvZoom');
+  eq(['fit', 4], await last(pg, 'fit'), 'two corners for each of the two rivers');
+  await pg.click('#rvSelList li[data-sid="b:Zangu"] [data-rvdel]');
+  eq(['hl', ['r1']], await last(pg, 'hl'));
+  await box(pg, [44, 40.5, 45, 41.5]);
+  await pg.click('#rvClear');
+  eq(['hl', []], await last(pg, 'hl'));
 });

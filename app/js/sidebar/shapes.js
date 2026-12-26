@@ -31,10 +31,6 @@ const sh = {
   hidden: new Set(), // shapes the person switched off in the list (this session only)
   geoQ: '',
   loaded: false, // the data has arrived (until then the list shows a loading skeleton)
-  rsel: new Set(), // the selected rivers (T-057), by id; this session only
-  rbase: new Map(), // the selected rivers of the base map: "b:<name>" -> { id, name, geometry }
-  rOnly: false, // "Show only these": the map draws only the selected rivers
-  boxOn: false, // the rectangle tool of the map is on
   river: { on: false, seen: false, q: '', lines: [], clicks: [], res: [], status: '', shown: new Set(), part: false, bad: null, msg: '', from: '' }, // rivers: the river lines found by name (only used for drawing and looking, never saved) and the clicks they were used for
 };
 const shCan = () => AHM_CONFIG.canEdit;
@@ -134,7 +130,7 @@ function shSetMode(m) {
   if (sh.draw) shCancelDraw(); // a drawing belongs to its tab: leaving the tab cancels it
   sh.modes[sh.mode].q = $('#shQ').value;
   sh.modes[sh.mode].open = sh.open; // each tab keeps its own open card
-  if (sh.boxOn) AHM.map.selectBox(false), (sh.boxOn = false), rvBoxBtn(); // the rectangle belongs to the Rivers tab
+  window.rvSelect?.leave(); // the rectangle belongs to the Rivers tab
   // an open form belongs to its tab: it waits there and comes back when the tab is entered again
   sh.park = sh.park || {};
   if (sh.form) {
@@ -184,7 +180,7 @@ function shRefresh() {
 function shPush() {
   const l = $('#lang').value,
     out = [];
-  [...shVisibleOf('borders'), ...shVisibleOf('rivers').filter((s) => !(sh.rOnly && sh.rsel.size) || sh.rsel.has(s.id))].filter((s) => !sh.hidden.has(s.id)).concat((window.rtVisible?.() ?? []).filter((s) => !rts.hidden.has(s.id))) // borders, rivers and routes (tabs/routes)
+  [...shVisibleOf('borders'), ...shVisibleOf('rivers').filter((s) => window.rvShows?.(s.id) ?? true)].filter((s) => !sh.hidden.has(s.id)).concat((window.rtVisible?.() ?? []).filter((s) => !rts.hidden.has(s.id))) // borders, rivers and routes (tabs/routes)
     .filter((s) => !(sh.draw && sh.draw.id === s.id) && window.rts?.draw?.id !== s.id) // the shape whose outline is being redrawn is drawn by the tool
     .sort((a, b) => bboxArea(shBox(b)) - bboxArea(shBox(a))) // big first: small shapes end on top
     .forEach((s) => {
@@ -756,90 +752,3 @@ function shSet(list) {
   sh.loaded = true; // the list leaves its loading skeleton at the next update()
   shRenderAdd();
 }
-
-// ---- select rivers (T-057): by a rectangle on the map or by the name of an area; the selection can be zoomed to, kept alone on the map ----
-const rvBoxBtn = () => typeof rvRenderMode === 'function' && rvRenderMode(); // rivers.js
-const rvIsBase = (id) => id.startsWith('b:');
-/** The ids of every river that touches `area` (a box or a geometry): the ones you added, then the rivers of the base map that are loaded in the view. */
-function rvFound(area) {
-  const mode = $('#rvInside').checked ? 'inside' : 'cross',
-    base = AHM.map.baseRivers(),
-    own = riversTouching(shapes.filter(isRiver), area, mode),
-    ids = riversTouching(base, area, mode);
-  ids.forEach((id) => sh.rbase.set(id, base.find((b) => b.id === id)));
-  return { ids: [...own, ...ids], base: ids.length };
-}
-/** The selected rivers by name: [{ id, name, base }]. */
-function rvSelection() {
-  const l = $('#lang').value;
-  return [...sh.rsel]
-    .map((id) => ({ id, base: rvIsBase(id), name: rvIsBase(id) ? sh.rbase.get(id).name : shapeName(shapeById(id), l) }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
-/** The areas offered for the text of the area field: [{ id, name, kind }]. */
-const rvAreaMatches = (q) =>
-  areasByName(shapes, q)
-    .slice(0, 8)
-    .map((a) => ({ id: a.id, name: shapeName(a, $('#lang').value), kind: shapeType(a.type).label }));
-function rvSync() {
-  [...sh.rsel].forEach((id) => (rvIsBase(id) ? sh.rbase.has(id) : shapeById(id)) || sh.rsel.delete(id)); // a river that was deleted leaves the selection
-  if (!sh.rsel.size) sh.rOnly = false;
-  $('#rvCount').textContent = sh.rsel.size + ' selected';
-  if (typeof rvRenderSel === 'function') rvRenderSel(); // rivers.js
-  AHM.map.highlightRivers([...sh.rsel].sort((a, b) => rvIsBase(a) - rvIsBase(b))); // your rivers first
-  shPush();
-}
-/** Adds the rivers found; says how many were new. */
-function rvAdd(found, what) {
-  const n = sh.rsel.size;
-  found.ids.forEach((id) => sh.rsel.add(id));
-  $('#rvMsg').textContent = `${sh.rsel.size - n} new of ${found.ids.length} rivers found${what ? ' for ' + what : ''}.${found.base ? ' Base-map rivers: only named ones loaded in the view; zoom to the area first.' : ''}`;
-  rvSync();
-}
-$('#rvBox').addEventListener('click', () => {
-  sh.boxOn = !sh.boxOn;
-  AHM.map.selectBox(sh.boxOn);
-  rvBoxBtn();
-});
-AHM.on('box:select', ({ bbox }) => {
-  sh.boxOn = false;
-  rvBoxBtn();
-  rvAdd(rvFound(bbox));
-});
-AHM.on('box:cancel', () => {
-  sh.boxOn = false;
-  rvBoxBtn();
-});
-$('#rvArea').addEventListener('input', () => {
-  sh.rpick = null;
-  if (typeof rvRenderAreas === 'function') rvRenderAreas();
-});
-$('#rvAreaRes').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-area]'),
-    a = b && shapeById(b.dataset.area);
-  if (!a) return;
-  sh.rpick = a.id; // the chosen chip stays marked (s101)
-  rvAdd(rvFound(a.geometry), shapeName(a, $('#lang').value));
-  if (typeof rvRenderAreas === 'function') rvRenderAreas();
-});
-$('#rvSelList').addEventListener('click', (e) => {
-  const x = e.target.closest('[data-rvdel]'),
-    li = e.target.closest('li[data-sid]');
-  if (x) (sh.rsel.delete(x.dataset.rvdel), rvSync());
-  else if (li && !rvIsBase(li.dataset.sid)) shOpen(li.dataset.sid, true);
-});
-$('#rvClear').addEventListener('click', () => {
-  sh.rsel.clear();
-  sh.rbase.clear();
-  $('#rvMsg').textContent = '';
-  sh.rpick = null;
-  rvSync();
-});
-$('#rvOnly').addEventListener('click', () => {
-  sh.rOnly = !sh.rOnly;
-  rvSync();
-});
-$('#rvZoom').addEventListener('click', () => {
-  const pts = [...sh.rsel].flatMap((id) => bboxCorners(rvIsBase(id) ? geomBBox(sh.rbase.get(id).geometry) : shBox(shapeById(id))));
-  if (pts.length) AHM.map.fitTo(pts);
-});

@@ -1,15 +1,12 @@
-// The pinned footer under the list. shapes.js and rivers.js give the facts and still read the clicks on #tab-shapes.
+// The pinned footer under the list. shapes.js and rivers.js give the facts and still read most clicks on #tab-shapes.
 import { createSignal, flush, Match, Switch } from 'solid-js';
+import { addSelected, cancelSelect } from '../commands.js';
+import { select } from '../store.js';
 
 const [foot, setFoot] = createSignal({ show: null });
-const [picked, setPicked] = createSignal({ label: '', off: true, hidden: true });
 
 export function showFoot(next) {
   setFoot(next);
-  flush();
-}
-export function showPicked(next) {
-  setPicked(next);
   flush();
 }
 
@@ -32,12 +29,13 @@ export const Foot = () => (
           class="btn btn-primary"
           data-rvact="addsel"
           data-can
-          disabled={picked().off}
-          hidden={picked().hidden}
+          disabled={select().add.off}
+          hidden={select().add.hidden}
+          onClick={addSelected}
         >
-          <output>{picked().label}</output>
+          <output>{select().add.label}</output>
         </button>
-        <button type="button" class="btn btn-neutral" data-rvact="selcancel">
+        <button type="button" class="btn btn-neutral" data-rvact="selcancel" onClick={cancelSelect}>
           Cancel
         </button>
       </div>
