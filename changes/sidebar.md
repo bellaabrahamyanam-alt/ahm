@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136 step 2: the Borders add panel is a view (branch refactor/t-136-list-machine)
+- What: tabs/borders/view/AddBorders.jsx replaces the template t-bd-add; the search results are part of it. The source check of ui-borders reads the view.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-26 T-136 step 2: chips and count are a view (branch refactor/t-136-list-machine)
 - What: type chips and count render from view/ListHead.jsx, which chips show is logic/chips.mjs; shRenderTypes is deleted.
 - Why: T-136, step 2.

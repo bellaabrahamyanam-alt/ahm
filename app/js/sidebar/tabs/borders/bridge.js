@@ -1,4 +1,4 @@
-// The names shapes.js calls. The add panel is rebuilt on every change, so the results mount into each new box.
+// The names shapes.js calls. The add panel is rebuilt on every change.
 import { asks } from '../../logic/rules.mjs';
 import { step } from '../../logic/machine.mjs';
 import { importFile, run } from './commands.js';
@@ -6,16 +6,10 @@ import { legacy } from './legacy.js';
 import { typeChips } from '../../logic/chips.mjs';
 import { borderTab, riverTab } from './logic/tab.mjs';
 
-export function bridgeBorders(mount, mountRows, showRows, parts, intro, head) {
-  let dispose = null;
+export function bridgeBorders(add, mountRows, showRows, parts, intro, head) {
   window.shMachine = { step, asks }; // Borders and Rivers keep their state in the machine of the list tabs
-  window.bdSearch = {
-    run,
-    mount(box) {
-      dispose?.();
-      dispose = mount(box);
-    },
-  };
+  window.bdSearch = { run };
+  window.bdAdd = add;
   window.bdImport = importFile;
   window.bdDraw = (tool) => parts.draw(legacy.drawModel(tool));
   window.bdForm = { build: (f) => legacy.form(f, parts), read: legacy.readForm };

@@ -706,10 +706,9 @@ function shRenderAdd() {
     shRenderRiversAdd(box);
   } else if (sh.adding) {
     box.textContent = '';
-    shView(searchFieldsIn(kit.tpl('t-bd-add')));
+    shView(window.bdAdd());
     $('#shGeoQ').value = sh.geoQ;
     searchFieldSync();
-    window.bdSearch?.mount($('#shGeoRes'));
   } else {
     shView(null);
     box.replaceChildren(kit.tpl('t-bd-addbtn'));

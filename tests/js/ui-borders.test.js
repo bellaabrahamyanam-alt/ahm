@@ -52,13 +52,14 @@ test('borders (node): no borders function builds markup from strings (list, card
 });
 test('borders (node): the templates and the static regions exist; the tab keeps its ids', () => {
   const html = read('app/index.html');
-  for (const id of ['t-sqmark', 't-bd-addbtn', 't-bd-add']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
+  for (const id of ['t-sqmark', 't-bd-addbtn']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
   const tab = html.slice(html.indexOf('<!-- ahm:region tab-borders -->'), html.indexOf('<!-- /ahm:region tab-borders -->'));
   for (const id of ['shIntro', 'shTypes', 'shCount', 'shFit', 'shList', 'shAdd', 'rvSel']) ok(tab.includes(`id="${id}"`), '#' + id);
   ok(/id="bdPanel"/.test(tab), 'the panel container');
   // both search fields are the shared field with its clear button (AGENTS.md: every search field is the shared one)
   ok(tab.includes('data-searchfield="shQ"'), 'the list search is the shared field');
-  ok(html.includes('data-searchfield="shGeoQ"') && !html.includes('bd-search'), 'the add view search is the shared field, no own copy');
+  const add = read('app/js/sidebar/tabs/borders/view/AddBorders.jsx');
+  ok(add.includes("searchField('shGeoQ'") && !add.includes('bd-search') && !html.includes('bd-search'), 'the add view search is the shared field, no own copy');
 });
 test('borders (node): shapes.css defines no class that daisyUI owns in the new (bd-) rules', () => {
   const css = read('app/css/shapes.css').slice(read('app/css/shapes.css').indexOf('Borders tab (bd-*)'));

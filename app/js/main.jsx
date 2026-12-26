@@ -8,9 +8,20 @@ import { ShapeRows, showRows } from './sidebar/view/ShapeRows.jsx';
 import { ShapeDraw } from './sidebar/view/ShapeDraw.jsx';
 import { ShapeBanner, ShapeFields } from './sidebar/view/ShapeForm.jsx';
 import { bridgeBorders } from './sidebar/tabs/borders/bridge.js';
-import { SearchResults } from './sidebar/tabs/borders/view/SearchResults.jsx';
+import { AddBorders } from './sidebar/tabs/borders/view/AddBorders.jsx';
 import { bridge } from './sidebar/tabs/routes/bridge.js';
 import { RoutesTab } from './sidebar/tabs/routes/index.jsx';
+
+/** Renders a panel that shapes.js places itself; the one before it is disposed. */
+let dropPanel = null;
+function addPanel() {
+  // the render root is the panel itself: Solid listens for clicks on the root, so it must go where the panel goes
+  const host = Object.assign(document.createElement('div'), { className: 'bd-view' });
+  dropPanel?.();
+  dropPanel = render(() => <AddBorders />, host);
+  flush();
+  return host;
+}
 
 /** Renders a part without reactive state and hands out its element. */
 function once(code) {
@@ -23,7 +34,7 @@ function once(code) {
 render(() => <Sidebar />, document.body.appendChild(document.createElement('div')));
 bridge((section) => render(() => <RoutesTab />, section));
 bridgeBorders(
-  (box) => render(() => <SearchResults />, box),
+  addPanel,
   (host) => render(() => <ShapeRows />, host),
   showRows,
   {
