@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136 step 2: the drawing panel follows its model (branch refactor/t-136-list-machine)
+- What: ShapeDraw read its model once; it now reads it in JSX. Found with a development build: no Solid diagnostics left in ui-borders, ui-rivers, ui-notes, ui-routes, ui-more, ui-layers.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-26 T-136 step 2: the list and card call handlers, not delegated listeners (branch refactor/t-136-list-machine)
 - What: rows, card tools, look controls, chips and the form footer call their handlers directly (rowEvents, card.on in tabs/borders/legacy.js); the delegated listeners of shapes.js are deleted, except the one that stops form submits.
 - Why: T-136, step 2.
