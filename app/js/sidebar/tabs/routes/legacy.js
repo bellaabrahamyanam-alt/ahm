@@ -77,65 +77,45 @@ function row(s, open, hidden, onLayer) {
   };
 }
 
-/** The frame of the form around its fields, with the shared builders filled in. */
-function frame(f, m, pend, body) {
-  const l = lang(),
-    stops = pend ? stopsOf(pend.ids) : [],
-    ends = stops.length > 1 ? `${name(stops[0])} – ${name(stops.at(-1))}` : '',
-    names = f.names?.length ? f.names : [{ lang: l || 'en', name: ends }],
-    type = f.type || 'trade',
-    form = fields.form(m.title, { save: m.save, cancel: pend ? 'Discard' : 'Cancel' }),
-    part = (sel) => body.querySelector(sel),
-    bar = form.querySelector('.ahm-pin'),
-    cancel = bar.querySelector('[data-act="cancel"]');
-  form.id = 'rtForm';
-  cancel.classList.remove('btn-soft');
-  bar.querySelector('[data-act="save"]').dataset.rtact = 'save';
-  cancel.dataset.rtact = 'cancel';
-  if (pend) cancel.before(kit.tpl('t-rt-back'));
-  bar.classList.toggle('ahm-pin-three', !!pend);
-  form.querySelector('[data-body]').append(body);
-  let node = form;
-  if (f.id) {
-    node = kit.tpl('t-editcard');
-    kit.fill(node, { title: shapeName(f, l), sub: [shapeType(f.type).label, m.km].filter(Boolean).join(' · ') });
-    node.querySelector('[data-icon]').append(shIconNode(f.type, 'line'));
-    node.querySelector('[data-slot]').append(form);
-  }
-  fields.nameList(part('#rtNames'), languages, names);
+/** The pills of the route types, each with the mark of its colour. */
+function typePills(type) {
   const pills = fields.typePills(
-      ROUTE_TYPE_LIST.map((t) => ({ code: t, name: SHAPE_TYPES[t].label })),
-      type
-    ),
-    two = part('#rtTwo');
+    ROUTE_TYPE_LIST.map((t) => ({ code: t, name: SHAPE_TYPES[t].label })),
+    type
+  );
   pills._pills.forEach((b) => {
     const ico = kit.tpl('t-rt-typeico');
     ico.style.setProperty('--c', shapeType(b.dataset.code).color);
     b.prepend(ico);
   });
-  part('[data-type]').append(pills);
-  two.checked = f.id || f.prevId ? !!f.twoway : !!SHAPE_TYPES[type].twoway;
-  two.onchange = () => (two.dataset.touched = '1'); // the person chose: the type no longer sets it
-  pills.addEventListener('change', () => {
-    if (!two.dataset.touched) two.checked = !!SHAPE_TYPES[pills.dataset.value].twoway;
-  });
-  part('[data-from]').append(fields.date(f.date_from || null));
-  part('[data-to]').append(fields.date(f.date_to || null));
-  return node;
+  return pills;
 }
 
+/** What the form of a route shows: words, flags and the builders of the shared widgets. */
 function formModel(f, pend) {
   const l = lang(),
     prev = f.prevId && shapeById(f.prevId),
     km = lengthText(pend ? lineKm(pend.coords) : geomLengthKm(f.geometry)),
     ids = pend ? pend.ids : vertexIds(coordsOf(f), places),
+    stops = pend ? stopsOf(pend.ids) : [],
+    ends = stops.length > 1 ? `${name(stops[0])} – ${name(stops.at(-1))}` : '',
+    names = f.names?.length ? f.names : [{ lang: l || 'en', name: ends }],
+    type = f.type || 'trade',
     steps = [];
   // a run of free points is one "free point" chip
   ids.forEach((id) => (steps.length && steps.at(-1) === id) || steps.push(id));
-  const m = {
+  return {
     title: f.id ? 'Edit route' : prev ? `New version of “${shapeName(prev, l)}”` : 'Save the route',
     save: f.id ? 'Save' : prev ? 'Save version' : 'Save route',
-    km,
+    cancel: pend ? 'Discard' : 'Cancel',
+    back: !!pend,
+    head: f.id
+      ? {
+          title: shapeName(f, l),
+          sub: [shapeType(f.type).label, km].filter(Boolean).join(' · '),
+          icon: () => shIconNode(f.type, 'line'),
+        }
+      : null,
     sub: pend ? `${km} · ${pend.coords.length} points. Places are matched from the ends.` : km,
     vnote: prev
       ? `The path you just drew is saved as a new version of the same route. “${shapeWhen(prev) || 'no dates'}” stays as it is. Give the dates of the new one; names, type and direction are taken over, change them if they differ.`
@@ -145,9 +125,13 @@ function formModel(f, pend) {
     chain: ids.some(Boolean)
       ? steps.flatMap((id, i) => [...(i ? [{ sep: true }] : []), id ? { pid: id, label: name(id) } : {}])
       : [],
+    twoway: f.id || f.prevId ? !!f.twoway : !!SHAPE_TYPES[type].twoway,
+    twowayOf: (code) => !!SHAPE_TYPES[code].twoway,
+    names: (host) => fields.nameList(host, languages, names),
+    types: () => typePills(type),
+    from: () => fields.date(f.date_from || null),
+    to: () => fields.date(f.date_to || null),
   };
-  m.frame = (body) => frame(f, m, pend, body);
-  return m;
 }
 
 export const legacy = {

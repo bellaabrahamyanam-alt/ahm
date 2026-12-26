@@ -365,6 +365,36 @@ scenario('ui-routes browser: save form: banner, places, both ways, Back to the m
   eq(4, b.geometry.coordinates.length);
 });
 
+scenario('ui-routes browser: save form: "both ways" follows the type until the person sets it; Save waits for the answer', async (pg) => {
+  await pg.click('[data-rtadd="new"]');
+  await draw(pg, 4);
+  await pg.click('#rtFinish');
+  await pg.waitForSelector('#rtForm');
+  const pick = (code) =>
+    pg.evaluate((c) => {
+      const row = document.querySelector('#rtForm [data-type] [data-code="' + c + '"]');
+      row.hidden = false; // a pill that does not fit is in the "+N" menu
+      row.click();
+    }, code);
+  await pick('military');
+  ok(!(await pg.isChecked('#rtTwo')), 'a march runs one way');
+  await pick('road');
+  ok(await pg.isChecked('#rtTwo'), 'a road runs both ways');
+  await pg.click('#rtTwo');
+  await pick('trade');
+  ok(!(await pg.isChecked('#rtTwo')), 'what the person set stays');
+  await pg.fill('#rtNames .ahm-name input[type="text"]', 'Salt road');
+  await pg.evaluate(() => {
+    window.__fetch = window.fetch;
+    window.fetch = () => new Promise((done) => (window.__answer = () => done({ ok: false, status: 500, json: async () => ({ error: 'disk full' }) })));
+  });
+  await pg.click('#rtForm [data-rtact="save"]');
+  await pg.waitForFunction(() => !!window.__answer);
+  ok(await pg.isDisabled('#rtForm [data-rtact="save"]'), 'disabled while it saves');
+  await pg.evaluate(() => window.__answer());
+  await pg.waitForSelector('#rtForm [data-rtact="save"]:not([disabled])');
+});
+
 scenario('ui-routes browser: a save error stays on the form', async (pg) => {
   await pg.click('[data-rtadd="new"]');
   await draw(pg, 4);

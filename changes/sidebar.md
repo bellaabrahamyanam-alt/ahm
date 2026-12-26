@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B): the route form is one reactive view
+- What: RouteForm.jsx renders the form, its head and pinned buttons; "both ways" and the busy Save button are signals. legacy.js no longer edits a cloned frame; template t-rt-back is gone.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes` (new scenario "both ways follows the type").
+
 ## 2026-12-27 T-136 Routes (agent B): the error line of the card and form is reactive; edit-form errors show again
 - What: the error text is a signal that RouteCard.jsx and RouteForm.jsx render (commands.say). Fixed: a save error while editing a route was written into the hidden card (the first #rtErr), so the form showed nothing.
 - Why: T-136, "the technique" of docs/15.

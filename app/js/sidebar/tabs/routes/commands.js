@@ -9,7 +9,7 @@ import { findView } from './logic/finder.mjs';
 import { routeKind } from './logic/kind.mjs';
 import { placeFor, stopsOf } from './logic/route.mjs';
 import { screen } from './logic/screen.mjs';
-import { found, setEnds, setError, setForm, setFound, setPanel, setPlaceNames, setProblem, setRows, setShown, setView } from './store.js';
+import { found, setBusy, setEnds, setError, setForm, setFound, setPanel, setPlaceNames, setProblem, setRows, setShown, setView } from './store.js';
 
 // What the tab is doing is one value of the machine (docs/15). These two hold what the value cannot: the fields of
 // the open form and the drawing tool.
@@ -337,17 +337,23 @@ export function cardTool(act, button) {
 function openForm(f) {
   fields = f;
   setProblem('');
+  setBusy(false);
   setForm(legacy.formModel(f, f.id ? null : rts.state.pending));
   legacy.tab();
   renderList();
 }
 
-async function save(button) {
+function saving(on) {
+  setBusy(on);
+  flush();
+}
+
+async function save() {
   const f = rts.form;
   say();
   try {
     const input = legacy.readForm();
-    button.disabled = true;
+    saving(true);
     if (f.id) {
       await legacy.save(body(legacy.get(f.id), input));
       send('save', { id: f.id });
@@ -371,7 +377,7 @@ async function save(button) {
       prev && legacy.closePrevious() ? { prev, end: legacy.dayBefore(prev, input.date_from) } : null
     );
   } catch (e) {
-    button.disabled = false;
+    saving(false);
     say(e.message);
   }
 }
@@ -415,7 +421,7 @@ export function formClick(target) {
   const button = target.closest('[data-rtact]');
   if (!button) return;
   const act = button.dataset.rtact;
-  if (act === 'save') save(button);
+  if (act === 'save') save();
   else if (act === 'cancel') discardForm();
   else if (act === 'back') {
     const prevId = rts.form?.prevId;
