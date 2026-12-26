@@ -3,6 +3,7 @@
 import { For } from 'solid-js';
 import { can } from '../../../logic/rules.mjs';
 import { Icon } from '../../../view/Icon.jsx';
+import { problem } from '../store.js';
 import { cardTool, lookChange, lookInput, openRoute, showPlace } from '../commands.js';
 import { routeKind } from '../logic/kind.mjs';
 
@@ -132,9 +133,9 @@ export function RouteCard(props) {
         </a>{' '}
         (ODbL), via OSRM. Edit the path to match the historical one.
       </p>
-      <div class="alert alert-error alert-soft rt-alert" role="alert" hidden>
+      <div class="alert alert-error alert-soft rt-alert" role="alert" hidden={!problem()}>
         <Icon class="mr-i" href="#mr-alert" />
-        <span id="rtErr" />
+        <span id="rtErr">{problem()}</span>
       </div>
     </div>
   );

@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B): the error line of the card and form is reactive; edit-form errors show again
+- What: the error text is a signal that RouteCard.jsx and RouteForm.jsx render (commands.say). Fixed: a save error while editing a route was written into the hidden card (the first #rtErr), so the form showed nothing.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes` (new scenario "a save error of an edit stays on the edit form").
+
 ## 2026-12-27 T-136 Routes (agent B): finder inputs and place list are reactive
 - What: PathFinder.jsx renders the datalist and sets its inputs through a signal (commands.putEnds, find); the DOM writes of the inputs and of legacy.keys and the template t-rt-opt are gone. places.js still writes #rtFrom directly, so the commands take the input texts before they redraw.
 - Why: T-136, "the technique" of docs/15.

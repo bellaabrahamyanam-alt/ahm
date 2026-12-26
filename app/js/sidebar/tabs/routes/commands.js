@@ -9,7 +9,7 @@ import { findView } from './logic/finder.mjs';
 import { routeKind } from './logic/kind.mjs';
 import { placeFor, stopsOf } from './logic/route.mjs';
 import { screen } from './logic/screen.mjs';
-import { found, setEnds, setError, setForm, setFound, setPanel, setPlaceNames, setRows, setShown, setView } from './store.js';
+import { found, setEnds, setError, setForm, setFound, setPanel, setPlaceNames, setProblem, setRows, setShown, setView } from './store.js';
 
 // What the tab is doing is one value of the machine (docs/15). These two hold what the value cannot: the fields of
 // the open form and the drawing tool.
@@ -137,6 +137,7 @@ export function renderList() {
     rows = card && !shown.includes(card) ? [card, ...shown] : shown,
     loaded = legacy.loaded();
   keys();
+  if (!rts.form) setProblem(''); // the card is made anew
   setRows(loaded ? rows.map((r) => legacy.row(r, r === card, rts.hidden, changeLayer)) : []);
   setShown(loaded && !rts.loadError && !!all.length && !card);
   flush();
@@ -229,12 +230,20 @@ export function close() {
 }
 export const toggle = (id) => (rts.open === id ? close() : open(id));
 
+/** The error line of the open card or form; without one the message goes to a toast. */
+function say(message = '') {
+  if (rts.form || current()) {
+    setProblem(message);
+    flush();
+  } else if (message) legacy.toast(message);
+}
+
 /** Runs a server write; a refusal is shown in the card. */
 async function guarded(write) {
   try {
     await write();
   } catch (e) {
-    legacy.error(e.message);
+    say(e.message);
   }
 }
 
@@ -253,13 +262,13 @@ async function setStyle(route, patch) {
   setTimeout(() => preview(route.id, null), 500);
   try {
     await legacy.save(body(route));
-    legacy.error('');
+    say();
     if ('twoway' in patch) renderView();
   } catch (e) {
     Object.assign(route, old);
     legacy.push();
     renderView();
-    legacy.error(e.message);
+    say(e.message);
   }
 }
 
@@ -327,6 +336,7 @@ export function cardTool(act, button) {
 /** f: a route being edited ({ id, ... }) or { id: null } for the line just drawn (the state's pending). */
 function openForm(f) {
   fields = f;
+  setProblem('');
   setForm(legacy.formModel(f, f.id ? null : rts.state.pending));
   legacy.tab();
   renderList();
@@ -334,7 +344,7 @@ function openForm(f) {
 
 async function save(button) {
   const f = rts.form;
-  legacy.error('');
+  say();
   try {
     const input = legacy.readForm();
     button.disabled = true;
@@ -362,7 +372,7 @@ async function save(button) {
     );
   } catch (e) {
     button.disabled = false;
-    legacy.error(e.message);
+    say(e.message);
   }
 }
 
@@ -490,7 +500,7 @@ export async function finishDraw() {
   }
   await legacy.published.reload();
   open(d.id);
-  if (failed) legacy.error(failed);
+  if (failed) say(failed);
 }
 
 export async function cancelDraw() {

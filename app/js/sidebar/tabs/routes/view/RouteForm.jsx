@@ -1,6 +1,7 @@
 // The fields of the route form. The frame (header, pinned buttons) and the shared field builders come with the model.
 import { For } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
+import { problem } from '../store.js';
 import { addName, showPlace } from '../commands.js';
 
 const Cap = (props) => <h4 class="mr-cap">{props.text}</h4>;
@@ -74,9 +75,9 @@ export function RouteForm(props) {
         <input type="checkbox" id="rtClosePrev" class="checkbox checkbox-primary checkbox-sm" checked />
         <span>End the previous version the day before</span>
       </label>
-      <div class="alert alert-error alert-soft rt-alert" role="alert" hidden>
+      <div class="alert alert-error alert-soft rt-alert" role="alert" hidden={!problem()}>
         <Icon class="mr-i" href="#mr-alert" />
-        <span id="rtErr" />
+        <span id="rtErr">{problem()}</span>
       </div>
     </div>
   );

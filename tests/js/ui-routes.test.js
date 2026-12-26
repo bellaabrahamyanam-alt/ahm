@@ -378,6 +378,26 @@ scenario('ui-routes browser: a save error stays on the form', async (pg) => {
   ok(!(await pg.isDisabled('#rtForm [data-rtact="save"]')), 'can try again');
 });
 
+scenario('ui-routes browser: a save error of an edit stays on the edit form; a new card or form starts without it', async (pg) => {
+  await pg.evaluate(() => rtOpen('mt'));
+  await pg.click('#rtList li.rt-open [data-rtact="edit"]');
+  await pg.evaluate(() => {
+    window.__fetch = window.fetch;
+    window.fetch = async () => ({ ok: false, status: 500, json: async () => ({ error: 'disk full' }) });
+  });
+  await pg.click('#rtForm [data-rtact="save"]');
+  await pg.waitForSelector('#rtFormView [role="alert"]:visible', { timeout: 3000 });
+  ok(/disk full/.test(await text(pg, '#rtFormView [role="alert"]:visible')), 'message on the form');
+  await pg.click('#rtForm [data-rtact="cancel"]');
+  eq(0, await pg.locator('#tab-routes .rt-alert[role="alert"]:visible').count(), 'the card starts clean');
+  await pg.click('#rtList li.rt-open [data-rtact="reverse"]');
+  await pg.waitForSelector('#rtList li.rt-open [role="alert"]:visible');
+  ok(/disk full/.test(await text(pg, '#rtList li.rt-open [role="alert"]:visible')), 'message on the card');
+  await pg.evaluate(() => (window.fetch = window.__fetch));
+  await pg.click('#rtList li.rt-open [data-rtact="edit"]');
+  eq(0, await pg.locator('#tab-routes .rt-alert[role="alert"]:visible').count(), 'the form starts clean');
+});
+
 scenario('ui-routes browser: states: nothing yet, loading, could not load and Try again', async (pg) => {
   await pg.evaluate(() => {
     sh.loaded = false;

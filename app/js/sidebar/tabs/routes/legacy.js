@@ -198,13 +198,7 @@ export const legacy = {
     if (input.id === 'rtOp') $('#rtOpVal').value = Math.round(input.value * 100) + '%';
     if (input.id === 'rtWidth') $('#rtWidthVal').value = Number(input.value) + ' px';
   },
-  /** The error line of the open card or form; without one the message goes to a toast. */
-  error: (m) => {
-    const el = $('#rtErr');
-    if (!el || !el.parentElement) return m && dialogs.toast(m, 'error');
-    el.textContent = m || '';
-    el.parentElement.hidden = !m;
-  },
+  toast: (m) => dialogs.toast(m, 'error'),
   restart: () => location.reload(),
   /** Calls through the published name, as before: the browser tests put their own reload there. */
   published: { reload: () => window.rtReload() },
