@@ -1,4 +1,5 @@
 // The panel while a part of a river is drawn. rivers.js gives the facts; shapes.js reads the clicks.
+import { discard, finish, follow, undo } from '../panel.commands.js';
 import { createSignal, flush, For } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
 import { riverGuide } from '../logic/guide.mjs';
@@ -36,7 +37,7 @@ export const RiverGuide = () => (
     </ol>
     <label class="rv-swr">
       <span>Follow the river between my points</span>
-      <input type="checkbox" id="shRiverOn" class="toggle toggle-primary mr-tg" checked={guide().follow} />
+      <input type="checkbox" id="shRiverOn" onChange={(e) => follow(e.target.checked)} class="toggle toggle-primary mr-tg" checked={guide().follow} />
     </label>
     <div id="rvDrawErr" class="rv-errb" role="alert" hidden={!guide().error}>
       <Icon class="mr-i" href="#bd-info" />
@@ -44,7 +45,7 @@ export const RiverGuide = () => (
     </div>
     <p id="shRiverMsg" class="ahm-sr" role="status" />
     <div class="rv-row">
-      <button type="button" class="btn btn-neutral rv-sm" data-shadd="undo" disabled={!guide().canUndo}>
+      <button type="button" class="btn btn-neutral rv-sm" data-shadd="undo" onClick={undo} disabled={!guide().canUndo}>
         <Icon class="mr-i" href="#bd-undo" />
         Undo
       </button>
@@ -53,10 +54,10 @@ export const RiverGuide = () => (
       </button>
     </div>
     <div class="ahm-pin">
-      <button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish" disabled={!guide().canFinish}>
+      <button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish" onClick={finish} disabled={!guide().canFinish}>
         Finish
       </button>
-      <button type="button" class="btn btn-neutral" data-shadd="canceldraw">
+      <button type="button" class="btn btn-neutral" data-shadd="canceldraw" onClick={discard}>
         Cancel
       </button>
     </div>

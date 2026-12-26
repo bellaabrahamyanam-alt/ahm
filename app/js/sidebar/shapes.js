@@ -706,32 +706,6 @@ async function shCreate(body) {
   const d = shapeDefaults(body.type, shapeKind(body.geometry));
   return (await postJSON(shUrl().shapeSave, { ...d, ...body })).id;
 }
-$('#tab-shapes').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-shadd]');
-  if (!b) return;
-  const a = b.dataset.shadd;
-  if (a === 'open') shSend('add'), shRenderAdd();
-  else if (a === 'closeadd') shLeaveAdding(), AHM.map.showPreview(null), shRenderAdd();
-  else if (a === 'search') window.bdSearch?.run($('#shGeoQ').value);
-  else if (a === 'riverfind') shRiverFind($('#shRiverQ').value);
-  else if (a === 'drawarea') shStartDraw('area');
-  else if (a === 'drawline') shStartDraw('line');
-  else if (a === 'import') $('#shFile').click();
-  else if (a === 'undo') sh.draw.ctl.undo();
-  else if (a === 'finish') shFinishDraw();
-  else if (a === 'canceldraw') shDiscard();
-});
-$('#tab-shapes').addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter') return;
-  if (e.target.id === 'shGeoQ') window.bdSearch?.run(e.target.value);
-  else if (e.target.id === 'shRiverQ') e.stopPropagation(), shRiverFind(e.target.value);
-});
-$('#tab-shapes').addEventListener('change', (e) => {
-  if (e.target.id === 'shRiverOn') (sh.river.on = e.target.checked), shRenderAdd();
-  if (e.target.id === 'shFile' && e.target.files[0]) window.bdImport?.(e.target.files[0]);
-  if (e.target.id === 'shFile') e.target.value = '';
-});
-
 /** Called once the data is loaded. */
 function shSet(list) {
   shapes = list;

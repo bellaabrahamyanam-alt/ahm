@@ -1,4 +1,5 @@
 // The pinned footer under the list. shapes.js and rivers.js give the facts and still read most clicks on #tab-shapes.
+import { open } from '../panel.commands.js';
 import { createSignal, flush, Match, Switch } from 'solid-js';
 import { addSelected, cancelSelect } from '../commands.js';
 import { select } from '../store.js';
@@ -15,7 +16,7 @@ export const Foot = () => (
   <Switch>
     <Match when={foot().show === 'add'}>
       <div class="ahm-pin">
-        <button type="button" class="btn btn-primary" data-shadd="open">
+        <button type="button" class="btn btn-primary" data-shadd="open" onClick={open}>
           <svg class="mr-i" aria-hidden="true" hidden={!foot().plus}>
             <use href="#mr-plus" />
           </svg>{' '}

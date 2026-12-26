@@ -305,3 +305,31 @@ export const river = {
     }
   },
 };
+
+/** What the commands of the add and drawing panels take from the classic scripts. */
+export const panel = {
+  open() {
+    shSend('add');
+    shRenderAdd();
+  },
+  close() {
+    shLeaveAdding();
+    shRenderAdd();
+  },
+  search: () => window.bdSearch.run(document.getElementById('shGeoQ').value),
+  searchRiver: () => shRiverFind(document.getElementById('shRiverQ').value),
+  follow(on) {
+    sh.river.on = on;
+    shRenderAdd();
+  },
+  drawArea: () => shStartDraw('area'),
+  drawLine: () => shStartDraw('line'),
+  pickFile: () => document.getElementById('shFile').click(),
+  takeFile(input) {
+    if (input.files[0]) window.bdImport(input.files[0]);
+    input.value = '';
+  },
+  undo: () => sh.draw.ctl.undo(),
+  finish: () => shFinishDraw(),
+  discard: () => shDiscard(),
+};

@@ -1,4 +1,5 @@
 // The add panel of Rivers: find a river by name, or draw freehand, or import. the buttons call river.commands.js.
+import { pickFile, takeFile } from '../panel.commands.js';
 import { Message } from './Message.jsx';
 import { draw, find as search, leave, retry, show, unshow } from '../river.commands.js';
 import { createSignal, flush, For } from 'solid-js';
@@ -137,12 +138,12 @@ export function AddRiver() {
             <Icon class="mr-i" href="#rv-pen" />
             Draw freehand
           </button>
-          <button type="button" class="btn btn-neutral" data-shadd="import" title="Import a GeoJSON file">
+          <button type="button" class="btn btn-neutral" data-shadd="import" onClick={pickFile} title="Import a GeoJSON file">
             <Icon class="mr-i" href="#mr-upload" />
             Import file
           </button>
         </div>
-        <input type="file" id="shFile" accept=".geojson,.json" hidden />
+        <input type="file" id="shFile" onChange={(e) => takeFile(e.target)} accept=".geojson,.json" hidden />
       </div>
       <p id="rvViewOnly" class="rv-lock" hidden={find().can}>
         <Icon class="mr-i" href="#mr-lock" />

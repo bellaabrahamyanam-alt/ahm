@@ -35,12 +35,12 @@ export function ShapeDraw(props) {
       </p>
       <div data-river hidden={!m.river}>
         <label class="mr-row">
-          <input type="checkbox" id="shRiverOn" class="checkbox checkbox-sm checkbox-primary" checked={m.follow} />
+          <input type="checkbox" id="shRiverOn" onChange={(e) => props.on.follow(e.target.checked)} class="checkbox checkbox-sm checkbox-primary" checked={m.follow} />
           <span>Follow a river between the points I click</span>
         </label>
         <div class="mr-row" data-riverq hidden={!m.follow}>
-          <input type="text" id="shRiverQ" class="input mr-grow" placeholder="River name, e.g. Araks" value={m.query} />
-          <button type="button" class="btn btn-sm btn-neutral" data-shadd="riverfind">
+          <input type="text" id="shRiverQ" onKeyDown={props.on.onEnter(props.on.searchRiver)} class="input mr-grow" placeholder="River name, e.g. Araks" value={m.query} />
+          <button type="button" class="btn btn-sm btn-neutral" data-shadd="riverfind" onClick={props.on.searchRiver}>
             Find
           </button>
         </div>
@@ -53,17 +53,17 @@ export function ShapeDraw(props) {
         <span data-bind="err">{status().error}</span>
       </div>
       <div>
-        <button type="button" class="btn btn-neutral btn-sm" data-shadd="undo">
+        <button type="button" class="btn btn-neutral btn-sm" data-shadd="undo" onClick={props.on.undo}>
           <Icon class="mr-i" href="#bd-undo" /> Undo
         </button>
       </div>
       {props.message}
       <div class="ahm-pin">
         <div class="mr-bar2">
-          <button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish" disabled={!status().done}>
+          <button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish" onClick={props.on.finish} disabled={!status().done}>
             {m.finish}
           </button>
-          <button type="button" class="btn btn-neutral" data-shadd="canceldraw">
+          <button type="button" class="btn btn-neutral" data-shadd="canceldraw" onClick={props.on.discard}>
             Cancel
           </button>
         </div>

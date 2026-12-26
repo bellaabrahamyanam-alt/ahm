@@ -1,6 +1,7 @@
 // The one panel over the list of Borders and Rivers: the state picks what is in it (logic/panel.mjs).
 import { createSignal, flush, Match, Switch } from 'solid-js';
 import { ShapeDraw } from '../../../view/ShapeDraw.jsx';
+import * as commands from '../panel.commands.js';
 import { AddBorders } from './AddBorders.jsx';
 import { AddRiver } from './AddRiver.jsx';
 import { Message, showMessage } from './Message.jsx';
@@ -25,7 +26,7 @@ export const Panel = () => (
       <AddRiver />
     </Match>
     <Match when={shown()?.name === 'draw'}>
-      <ShapeDraw model={shown().model} message={<Message class="mr-err" role="alert" />} />
+      <ShapeDraw on={commands} model={shown().model} message={<Message class="mr-err" role="alert" />} />
     </Match>
     <Match when={shown()?.name === 'guide'}>
       <RiverGuide />
