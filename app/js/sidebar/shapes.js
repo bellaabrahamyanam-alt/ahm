@@ -217,38 +217,36 @@ function shRenderList() {
     typed = $('#shQ') ? $('#shQ').value : sh.modes[sh.mode].q, // the field is the truth: modes[].q is only written when the tab is left
     rows = shVisible(),
     all = shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).length,
-    ul = $('#shList'),
     rv = sh.mode === 'rivers' && typeof rvListState === 'function';
   shRenderTypes();
   kit.fill($('#shCount'), { n: rows.length, rest: 'of ' + all + ' ' + shWord() });
   if (rv) rvListState(rows.length, all); // rivers.js: its own empty, loading, error and no-result states
   if (!sh.loaded || !rows.length) {
-    if (rv) return ul.replaceChildren();
-    const li = document.createElement('li');
-    kit.state(li, sh.loaded ? 'empty' : 'loading', !sh.loaded ? 'Loading…' : all ? `No ${shWord()} match. Try fewer filters.` : `No ${shWord()} yet.`);
-    ul.replaceChildren(li);
+    const text = !sh.loaded ? 'Loading…' : all ? `No ${shWord()} match. Try fewer filters.` : `No ${shWord()} yet.`;
+    window.shList?.render({ rows: [], status: rv ? null : { kind: sh.loaded ? 'empty' : 'loading', text } });
     return;
   }
-  ul.replaceChildren(
-    ...rows.map((s) => {
-      const t = shapeType(s.type),
-        when = shapeWhen(s),
-        also = nameMatch(s, typed, l), // an old name found by the search (T-043)
-        li = kit.tpl('t-bd-row');
-      li.dataset.sid = s.id;
-      li.querySelector('[data-icon]').append(shIconNode(s.type, shapeKind(s.geometry) === 'area' ? 'area' : 'line'));
-      li.querySelector('[data-icon]').title = t.label;
-      const open = sh.open === s.id && shOnTab() && !sh.form,
-        nv = isRiver(s) && open ? shapeVersions(s).length : 0;
-      kit.fill(li, { title: shapeName(s, l), sub: `${t.label} · ${shapeKind(s.geometry) === 'area' ? 'area' : 'line'}${nv ? ' · ' + (nv + 1) + ' versions' : when ? ' · ' + when : ''}`, alias: also ? 'also called ' + also : '' });
-      li.querySelector('[data-bind="alias"]').hidden = !also;
-      li.querySelector('[data-tri]').replaceChildren(fields.tri({ name: 'vis-' + s.id, value: sh.hidden.has(s.id) ? 'hide' : 'show', id: s.id }));
-      li.querySelector('.bd-ht').setAttribute('aria-expanded', String(sh.open === s.id && shOnTab() && !sh.form));
-      if (sh.open === s.id && shOnTab() && !sh.form) shExpand(li, s);
-      else if (sh.form && sh.formNode && sh.form.id === s.id) shFormInRow(li);
-      return li;
-    })
-  );
+  window.shList?.render({ rows: rows.map((r) => shRow(r, typed, l)), status: null });
+}
+/** What one row shows. The open row carries its card, or the form that takes its place. */
+function shRow(s, typed, l) {
+  const t = shapeType(s.type),
+    when = shapeWhen(s),
+    also = nameMatch(s, typed, l), // an old name found by the search (T-043)
+    kind = shapeKind(s.geometry) === 'area' ? 'area' : 'line',
+    open = sh.open === s.id && shOnTab() && !sh.form,
+    nv = isRiver(s) && open ? shapeVersions(s).length : 0;
+  return {
+    id: s.id,
+    type: t.label,
+    icon: shIconNode(s.type, kind),
+    title: shapeName(s, l),
+    sub: `${t.label} · ${kind}${nv ? ' · ' + (nv + 1) + ' versions' : when ? ' · ' + when : ''}`,
+    alias: also ? 'also called ' + also : '',
+    visible: sh.hidden.has(s.id) ? 'hide' : 'show',
+    expanded: open,
+    body: open ? shCardBody(s) : sh.form && sh.formNode && sh.form.id === s.id ? sh.formNode : null,
+  };
 }
 $('#shList').addEventListener('click', (e) => {
   if (e.target.closest('.ahm-tri') || e.target.closest('.bd-body')) return;
@@ -326,27 +324,6 @@ function shView(node) {
   $('#bdPanel').hidden = !node;
   $('#bdPanel').textContent = '';
   if (node) $('#bdPanel').append(node);
-}
-/** The open row unfolds into the card; the others fold. */
-function shExpand(li, s) {
-  document.querySelectorAll('#shList .bd-open').forEach((x) => x !== li && shFold(x));
-  const body = li.querySelector('.bd-body');
-  li.classList.add('bd-open');
-  body.replaceChildren(shCardBody(s));
-  body.hidden = false;
-}
-/** The form of Edit details takes the place of the card in its row. */
-function shFormInRow(li) {
-  const body = li.querySelector('.bd-body');
-  li.classList.add('bd-open');
-  body.replaceChildren(sh.formNode);
-  body.hidden = false;
-}
-function shFold(li) {
-  const body = li.querySelector('.bd-body');
-  li.classList.remove('bd-open');
-  body.hidden = true;
-  body.replaceChildren();
 }
 /** The nodes of the version chips of a series (oldest first); the open one is marked. */
 function shVersionNodes(s) {
@@ -426,12 +403,9 @@ function shRenderView() {
   const s = sh.open && shapeById(sh.open);
   if (!(window.rts?.open && curTab === 'routes')) AHM.map.highlightShape(s && shOnTab() ? s.id : null); // a route card owns the highlight (tabs/routes)
   if (sh.form) return; // the form (in its row or full view) owns the row
-  const li = s && shOnTab() ? $(`#shList li[data-sid=\"${s.id}\"]`) : null;
-  document.querySelectorAll('#shList .bd-open').forEach((x) => x !== li && shFold(x));
-  if (li) {
-    shExpand(li, s);
-    revealRow(li);
-  }
+  shRenderList(); // the open row carries the card
+  const li = s && shOnTab() ? $(`#shList li[data-sid="${s.id}"]`) : null;
+  if (li) revealRow(li);
 }
 const shErr = (m) => {
   const el = document.querySelector('#bdPanel #shErr') || document.querySelector('#shErr');

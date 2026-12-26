@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136 (step 4, second part): the rows of Borders and Rivers are a Solid view (branch refactor/t-136-list-machine)
+- What: `sidebar/view/ShapeRows.jsx` renders into `#shList`; `shapes.js` hands it values and the card or form node through `window.shList`. Clicks are still handled in `shapes.js`.
+- Why: T-136, docs/15, step 4.
+- Files: `app/js/sidebar/{shapes.js,view/ShapeRows.jsx,tabs/borders/bridge.js}`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `tests/js/ui-borders.test.js` (no longer asks for the `t-bd-row` template).
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+- Follow-ups: card, form, drawing and import; the handlers; the state on the machine.
+
 ## 2026-12-26 T-136 (step 4, first part): the OpenStreetMap search of Borders is a Solid view (branch refactor/t-136-list-machine)
 - What: search, results and "Add this border" moved from `shapes.js` to `sidebar/tabs/borders/`; map calls in `effects.borders.js`.
 - Why: T-136, docs/15, step 4.
