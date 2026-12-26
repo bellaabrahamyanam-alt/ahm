@@ -22,7 +22,7 @@ function card(id) {
     area = shapeKind(s.geometry) === 'area';
   return {
     kind,
-    on: cardEvents(s),
+    id: s.id,
     can,
     path: !!geomToDraw(s.geometry),
     names: kind.names(s.names, shapeName(s, l)),
@@ -341,61 +341,36 @@ export const panel = {
   discard: () => shDiscard(),
 };
 
-/** What the card of an open border or river does. */
-function cardEvents(s) {
-  const acts = {
-    fit: () => shFit(s.id),
-    addnote: (button) => lyNoteForm(s, null, lyNoteHost(button)),
-    edit: () => shOpenForm({ id: s.id, kind: shapeKind(s.geometry), ...s }),
-    editshape: () => shStartDraw(shapeKind(s.geometry), s),
-    addversion: () => shStartVersion(s),
-    delete: () => (isRiver(s) ? river.askDelete(true) : shAskDelete(s)),
-  };
-  return {
-    act: (name, button) => acts[name](button),
-    version: (id) => shOpen(id, true),
-    /** While a look control moves, the map shows it. */
-    preview(el) {
-      if (sh.form) return;
-      if (el.id === 'shColor') shPreview(s.id, { color: el.value });
-      if (el.id === 'shOp') {
-        shPreview(s.id, { opacity: +el.value });
-        document.getElementById('shOpVal').textContent = Math.round(el.value * 100) + '%';
-      }
-      if (el.id === 'shWidth') document.getElementById('shWidthVal').textContent = el.value + ' px';
-    },
-    style(el) {
-      if (sh.form) return;
-      if (el.id === 'shColor' || el.name === 'shSw') shStyle(s, { color: el.value });
-      else if (el.id === 'shOp') shStyle(s, { opacity: +el.value });
-      else if (el.id === 'shWidth') shStyle(s, { width: +el.value });
-      else if (el.id === 'shLabel') shStyle(s, { label: el.checked });
-    },
-  };
-}
+/** The classic actions behind the commands of a card (card.commands.js). Each takes the id of the shape. */
+export const shape = {
+  fit: (id) => shFit(id),
+  addnote: (id, target) => lyNoteForm(shapeById(id), null, lyNoteHost(target)),
+  edit(id) {
+    const s = shapeById(id);
+    shOpenForm({ id, kind: shapeKind(s.geometry), ...s });
+  },
+  editshape: (id) => shStartDraw(shapeKind(shapeById(id).geometry), shapeById(id)),
+  addversion: (id) => shStartVersion(shapeById(id)),
+  isRiver: (id) => isRiver(shapeById(id)),
+  delete: (id) => shAskDelete(shapeById(id)),
+  editing: () => !!sh.form,
+  preview: (id, look) => shPreview(id, look),
+  style: (id, patch) => shStyle(shapeById(id), patch),
+  show(elementId, text) {
+    document.getElementById(elementId).textContent = text;
+  },
+};
 
-const toggleRow = (id) => (sh.open === id && !sh.form ? shClose() : shOpen(id));
-// a target without a row was removed by its own handler (a note's edit button): the click was not for the row
-const notForRow = (e) => !e.target.closest('li[data-sid]') || e.target.closest('.ahm-tri') || e.target.closest('.bd-body');
-
-/** What a row of the list does. */
-export const rowEvents = {
-  click(e, id) {
-    if (!notForRow(e) && e.detail <= 1) toggleRow(id);
-  },
-  key(e, id) {
-    if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.classList.contains('bd-ht')) return;
-    e.preventDefault();
-    toggleRow(id);
-    document.querySelector(`#shList li[data-sid="${id}"] .bd-ht`)?.focus();
-  },
-  open(e, id) {
-    if (!notForRow(e)) shOpen(id, true);
-  },
-  visible(e) {
-    const id = e.target.dataset.vis;
-    if (!id) return;
-    e.target.value === 'show' ? sh.hidden.delete(id) : sh.hidden.add(id);
+/** The classic side of a row of the list. */
+export const row = {
+  // a target without a row was removed by its own handler (a note's edit button): the click was not for the row
+  notForIt: (e) => !e.target.closest('li[data-sid]') || !!e.target.closest('.ahm-tri') || !!e.target.closest('.bd-body'),
+  isHeading: (e) => e.target.classList.contains('bd-ht'),
+  toggle: (id) => (sh.open === id && !sh.form ? shClose() : shOpen(id)),
+  open: (id) => shOpen(id, true),
+  focus: (id) => document.querySelector(`#shList li[data-sid="${id}"] .bd-ht`)?.focus(),
+  setVisible(id, visible) {
+    visible ? sh.hidden.delete(id) : sh.hidden.add(id);
     shPush();
   },
 };

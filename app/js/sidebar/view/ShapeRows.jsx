@@ -43,7 +43,7 @@ export function ShapeRows(props) {
               </svg>
             </div>
             <div class="bd-body" hidden={!(row.card || row.body)}>
-              {row.card ? <ShapeCard card={row.card} /> : row.body}
+              {row.card ? <ShapeCard card={row.card} on={props.on.card} /> : row.body}
             </div>
           </li>
         )}

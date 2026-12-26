@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136 step 2: row and card handlers are commands (branch refactor/t-136-list-machine)
+- What: rows and cards of Borders and Rivers call tabs/borders/card.commands.js; which field a look control changes is logic/look.mjs, with a test; legacy.js only holds the classic actions.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-26 T-136 step 2: the drawing panel follows its model (branch refactor/t-136-list-machine)
 - What: ShapeDraw read its model once; it now reads it in JSX. Found with a development build: no Solid diagnostics left in ui-borders, ui-rivers, ui-notes, ui-routes, ui-more, ui-layers.
 - Why: T-136, step 2.

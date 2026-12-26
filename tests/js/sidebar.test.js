@@ -591,3 +591,11 @@ test('river search and list: the rows of what was found, and which state the lis
   eq({ ...off, none: true }, listStates({ loaded: true, error: '', rows: 0, all: 3, selecting: false }));
   eq(off, listStates({ loaded: true, error: '', rows: 0, all: 0, selecting: true }));
 });
+
+test('card look controls: each control changes one field, and only some are shown on the map while they move', async () => {
+  const { lookPatch, livePatch } = await import('../../app/js/sidebar/tabs/borders/logic/look.mjs');
+  const el = (id, value, extra = {}) => ({ id, value, ...extra });
+  eq([{ color: '#f00' }, { color: '#0f0' }], [lookPatch(el('shColor', '#f00')), lookPatch(el('', '#0f0', { name: 'shSw' }))]);
+  eq([{ opacity: 0.5 }, { width: 3 }, { label: true }, null], [lookPatch(el('shOp', '0.5')), lookPatch(el('shWidth', '3')), lookPatch(el('shLabel', 'on', { checked: true })), lookPatch(el('other', '1'))]);
+  eq([{ color: '#f00' }, { opacity: 0.2 }, null], [livePatch(el('shColor', '#f00')), livePatch(el('shOp', '0.2')), livePatch(el('shWidth', '3'))]);
+});

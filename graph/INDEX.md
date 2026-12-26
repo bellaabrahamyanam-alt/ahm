@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1656 | `app/js/sidebar/fields.js` (676) |
-| sidebar | 28 | 5560 | `app/js/sidebar/places.js` (672) |
+| sidebar | 29 | 5577 | `app/js/sidebar/places.js` (672) |
 | map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -27,6 +27,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 - `fields` is defined in app/js/sidebar/fields.js, app/js/sidebar/tabs/routes/commands.js
 - `lang` is defined in app/js/sidebar/tabs/borders/legacy.js, app/js/sidebar/tabs/routes/legacy.js
 - `publish` is defined in app/js/sidebar/tabs/borders/commands.js, app/js/sidebar/tabs/routes/commands.js
+- `remove` is defined in app/js/sidebar/tabs/borders/card.commands.js, app/js/sidebar/tabs/routes/commands.js
 
 ## Cross-domain uses of top-level names (not through `AHM.*`; compare with the contract)
 
@@ -34,10 +35,10 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 - core -> data: 1 name (path)
 - core -> sidebar: 9 names (certainty, ends, form +6)
 - data -> core: 9 names (dateBounds, dateClean, dateOrderCheck +6)
-- data -> sidebar: 8 names (MAX_RADIUS_M, body, certainty +5)
+- data -> sidebar: 7 names (MAX_RADIUS_M, body, certainty +4)
 - map -> core: 5 names (label, places, route +2)
 - map -> data: 3 names (ovDelete, ovSave, path)
-- map -> sidebar: 18 names (active, body, certainty +15)
+- map -> sidebar: 17 names (active, body, certainty +14)
 - sidebar -> core: 89 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +86)
 - sidebar -> data: 3 names (layerIds, layerSave, path)
 - sidebar -> map: 5 names (drawShape, hideMenu, locate +2)
@@ -46,7 +47,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 ## Where to look (by file name)
 
-- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +30
+- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +31
 - map: app/js/map/map.js, app/js/map/overlays.js, app/js/map/shapes.js +1
 - layer: app/js/core/layer-rules.js, app/js/sidebar/layers.js
 - search: app/js/core/search.js, app/js/sidebar/searchfield.js
