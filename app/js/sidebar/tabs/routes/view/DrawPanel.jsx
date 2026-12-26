@@ -1,10 +1,9 @@
 // The panel while a line is drawn, and the pinned buttons.
 import { cancelDraw, finishDraw, setRoads, startDraw, undo } from '../commands.js';
+import { routeKind } from '../logic/kind.mjs';
 import { panel } from '../store.js';
 import { Icon } from '../../../view/Icon.jsx';
 
-const TITLES = { new: 'Drawing the route', edit: 'Editing the path', version: 'New version: move the points' };
-const FINISH = { new: 'Finish', edit: 'Save path', version: 'Next: dates' };
 const STEPS = [
   ['Click', 'a place to make it a stop (green), or anywhere else for a free point.'],
   [
@@ -27,7 +26,7 @@ export function DrawPanel() {
     <>
       <div id="rtDrawView" class="rt-view" hidden={!panel().view}>
         <div class="rt-banner">
-          <h3 id="rtDrawTitle">{TITLES[panel().mode]}</h3>
+          <h3 id="rtDrawTitle">{routeKind.drawTitles[panel().mode]}</h3>
           <p class="mr-hint" id="rtDrawSub" hidden={panel().mode !== 'version'}>
             {
               'The path you started from is not changed. Move the points to the path for the other time, then press Next to give its dates.'
@@ -70,7 +69,7 @@ export function DrawPanel() {
       </div>
       <div class="ahm-pin" id="rtPinDraw" hidden={!panel().view}>
         <button type="button" class="btn btn-primary" id="rtFinish" data-rtadd="finish" onClick={() => finishDraw()} disabled={panel().short}>
-          {FINISH[panel().mode]}
+          {routeKind.finishLabels[panel().mode]}
         </button>
         <button type="button" class="btn btn-neutral" data-rtadd="canceldraw" onClick={() => cancelDraw()}>
           Cancel

@@ -599,3 +599,44 @@ test('card look controls: each control changes one field, and only some are show
   eq([{ opacity: 0.5 }, { width: 3 }, { label: true }, null], [lookPatch(el('shOp', '0.5')), lookPatch(el('shWidth', '3')), lookPatch(el('shLabel', 'on', { checked: true })), lookPatch(el('other', '1'))]);
   eq([{ color: '#f00' }, { opacity: 0.2 }, null], [livePatch(el('shColor', '#f00')), livePatch(el('shOp', '0.2')), livePatch(el('shWidth', '3'))]);
 });
+
+// ---- routes: which parts the tab shows, from its state and facts (T-136) ----
+const routeScreen = async () => ({
+  ...(await import('../../app/js/sidebar/tabs/routes/logic/screen.mjs')),
+  ...(await import('../../app/js/sidebar/logic/machine.mjs')),
+});
+const FACTS = { canEdit: true, loaded: true, loadError: '', card: false, total: 3, count: 3, result: false };
+
+test('routes screen: the list shows its parts; a reader has no Add; a finder result hides the list', async () => {
+  const { screen, start } = await routeScreen();
+  const at = (facts) => screen(start, { ...FACTS, ...facts });
+  eq(
+    { view: 'list', add: true, intro: true, search: true, types: true, loading: false, list: true, none: false, nomatch: false },
+    at()
+  );
+  eq(false, at({ canEdit: false }).add);
+  const found = at({ result: true });
+  eq([false, false, false, false, false], [found.add, found.intro, found.search, found.types, found.list]);
+});
+
+test('routes screen: loading, failed, nothing yet and no match', async () => {
+  const { screen, start } = await routeScreen();
+  const parts = (facts) => {
+    const s = screen(start, { ...FACTS, ...facts });
+    return ['search', 'types', 'loading', 'list', 'none', 'nomatch'].filter((k) => s[k]);
+  };
+  eq(['search', 'loading'], parts({ loaded: false, total: 0, count: 0 }));
+  eq([], parts({ loaded: false, loadError: 'HTTP 500', total: 0, count: 0 }));
+  eq(['list', 'none'], parts({ total: 0, count: 0 }));
+  eq(['search', 'types', 'list', 'nomatch'], parts({ count: 0 }));
+});
+
+test('routes screen: the state picks the panel; an open card hides the intro but keeps Add', async () => {
+  const { screen, start, step } = await routeScreen();
+  const to = (...events) => events.reduce((s, [event, data]) => step(s, event, { canEdit: true, path: true, ...data }), start);
+  const card = screen(to(['open', { id: 'a' }]), { ...FACTS, card: true, count: 0 });
+  eq(['list', true, false, false], [card.view, card.add, card.intro, card.nomatch]);
+  const drawing = screen(to(['draw']), FACTS);
+  eq(['draw', false], [drawing.view, drawing.add]);
+  eq('form', screen(to(['open', { id: 'a' }], ['edit']), FACTS).view);
+});

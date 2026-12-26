@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B): which parts show is pure logic over the Routes kind
+- What: tabs/routes/logic/screen.mjs decides the panel and its parts with viewOf and can(); the words of the tab and of the drawing panel are data in logic/kind.mjs.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes sidebar`.
+
 ## 2026-12-26 T-136 step 2: row and card handlers are commands (branch refactor/t-136-list-machine)
 - What: rows and cards of Borders and Rivers call tabs/borders/card.commands.js; which field a look control changes is logic/look.mjs, with a test; legacy.js only holds the classic actions.
 - Why: T-136, step 2.

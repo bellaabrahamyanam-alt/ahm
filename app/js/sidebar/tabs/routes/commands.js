@@ -8,6 +8,7 @@ import { drawInfo } from './logic/draw.mjs';
 import { findView } from './logic/finder.mjs';
 import { routeKind } from './logic/kind.mjs';
 import { placeFor, stopsOf } from './logic/route.mjs';
+import { screen } from './logic/screen.mjs';
 import { found, setError, setForm, setFound, setPanel, setRows, setShown, setView } from './store.js';
 
 // What the tab is doing is one value of the machine (docs/15). These two hold what the value cannot: the fields of
@@ -65,7 +66,6 @@ const fail_ = (text, field = null) => {
   setError({ text, field });
   flush();
 };
-const active = () => !!ends;
 /** The period, the routes or the language changed: the way may be another one. */
 const runWay = () => ends && searchWay(found()?.pick ?? 0);
 
@@ -128,27 +128,23 @@ export function renderList() {
 
 /** Which of the three panels is on and which parts of the list panel show. */
 function layout(count, all) {
-  const panel = rts.form ? 'form' : rts.draw ? 'draw' : 'list',
-    card = !!(current() && panel === 'list'),
-    loading = !legacy.loaded() && !rts.loadError,
-    ready = legacy.loaded() && !rts.loadError,
-    some = ready && !!all.length,
-    result = active() && legacy.finderOpen() && !card;
+  const parts = screen(rts.state, {
+    canEdit: legacy.can(),
+    loaded: legacy.loaded(),
+    loadError: rts.loadError,
+    card: !!current(),
+    total: all.length,
+    count,
+    result: !!ends && legacy.finderOpen(),
+  });
   setView({
-    view: panel,
-    intro: !card && !result,
-    search: !(ready && !all.length) && !result && (ready || loading),
-    types: some && !result,
+    ...parts,
     chips: legacy.chips(all, rts.types),
     count,
     rest: 'of ' + all.length + ' routes',
-    loading,
     error: rts.loadError,
-    list: ready && !result,
-    none: ready && !all.length,
-    nomatch: some && !count && !card && !result,
   });
-  setPanel((now) => ({ ...now, view: panel === 'draw', add: panel === 'list' && can('draw', rts.state, { canEdit: legacy.can() }) && !result }));
+  setPanel((now) => ({ ...now, view: parts.view === 'draw', add: parts.add }));
   flush();
 }
 
