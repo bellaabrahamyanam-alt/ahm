@@ -40,7 +40,7 @@ render(() => <Sidebar />, document.body.appendChild(document.createElement('div'
 bridge((section) => render(() => <RoutesTab />, section));
 bridgeBorders(
   panel,
-  (host) => render(() => <ShapeRows />, host),
+  (host, on) => render(() => <ShapeRows on={on} />, host),
   showRows,
   {
     // the form is a node that waits and moves between the tabs: its parts are rendered once

@@ -8,3 +8,4 @@ export const onBox = (selected, cancelled) => {
   AHM.on('box:select', ({ bbox }) => selected(bbox));
   AHM.on('box:cancel', cancelled);
 };
+export const previewLook = (id, look) => AHM.map.previewShape(id, look);

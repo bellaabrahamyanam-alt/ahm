@@ -1,4 +1,4 @@
-// The rows of the Borders and Rivers lists. shapes.js gives ready values, and still reads the clicks on #shList.
+// The rows of the Borders and Rivers lists. shapes.js gives ready values; props.on says what a row does.
 // The open row carries its card; while its form is open, it carries the form node instead.
 import { createSignal, flush, For } from 'solid-js';
 import { ShapeCard } from './ShapeCard.jsx';
@@ -10,7 +10,7 @@ export function showRows(next) {
   flush();
 }
 
-export function ShapeRows() {
+export function ShapeRows(props) {
   return (
     <>
       <For each={list().status ? [list().status] : []}>
@@ -18,7 +18,12 @@ export function ShapeRows() {
       </For>
       <For each={list().rows}>
         {(row) => (
-          <li class={['bd-item', { 'bd-open': !!(row.card || row.body) }]} data-sid={row.id}>
+          <li class={['bd-item', { 'bd-open': !!(row.card || row.body) }]} data-sid={row.id}
+            onClick={(e) => props.on.click(e, row.id)}
+            onKeyDown={(e) => props.on.key(e, row.id)}
+            onDblClick={(e) => props.on.open(e, row.id)}
+            onChange={(e) => props.on.visible(e)}
+          >
             <div class="bd-head">
               <span class="mr-tile" data-icon title={row.type}>
                 {row.icon}

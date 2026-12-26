@@ -3,7 +3,7 @@ import { asks } from '../../logic/rules.mjs';
 import { step } from '../../logic/machine.mjs';
 import * as tool from './commands.js';
 import { onBox } from '../../effects.borders.js';
-import { legacy } from './legacy.js';
+import { rowEvents, legacy } from './legacy.js';
 import { drawStatus, panelOf } from './logic/panel.mjs';
 import { foundRows, listStates, shortName } from './logic/found.mjs';
 import { footOf } from './logic/foot.mjs';
@@ -49,7 +49,7 @@ export function bridgeBorders(panel, mountRows, showRows, parts, intro, head) {
     render: ({ rows, status }) =>
       showRows({ rows: rows.map((r) => (r.expanded ? { ...r, card: legacy.card(r.id) } : r)), status }),
   };
-  mountRows(document.getElementById('shList'));
+  mountRows(document.getElementById('shList'), rowEvents);
   window.shTabs = { borders: borderTab, rivers: riverTab };
   window.shHead = intro.show;
   intro.mount(document.getElementById('shIntro'));

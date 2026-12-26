@@ -219,7 +219,14 @@ function shRenderHead(shown, all) {
     mark = (t) => exSqMark(SHAPE_TYPES[t].color || UI_SWATCHES[0]);
   $('#shTypes').hidden = shTypeList().length < tab.hideChipsUnder;
   window.shCounts({
-    chips: window.shChips(shTypeList(), used, sh.types).map((c) => exChip(SHAPE_TYPES[c.type].label, c.count, c.on, 't', c.type, mark(c.type))),
+    chips: window.shChips(shTypeList(), used, sh.types).map((c) =>
+      Object.assign(exChip(SHAPE_TYPES[c.type].label, c.count, c.on, 't', c.type, mark(c.type)), {
+        onclick: () => {
+          sh.types.has(c.type) ? sh.types.delete(c.type) : sh.types.add(c.type);
+          shRefresh();
+        },
+      })
+    ),
     n: shown,
     rest: 'of ' + all + ' ' + tab.texts.word,
   });
@@ -260,35 +267,6 @@ function shRow(s, typed, l) {
     body: !open && sh.form && sh.formNode && sh.form.id === s.id ? sh.formNode : null,
   };
 }
-$('#shList').addEventListener('click', (e) => {
-  if (e.target.closest('.ahm-tri') || e.target.closest('.bd-body')) return;
-  const li = e.target.closest('li[data-sid]');
-  if (!li || e.detail > 1) return;
-  sh.open === li.dataset.sid && !sh.form ? shClose() : shOpen(li.dataset.sid);
-});
-$('#shList').addEventListener('keydown', (e) => {
-  if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.classList.contains('bd-ht')) return;
-  e.preventDefault();
-  const li = e.target.closest('li[data-sid]');
-  sh.open === li.dataset.sid && !sh.form ? shClose() : shOpen(li.dataset.sid);
-  $('#shList li[data-sid="' + li.dataset.sid + '"] .bd-ht')?.focus();
-});
-$('#shList').addEventListener('dblclick', (e) => {
-  const li = e.target.closest('li[data-sid]');
-  if (li && !e.target.closest('.ahm-tri') && !e.target.closest('.bd-body')) shOpen(li.dataset.sid, true);
-});
-$('#shList').addEventListener('change', (e) => {
-  const id = e.target.dataset.vis;
-  if (!id) return;
-  e.target.value === 'show' ? sh.hidden.delete(id) : sh.hidden.add(id);
-  shPush();
-});
-$('#shTypes').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-t]');
-  if (!b) return;
-  sh.types.has(b.dataset.t) ? sh.types.delete(b.dataset.t) : sh.types.add(b.dataset.t);
-  shRefresh();
-});
 document.addEventListener('input', (e) => e.target.id === 'shQ' && shRefresh());
 /** The words of the tab that is shown (tabs/borders/logic/tab.mjs). */
 function shTexts() {
@@ -375,24 +353,7 @@ async function shStyle(s, patch) {
   }
 }
 const shCur = () => sh.open && shapeById(sh.open);
-$('#tab-shapes').addEventListener('input', (e) => {
-  const s = shCur();
-  if (!s || sh.form) return;
-  if (e.target.id === 'shColor') AHM.map.previewShape(s.id, { color: e.target.value });
-  if (e.target.id === 'shOp') {
-    AHM.map.previewShape(s.id, { opacity: +e.target.value });
-    $('#shOpVal').textContent = Math.round(e.target.value * 100) + '%';
-  }
-  if (e.target.id === 'shWidth') $('#shWidthVal').textContent = e.target.value + ' px';
-});
-$('#tab-shapes').addEventListener('change', async (e) => {
-  const s = shCur();
-  if (!s || sh.form) return;
-  if (e.target.id === 'shColor' || e.target.name === 'shSw') shStyle(s, { color: e.target.value });
-  else if (e.target.id === 'shOp') shStyle(s, { opacity: +e.target.value });
-  else if (e.target.id === 'shWidth') shStyle(s, { width: +e.target.value });
-  else if (e.target.id === 'shLabel') shStyle(s, { label: e.target.checked });
-});
+const shPreview = (id, look) => AHM.map.previewShape(id, look);
 /** Puts the shown border into a layer, or takes it out (op = add | remove). */
 async function shLayerChange(s, lid, op) {
   try {
@@ -404,43 +365,19 @@ async function shLayerChange(s, lid, op) {
     shErr(err.message);
   }
 }
-$('#tab-shapes').addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-shact]');
-  if (!b) return;
-  const act = b.dataset.shact,
-    s = shCur();
-  if (act === 'close') return sh.form ? shCancelForm() : shClose();
-  if (act === 'save') return shSaveForm();
-  if (act === 'cancel') return shCancelForm();
-  if (!s) return;
-  if (act === 'fit') shFit(s.id);
-  else if (act === 'addnote') lyNoteForm(s, null, lyNoteHost(b));
-  else if (act === 'edit') shOpenForm({ id: s.id, kind: shapeKind(s.geometry), ...s });
-  else if (act === 'editshape') shStartDraw(shapeKind(s.geometry), s);
-  else if (act === 'version') shOpen(b.dataset.sid, true);
-  else if (act === 'addversion') shStartVersion(s);
-  else if (act === 'delete') {
-    if (!(await dialogs.confirm('delete', { name: shapeName(s, $('#lang').value) }))) return;
-    try {
-      await postJSON(shUrl().shapeDelete, { id: s.id });
-      shSend('remove');
-      history.replaceState(null, '', location.pathname + location.search);
-      await shReload();
-      await lyReload();
-    } catch (err) {
-      shErr(err.message);
-    }
+/** A border asks in a dialog; a river in its footer (tabs/borders/river.commands.js). */
+async function shAskDelete(s) {
+  if (!(await dialogs.confirm('delete', { name: shapeName(s, $('#lang').value) }))) return;
+  try {
+    await postJSON(shUrl().shapeDelete, { id: s.id });
+    shSend('remove');
+    history.replaceState(null, '', location.pathname + location.search);
+    await shReload();
+    await lyReload();
+  } catch (err) {
+    shErr(err.message);
   }
-});
-
-$('#tab-shapes').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-act]');
-  if (!b || !sh.form) return;
-  if (b.dataset.act === 'addname') {
-    const row = fields.nameAdd($('#shForm [data-names]'), $('#lang').value);
-  }
-  else if (b.dataset.act === 'srcadd') evidenceAddSource($('#shForm')); // the shared part of the place form (placeform.js)
-});
+}
 $('#tab-shapes').addEventListener('submit', (e) => e.preventDefault());
 
 /**

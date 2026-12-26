@@ -22,7 +22,7 @@ function card(id) {
     area = shapeKind(s.geometry) === 'area';
   return {
     kind,
-    onDelete: isRiver(s) ? () => river.askDelete(true) : undefined, // a border asks in a dialog (shapes.js)
+    on: cardEvents(s),
     can,
     path: !!geomToDraw(s.geometry),
     names: kind.names(s.names, shapeName(s, l)),
@@ -94,10 +94,17 @@ function form(f, parts) {
   }
   kit.fill(namesBox, { codeNote: prev ? '' : LANG_HINT });
   frame.querySelector('[data-body]').append(namesBox, body);
-  // the frame's Save | Cancel is the shared pinned bar; this tab reads them through data-shact
+  // the frame's Save | Cancel is the shared pinned bar
   frame.querySelectorAll('.ahm-pin > button').forEach((x) => {
     x.dataset.shact = x.dataset.act;
     x.classList.remove('btn-soft');
+    x.onclick = () => (x.dataset.act === 'save' ? shSaveForm() : shCancelForm());
+  });
+  node.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (!sh.form) return;
+    if (act === 'addname') fields.nameAdd(q('#shForm [data-names]'), lang());
+    else if (act === 'srcadd') evidenceAddSource(q('#shForm')); // the shared part of the place form (placeform.js)
   });
   fields.nameList(
     q('[data-names]'),
@@ -332,4 +339,63 @@ export const panel = {
   undo: () => sh.draw.ctl.undo(),
   finish: () => shFinishDraw(),
   discard: () => shDiscard(),
+};
+
+/** What the card of an open border or river does. */
+function cardEvents(s) {
+  const acts = {
+    fit: () => shFit(s.id),
+    addnote: (button) => lyNoteForm(s, null, lyNoteHost(button)),
+    edit: () => shOpenForm({ id: s.id, kind: shapeKind(s.geometry), ...s }),
+    editshape: () => shStartDraw(shapeKind(s.geometry), s),
+    addversion: () => shStartVersion(s),
+    delete: () => (isRiver(s) ? river.askDelete(true) : shAskDelete(s)),
+  };
+  return {
+    act: (name, button) => acts[name](button),
+    version: (id) => shOpen(id, true),
+    /** While a look control moves, the map shows it. */
+    preview(el) {
+      if (sh.form) return;
+      if (el.id === 'shColor') shPreview(s.id, { color: el.value });
+      if (el.id === 'shOp') {
+        shPreview(s.id, { opacity: +el.value });
+        document.getElementById('shOpVal').textContent = Math.round(el.value * 100) + '%';
+      }
+      if (el.id === 'shWidth') document.getElementById('shWidthVal').textContent = el.value + ' px';
+    },
+    style(el) {
+      if (sh.form) return;
+      if (el.id === 'shColor' || el.name === 'shSw') shStyle(s, { color: el.value });
+      else if (el.id === 'shOp') shStyle(s, { opacity: +el.value });
+      else if (el.id === 'shWidth') shStyle(s, { width: +el.value });
+      else if (el.id === 'shLabel') shStyle(s, { label: el.checked });
+    },
+  };
+}
+
+const toggleRow = (id) => (sh.open === id && !sh.form ? shClose() : shOpen(id));
+// a target without a row was removed by its own handler (a note's edit button): the click was not for the row
+const notForRow = (e) => !e.target.closest('li[data-sid]') || e.target.closest('.ahm-tri') || e.target.closest('.bd-body');
+
+/** What a row of the list does. */
+export const rowEvents = {
+  click(e, id) {
+    if (!notForRow(e) && e.detail <= 1) toggleRow(id);
+  },
+  key(e, id) {
+    if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.classList.contains('bd-ht')) return;
+    e.preventDefault();
+    toggleRow(id);
+    document.querySelector(`#shList li[data-sid="${id}"] .bd-ht`)?.focus();
+  },
+  open(e, id) {
+    if (!notForRow(e)) shOpen(id, true);
+  },
+  visible(e) {
+    const id = e.target.dataset.vis;
+    if (!id) return;
+    e.target.value === 'show' ? sh.hidden.delete(id) : sh.hidden.add(id);
+    shPush();
+  },
 };

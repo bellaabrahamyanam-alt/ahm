@@ -1,5 +1,5 @@
 // The card of the open border or river. A new card object gives a new card: the list makes one on every change.
-// The buttons say what they do in data-shact (data-rvact); shapes.js and rivers.js read the clicks and the inputs.
+// What the buttons and the look controls do comes with the card (card.on). data-shact (data-rvact) names a button.
 import { For } from 'solid-js';
 import { can } from '../logic/rules.mjs';
 import { Icon } from './Icon.jsx';
@@ -51,7 +51,7 @@ export function ShapeCard(props) {
                   title={label}
                   aria-label={label}
                   {...{ [act === 'delete' ? kind.deleteMark : 'data-shact']: act }}
-                  onClick={act === 'delete' ? card.onDelete : undefined}
+                  onClick={(e) => card.on.act(act, e.currentTarget)}
                   hidden={!may(rule)}
                 >
                   <Icon class="ex-i" href={icon ?? kind.editIcon} />
@@ -77,6 +77,7 @@ export function ShapeCard(props) {
                 class={['btn btn-sm rounded-full', { 'btn-primary': v.current }]}
                 data-shact={v.current ? undefined : 'version'}
                 data-sid={v.current ? undefined : v.sid}
+                onClick={() => v.current || card.on.version(v.sid)}
                 aria-current={v.current ? 'true' : undefined}
               >
                 {v.label}
@@ -109,7 +110,7 @@ export function ShapeCard(props) {
           </span>
         </span>
       </p>
-      <div data-look hidden={hidden}>
+      <div data-look hidden={hidden} onInput={(e) => card.on.preview(e.target)} onChange={(e) => card.on.style(e.target)}>
         {card.look()}
       </div>
       <div {...LAYER_HOST} hidden={hidden}>
@@ -120,7 +121,7 @@ export function ShapeCard(props) {
           <span>{'Notes · ' + card.noteCount}</span>
         </h4>
         <div class="bd-notes" data-notes ref={(host) => card.fillNotes(host)} />
-        <button type="button" class="ex-btn ex-primary" data-shact="addnote" hidden={!may('note')}>
+        <button type="button" class="ex-btn ex-primary" data-shact="addnote" onClick={(e) => card.on.act('addnote', e.target)} hidden={!may('note')}>
           <Icon class="mr-i" href="#mr-plus" />
           {' Add note'}
         </button>
