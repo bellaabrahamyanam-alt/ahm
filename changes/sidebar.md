@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136: the kind objects and the state-to-view table (branch refactor/t-136-list-machine)
+- What: docs/15 now describes the owner's technique, the state-to-view table, the kind fields of Borders and Rivers, the slots and the names other scripts call.
+- Why: T-136, step 1 of the new order.
+- Files: `docs/15-list-tab-machine.md`, `graph/`, `context/`.
+- Verify: read the section "The technique".
+- Follow-ups: build `Tab` and move Borders and Rivers onto it, deleting `shapes.js` and `rivers.js` in one change.
+
 ## 2026-12-26 T-136: the Borders and Rivers form is a Solid view (branch refactor/t-136-list-machine)
 - What: `view/ShapeForm.jsx`; assembling and reading the form moved to `tabs/borders/legacy.js`; four templates removed.
 - Why: T-136, form step.

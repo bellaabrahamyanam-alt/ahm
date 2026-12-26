@@ -39,6 +39,57 @@ The table is the shape, not the full truth: `cancel`, `discard` and `close` retu
 4. Move Borders onto it; delete the Borders-only code of `shapes.js`.
 5. Measure and report.
 
+## The technique (owner, 2026-12-26; wins over older text here)
+The state machine and the data describe a tab; the screen is rendered from them. What differs between tabs is data in a kind object, not an `if` in shared code. Views are reactive: no render-once nodes, no DOM writes, no show or hide by hand. Special parts stay special.
+
+One shared `Tab` (it grows out of `view/EntityTab.jsx`) takes a kind and the tab's own machine state. Each tab owns one state value, so an open form or card waits there while another tab is shown; nothing is parked or moved.
+
+### State to view (Borders, Rivers, then Routes)
+| state | main view | pinned footer (`can`) |
+|---|---|---|
+| `list` | `List`: intro, search, chips, count, rows | Add (`add`) |
+| `adding` | `kind.slots.Adding` | none |
+| `card` | `List` with the card in the open row | `kind.slots.CardFoot`, else Add |
+| `drawing` | `kind.slots.Draw(mode)` | Finish (`finish`), Cancel |
+| `form`, mode `edit`, `kind.formInRow` | `List` with the form in the open row | Save, Cancel |
+| `form`, other | `Form` | Save, Cancel |
+
+`asking` is a flag on any state: the confirmation is shown over it.
+
+### Kind fields: Borders and Rivers
+| field | Borders | Rivers | why it differs |
+|---|---|---|---|
+| `group`, `types` | `border`, `BORDER_TYPES` | `river`, `RIVER_TYPE_LIST` | which objects the tab lists |
+| `texts` | intro, search, fit, empty: borders | same keys for rivers | words |
+| `hideChipsUnder` | 0 | 2 | one river type: nothing to filter by |
+| `lookOnly` | false | true | a reader may open the river finder |
+| `addLabel` | "Add border" | "Add river", reader: "Find a river" | words and rights |
+| `newTitle`, `editTitle` | "New border (area or line)", "Edit border" | "New river", "Edit river" | words |
+| `formType` | from the form | preset `RIVER_TYPE_LIST[0]` | one river type |
+| `geometry` | area or line | line only | drawing tools offered |
+| `drawDefaults` | none | follow a river on, first visit | rivers are traced, not clicked point by point |
+| `rowSub` | type, kind, dates | adds the number of versions when open | versions matter for rivers |
+| `states` (empty, loading, error, no match) | one status row | own panels, Retry reloads the page | Rivers has its own designs |
+| card: `names`, `nameStyle` | other names, tags | all names, line | as today |
+| card: `editIcon`, `deleteTitle`, `undated` | `#rt-nodes`, "Delete", "no dates" | `#rv-pen`, "Delete this river", "whole period" | words |
+| card: `readerHides` | false | true | a reader sees no look or membership on rivers |
+| card: `credit`, `locked` | outline credit, none | course credit, "Log in to change rivers." | source and rights |
+| card: `deleteConfirm` | dialog | bar in the footer | different confirmation |
+| `body` (server) | common body | common body | no difference |
+
+### Slots (special parts)
+| slot | Borders | Rivers | Routes |
+|---|---|---|---|
+| `ListTop` | none | "Select rivers" tool (rectangle, area name, selection) | path finder |
+| `Adding` | OpenStreetMap search, draw area or line, GeoJSON file | find a river by name | none |
+| `Draw` | point count and errors | follow a river: segments, repair, two-step guide | route drawing, follow roads |
+| `CardFoot` | none | delete bar; selection footer | none |
+
+`deleteMark`, `cardClass` and `nameStyle` in today's kind files exist for click handlers and CSS. `deleteMark` goes away when the views call commands.
+
+### Names other scripts call (keep in `bridge.js`, as `window.name?.()`)
+`shOpen` (ui, places, layers), `shRefresh` (places), `shRenderView` (layout, layers), `shSetMode` (layout), `shSet` (ui), `shIcon` and `shIcons` (admin), `shIconNode`, `shBody`, `shBox`, `shUrl`, `shPush`, `shNewUuid`, `shCancelDraw` (the other tabs' `legacy.js`), and the object `sh` itself. The callers of `sh` must be searched again when it is removed.
+
 ## Borders-only code of `shapes.js` (step 1, at `7c61036`)
 Rivers runs on the same list, card, form and drawing code, so most of `shapes.js` is not Borders-only.
 
