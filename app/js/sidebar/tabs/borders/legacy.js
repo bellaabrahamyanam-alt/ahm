@@ -1,5 +1,6 @@
 // What the Borders and Rivers tab takes from the classic scripts: data and shared builders. Not reactive.
 import { borderKind, osmLink, riverKind } from './logic/kind.mjs';
+import { borderTab, riverTab } from './logic/tab.mjs';
 
 const lang = () => document.getElementById('lang').value;
 
@@ -62,7 +63,7 @@ function card(id) {
 /** The open form of a shape as a node; `refs` are its shared pickers. `parts` renders the Solid fields. */
 function form(f, parts) {
   const l = lang(),
-    rivers = sh.mode === 'rivers',
+    tabKind = sh.mode === 'rivers' ? riverTab : borderTab,
     prev = f.prevId && shapeById(f.prevId),
     inline = !!f.id && !prev,
     names = f.names && f.names.length ? f.names : [{ lang: l || 'en', name: '' }],
@@ -70,12 +71,8 @@ function form(f, parts) {
       ? 'New version of “' + shapeName(prev, l) + '”'
       : f.id
         ? 'Edit “' + shapeName(f, l) + '”'
-        : rivers
-          ? 'New river'
-          : f.kind === 'area'
-            ? 'New border (area)'
-            : 'New border (line)',
-    frame = fields.form(inline ? (rivers ? 'Edit river' : 'Edit border') : title, { save: prev ? 'Save version' : 'Save' }),
+        : tabKind.newTitle(f.kind),
+    frame = fields.form(inline ? tabKind.editTitle : title, { save: prev ? 'Save version' : 'Save' }),
     namesBox = kit.tpl('t-mr-names'), // the kit's names section (More and Layers use it too)
     ticked = f.sources || [],
     body = parts.fields({

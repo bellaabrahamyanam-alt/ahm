@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136 step 2, started (branch refactor/t-136-step2-wip)
+- What: the tab data of Borders and Rivers (`tabs/borders/logic/tab.mjs`) and the state-to-view table (`logic/view.mjs`), with a test. The form titles read the tab data. `view.mjs` has no consumer yet.
+- Why: T-136, step 2.
+- Files: the two new files, `tabs/borders/legacy.js`, `tests/js/sidebar.test.js`, `app/dist/`, `graph/`, `context/`.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: the `Tab` view, then move Borders and Rivers onto it and delete `shapes.js` and `rivers.js`.
+
 ## 2026-12-26 T-136: the kind objects and the state-to-view table (branch refactor/t-136-list-machine)
 - What: docs/15 now describes the owner's technique, the state-to-view table, the kind fields of Borders and Rivers, the slots and the names other scripts call.
 - Why: T-136, step 1 of the new order.

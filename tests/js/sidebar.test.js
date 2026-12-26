@@ -488,3 +488,18 @@ test('borders: a GeoJSON file gives its areas and lines, each with a name', asyn
   eq('Imported border 3', outlineName(undefined, 3));
   eq(200, outlineName({ name: 'x'.repeat(300) }, 1).length);
 });
+
+test('list tab: the state and the kind say which view and which footer show (docs/15)', async () => {
+  const { viewOf } = await import('../../app/js/sidebar/logic/view.mjs');
+  const { start } = await import('../../app/js/sidebar/logic/machine.mjs');
+  const { borderTab, riverTab } = await import('../../app/js/sidebar/tabs/borders/logic/tab.mjs');
+  const at = (name, mode = null, kind = borderTab, canEdit = true) => viewOf({ ...start, name, mode }, kind, { canEdit });
+  eq({ main: 'list', footer: 'add' }, at('list'));
+  eq({ main: 'adding', footer: null }, at('adding'));
+  eq({ main: 'list', footer: 'card' }, at('card'));
+  eq({ main: 'draw', footer: 'draw' }, at('drawing', 'new'));
+  eq({ main: 'list', footer: 'form' }, at('form', 'edit'));
+  eq({ main: 'form', footer: 'form' }, at('form', 'new'));
+  eq({ main: 'list', footer: null }, at('list', null, borderTab, false), 'a reader has no Add on Borders');
+  eq({ main: 'list', footer: 'add' }, at('list', null, riverTab, false), 'a reader may find a river');
+});
