@@ -215,18 +215,18 @@ function shPush() {
 }
 
 // ---- the list ----
-function shRenderTypes() {
-  const c = {},
-    box = $('#shTypes');
-  shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).forEach((s) => (c[s.type] = (c[s.type] || 0) + 1));
-  box.replaceChildren();
-  box.hidden = sh.mode === 'rivers' && RIVER_TYPE_LIST.length < 2; // one river type: nothing to filter by; Borders always shows its type chips
-  shTypeList()
-    .filter((t) => c[t] || sh.types.has(t))
-    .forEach((t) => {
-      const b = exChip(SHAPE_TYPES[t].label, c[t] || 0, sh.types.has(t), 't', t, exSqMark(SHAPE_TYPES[t].color || UI_SWATCHES[0]));
-      box.append(b);
-    });
+/** The chips and the count: ready chip nodes and two values (view/ListHead.jsx draws them). */
+function shRenderHead(shown, all) {
+  const tab = window.shTabs?.[sh.mode];
+  if (!tab) return; // dist/ui.js has not run yet: its bridge renders the list again
+  const used = shapes.filter((s) => shapeGroup(s) === tab.group).map((s) => s.type),
+    mark = (t) => exSqMark(SHAPE_TYPES[t].color || UI_SWATCHES[0]);
+  $('#shTypes').hidden = shTypeList().length < tab.hideChipsUnder;
+  window.shCounts({
+    chips: window.shChips(shTypeList(), used, sh.types).map((c) => exChip(SHAPE_TYPES[c.type].label, c.count, c.on, 't', c.type, mark(c.type))),
+    n: shown,
+    rest: 'of ' + all + ' ' + tab.texts.word,
+  });
 }
 function shRenderList() {
   if (typeof kit === 'undefined') return; // the node test pages (layers.test.js uiPage) load no templates
@@ -235,8 +235,7 @@ function shRenderList() {
     rows = shVisible(),
     all = shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).length,
     rv = sh.mode === 'rivers' && typeof rvListState === 'function';
-  shRenderTypes();
-  kit.fill($('#shCount'), { n: rows.length, rest: 'of ' + all + ' ' + shWord() });
+  shRenderHead(rows.length, all);
   if (rv) rvListState(rows.length, all); // rivers.js: its own empty, loading, error and no-result states
   if (!sh.loaded || !rows.length) {
     const text = !sh.loaded ? 'Loading…' : all ? `No ${shWord()} match. Try fewer filters.` : `No ${shWord()} yet.`;

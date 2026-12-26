@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136 step 2: chips and count are a view (branch refactor/t-136-list-machine)
+- What: type chips and count render from view/ListHead.jsx, which chips show is logic/chips.mjs; shRenderTypes is deleted.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-26 T-136 step 2: the intro and the tab texts come from the tab data (branch refactor/t-136-list-machine)
 - What: `view/Intro.jsx` renders the intro with More and Less; `SH_TEXT`, `shIntroText` and the More listener are deleted from `shapes.js`. The texts are in `tabs/borders/logic/tab.mjs`.
 - Why: T-136, step 2: what differs between tabs is data.

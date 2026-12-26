@@ -503,3 +503,8 @@ test('list tab: the state and the kind say which view and which footer show (doc
   eq({ main: 'list', footer: null }, at('list', null, borderTab, false), 'a reader has no Add on Borders');
   eq({ main: 'list', footer: 'add' }, at('list', null, riverTab, false), 'a reader may find a river');
 });
+
+test('list tab: one chip for each type that is used or switched on, in the order of the kind', async () => {
+  const { typeChips } = await import('../../app/js/sidebar/logic/chips.mjs');
+  eq([{ type: 'b', count: 2, on: false }, { type: 'c', count: 0, on: true }], typeChips(['a', 'b', 'c'], ['b', 'b'], new Set(['c'])));
+});
