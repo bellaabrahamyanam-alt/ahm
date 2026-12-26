@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136 step 2: the intro and the tab texts come from the tab data (branch refactor/t-136-list-machine)
+- What: `view/Intro.jsx` renders the intro with More and Less; `SH_TEXT`, `shIntroText` and the More listener are deleted from `shapes.js`. The texts are in `tabs/borders/logic/tab.mjs`.
+- Why: T-136, step 2: what differs between tabs is data.
+- Files: `app/js/sidebar/{shapes.js,view/Intro.jsx,tabs/borders/bridge.js}`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `graph/`, `context/`.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+- Follow-ups: chips, count, states, add panel and drawing onto the `Tab`; delete `shapes.js` and `rivers.js`.
+
 ## 2026-12-26 T-136 step 2, started (branch refactor/t-136-step2-wip)
 - What: the tab data of Borders and Rivers (`tabs/borders/logic/tab.mjs`) and the state-to-view table (`logic/view.mjs`), with a test. The form titles read the tab data. `view.mjs` has no consumer yet.
 - Why: T-136, step 2.

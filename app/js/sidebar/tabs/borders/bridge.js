@@ -3,8 +3,9 @@ import { asks } from '../../logic/rules.mjs';
 import { step } from '../../logic/machine.mjs';
 import { importFile, run } from './commands.js';
 import { legacy } from './legacy.js';
+import { borderTab, riverTab } from './logic/tab.mjs';
 
-export function bridgeBorders(mount, mountRows, showRows, parts) {
+export function bridgeBorders(mount, mountRows, showRows, parts, intro) {
   let dispose = null;
   window.shMachine = { step, asks }; // Borders and Rivers keep their state in the machine of the list tabs
   window.bdSearch = {
@@ -23,6 +24,10 @@ export function bridgeBorders(mount, mountRows, showRows, parts) {
       showRows({ rows: rows.map((r) => (r.expanded ? { ...r, card: legacy.card(r.id) } : r)), status }),
   };
   mountRows(document.getElementById('shList'));
+  window.shTabs = { borders: borderTab, rivers: riverTab };
+  window.shHead = intro.show;
+  intro.mount(document.getElementById('shIntro'));
+  window.shTexts();
   window.shRenderList(); // the data may have arrived before this bundle ran
   legacy.openFromHash();
 }

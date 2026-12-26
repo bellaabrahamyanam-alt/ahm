@@ -2,6 +2,7 @@
 import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
 import { Sidebar } from './sidebar/index.jsx';
+import { Intro, showIntro } from './sidebar/view/Intro.jsx';
 import { ShapeRows, showRows } from './sidebar/view/ShapeRows.jsx';
 import { ShapeDraw } from './sidebar/view/ShapeDraw.jsx';
 import { ShapeBanner, ShapeFields } from './sidebar/view/ShapeForm.jsx';
@@ -29,5 +30,6 @@ bridgeBorders(
     fields: (model) => once(() => <ShapeFields model={model} />),
     draw: (model) => once(() => <ShapeDraw model={model} />),
     banner: (title, sub) => once(() => <ShapeBanner title={title} sub={sub} />),
-  }
+  },
+  { show: showIntro, mount: (host) => render(() => <Intro />, host) }
 );

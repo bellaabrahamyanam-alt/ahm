@@ -41,7 +41,7 @@ const shCan = () => AHM_CONFIG.canEdit;
 /** One transition; false when the state has no such event or the rules refuse it (window.shMachine is in dist/ui.js). */
 function shSend(event, data) {
   const was = sh.state;
-  sh.state = window.shMachine?.step(was, event, { canEdit: shCan(), lookOnly: SH_TEXT[sh.mode].lookOnly, ...data }) ?? was;
+  sh.state = window.shMachine?.step(was, event, { canEdit: shCan(), lookOnly: window.shTabs?.[sh.mode].lookOnly, ...data }) ?? was;
   return sh.state !== was;
 }
 const shLeaveAdding = () => sh.adding && shSend('close');
@@ -128,10 +128,6 @@ function shIconNode(type, kind) {
   return i;
 }
 // ---- the two tabs of this module: Borders and Rivers (the card, the form, the notes and the drawing tool are shared) ----
-const SH_TEXT = {
-  borders: { intro: 'Borders of countries, regions and other areas, and lines. Colour them and show their names on the map.', more: 'They can be transparent, belong to layers and follow the period filter of Explore.', search: 'Search borders', ph: 'Search borders…', fit: 'Zoom the map to the borders in the list' },
-  rivers: { lookOnly: true, intro: 'Find a river by name, then draw the part you need by clicking two points on it.', more: 'Colour them, set the width and show their names on the map. They can belong to layers and follow the period filter of Explore.', search: 'Search rivers', ph: 'Search rivers…', fit: 'Zoom the map to the rivers in the list' },
-};
 /** Called by tab(): the Borders and the Rivers tab show the same panel with their own list, filters, types and add panel. */
 function shSetMode(m) {
   if (m === sh.mode) return;
@@ -157,13 +153,9 @@ function shSetMode(m) {
   if (!back && open && shapeById(open)) shSend('open', { id: open });
   if (back) (sh.record = back.record), (sh.formNode = back.formNode), (sh.formRefs = back.formRefs), back.full && shView(back.full);
   if (m === 'rivers' && !sh.river.seen) (sh.river.on = true), (sh.river.seen = true); // the first time, the Rivers tab follows a river by default; after that the choice is kept
-  const t = SH_TEXT[m];
   $('#shQ').value = sh.modes[m].q;
-  $('#shQ').placeholder = t.ph;
+  shTexts();
   searchFieldSync();
-  shIntroText(t);
-  $('#shQ').setAttribute('aria-label', t.search);
-  $('#shFit').title = t.fit;
   shRenderList();
   shRenderAdd();
 }
@@ -303,18 +295,15 @@ $('#shTypes').addEventListener('click', (e) => {
   shRefresh();
 });
 document.addEventListener('input', (e) => e.target.id === 'shQ' && shRefresh());
-function shIntroText(t) {
-  $('#shIntro [data-intro]').textContent = t.intro;
-  $('#shIntro [data-more]').textContent = ' ' + t.more;
+/** The words of the tab that is shown (tabs/borders/logic/tab.mjs). */
+function shTexts() {
+  const t = window.shTabs?.[sh.mode].texts;
+  if (!t) return; // dist/ui.js has not run yet: its bridge calls this again
+  window.shHead(t);
+  $('#shQ').placeholder = t.placeholder;
+  $('#shQ')?.setAttribute('aria-label', t.search);
+  $('#shFit').title = t.fit;
 }
-shIntroText(SH_TEXT.borders);
-$('#shMore').addEventListener('click', (e) => {
-  const more = $('#shIntro [data-more]'),
-    open = more.hidden;
-  more.hidden = !open;
-  e.target.textContent = open ? 'Less' : 'More';
-  e.target.setAttribute('aria-expanded', String(open));
-});
 $('#shFit').onclick = () => AHM.map.fitTo(shVisible().flatMap((s) => bboxCorners(shBox(s))));
 function shFit(id) {
   const s = shapeById(id);
