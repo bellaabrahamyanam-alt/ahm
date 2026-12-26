@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136: river add panel and Rivers list states are reactive views (branch refactor/t-136-list-machine)
+- What: `tabs/borders/view/AddRiver.jsx` and `RiverStates.jsx`; five templates and the static state blocks removed.
+- Why: T-136, "the technique" of docs/15.
+- Files: `app/js/sidebar/`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `tests/js/ui-rivers.test.js` (source checks only).
+- Verify: `node tests/js/run.js`.
+- Follow-ups: the selection tool needs the owner's yes to change the "select rivers" tests of `tests/js/layers.test.js` (they fire events on static elements); then the Tab, then Routes.
+
 ## 2026-12-26 T-136 step 2: the list footer is one view (branch refactor/t-136-list-machine)
 - What: tabs/borders/view/Foot.jsx replaces the Add buttons, the selection footer and the delete bar (four templates); what it shows is logic/foot.mjs from the tab data. The template lists of ui-borders and ui-rivers follow.
 - Why: T-136, step 2.

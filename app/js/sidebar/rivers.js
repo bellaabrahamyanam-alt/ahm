@@ -4,6 +4,7 @@ const rvs = {
   del: null, // id of the river whose delete bar is up
   allSel: false, // the whole selection is listed (not only the first RV_SEL_ROWS)
   adding: false, // the selected base-map rivers are being saved
+  list: {}, // which state the list shows (RiverStates.jsx)
 };
 const RV_SEL_ROWS = 3;
 const RV_SEARCH_DOWN = 'down';
@@ -34,20 +35,23 @@ function rvListState(rows, all) {
   const failed = !sh.loaded && typeof rts !== 'undefined' && !!rts.loadError, // ui.js reports a failed start through rtFail()
     none = sh.loaded && !all,
     sel = rvCardOpen();
-  kit.show($('#rvLoading'), !sh.loaded && !failed);
-  kit.show($('#rvLoadErr'), failed);
-  kit.show($('#rvEmpty'), none && !sel);
-  kit.show($('#rvNone'), sh.loaded && !!all && !rows && !sel);
+  rvs.list = { loading: !sh.loaded && !failed, failed, empty: none && !sel, none: sh.loaded && !!all && !rows && !sel };
+  window.rvStates?.(rvs.list);
   $('#tab-shapes').classList.toggle('rv-none', none && !sel);
 }
-$('#rvReset').addEventListener('click', () => {
-  $('#shQ').value = '';
-  sh.modes.rivers.q = '';
-  sh.types.clear();
-  searchFieldSync();
-  shRefresh();
+// the buttons of the states (tabs/borders/view/RiverStates.jsx): they come later than this script
+$('#rvSel').addEventListener('click', (e) => {
+  const id = e.target.closest('button')?.id;
+  if (id === 'rvRetry') location.reload(); // the first load failed: places and layers are missing too
+  else if (id === 'rvEmptySel') rvToggleSel(true);
+  else if (id === 'rvReset') {
+    $('#shQ').value = '';
+    sh.modes.rivers.q = '';
+    sh.types.clear();
+    searchFieldSync();
+    shRefresh();
+  }
 });
-$('#rvRetry').addEventListener('click', () => location.reload()); // the first load failed: places and layers are missing too
 
 // ---- select rivers (s101) ----
 function rvOpenSel(on) {
@@ -73,7 +77,6 @@ function rvToggleSel(on) {
   shRenderAdd();
 }
 $('#rvTool').addEventListener('click', () => rvToggleSel($('#rvCard').hidden));
-$('#rvEmptySel').addEventListener('click', () => rvToggleSel(true));
 // the fold closed by its own header
 $('#rvCard').addEventListener('toggle', () => !$('#rvCard').open && !$('#rvCard').hidden && rvToggleSel(false));
 /** Rectangle | Area name. The rectangle tool itself is switched by shapes.js (#rvBox). */

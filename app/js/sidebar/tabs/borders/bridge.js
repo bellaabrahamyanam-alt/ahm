@@ -14,6 +14,8 @@ export function bridgeBorders(add, mountRows, showRows, parts, intro, head) {
   window.bdImport = importFile;
   window.bdGuide = parts.guide;
   window.rvPanel = parts.river;
+  window.rvStates = parts.states.show;
+  parts.states.mount(document.getElementById('rvSel'));
   window.bdFoot = {
     add: (tab, facts) => parts.foot.show(footOf(tab, facts)),
     clear: () => parts.foot.show({ show: null }),

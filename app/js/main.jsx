@@ -12,6 +12,7 @@ import { RiverGuide, showGuide } from './sidebar/tabs/borders/view/RiverGuide.js
 import { Foot, showFoot, showPicked } from './sidebar/tabs/borders/view/Foot.jsx';
 import { AddBorders } from './sidebar/tabs/borders/view/AddBorders.jsx';
 import { AddRiver, showFind } from './sidebar/tabs/borders/view/AddRiver.jsx';
+import { RiverStates, showStates } from './sidebar/tabs/borders/view/RiverStates.jsx';
 import { bridge } from './sidebar/tabs/routes/bridge.js';
 import { RoutesTab } from './sidebar/tabs/routes/index.jsx';
 
@@ -48,6 +49,7 @@ bridgeBorders(
     draw: (model) => once(() => <ShapeDraw model={model} />),
     banner: (title, sub) => once(() => <ShapeBanner title={title} sub={sub} />),
     river: { panel: panel(AddRiver, 'bd-view rv-view rv-addview'), show: showFind },
+    states: { mount: (host) => render(() => <RiverStates />, host), show: showStates },
     guide: { panel: panel(RiverGuide, 'bd-view rv-view'), show: showGuide },
     foot: { mount: (host) => render(() => <Foot />, host), show: showFoot, picked: showPicked },
   },
