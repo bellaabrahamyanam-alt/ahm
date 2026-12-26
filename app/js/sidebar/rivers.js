@@ -233,9 +233,7 @@ function rvRenderFind() {
 
 // ---- drawing a river part (s104) ----
 function rvRenderDraw() {
-  const p = kit.tpl('t-rv-draw');
-  p.querySelector('#shRiverOn').checked = sh.river.on;
-  shView(p);
+  shView(window.bdGuide.panel());
   rvDrawSync(sh.draw.ctl.getGeometry());
 }
 /** The point was moved after "not on the same river": if the river now joins the two points, the section replaces the straight line. */
@@ -271,29 +269,17 @@ function rvDrawSync(g) {
     pts = d.ctl.points(),
     n = pts.length;
   if (n < 2) (rv.bad = null), (rv.msg = '');
-  const bad = rv.on && !!rv.bad && n > 1,
-    first = n ? shRiverCut(pts[0], pts[0]) : null,
-    shown = rv.res.find((_, i) => rv.shown.has(i)),
-    river = rv.from || (shown ? rvShort(shown) : ''),
-    p = err.closest('.rv-view');
-  kit.fill(p.querySelector('.rv-banner'), { sub: !rv.on ? 'Click the map to add the points of the line.' : `${river ? river + ' · the' : 'The'} line follows the river between your points.` });
-  kit.fill(p.querySelector('.rv-steps'), {
-    t1: n ? 'Start point set' : 'Click near the start',
-    s1: !n ? 'Drag a point to move it. Right-click removes it. Esc cancels.' : !rv.on ? 'Free point.' : first ? `Snapped to the ${first.name.split(',')[0]}.` : 'The river is looked up at your next click.',
-    t2: n > 1 && !bad ? 'End point set' : 'Click near the end',
-    s2: n > 1 && !bad ? `${rv.msg ? rv.msg + ' ' : ''}Click again to continue, or Finish.` : n ? 'Drag a point to move it. Right-click removes it. Esc cancels.' : '',
+  const first = n ? shRiverCut(pts[0], pts[0]) : null,
+    shown = rv.res.find((_, i) => rv.shown.has(i));
+  window.bdGuide.show({
+    count: n,
+    follow: rv.on,
+    bad: rv.on && !!rv.bad && n > 1,
+    snapped: first ? first.name.split(',')[0] : '',
+    river: rv.from || (shown ? rvShort(shown) : ''),
+    msg: rv.msg,
+    complete: !!g,
   });
-  p.querySelectorAll('[data-step]').forEach((li) => {
-    const k = +li.dataset.step,
-      done = n >= k && !(bad && k === 2); // a point off the river does not set the end
-    li.classList.toggle('rv-done', done);
-    li.classList.toggle('rv-cur', !done && (bad ? k === 2 : n === k - 1));
-  });
-  kit.fill(err, { err: 'The two points are not on the same river. Move the last point.' });
-  err.hidden = !bad;
-  p.querySelector('[data-shadd="undo"]').disabled = !n;
-  p.querySelector('[data-rvact="restart"]').disabled = !n;
-  $('#shFinish').disabled = !g || bad;
 }
 AHM.on('draw:cancel', () => (sh.river.bad = null));
 

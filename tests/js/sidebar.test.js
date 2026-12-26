@@ -508,3 +508,14 @@ test('list tab: one chip for each type that is used or switched on, in the order
   const { typeChips } = await import('../../app/js/sidebar/logic/chips.mjs');
   eq([{ type: 'b', count: 2, on: false }, { type: 'c', count: 0, on: true }], typeChips(['a', 'b', 'c'], ['b', 'b'], new Set(['c'])));
 });
+
+test('river drawing guide: the two steps follow the points, and a point off the river does not set the end', async () => {
+  const { riverGuide } = await import('../../app/js/sidebar/tabs/borders/logic/guide.mjs');
+  const at = (over) => riverGuide({ count: 0, follow: true, bad: false, snapped: '', river: '', msg: '', complete: false, ...over });
+  eq(['Click near the start', false, true, false], [at({}).steps[0].title, at({}).steps[0].done, at({}).steps[0].current, at({}).canUndo]);
+  const one = at({ count: 1, snapped: 'Araks', river: 'Araks' });
+  eq(['Snapped to the Araks.', 'Araks · the line follows the river between your points.', true], [one.steps[0].text, one.sub, one.steps[1].current]);
+  const off = at({ count: 2, bad: true, complete: true });
+  eq([false, true, false, true], [off.steps[1].done, off.steps[1].current, off.canFinish, off.error]);
+  eq(true, at({ count: 2, complete: true }).canFinish);
+});

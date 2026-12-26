@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136 step 2: the river drawing guide is a view (branch refactor/t-136-list-machine)
+- What: tabs/borders/view/RiverGuide.jsx replaces the template t-rv-draw and the DOM writes of rvDrawSync; its words are logic/guide.mjs. The template list of ui-rivers follows.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-26 T-136 step 2: the Borders add panel is a view (branch refactor/t-136-list-machine)
 - What: tabs/borders/view/AddBorders.jsx replaces the template t-bd-add; the search results are part of it. The source check of ui-borders reads the view.
 - Why: T-136, step 2.

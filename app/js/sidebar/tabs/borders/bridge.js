@@ -11,6 +11,7 @@ export function bridgeBorders(add, mountRows, showRows, parts, intro, head) {
   window.bdSearch = { run };
   window.bdAdd = add;
   window.bdImport = importFile;
+  window.bdGuide = parts.guide;
   window.bdDraw = (tool) => parts.draw(legacy.drawModel(tool));
   window.bdForm = { build: (f) => legacy.form(f, parts), read: legacy.readForm };
   // the rows serve Borders and Rivers (sidebar/view/ShapeRows.jsx)

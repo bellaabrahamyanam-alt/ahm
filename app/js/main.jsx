@@ -8,19 +8,22 @@ import { ShapeRows, showRows } from './sidebar/view/ShapeRows.jsx';
 import { ShapeDraw } from './sidebar/view/ShapeDraw.jsx';
 import { ShapeBanner, ShapeFields } from './sidebar/view/ShapeForm.jsx';
 import { bridgeBorders } from './sidebar/tabs/borders/bridge.js';
+import { RiverGuide, showGuide } from './sidebar/tabs/borders/view/RiverGuide.jsx';
 import { AddBorders } from './sidebar/tabs/borders/view/AddBorders.jsx';
 import { bridge } from './sidebar/tabs/routes/bridge.js';
 import { RoutesTab } from './sidebar/tabs/routes/index.jsx';
 
-/** Renders a panel that shapes.js places itself; the one before it is disposed. */
-let dropPanel = null;
-function addPanel() {
-  // the render root is the panel itself: Solid listens for clicks on the root, so it must go where the panel goes
-  const host = Object.assign(document.createElement('div'), { className: 'bd-view' });
-  dropPanel?.();
-  dropPanel = render(() => <AddBorders />, host);
-  flush();
-  return host;
+/** Panels that shapes.js places itself. Making one disposes the one before. */
+function panel(View, className) {
+  let drop = null;
+  return () => {
+    // the render root is the panel itself: Solid listens for clicks on the root, so it must go where the panel goes
+    const host = Object.assign(document.createElement('div'), { className });
+    drop?.();
+    drop = render(() => <View />, host);
+    flush();
+    return host;
+  };
 }
 
 /** Renders a part without reactive state and hands out its element. */
@@ -34,7 +37,7 @@ function once(code) {
 render(() => <Sidebar />, document.body.appendChild(document.createElement('div')));
 bridge((section) => render(() => <RoutesTab />, section));
 bridgeBorders(
-  addPanel,
+  panel(AddBorders, 'bd-view'),
   (host) => render(() => <ShapeRows />, host),
   showRows,
   {
@@ -42,6 +45,7 @@ bridgeBorders(
     fields: (model) => once(() => <ShapeFields model={model} />),
     draw: (model) => once(() => <ShapeDraw model={model} />),
     banner: (title, sub) => once(() => <ShapeBanner title={title} sub={sub} />),
+    guide: { panel: panel(RiverGuide, 'bd-view rv-view'), show: showGuide },
   },
   { show: showIntro, mount: (host) => render(() => <Intro />, host) },
   {

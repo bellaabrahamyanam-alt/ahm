@@ -603,14 +603,6 @@
     <template id="t-rv-shown"><li data-i><span class="rv-tile rv-blue"><svg class="mr-i" aria-hidden="true"><use href="#rv-line"/></svg></span><div class="rv-tx"><b data-bind="name"></b></div><span class="rv-tag">not saved</span><button type="button" class="ex-ib" data-rvact="unshow" title="Remove from the map" aria-label="Remove from the map"><svg class="ex-i" aria-hidden="true"><use href="#mr-x"/></svg></button></li></template>
     <template id="t-rv-selrow"><li data-sid><span class="rv-tile rv-blue"><svg class="mr-i" aria-hidden="true"><use href="#rv-line"/></svg></span><div class="rv-tx"><b data-bind="name"></b><span>River · line</span></div><span class="rv-tag" data-base>base map</span><button type="button" class="ex-ib" data-rvdel title="Remove from the selection" aria-label="Remove from the selection"><svg class="ex-i" aria-hidden="true"><use href="#mr-x"/></svg></button></li></template>
     <template id="t-rv-area"><button type="button" class="btn rv-chip" data-area><span data-bind="name"></span><small data-bind="kind"></small></button></template>
-    <template id="t-rv-draw"><div class="bd-view rv-view">
-      <div class="rv-banner rv-small"><h3>Drawing a river part</h3><p class="rv-hint" data-bind="sub"></p></div>
-      <ol class="rv-steps"><li data-step="1"><span class="rv-n" aria-hidden="true"><svg class="mr-i" aria-hidden="true"><use href="#rv-check"/></svg></span><div><b data-bind="t1"></b><span class="rv-s" data-bind="s1"></span></div></li><li data-step="2"><span class="rv-n" aria-hidden="true"><svg class="mr-i" aria-hidden="true"><use href="#rv-check"/></svg></span><div><b data-bind="t2"></b><span class="rv-s" data-bind="s2"></span></div></li></ol>
-      <label class="rv-swr"><span>Follow the river between my points</span><input type="checkbox" id="shRiverOn" class="toggle toggle-primary mr-tg"></label>
-      <div id="rvDrawErr" class="rv-errb" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#bd-info"/></svg><span data-bind="err"></span></div>
-      <p id="shRiverMsg" class="ahm-sr" role="status"></p>
-      <div class="rv-row"><button type="button" class="btn btn-neutral rv-sm" data-shadd="undo"><svg class="mr-i" aria-hidden="true"><use href="#bd-undo"/></svg>Undo</button><button type="button" class="btn btn-neutral rv-sm" data-rvact="restart">Start again</button></div>
-      <div class="ahm-pin"><button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish">Finish</button><button type="button" class="btn btn-neutral" data-shadd="canceldraw">Cancel</button></div></div></template>
     <!-- /ahm:region tpl-rivers -->
     <!-- ahm:region tpl-layers -->
 <template id="t-ly-card"><li class="ly-card"><div class="ly-head"><button type="button" class="ly-title" data-lyact="toggle"><b class="ly-name" data-bind="name"></b><span class="ly-catname" data-bind="cat"></span><span class="ly-meta" data-bind="meta"></span></button><span data-tri></span></div>
