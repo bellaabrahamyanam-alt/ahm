@@ -1,4 +1,5 @@
 // The add panel of Rivers: find a river by name, or draw freehand, or import. rivers.js reads the clicks on #tab-shapes.
+import { Message } from './Message.jsx';
 import { createSignal, flush, For } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
 
@@ -138,7 +139,7 @@ export function AddRiver() {
         <Icon class="mr-i" href="#mr-lock" />
         Rivers are only shown here. Log in to change rivers.
       </p>
-      <p id="shAddMsg" class="rv-hint" role="status" />
+      <Message class="rv-hint" role="status" />
       <div class="ahm-pin">
         <button type="button" class="btn btn-neutral" data-rvact="close">
           Close

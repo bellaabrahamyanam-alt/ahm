@@ -20,6 +20,7 @@ export function bridgeBorders(panel, mountRows, showRows, parts, intro, head) {
       return name && panel(name, name === 'draw' ? legacy.drawModel(tool) : undefined);
     },
     status: (facts) => parts.status(drawStatus(facts)),
+    message: parts.message,
   };
   window.bdGuide = { show: parts.guide };
   window.rvPanel = { show: parts.find };

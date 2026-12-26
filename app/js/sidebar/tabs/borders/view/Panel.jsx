@@ -3,6 +3,7 @@ import { createSignal, flush, Match, Switch } from 'solid-js';
 import { ShapeDraw } from '../../../view/ShapeDraw.jsx';
 import { AddBorders } from './AddBorders.jsx';
 import { AddRiver } from './AddRiver.jsx';
+import { Message, showMessage } from './Message.jsx';
 import { RiverGuide } from './RiverGuide.jsx';
 
 const [shown, setShown] = createSignal(null); // { name, model }
@@ -10,7 +11,7 @@ const [shown, setShown] = createSignal(null); // { name, model }
 /** A panel starts afresh each time it is shown: its messages and fields are empty. */
 export function showPanel(name, model) {
   setShown(null);
-  flush();
+  showMessage('', null);
   setShown({ name, model });
   flush();
 }
@@ -24,7 +25,7 @@ export const Panel = () => (
       <AddRiver />
     </Match>
     <Match when={shown()?.name === 'draw'}>
-      <ShapeDraw model={shown().model} />
+      <ShapeDraw model={shown().model} message={<Message class="mr-err" role="alert" />} />
     </Match>
     <Match when={shown()?.name === 'guide'}>
       <RiverGuide />

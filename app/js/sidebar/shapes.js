@@ -701,13 +701,7 @@ function shRenderAdd() {
     window.bdFoot?.add(window.shTabs.borders, { canEdit: true });
   }
 }
-const shMsg = (m, info) => {
-  const el = $('#shAddMsg');
-  if (!el) return;
-  el.textContent = m || '';
-  el.classList.toggle('alert-info', !!info);
-  el.classList.toggle('alert-error', !info);
-};
+const shMsg = (m, info) => window.bdPanel?.message(m, !!info); // tabs/borders
 async function shCreate(body) {
   const d = shapeDefaults(body.type, shapeKind(body.geometry));
   return (await postJSON(shUrl().shapeSave, { ...d, ...body })).id;

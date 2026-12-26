@@ -1,5 +1,11 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136: the message line of the panels is reactive (branch refactor/t-136-list-machine)
+- What: `tabs/borders/view/Message.jsx` replaces the DOM writes of `shMsg`.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js`.
+- Left: `shapes.js` and `rivers.js` share the object `sh`, so they move together: form and list into the Tab, the commands, then delete both; then Routes, docs and the PR.
+
 ## 2026-12-26 T-136: one state-picked panel; the drawing panel is reactive (branch refactor/t-136-list-machine)
 - What: `tabs/borders/view/Panel.jsx` shows the panel that `logic/panel.mjs` picks from the state (`viewOf`); `shDrawSync` sends facts, `ShapeDraw.jsx` renders them. The per-panel renders of `main.jsx` are gone.
 - Why: T-136, "the technique" of docs/15.

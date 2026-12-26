@@ -8,6 +8,7 @@ import { ShapeRows, showRows } from './sidebar/view/ShapeRows.jsx';
 import { ShapeBanner, ShapeFields } from './sidebar/view/ShapeForm.jsx';
 import { bridgeBorders } from './sidebar/tabs/borders/bridge.js';
 import { showStatus } from './sidebar/view/ShapeDraw.jsx';
+import { showMessage } from './sidebar/tabs/borders/view/Message.jsx';
 import { Panel, showPanel } from './sidebar/tabs/borders/view/Panel.jsx';
 import { showGuide } from './sidebar/tabs/borders/view/RiverGuide.jsx';
 import { Foot, showFoot } from './sidebar/tabs/borders/view/Foot.jsx';
@@ -45,6 +46,7 @@ bridgeBorders(
     // the form is a node that waits and moves between the tabs: its parts are rendered once
     fields: (model) => once(() => <ShapeFields model={model} />),
     status: showStatus,
+    message: showMessage,
     banner: (title, sub) => once(() => <ShapeBanner title={title} sub={sub} />),
     find: showFind,
     states: { show: showStates },

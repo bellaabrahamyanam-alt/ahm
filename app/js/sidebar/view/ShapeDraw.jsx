@@ -57,7 +57,7 @@ export function ShapeDraw(props) {
           <Icon class="mr-i" href="#bd-undo" /> Undo
         </button>
       </div>
-      <p id="shAddMsg" class="mr-err" role="alert" />
+      {props.message}
       <div class="ahm-pin">
         <div class="mr-bar2">
           <button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish" disabled={!status().done}>

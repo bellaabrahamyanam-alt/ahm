@@ -1,4 +1,5 @@
 // The add panel of Borders: search OpenStreetMap, draw, or import a file. shapes.js reads the clicks on #tab-shapes.
+import { Message } from './Message.jsx';
 import { SearchResults } from './SearchResults.jsx';
 
 export const AddBorders = () => (
@@ -13,6 +14,6 @@ export const AddBorders = () => (
       <input type="file" id="shFile" accept=".geojson,.json,application/geo+json,application/json" hidden />
       <p class="mr-hint">Draw an area, a line, or import a GeoJSON file.</p>
       <p class="mr-hint">Outlines from OpenStreetMap are © OpenStreetMap contributors (ODbL) and are marked as such. Big outlines are simplified. {'A file can hold up to 100 shapes.'}</p>
-      <p id="shAddMsg" class="mr-err" role="alert"></p>
+      <Message class="mr-err" role="alert" />
       <div class="ahm-pin"><button type="button" class="btn btn-ghost text-primary" data-shadd="closeadd">Close</button></div></>
 );
