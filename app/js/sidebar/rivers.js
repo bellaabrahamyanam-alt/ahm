@@ -6,7 +6,6 @@ const rvs = {
 };
 const RV_SEARCH_DOWN = 'down';
 const rvOn = () => typeof kit !== 'undefined' && !!$('#rvSel');
-const rvShort = (r) => r.name.split(',')[0].trim();
 const rvCardOpen = () => rvOn() && !!window.rvSelect?.open(); // tabs/borders: the selection tool
 
 /** shSetMode(): the Rivers tab is entered or left. */
@@ -24,13 +23,12 @@ function rvResetFoot() {
 
 // ---- the list: empty, loading, error, no result ----
 function rvListState(rows, all) {
-  if (!rvOn()) return;
-  const failed = !sh.loaded && typeof rts !== 'undefined' && !!rts.loadError, // ui.js reports a failed start through rtFail()
-    none = sh.loaded && !all,
-    sel = rvCardOpen();
-  rvs.list = { loading: !sh.loaded && !failed, failed, empty: none && !sel, none: sh.loaded && !!all && !rows && !sel };
+  if (!rvOn() || !window.rvWords) return; // dist/ui.js has not run yet: its bridge renders the list again
+  const sel = rvCardOpen();
+  // ui.js reports a failed start through rtFail()
+  rvs.list = window.rvWords.states({ loaded: sh.loaded, error: typeof rts !== 'undefined' ? rts.loadError : '', rows, all, selecting: sel });
   window.rvStates?.(rvs.list);
-  $('#tab-shapes').classList.toggle('rv-none', none && !sel);
+  $('#tab-shapes').classList.toggle('rv-none', sh.loaded && !all && !sel);
 }
 // the buttons of the states (tabs/borders/view/RiverStates.jsx): they come later than this script
 $('#rvSel').addEventListener('click', (e) => {
@@ -72,17 +70,10 @@ function rvRenderAdd() {
 }
 /** The state of the search and what it found. */
 function rvRenderFind() {
-  if (!rvOn()) return;
+  if (!rvOn() || !window.rvWords) return;
   const rv = sh.river,
     done = rv.status === 'done',
-    found = done
-      ? rv.res.map((r, i) => {
-          const kind = r.kind && r.kind !== 'waterway' ? r.kind[0].toUpperCase() + r.kind.slice(1) : 'River',
-            region = r.name.split(',').slice(1).map((x) => x.trim()).slice(-2).join(', '),
-            km = geomLengthKm(r.geometry);
-          return { id: i, name: rvShort(r), title: r.name, sub: [kind, region, `${km < 10 ? km.toFixed(1) : Math.round(km)} km`].filter(Boolean).join(' · '), on: rv.shown.has(i) };
-        })
-      : [];
+    found = done ? window.rvWords.found(rv.res, rv.shown, rv.res.map((r) => geomLengthKm(r.geometry))) : [];
   window.rvPanel?.show({
     status: rv.status || '',
     found,
@@ -137,7 +128,7 @@ function rvDrawSync(g) {
     follow: rv.on,
     bad: rv.on && !!rv.bad && n > 1,
     snapped: first ? first.name.split(',')[0] : '',
-    river: rv.from || (shown ? rvShort(shown) : ''),
+    river: rv.from || (shown ? window.rvWords.short(shown) : ''),
     msg: rv.msg,
     complete: !!g,
   });

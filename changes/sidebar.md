@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136 step 2: river search rows and list states are pure logic (branch refactor/t-136-list-machine)
+- What: rivers.js no longer decides them; tabs/borders/logic/found.mjs does, with a test.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-26 T-136: the message line of the panels is reactive (branch refactor/t-136-list-machine)
 - What: `tabs/borders/view/Message.jsx` replaces the DOM writes of `shMsg`.
 - Why: T-136, "the technique" of docs/15.

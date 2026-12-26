@@ -5,6 +5,7 @@ import * as tool from './commands.js';
 import { onBox } from '../../effects.borders.js';
 import { legacy } from './legacy.js';
 import { drawStatus, panelOf } from './logic/panel.mjs';
+import { foundRows, listStates, shortName } from './logic/found.mjs';
 import { footOf } from './logic/foot.mjs';
 import { typeChips } from '../../logic/chips.mjs';
 import { borderTab, riverTab } from './logic/tab.mjs';
@@ -23,6 +24,7 @@ export function bridgeBorders(panel, mountRows, showRows, parts, intro, head) {
     message: parts.message,
   };
   window.bdGuide = { show: parts.guide };
+  window.rvWords = { found: foundRows, states: listStates, short: shortName };
   window.rvPanel = { show: parts.find };
   window.rvStates = parts.states.show;
   window.rvSelect = {

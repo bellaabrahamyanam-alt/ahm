@@ -571,3 +571,23 @@ test('borders: what the drawing panel says about the points', async () => {
   eq({ points: '2 points so far.', error: 'An area needs at least 3 points.', done: false }, drawStatus({ count: 2, complete: false, kind: 'area' }));
   eq({ points: '3 points so far.', error: '', done: true }, drawStatus({ count: 3, complete: true, kind: 'area' }));
 });
+
+test('river search and list: the rows of what was found, and which state the list shows', async () => {
+  const { foundRows, listStates } = await import('../../app/js/sidebar/tabs/borders/logic/found.mjs');
+  const [a, b] = foundRows(
+    [
+      { name: 'Araks, Ararat, Armenia', kind: 'waterway' },
+      { name: 'Hrazdan', kind: 'stream' },
+    ],
+    new Set([1]),
+    [4.25, 120.4]
+  );
+  eq(['Araks', 'River · Ararat, Armenia · 4.3 km', false], [a.name, a.sub, a.on]);
+  eq(['Hrazdan', 'Stream · 120 km', true], [b.name, b.sub, b.on]);
+  const off = { loading: false, failed: false, empty: false, none: false };
+  eq({ ...off, loading: true }, listStates({ loaded: false, error: '', rows: 0, all: 0, selecting: false }));
+  eq({ ...off, failed: true }, listStates({ loaded: false, error: 'x', rows: 0, all: 0, selecting: false }));
+  eq({ ...off, empty: true }, listStates({ loaded: true, error: '', rows: 0, all: 0, selecting: false }));
+  eq({ ...off, none: true }, listStates({ loaded: true, error: '', rows: 0, all: 3, selecting: false }));
+  eq(off, listStates({ loaded: true, error: '', rows: 0, all: 0, selecting: true }));
+});
