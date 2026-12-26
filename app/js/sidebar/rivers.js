@@ -135,12 +135,12 @@ $('#rvMore').addEventListener('click', () => {
 });
 $('#rvInside').addEventListener('change', () => rvRenderMode());
 function rvRenderSelFoot() {
-  const b = $('#shAdd [data-rvact="addsel"]');
-  if (!b) return;
   const n = rvToAdd().length;
-  kit.fill(b, { label: rvs.adding ? 'Adding…' : `Add ${n} river${n === 1 ? '' : 's'}` });
-  b.disabled = !n || rvs.adding;
-  b.hidden = !shCan();
+  window.bdFoot?.picked({
+    label: rvs.adding ? 'Adding…' : `Add ${n} river${n === 1 ? '' : 's'}`,
+    off: !n || rvs.adding,
+    hidden: !shCan(),
+  });
 }
 /** Saves the selected base-map rivers as rivers of this map (one shape each, the course simplified like an imported file). */
 async function rvAddSelected() {
@@ -170,32 +170,26 @@ async function rvAddSelected() {
 
 // ---- the footer and the add panel (s079, s103) ----
 /** The Rivers tab's part of shRenderAdd(): the add panel, or the pinned footer under the list. */
-function rvRenderAdd(box) {
+function rvRenderAdd() {
   if (!rvOn()) return;
   if (sh.adding) {
-    box.textContent = '';
+    window.bdFoot?.clear();
     rvOpenSel(false);
     shView(searchFieldsIn(kit.tpl('t-rv-add')));
     $('#shRvQ').value = sh.river.q;
     return rvRenderFind();
   }
   shView(null);
-  const river = sh.open && shapeById(sh.open);
-  if (rvs.del && river && river.id === rvs.del) {
-    const bar = kit.tpl('t-rv-delbar'),
-      more = shapeVersions(river).length || layerNotes.some((n) => n.layer === river.id);
-    kit.fill(bar, { body: more ? 'This version is removed from the map. Other versions and note files stay on the server. Layers stay.' : 'Its saved parts, versions and notes are removed. Layers stay.' });
-    return box.replaceChildren(bar);
-  }
-  if (rvCardOpen()) {
-    box.replaceChildren(kit.tpl('t-rv-selfoot'));
-    return rvRenderSelFoot();
-  }
-  if (!shCan() && river) return box.replaceChildren(); // s106: the card of a visitor has no footer
-  const b = kit.tpl('t-rv-addbtn');
-  kit.fill(b, { label: shCan() ? 'Add river' : 'Find a river' });
-  kit.show(b.querySelector('svg'), shCan());
-  box.replaceChildren(b);
+  const river = sh.open && shapeById(sh.open),
+    deleting = !!river && rvs.del === river.id,
+    selecting = !deleting && rvCardOpen();
+  window.bdFoot?.add(window.shTabs.rivers, {
+    canEdit: shCan(),
+    card: !!river,
+    selecting,
+    deleting: deleting ? { more: !!shapeVersions(river).length || layerNotes.some((n) => n.layer === river.id) } : null,
+  });
+  if (selecting) rvRenderSelFoot();
 }
 /** The state of the search and what it found. */
 function rvRenderFind() {

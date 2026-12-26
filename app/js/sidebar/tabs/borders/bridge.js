@@ -3,6 +3,7 @@ import { asks } from '../../logic/rules.mjs';
 import { step } from '../../logic/machine.mjs';
 import { importFile, run } from './commands.js';
 import { legacy } from './legacy.js';
+import { footOf } from './logic/foot.mjs';
 import { typeChips } from '../../logic/chips.mjs';
 import { borderTab, riverTab } from './logic/tab.mjs';
 
@@ -12,6 +13,12 @@ export function bridgeBorders(add, mountRows, showRows, parts, intro, head) {
   window.bdAdd = add;
   window.bdImport = importFile;
   window.bdGuide = parts.guide;
+  window.bdFoot = {
+    add: (tab, facts) => parts.foot.show(footOf(tab, facts)),
+    clear: () => parts.foot.show({ show: null }),
+    picked: parts.foot.picked,
+  };
+  parts.foot.mount(document.getElementById('shAdd'));
   window.bdDraw = (tool) => parts.draw(legacy.drawModel(tool));
   window.bdForm = { build: (f) => legacy.form(f, parts), read: legacy.readForm };
   // the rows serve Borders and Rivers (sidebar/view/ShapeRows.jsx)
@@ -29,6 +36,7 @@ export function bridgeBorders(add, mountRows, showRows, parts, intro, head) {
   head.chips(document.getElementById('shTypes'));
   head.count(document.getElementById('shCount'));
   window.shRenderList(); // the chips and the count were not there for the first call
+  window.shRenderAdd(); // nor was the footer
   window.shRenderList(); // the data may have arrived before this bundle ran
   legacy.openFromHash();
 }

@@ -9,6 +9,7 @@ import { ShapeDraw } from './sidebar/view/ShapeDraw.jsx';
 import { ShapeBanner, ShapeFields } from './sidebar/view/ShapeForm.jsx';
 import { bridgeBorders } from './sidebar/tabs/borders/bridge.js';
 import { RiverGuide, showGuide } from './sidebar/tabs/borders/view/RiverGuide.jsx';
+import { Foot, showFoot, showPicked } from './sidebar/tabs/borders/view/Foot.jsx';
 import { AddBorders } from './sidebar/tabs/borders/view/AddBorders.jsx';
 import { bridge } from './sidebar/tabs/routes/bridge.js';
 import { RoutesTab } from './sidebar/tabs/routes/index.jsx';
@@ -46,6 +47,7 @@ bridgeBorders(
     draw: (model) => once(() => <ShapeDraw model={model} />),
     banner: (title, sub) => once(() => <ShapeBanner title={title} sub={sub} />),
     guide: { panel: panel(RiverGuide, 'bd-view rv-view'), show: showGuide },
+    foot: { mount: (host) => render(() => <Foot />, host), show: showFoot, picked: showPicked },
   },
   { show: showIntro, mount: (host) => render(() => <Intro />, host) },
   {

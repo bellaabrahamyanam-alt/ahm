@@ -52,7 +52,7 @@ test('borders (node): no borders function builds markup from strings (list, card
 });
 test('borders (node): the templates and the static regions exist; the tab keeps its ids', () => {
   const html = read('app/index.html');
-  for (const id of ['t-sqmark', 't-bd-addbtn']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
+  for (const id of ['t-sqmark']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
   const tab = html.slice(html.indexOf('<!-- ahm:region tab-borders -->'), html.indexOf('<!-- /ahm:region tab-borders -->'));
   for (const id of ['shIntro', 'shTypes', 'shCount', 'shFit', 'shList', 'shAdd', 'rvSel']) ok(tab.includes(`id="${id}"`), '#' + id);
   ok(/id="bdPanel"/.test(tab), 'the panel container');

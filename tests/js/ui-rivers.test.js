@@ -47,7 +47,7 @@ test('rivers (node): the markup is static, inside the two regions; the rivers sc
   const tpl = html.slice(html.indexOf('<!-- ahm:region tpl-rivers -->'), html.indexOf('<!-- /ahm:region tpl-rivers -->'));
   ok(tabR.length > 500 && tpl.length > 500, 'both regions exist');
   for (const id of ['rvSel', 'rvCard', 'rvBox', 'rvByArea', 'rvArea', 'rvAreaRes', 'rvCount', 'rvOnly', 'rvZoom', 'rvClear', 'rvSelList', 'rvLoading', 'rvLoadErr', 'rvRetry', 'rvEmpty', 'rvNone', 'rvReset']) ok(tabR.includes(`id="${id}"`), '#' + id);
-  for (const id of ['t-rv-addbtn', 't-rv-selfoot', 't-rv-delbar', 't-rv-add', 't-rv-res', 't-rv-shown', 't-rv-selrow', 't-rv-area']) ok(tpl.includes(`<template id="${id}">`), 'template ' + id);
+  for (const id of ['t-rv-add', 't-rv-res', 't-rv-shown', 't-rv-selrow', 't-rv-area']) ok(tpl.includes(`<template id="${id}">`), 'template ' + id);
   ok(!/<section/.test(tabR + tpl), 'no <section> in a template (tab() hides it)');
   ok(html.includes('<script src="js/sidebar/rivers.js"></script>') && html.indexOf('sidebar/shapes.js') < html.indexOf('sidebar/rivers.js'), 'rivers.js is loaded after shapes.js');
   const css = read('app/css/shapes.css'),

@@ -519,3 +519,14 @@ test('river drawing guide: the two steps follow the points, and a point off the 
   eq([false, true, false, true], [off.steps[1].done, off.steps[1].current, off.canFinish, off.error]);
   eq(true, at({ count: 2, complete: true }).canFinish);
 });
+
+test('list tab footer: what it shows comes from the tab data and the rights', async () => {
+  const { footOf } = await import('../../app/js/sidebar/tabs/borders/logic/foot.mjs');
+  const { borderTab, riverTab } = await import('../../app/js/sidebar/tabs/borders/logic/tab.mjs');
+  eq({ show: 'add', label: 'Add border', plus: true }, footOf(borderTab, { canEdit: true }));
+  eq({ show: null }, footOf(borderTab, { canEdit: false }));
+  eq({ show: 'add', label: 'Find a river', plus: false }, footOf(riverTab, { canEdit: false }));
+  eq({ show: null }, footOf(riverTab, { canEdit: false, card: true }), 'a reader on a river card has no footer');
+  eq('selected', footOf(riverTab, { canEdit: true, selecting: true }).show);
+  eq(true, footOf(riverTab, { canEdit: true, deleting: { more: true } }).body.startsWith('This version'));
+});

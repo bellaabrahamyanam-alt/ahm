@@ -688,30 +688,29 @@ AHM.on('shape:click', ({ id }) => (lyState.editing ? lyToggleMember(id) : shOpen
 
 // ---- adding: OpenStreetMap search, drawing, a file ----
 /** The Rivers tab: its footer and its add panel (rivers.js). */
-function shRenderRiversAdd(box) {
-  if (typeof rvRenderAdd === 'function') rvRenderAdd(box);
+function shRenderRiversAdd() {
+  if (typeof rvRenderAdd === 'function') rvRenderAdd();
 }
 function shRenderAdd() {
-  const box = $('#shAdd');
   if (sh.form) return; // the form view is up (shOpenForm)
-  if (!shCan() && sh.mode !== 'rivers') return shView(null), (box.textContent = '');
+  if (!shCan() && sh.mode !== 'rivers') return shView(null), window.bdFoot?.clear();
   if (sh.draw && sh.draw.part) {
-    box.textContent = '';
+    window.bdFoot?.clear();
     rvRenderDraw(); // rivers.js: drawing a river part
   } else if (sh.draw) {
-    box.textContent = '';
+    window.bdFoot?.clear();
     shView(window.bdDraw(sh.draw)); // tabs/borders
     shDrawSync(sh.draw.ctl.getGeometry());
   } else if (sh.mode === 'rivers') {
-    shRenderRiversAdd(box);
+    shRenderRiversAdd();
   } else if (sh.adding) {
-    box.textContent = '';
+    window.bdFoot?.clear();
     shView(window.bdAdd());
     $('#shGeoQ').value = sh.geoQ;
     searchFieldSync();
   } else {
     shView(null);
-    box.replaceChildren(kit.tpl('t-bd-addbtn'));
+    window.bdFoot?.add(window.shTabs.borders, { canEdit: true });
   }
 }
 const shMsg = (m, info) => {
