@@ -19,7 +19,10 @@ export function bridgeBorders(panel, mountRows, showRows, parts, intro, head) {
   window.bdPanel = {
     show(state, tab, tool) {
       const name = panelOf(state, tab, tool?.part);
-      return name && panel(name, name === 'draw' ? legacy.drawModel(tool) : undefined);
+      return (
+        name &&
+        panel(name, { state, kind: tab, part: !!tool?.part, model: name === 'draw' ? legacy.drawModel(tool) : undefined })
+      );
     },
     status: (facts) => parts.status(drawStatus(facts)),
     message: parts.message,

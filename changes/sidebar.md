@@ -1,5 +1,11 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136: Tab ready for B (branch refactor/t-136-list-machine)
+- What: `view/Tab.jsx`, the one view of a list tab, picks with `viewOf`; the Borders and Rivers panel already renders through it.
+- How to use: `<Tab state={state()} kind={kind} data={{ canEdit }} slots={{ list, adding, draw, form }} footers={{ add, card, draw, form }} />`. `state` is the machine value; `kind` needs `formInRow` and `lookOnly`; every slot is a function returning a view and may be left out. `list` stays mounted and hidden (`display: contents` wrapper); the others are rebuilt each time they show.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+- Needs from A: (B writes its requests here.)
+
 ## 2026-12-27 T-136 Routes (agent B): the route form is one reactive view
 - What: RouteForm.jsx renders the form, its head and pinned buttons; "both ways" and the busy Save button are signals. legacy.js no longer edits a cloned frame; template t-rt-back is gone.
 - Why: T-136, "the technique" of docs/15.

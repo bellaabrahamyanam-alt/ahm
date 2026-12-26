@@ -21,10 +21,10 @@ import { RoutesTab } from './sidebar/tabs/routes/index.jsx';
 /** The host of the panel over the list; shapes.js puts it on screen. */
 const panelHost = document.createElement('div');
 render(() => <Panel />, panelHost);
-function panel(name, model) {
+function panel(name, next) {
   // the render root is the panel itself: Solid listens for clicks on the root, so it must go where the panel goes
   panelHost.className = name === 'addRiver' ? 'bd-view rv-view rv-addview' : name === 'guide' ? 'bd-view rv-view' : 'bd-view';
-  showPanel(name, model);
+  showPanel(next);
   return panelHost;
 }
 
