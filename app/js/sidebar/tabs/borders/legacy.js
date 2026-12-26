@@ -139,8 +139,54 @@ function readForm(root, refs) {
   return { names, type, date_from: from, date_to: to, ...evidenceRead(root, false) };
 }
 
+/** What the drawing panel says, from the tool that is on. */
+function drawModel(d) {
+  const river = sh.river,
+    line = d.kind === 'line' && d.mode === 'new',
+    loaded = river.lines.length ? river.lines.length + ' river lines loaded (blue). Click near the start, then near the end. ' : '';
+  return {
+    title:
+      d.mode === 'version'
+        ? 'New version: move the points'
+        : d.mode === 'edit'
+          ? 'Editing the shape'
+          : d.kind === 'area'
+            ? 'Drawing an area'
+            : sh.mode === 'rivers'
+              ? 'Drawing a river'
+              : 'Drawing a line',
+    vnote:
+      d.mode === 'version'
+        ? 'The outline you started from is not changed. Move the points to the outline for the other time, then press Next to give its dates.'
+        : '',
+    river: line,
+    follow: river.on,
+    query: river.q,
+    message: river.on ? loaded + 'Type the river name and press Find.' : '',
+    finish: d.mode === 'version' ? 'Next: dates' : d.mode === 'edit' ? 'Save shape' : 'Finish',
+  };
+}
+
+/** The import of a file, as the classic code did it: the first type of the tab, one create per outline. */
+const fileImport = {
+  full: () => ({ label: (SHAPE_TYPES[shTypeList()[0]] || { label: 'Territory or area' }).label }),
+  confirm: (count, type) => dialogs.confirm('import', { count, type }),
+  nameLang: () => (languages.some((l) => l.code === 'en') ? 'en' : languages[0].code),
+  create: (lang, name, geometry) =>
+    shCreate({
+      names: [{ lang, name }],
+      type: shTypeList()[0] || 'territory',
+      date_from: null,
+      date_to: null,
+      source: '',
+      geometry: simplifyGeometry(geometry),
+    }),
+};
+
 export const legacy = {
   card,
+  drawModel,
+  file: fileImport,
   form,
   readForm,
   /** A link to a border that was followed before this bundle ran. */

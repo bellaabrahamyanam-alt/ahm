@@ -1,7 +1,8 @@
-// Search OpenStreetMap and add one result as a border.
+// Add borders: a result of the OpenStreetMap search, or the outlines of a GeoJSON file.
 import { flush } from 'solid-js';
 import { fitOutline, previewOutline } from '../../effects.borders.js';
 import { legacy } from './legacy.js';
+import { outlineName, outlines } from './logic/geojson.mjs';
 import { osmNames, osmText } from './logic/osm.mjs';
 import { setSearch } from './store.js';
 
@@ -44,5 +45,25 @@ export async function add(result) {
     await legacy.added(id);
   } catch (e) {
     legacy.message(e.message);
+  }
+}
+
+export async function importFile(file) {
+  try {
+    const found = outlines(JSON.parse(await file.text()));
+    if (!found.length) return legacy.message('No areas or lines found in this file.');
+    if (found.length > 100)
+      return legacy.message('The file has ' + found.length + ' shapes; the limit is 100 at once. Split it.');
+    if (!(await legacy.file.confirm(found.length, legacy.file.full().label))) return;
+    const lang = legacy.file.nameLang();
+    let n = 0,
+      last = null;
+    for (const f of found) {
+      last = await legacy.file.create(lang, outlineName(f.properties, n + 1), f.geometry);
+      legacy.message(`Imported ${++n} of ${found.length}…`, true);
+    }
+    await legacy.added(last);
+  } catch (e) {
+    legacy.message('Import failed: ' + e.message);
   }
 }

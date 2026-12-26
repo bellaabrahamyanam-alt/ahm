@@ -7,6 +7,13 @@
 - Verify: `node tests/js/run.js`.
 - Follow-ups: drawing panel, GeoJSON import.
 
+## 2026-12-26 T-136: drawing panel and GeoJSON import left shapes.js (branch refactor/t-136-list-machine)
+- What: `view/ShapeDraw.jsx`; file import in `tabs/borders/commands.js` with `logic/geojson.mjs`.
+- Why: T-136, form, drawing and import step.
+- Files: `app/js/sidebar/`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `tests/js/{sidebar,ui-borders}.test.js`.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: the river part of drawing stays in `rivers.js` until the views step.
+
 ## 2026-12-26 T-136: the card of Borders and Rivers is a Solid view (branch refactor/t-136-list-machine)
 - What: `sidebar/view/ShapeCard.jsx` draws the card from the values of `tabs/borders/legacy.js`; what a river card does differently is data in `tabs/borders/logic/kind.mjs`. Deleted: `shCardBody`, `shVersionNodes`, `rvCard` and the `t-bd-card`, `t-bd-name`, `t-bd-tag`, `t-bd-chip`, `t-bd-src`, `t-rv-name`, `t-rv-credit`, `t-rv-lock` templates. Clicks and inputs are still read by `shapes.js` and `rivers.js`. One difference: on a river card the OpenStreetMap credit is now above the error line, not below it.
 - Why: T-136, docs/15.

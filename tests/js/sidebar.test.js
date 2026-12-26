@@ -476,3 +476,15 @@ test('solid borders: the OpenStreetMap link is made from the source of an import
   eq('https://www.openstreetmap.org/relation/36', osmLink('osm:relation/36'));
   eq(['', '', ''], [osmLink('osrm:car'), osmLink(''), osmLink(undefined)]);
 });
+
+test('borders: a GeoJSON file gives its areas and lines, each with a name', async () => {
+  const { outlines, outlineName } = await import('../../app/js/sidebar/tabs/borders/logic/geojson.mjs');
+  const poly = { type: 'Polygon', coordinates: [] },
+    point = { type: 'Point', coordinates: [] };
+  eq(1, outlines({ type: 'FeatureCollection', features: [{ geometry: poly }, { geometry: point }, null] }).length);
+  eq(1, outlines({ type: 'Feature', geometry: poly }).length);
+  eq(1, outlines(poly).length, 'a bare geometry');
+  eq('Urartu', outlineName({ 'name:en': ' Urartu ' }, 3));
+  eq('Imported border 3', outlineName(undefined, 3));
+  eq(200, outlineName({ name: 'x'.repeat(300) }, 1).length);
+});

@@ -585,16 +585,6 @@
       <p class="mr-hint">Outlines from OpenStreetMap are © OpenStreetMap contributors (ODbL) and are marked as such. Big outlines are simplified. A file can hold up to 100 shapes.</p>
       <p id="shAddMsg" class="mr-err" role="alert"></p>
       <div class="ahm-pin"><button type="button" class="btn btn-ghost text-primary" data-shadd="closeadd">Close</button></div></div></template>
-    <template id="t-bd-draw"><div class="bd-view">
-      <div class="bd-headcard"><h3 data-bind="title"></h3><p class="mr-hint"><output id="bdPts"></output></p><p class="mr-hint" data-bind="vnote" hidden></p></div>
-      <p class="bd-keys"><kbd class="kbd">Click</kbd> the map to add points.<br /><kbd class="kbd">Drag</kbd> a point to move it.<br /><kbd class="kbd">Right-click</kbd> a point to remove it. Backspace undoes.<br /><kbd class="kbd">Enter</kbd> or a double click finishes. Esc cancels.</p>
-      <div data-river hidden><label class="mr-row"><input type="checkbox" id="shRiverOn" class="checkbox checkbox-sm checkbox-primary" /><span>Follow a river between the points I click</span></label>
-        <div class="mr-row" data-riverq><input type="text" id="shRiverQ" class="input mr-grow" placeholder="River name, e.g. Araks" /><button type="button" class="btn btn-sm btn-neutral" data-shadd="riverfind">Find</button></div>
-        <p class="mr-hint" id="shRiverMsg"></p></div>
-      <div id="shDrawErr" class="alert alert-error alert-soft bd-alert" role="alert" hidden><svg class="mr-i" aria-hidden="true"><use href="#mr-alert"/></svg><span data-bind="err"></span></div>
-      <div><button type="button" class="btn btn-neutral btn-sm" data-shadd="undo"><svg class="mr-i" aria-hidden="true"><use href="#bd-undo"/></svg> Undo</button></div>
-      <p id="shAddMsg" class="mr-err" role="alert"></p>
-      <div class="ahm-pin"><div class="mr-bar2"><button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish" disabled></button><button type="button" class="btn btn-neutral" data-shadd="canceldraw">Cancel</button></div></div></div></template>
     <!-- /ahm:region tpl-borders -->
     <!-- ahm:region tpl-routes -->
     <template id="t-rt-opt"><option></option></template>

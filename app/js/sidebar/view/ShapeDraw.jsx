@@ -1,0 +1,65 @@
+// The drawing panel of Borders and Rivers. The tool's point count, error and Finish state are written by shDrawSync.
+import { Icon } from './Icon.jsx';
+
+const Key = (props) => <kbd class="kbd">{props.name}</kbd>;
+
+export function ShapeDraw(props) {
+  const m = props.model;
+  return (
+    <div class="bd-view">
+      <div class="bd-headcard">
+        <h3>{m.title}</h3>
+        <p class="mr-hint">
+          <output id="bdPts" />
+        </p>
+        <p class="mr-hint" data-bind="vnote" hidden={!m.vnote}>
+          {m.vnote}
+        </p>
+      </div>
+      <p class="bd-keys">
+        <Key name="Click" /> the map to add points.
+        <br />
+        <Key name="Drag" /> a point to move it.
+        <br />
+        <Key name="Right-click" /> a point to remove it. Backspace undoes.
+        <br />
+        <Key name="Enter" /> or a double click finishes. Esc cancels.
+      </p>
+      <div data-river hidden={!m.river}>
+        <label class="mr-row">
+          <input type="checkbox" id="shRiverOn" class="checkbox checkbox-sm checkbox-primary" checked={m.follow} />
+          <span>Follow a river between the points I click</span>
+        </label>
+        <div class="mr-row" data-riverq hidden={!m.follow}>
+          <input type="text" id="shRiverQ" class="input mr-grow" placeholder="River name, e.g. Araks" value={m.query} />
+          <button type="button" class="btn btn-sm btn-neutral" data-shadd="riverfind">
+            Find
+          </button>
+        </div>
+        <p class="mr-hint" id="shRiverMsg">
+          {m.message}
+        </p>
+      </div>
+      <div id="shDrawErr" class="alert alert-error alert-soft bd-alert" role="alert" hidden>
+        <Icon class="mr-i" href="#mr-alert" />
+        <span data-bind="err" />
+      </div>
+      <div>
+        <button type="button" class="btn btn-neutral btn-sm" data-shadd="undo">
+          <Icon class="mr-i" href="#bd-undo" /> Undo
+        </button>
+      </div>
+      <p id="shAddMsg" class="mr-err" role="alert" />
+      <div class="ahm-pin">
+        <div class="mr-bar2">
+          <button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish" disabled>
+            {m.finish}
+          </button>
+          <button type="button" class="btn btn-neutral" data-shadd="canceldraw">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

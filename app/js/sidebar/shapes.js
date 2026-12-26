@@ -711,23 +711,9 @@ function shRenderAdd() {
     box.textContent = '';
     rvRenderDraw(); // rivers.js: drawing a river part
   } else if (sh.draw) {
-    const d = sh.draw,
-      p = kit.tpl('t-bd-draw'),
-      line = d.kind === 'line' && d.mode === 'new';
-    kit.fill(p, {
-      title: d.mode === 'version' ? 'New version: move the points' : d.mode === 'edit' ? 'Editing the shape' : d.kind === 'area' ? 'Drawing an area' : sh.mode === 'rivers' ? 'Drawing a river' : 'Drawing a line',
-      vnote: 'The outline you started from is not changed. Move the points to the outline for the other time, then press Next to give its dates.',
-    });
-    p.querySelector('[data-bind="vnote"]').hidden = d.mode !== 'version';
-    kit.show(p.querySelector('[data-river]'), line);
-    p.querySelector('#shRiverOn').checked = sh.river.on;
-    kit.show(p.querySelector('[data-riverq]'), sh.river.on);
-    p.querySelector('#shRiverQ').value = sh.river.q;
-    p.querySelector('#shRiverMsg').textContent = sh.river.on ? (sh.river.lines.length ? sh.river.lines.length + ' river lines loaded (blue). Click near the start, then near the end. ' : '') + 'Type the river name and press Find.' : '';
-    p.querySelector('#shFinish').textContent = d.mode === 'version' ? 'Next: dates' : d.mode === 'edit' ? 'Save shape' : 'Finish';
     box.textContent = '';
-    shView(p);
-    shDrawSync(d.ctl.getGeometry());
+    shView(window.bdDraw(sh.draw)); // tabs/borders
+    shDrawSync(sh.draw.ctl.getGeometry());
   } else if (sh.mode === 'rivers') {
     shRenderRiversAdd(box);
   } else if (sh.adding) {
@@ -752,32 +738,6 @@ async function shCreate(body) {
   const d = shapeDefaults(body.type, shapeKind(body.geometry));
   return (await postJSON(shUrl().shapeSave, { ...d, ...body })).id;
 }
-async function shImport(file) {
-  try {
-    const j = JSON.parse(await file.text()),
-      feats = (j.type === 'FeatureCollection' ? j.features : j.type === 'Feature' ? [j] : [{ geometry: j, properties: {} }]).filter(
-        (f) => f && f.geometry && /^(Multi)?(Polygon|LineString)$/.test(f.geometry.type)
-      );
-    if (!feats.length) return shMsg('No areas or lines found in this file.');
-    if (feats.length > 100) return shMsg(`The file has ${feats.length} shapes; the limit is 100 at once. Split it.`);
-    if (!(await dialogs.confirm('import', { count: feats.length, type: (SHAPE_TYPES[shTypeList()[0]] || { label: 'Territory or area' }).label }))) return;
-    const lang = languages.some((l) => l.code === 'en') ? 'en' : languages[0].code;
-    let n = 0,
-      last = null;
-    for (const f of feats) {
-      const p = f.properties || {},
-        name = String(p.name || p.NAME || p['name:en'] || p.title || p.admin || '').trim() || 'Imported border ' + (n + 1);
-      last = await shCreate({ names: [{ lang, name: name.slice(0, 200) }], type: shTypeList()[0] || 'territory', date_from: null, date_to: null, source: '', geometry: simplifyGeometry(f.geometry) });
-      shMsg(`Imported ${++n} of ${feats.length}…`, true);
-    }
-    shLeaveAdding();
-    await shReload();
-    shRenderAdd();
-    shOpen(last, true);
-  } catch (e) {
-    shMsg('Import failed: ' + e.message);
-  }
-}
 $('#tab-shapes').addEventListener('click', (e) => {
   const b = e.target.closest('[data-shadd]');
   if (!b) return;
@@ -800,7 +760,7 @@ $('#tab-shapes').addEventListener('keydown', (e) => {
 });
 $('#tab-shapes').addEventListener('change', (e) => {
   if (e.target.id === 'shRiverOn') (sh.river.on = e.target.checked), shRenderAdd();
-  if (e.target.id === 'shFile' && e.target.files[0]) shImport(e.target.files[0]);
+  if (e.target.id === 'shFile' && e.target.files[0]) window.bdImport?.(e.target.files[0]);
   if (e.target.id === 'shFile') e.target.value = '';
 });
 

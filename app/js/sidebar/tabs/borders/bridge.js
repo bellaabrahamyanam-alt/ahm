@@ -1,7 +1,7 @@
 // The names shapes.js calls. The add panel is rebuilt on every change, so the results mount into each new box.
 import { asks } from '../../logic/rules.mjs';
 import { step } from '../../logic/machine.mjs';
-import { run } from './commands.js';
+import { importFile, run } from './commands.js';
 import { legacy } from './legacy.js';
 
 export function bridgeBorders(mount, mountRows, showRows, parts) {
@@ -14,6 +14,8 @@ export function bridgeBorders(mount, mountRows, showRows, parts) {
       dispose = mount(box);
     },
   };
+  window.bdImport = importFile;
+  window.bdDraw = (tool) => parts.draw(legacy.drawModel(tool));
   window.bdForm = { build: (f) => legacy.form(f, parts), read: legacy.readForm };
   // the rows serve Borders and Rivers (sidebar/view/ShapeRows.jsx)
   window.shList = {

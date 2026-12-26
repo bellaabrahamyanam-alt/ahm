@@ -40,7 +40,7 @@ test('borders (node): no borders function builds markup from strings (list, card
     a = js.indexOf('// ---- the list ----'),
     b = js.indexOf('async function shSaveForm'),
     c = js.indexOf('// ---- adding: OpenStreetMap search'),
-    d = js.indexOf('async function shImport');
+    d = js.indexOf('function shSet(list)');
   ok(a > 0 && b > a && c > b && d > c, 'the markers are found');
   const moved = fnBodies(read('app/js/sidebar/tabs/borders/legacy.js')); // the card model left shapes.js (T-136)
   const fns = { ...fnBodies(js.slice(a, b)), ...fnBodies(js.slice(c, d)), ...moved };
@@ -52,7 +52,7 @@ test('borders (node): no borders function builds markup from strings (list, card
 });
 test('borders (node): the templates and the static regions exist; the tab keeps its ids', () => {
   const html = read('app/index.html');
-  for (const id of ['t-sqmark', 't-bd-addbtn', 't-bd-add', 't-bd-draw']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
+  for (const id of ['t-sqmark', 't-bd-addbtn', 't-bd-add']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
   const tab = html.slice(html.indexOf('<!-- ahm:region tab-borders -->'), html.indexOf('<!-- /ahm:region tab-borders -->'));
   for (const id of ['shIntro', 'shTypes', 'shCount', 'shFit', 'shList', 'shAdd', 'rvSel']) ok(tab.includes(`id="${id}"`), '#' + id);
   ok(/id="bdPanel"/.test(tab), 'the panel container');
