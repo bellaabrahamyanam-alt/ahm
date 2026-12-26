@@ -263,10 +263,11 @@ export async function lookChange(input) {
   else if (input.id === 'rtLabel') setStyle(route, { label: input.checked });
 }
 
-const showPlace = (id) => {
+export const showPlace = (id) => {
   const place = legacy.place(id);
   if (place) focus(place);
 };
+export const addName = () => legacy.addName();
 
 const reverse = (route) =>
   guarded(async () => {
@@ -285,19 +286,22 @@ async function remove(route) {
   });
 }
 
-export function cardClick(button) {
-  const act = button.dataset.rtact,
-    route = current();
-  if (act === 'open') return open(button.dataset.sid, true);
-  if (act === 'place') return showPlace(button.dataset.pid);
-  if (!route) return;
-  if (act === 'fit') fit(legacy.corners([route]));
-  else if (act === 'addnote') legacy.addNote(route, button);
-  else if (act === 'edit') send('edit') && openForm({ ...route });
-  else if (act === 'editpath') startDraw({ mode: 'edit', id: route.id });
-  else if (act === 'addversion') startDraw({ mode: 'version', id: route.id });
-  else if (act === 'reverse') reverse(route);
-  else if (act === 'delete') remove(route);
+const TOOL = {
+  fit: (route) => fit(legacy.corners([route])),
+  addnote: (route, button) => legacy.addNote(route, button),
+  edit: (route) => send('edit') && openForm({ ...route }),
+  editpath: (route) => startDraw({ mode: 'edit', id: route.id }),
+  addversion: (route) => startDraw({ mode: 'version', id: route.id }),
+  reverse,
+  delete: remove,
+};
+
+/** A button of the open card. */
+export function cardTool(act, button) {
+  const route = current(),
+    rule = act === 'addnote' ? 'note' : routeKind.buttons[act][2];
+  if (!route || (rule && !can(rule, rts.state, { canEdit: legacy.can(), path: legacy.path(route) }))) return;
+  TOOL[act](route, button);
 }
 
 // ---- the form ----
@@ -382,10 +386,8 @@ export function formClick(target) {
   const button = target.closest('[data-rtact]');
   if (!button) return;
   const act = button.dataset.rtact;
-  if (act === 'addname') legacy.addName();
-  else if (act === 'save') save(button);
+  if (act === 'save') save(button);
   else if (act === 'cancel') discardForm();
-  else if (act === 'place') showPlace(button.dataset.pid);
   else if (act === 'back') {
     const prevId = rts.form?.prevId;
     const { pending } = rts.state;
@@ -428,13 +430,15 @@ function drawChanged() {
 /** mode 'new': a fresh line (pending: a line that came back from the form; startPlace: a place to start from);
  *  'edit': the line of route `id`; 'version': that line as the start of a new version of the route. */
 export function startDraw({ mode, id, pending, startPlace }) {
+  const event = { new: 'draw', edit: 'redraw', version: 'newVersion' }[mode],
+    facts = { canEdit: legacy.can(), path: true }; // the caller chose to draw on this line, so for the rules its path is there
+  if (!can(event, rts.state, facts)) return;
   cancelForm();
   if (rts.draw) ctl.remove();
   legacy.cancelShapeDraw();
   const line = legacy.startLine(id, startPlace, pending);
   ctl = drawLine({ kind: 'line', ...line, snap: true, locate: legacy.locate, labels: true, expand: road }, drawChanged);
-  // the caller chose to draw on this line, so for the rules its path is there
-  send({ new: 'draw', edit: 'redraw', version: 'newVersion' }[mode], { id, path: true });
+  send(event, { id, ...facts });
   panel({ mode, roads: rts.roads, need: false, noRoad: false });
   drawChanged();
   renderView();
@@ -445,7 +449,7 @@ export function startDraw({ mode, id, pending, startPlace }) {
 export async function finishDraw() {
   const d = rts.draw;
   await d.ctl.ready(); // a click that is still asking for its road
-  if (d.ctl.count() < 2) return panel({ need: true });
+  if (!can('finish', rts.state, { count: d.ctl.count() })) return panel({ need: true });
   const coords = d.ctl.points(),
     ids = d.ctl.ids(),
     onRoad = d.ctl.flags().includes('road');

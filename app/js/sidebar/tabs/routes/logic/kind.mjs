@@ -20,6 +20,15 @@ export const routeKind = extend(shapeBase, {
       'Draw a route through places or along rivers. You can also find a path between two places once routes exist.',
     noMatch: 'No routes match.',
   },
+  // the tool buttons of the card: [icon, title, rule of logic/rules.mjs]; no rule: anyone may
+  buttons: {
+    edit: ['#mr-pencil', 'Edit names, type and dates', 'edit'],
+    editpath: ['#rt-nodes', 'Edit path', 'redraw'],
+    addversion: ['#rt-history', 'New version…: move the points to the path for another time', 'redraw'],
+    reverse: ['#rt-swap', 'Reverse: run the other way', 'reverse'],
+    fit: ['#mr-fit', 'Fit map'],
+    delete: ['#ex-trash', 'Delete this route', 'remove'],
+  },
   drawTitles: { new: 'Drawing the route', edit: 'Editing the path', version: 'New version: move the points' },
   finishLabels: { new: 'Finish', edit: 'Save path', version: 'Next: dates' },
   toBody: routeBody,

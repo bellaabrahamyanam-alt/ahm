@@ -1,6 +1,7 @@
 // The fields of the route form. The frame (header, pinned buttons) and the shared field builders come with the model.
 import { For } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
+import { addName, showPlace } from '../commands.js';
 
 const Cap = (props) => <h4 class="mr-cap">{props.text}</h4>;
 
@@ -14,7 +15,7 @@ const Step = (props) => {
     );
   if (!step.pid) return <span class="rt-chip rt-static">free point</span>;
   return (
-    <button type="button" class="btn btn-sm rounded-full rt-chip" data-rtact="place" data-pid={step.pid}>
+    <button type="button" class="btn btn-sm rounded-full rt-chip" data-rtact="place" data-pid={step.pid} onClick={() => showPlace(step.pid)}>
       {step.label}
     </button>
   );
@@ -44,7 +45,7 @@ export function RouteForm(props) {
       <div>
         <Cap text="Names" />
         <div class="rt-namelist" id="rtNames" />
-        <button type="button" class="btn btn-sm btn-outline ex-addname" data-rtact="addname">
+        <button type="button" class="btn btn-sm btn-outline ex-addname" data-rtact="addname" onClick={() => addName()}>
           <Icon class="mr-i" href="#mr-plus" />
           Add another name
         </button>

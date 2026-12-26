@@ -36,7 +36,7 @@ export function RouteList() {
               <span class="rt-dt">{row().sub}</span>
             </div>
             <span class="ahm-trihost" data-tri>
-              {fields.tri({ name: 'vis-' + row().id, value: row().visible, id: row().id })}
+              {row().tri()}
             </span>
             <Icon class="mr-i rt-chev" href="#mr-chev" />
           </div>

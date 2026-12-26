@@ -1,20 +1,12 @@
 // The card of the open route. A new card object gives a new card: the list makes one on every change.
-// The buttons say what they do in data-rtact; the look controls are told apart by their ids.
+// data-rtact names a button. The look controls are classic nodes (fields.look), told apart by their ids.
 import { For } from 'solid-js';
 import { can } from '../../../logic/rules.mjs';
 import { Icon } from '../../../view/Icon.jsx';
-import { cardClick, lookChange, lookInput } from '../commands.js';
+import { cardTool, lookChange, lookInput, openRoute, showPlace } from '../commands.js';
+import { routeKind } from '../logic/kind.mjs';
 
 const LAYER_HOST = { 'data-layers': '' };
-// [icon, title, rule of logic/rules.mjs]; no rule: anyone may
-const TOOLS = {
-  edit: ['#mr-pencil', 'Edit names, type and dates', 'edit'],
-  editpath: ['#rt-nodes', 'Edit path', 'redraw'],
-  addversion: ['#rt-history', 'New version…: move the points to the path for another time', 'redraw'],
-  reverse: ['#rt-swap', 'Reverse: run the other way', 'reverse'],
-  fit: ['#mr-fit', 'Fit map'],
-  delete: ['#ex-trash', 'Delete this route', 'remove'],
-};
 const CLASSES = { delete: 'ex-ib ex-danger rt-del' };
 
 const RouteChip = (props) => (
@@ -23,6 +15,7 @@ const RouteChip = (props) => (
     class={['btn btn-sm rounded-full rt-chip', { 'btn-primary': props.chip.current }]}
     data-rtact="open"
     data-sid={props.chip.sid}
+    onClick={() => openRoute(props.chip.sid)}
     aria-current={props.chip.current ? 'true' : undefined}
   >
     {props.chip.label}
@@ -45,6 +38,7 @@ const Step = (props) => {
       data-rtact="place"
       data-pid={step.pid}
       title="Show on the map"
+      onClick={() => showPlace(step.pid)}
     >
       {step.label}
     </button>
@@ -57,17 +51,13 @@ export function RouteCard(props) {
   return (
     <div
       class="rt-card"
-      onClick={(e) => {
-        const button = e.target.closest('[data-rtact]');
-        if (button) cardClick(button);
-      }}
       onInput={(e) => lookInput(e.target)}
       onChange={(e) => lookChange(e.target)}
     >
       <div class="rt-tools" role="toolbar" aria-label="Actions">
         <For each={card.tools}>
           {(act) => {
-            const [icon, title, rule] = TOOLS[act];
+            const [icon, title, rule] = routeKind.buttons[act];
             return (
               <button
                 type="button"
@@ -75,6 +65,7 @@ export function RouteCard(props) {
                 title={title}
                 aria-label={act === 'addversion' ? undefined : title}
                 data-rtact={act}
+                onClick={(e) => cardTool(act, e.currentTarget)}
                 hidden={!may(rule)}
               >
                 <Icon class="ex-i" href={icon} />
@@ -129,7 +120,7 @@ export function RouteCard(props) {
         <p class="mr-hint" hidden={!card.noNotes}>
           No notes yet.
         </p>
-        <button type="button" class="ex-btn ex-primary" data-rtact="addnote" hidden={!may('note')}>
+        <button type="button" class="ex-btn ex-primary" data-rtact="addnote" onClick={(e) => cardTool('addnote', e.currentTarget)} hidden={!may('note')}>
           <Icon class="mr-i" href="#mr-plus" />
           Add note
         </button>

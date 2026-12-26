@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B): card and form buttons call commands, gated by can()
+- What: the card has no delegated click handler; its buttons call cardTool, openRoute, showPlace; a tool and startDraw run only when logic/rules.mjs allows; the eye control is built in legacy.js. The tool buttons are data in logic/kind.mjs.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes browser`.
+
 ## 2026-12-27 T-136 Routes (agent B): which parts show is pure logic over the Routes kind
 - What: tabs/routes/logic/screen.mjs decides the panel and its parts with viewOf and can(); the words of the tab and of the drawing panel are data in logic/kind.mjs.
 - Why: T-136, "the technique" of docs/15.

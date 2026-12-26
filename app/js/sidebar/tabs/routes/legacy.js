@@ -71,7 +71,7 @@ function row(s, open, hidden, onLayer) {
     name: shapeName(s, l),
     sub: [type.label, !open && !s.twoway ? 'one way' : '', km, ends, shapeWhen(s)].filter(Boolean).join(' · '),
     color: s.color,
-    visible: hidden.has(s.id) ? 'hide' : 'show',
+    tri: () => fields.tri({ name: 'vis-' + s.id, value: hidden.has(s.id) ? 'hide' : 'show', id: s.id }),
     open,
     cards: open ? [card(s, l, onLayer)] : [],
   };
@@ -236,6 +236,8 @@ export const legacy = {
   },
   reversed: (s) => ({ geometry: geomReverse(s.geometry), stops: (s.stops || []).slice().reverse() }),
   addNote: (s, button) => lyNoteForm(s, null, lyNoteHost(button)),
+  /** The line can be drawn again: one ring or one line. */
+  path: (s) => !!geomToDraw(s.geometry),
   confirmDelete: (s) => dialogs.confirm('delete', { name: shapeName(s, lang()) }),
   confirmDiscard: (kind) => {
     // registered on use: dialogs.js comes later, and in the one-script bundle even typeof throws at load
