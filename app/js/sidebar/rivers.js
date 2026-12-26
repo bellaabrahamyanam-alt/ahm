@@ -175,7 +175,8 @@ function rvRenderAdd() {
   if (sh.adding) {
     window.bdFoot?.clear();
     rvOpenSel(false);
-    shView(searchFieldsIn(kit.tpl('t-rv-add')));
+    if (!window.rvPanel) return; // ui.js is not there yet
+    shView(window.rvPanel.panel());
     $('#shRvQ').value = sh.river.q;
     return rvRenderFind();
   }
@@ -193,35 +194,23 @@ function rvRenderAdd() {
 }
 /** The state of the search and what it found. */
 function rvRenderFind() {
-  if (!rvOn() || !$('#rvFindForm')) return;
+  if (!rvOn()) return;
   const rv = sh.river,
     done = rv.status === 'done',
-    found = done ? rv.res.map((r, i) => ({ id: i, r })) : [],
-    shown = found.filter((x) => rv.shown.has(x.id));
-  kit.show($('#rvAddHint'), !rv.status || done);
-  kit.show($('#rvBusy'), rv.status === 'busy');
-  kit.show($('#rvNothing'), rv.status === 'none');
-  kit.show($('#rvDown'), rv.status === RV_SEARCH_DOWN);
-  kit.show($('#rvLarge'), done && rv.res.some((r) => geomCount(r.geometry) > IMPORT_POINTS));
-  kit.show($('#rvFoundSec'), done);
-  kit.show($('#rvOnSec'), shown.length > 0);
-  kit.show($('#rvPartSec'), shCan() && shown.length > 0);
-  kit.show($('#rvOr'), shCan() && rv.status !== 'busy');
-  kit.show($('#rvViewOnly'), !shCan());
-  $('#rvFoundN').textContent = `Found · ${found.length}`;
-  $('#rvOnN').textContent = `On the map, not saved · ${shown.length}`;
-  kit.list($('#shRvRes'), found, 't-rv-res', (li, { id, r }) => {
-    li.dataset.i = id;
-    const kind = r.kind && r.kind !== 'waterway' ? r.kind[0].toUpperCase() + r.kind.slice(1) : 'River',
-      region = r.name.split(',').slice(1).map((x) => x.trim()).slice(-2).join(', '),
-      km = geomLengthKm(r.geometry);
-    kit.fill(li, { name: rvShort(r), sub: [kind, region, `${km < 10 ? km.toFixed(1) : Math.round(km)} km`].filter(Boolean).join(' · ') });
-    li.title = r.name;
-    li.querySelector('[data-rvact="show"]').setAttribute('aria-pressed', String(rv.shown.has(id)));
-  });
-  kit.list($('#rvShown'), shown, 't-rv-shown', (li, { id, r }) => {
-    li.dataset.i = id;
-    kit.fill(li, { name: rvShort(r) });
+    found = done
+      ? rv.res.map((r, i) => {
+          const kind = r.kind && r.kind !== 'waterway' ? r.kind[0].toUpperCase() + r.kind.slice(1) : 'River',
+            region = r.name.split(',').slice(1).map((x) => x.trim()).slice(-2).join(', '),
+            km = geomLengthKm(r.geometry);
+          return { id: i, name: rvShort(r), title: r.name, sub: [kind, region, `${km < 10 ? km.toFixed(1) : Math.round(km)} km`].filter(Boolean).join(' · '), on: rv.shown.has(i) };
+        })
+      : [];
+  window.rvPanel?.show({
+    status: rv.status || '',
+    found,
+    shown: found.filter((x) => x.on),
+    large: done && rv.res.some((r) => geomCount(r.geometry) > IMPORT_POINTS),
+    can: shCan(),
   });
 }
 
