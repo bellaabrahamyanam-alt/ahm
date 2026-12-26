@@ -298,43 +298,6 @@ function rvDrawSync(g) {
 }
 AHM.on('draw:cancel', () => (sh.river.bad = null));
 
-// ---- the river card (s105, s106) ----
-/** Changes the shared card of shCardBody() into the river card. */
-function rvCard(c, s, { free, osm }) {
-  const l = $('#lang').value,
-    can = shCan(),
-    q = (x) => c.querySelector(x);
-  c.classList.add('rv-in');
-  const del = q('[data-shact="delete"]');
-  delete del.dataset.shact;
-  del.dataset.rvact = 'delete';
-  del.title = 'Delete this river';
-  del.setAttribute('aria-label', del.title);
-  q('[data-shact="editshape"] use').setAttribute('href', '#rv-pen');
-  // every name with its language, the shown one first
-  const main = shapeName(s, l),
-    names = [...s.names].sort((a, b) => (b.name === main) - (a.name === main));
-  q('[data-names]').replaceChildren(
-    ...names.map((n) => {
-      const x = kit.tpl('t-rv-name');
-      kit.fill(x, { name: n.name, lang: n.lang });
-      return x;
-    })
-  );
-  kit.show(q('[data-names]'), true);
-  c.querySelectorAll('[data-vlist] button').forEach((b) => b.textContent === 'no dates' && (b.textContent = 'whole period'));
-  if (!can) {
-    q('[data-look]').hidden = true;
-    q('[data-layers]').hidden = true;
-  }
-  q('[data-osm]').hidden = true;
-  if (osm) {
-    const credit = kit.tpl('t-rv-credit');
-    credit.querySelector('[data-osmlink]').href = `https://www.openstreetmap.org/${osm[1]}/${osm[2]}`;
-    c.append(credit);
-  }
-  if (!can) c.append(kit.tpl('t-rv-lock'));
-}
 // invoker commands, for browsers without them: one delegated handler
 if (typeof globalThis.HTMLButtonElement !== 'undefined' && !('commandForElement' in globalThis.HTMLButtonElement.prototype))
   $('#tab-shapes').addEventListener('click', (e) => {

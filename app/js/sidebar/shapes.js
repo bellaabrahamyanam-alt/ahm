@@ -253,7 +253,7 @@ function shRenderList() {
   }
   window.shList?.render({ rows: rows.map((r) => shRow(r, typed, l)), status: null });
 }
-/** What one row shows. The open row carries its card, or the form that takes its place. */
+/** What one row shows. An expanded row gets its card in dist/ui.js; `body` is the form that takes its place. */
 function shRow(s, typed, l) {
   const t = shapeType(s.type),
     when = shapeWhen(s),
@@ -270,7 +270,7 @@ function shRow(s, typed, l) {
     alias: also ? 'also called ' + also : '',
     visible: sh.hidden.has(s.id) ? 'hide' : 'show',
     expanded: open,
-    body: open ? shCardBody(s) : sh.form && sh.formNode && sh.form.id === s.id ? sh.formNode : null,
+    body: !open && sh.form && sh.formNode && sh.form.id === s.id ? sh.formNode : null,
   };
 }
 $('#shList').addEventListener('click', (e) => {
@@ -349,79 +349,6 @@ function shView(node) {
   $('#bdPanel').hidden = !node;
   $('#bdPanel').textContent = '';
   if (node) $('#bdPanel').append(node);
-}
-/** The nodes of the version chips of a series (oldest first); the open one is marked. */
-function shVersionNodes(s) {
-  const all = [...shapeVersions(s), s].sort((a, b) => (dateKey(a.date_from) < dateKey(b.date_from) ? -1 : dateKey(a.date_from) > dateKey(b.date_from) ? 1 : 0));
-  return all.map((v) => {
-    const b = kit.tpl('t-bd-chip');
-    kit.fill(b, { label: shapeWhen(v) || 'no dates' });
-    if (v.id === s.id) (b.classList.add('btn-primary'), b.setAttribute('aria-current', 'true'));
-    else (b.dataset.shact = 'version'), (b.dataset.sid = v.id);
-    return b;
-  });
-}
-/** The card of a shape (it unfolds inside its row): names, versions, look (saved at once), layers, notes. */
-function shCardBody(s) {
-  const l = $('#lang').value,
-    t = shapeType(s.type),
-    kind = shapeKind(s.geometry),
-    can = shCan(),
-    others = s.names.filter((n) => n.name !== shapeName(s, l)),
-    vs = shapeVersions(s),
-    inLy = layers.filter((ly) => lyMembers[ly.id] && lyMembers[ly.id].has(s.id)),
-    free = layers.filter((ly) => !inLy.includes(ly)),
-    osm = /^osm:(node|way|relation)\/(\d+)$/.exec(s.source || ''),
-    srcs = (s.sources || []).map(sourceById).filter(Boolean),
-    cert = [s.certainty ? CERT_LABELS[s.certainty] : '', s.radius_m ? 'about ' + radiusText(s.radius_m) : ''].filter(Boolean).join(', '),
-    ns = layerNotes.filter((n) => n.layer === s.id && (!l || n.lang === l)).sort((a, b) => dateKey(a.date) - dateKey(b.date) || a.title.localeCompare(b.title)),
-    c = kit.tpl('t-bd-card'),
-    q = (x) => c.querySelector(x),
-    w = s.width || t.width;
-  kit.fill(c, { vtitle: `Versions in time · ${vs.length + 1}`, cert: cert ? 'Certainty: ' + cert : '', ntitle: `Notes · ${ns.length}` });
-  c.querySelectorAll('[data-can]').forEach((b) => (b.hidden = !can || (b.dataset.shact === 'editshape' && !geomToDraw(s.geometry))));
-  const grouped = new Map();
-  others.forEach((n) => grouped.set(n.name, [...(grouped.get(n.name) || []), n.lang.toUpperCase()]));
-  grouped.forEach((langs, name) => {
-    const r = kit.tpl('t-bd-name');
-    kit.fill(r, { name });
-    langs.forEach((lg) => {
-      const tg = kit.tpl('t-bd-tag');
-      kit.fill(tg, { lang: lg });
-      r.querySelector('[data-tags]').append(tg);
-    });
-    q('[data-names]').append(r);
-  });
-  kit.show(q('[data-names]'), others.length > 0);
-  kit.show(q('[data-versions]'), vs.length > 0);
-  q('[data-vlist]').append(...shVersionNodes(s));
-  kit.show(q('[data-evid]'), !!cert || srcs.length > 0);
-  kit.show(q('[data-srcs]'), srcs.length > 0);
-  kit.fill(q('[data-srcs]'), { sp: (cert ? ' · ' : '') + 'Sources: ' });
-  srcs.forEach((x, i) => {
-    const a = kit.tpl('t-bd-src');
-    kit.fill(a, { title: x.title });
-    a.title = x.citation || '';
-    if (/^https?:\/\//i.test(x.url || '')) a.href = x.url;
-    else (a.removeAttribute('href'), a.classList.remove('link', 'link-primary'));
-    q('[data-srclist]').append(...(i ? [document.createTextNode(', ')] : []), a);
-  });
-  q('[data-look]').replaceChildren(
-    fields.look({ prefix: 'sh', color: s.color, opacity: s.opacity, opLabel: kind === 'area' ? 'Fill opacity' : 'Line opacity', minOpacity: 0, width: w, label: s.label, disabled: !can }),
-  );
-  kit.show(q('[data-widthrow]'), kind === 'line');
-  q('[data-layers]').replaceChildren(
-    fields.layerSection(
-      inLy.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      free.map((ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color })),
-      { can, label: 'In layers', onOpen: lyOpen, onLeave: (lid) => shLayerChange(s, lid, 'remove'), onAdd: (lid) => shLayerChange(s, lid, 'add') },
-    ),
-  );
-  lyNotes(q('[data-notes]'), s, { can, l });
-  kit.show(q('[data-osm]'), !!osm);
-  if (osm) q('[data-osmlink]').href = `https://www.openstreetmap.org/${osm[1]}/${osm[2]}`;
-  if (isRiver(s) && typeof rvCard === 'function') rvCard(c, s, { free, osm }); // rivers.js: what the river card does differently
-  return c;
 }
 /** Keeps the map and the open row in step with sh.open. */
 function shRenderView() {

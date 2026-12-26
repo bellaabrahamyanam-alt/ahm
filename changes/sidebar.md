@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136: the card of Borders and Rivers is a Solid view (branch refactor/t-136-list-machine)
+- What: `sidebar/view/ShapeCard.jsx` draws the card from the values of `tabs/borders/legacy.js`; what a river card does differently is data in `tabs/borders/logic/kind.mjs`. Deleted: `shCardBody`, `shVersionNodes`, `rvCard` and the `t-bd-card`, `t-bd-name`, `t-bd-tag`, `t-bd-chip`, `t-bd-src`, `t-rv-name`, `t-rv-credit`, `t-rv-lock` templates. Clicks and inputs are still read by `shapes.js` and `rivers.js`. One difference: on a river card the OpenStreetMap credit is now above the error line, not below it.
+- Why: T-136, docs/15.
+- Files: `app/js/sidebar/{view/,tabs/borders/,shapes.js,rivers.js}`, `app/index.html`, `app/dist/`, `graph/`, `tests/js/{sidebar,ui-borders,ui-rivers}.test.js` (the source checks follow the moved code; the map stub of the deep-link test is now appended to `map.js`; no browser assertion changed).
+- Verify: `node tests/js/run.js`.
+- Follow-ups: form, drawing, import; handlers; shared views.
+
 ## 2026-12-26 T-136: Borders and Rivers keep their state in the list machine (branch refactor/t-136-list-machine)
 - What: `sh.state` (one machine value) replaces the `open`, `form`, `draw` and `adding` flags of `shapes.js`; `sh.open`, `sh.form`, `sh.draw`, `sh.adding` are read from it. `dist/ui.js` gives the classic scripts the machine as `window.shMachine`; a `#border-` link followed before it ran is opened again after it. New in the machine and rules: `add` over an open card, `form` from any state, `lookOnly` (Rivers: a visitor opens the add panel, which searches), `askFrom` (Borders asks before discarding from the first point), `outline` (Finish follows the drawing tool). As in Routes, `open` is refused while a line is drawn.
 - Why: T-136, docs/15; owner: Borders and Rivers move together (T-137 = 2).

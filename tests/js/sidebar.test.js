@@ -447,3 +447,32 @@ test('rules: a kind whose drawing tool builds the outline may finish when it has
   eq(true, m.can('finish', drawing, { outline: { type: 'Polygon' } }));
   eq(false, m.can('finish', drawing, { outline: null }));
 });
+
+const shapeKinds = () => import('../../app/js/sidebar/tabs/borders/logic/kind.mjs');
+const NAMES = [
+  { lang: 'ru', name: 'Арарат' },
+  { lang: 'en', name: 'Ararat' },
+  { lang: 'de', name: 'Ararat' },
+  { lang: 'hy', name: 'Արարատ' },
+];
+
+test('solid borders: a border card groups the other names by spelling; a river card lists every name, the shown one first', async () => {
+  const { borderKind, riverKind } = await shapeKinds();
+  eq(
+    [
+      { name: 'Арарат', langs: ['RU'] },
+      { name: 'Արարատ', langs: ['HY'] },
+    ],
+    borderKind.names(NAMES, 'Ararat')
+  );
+  eq(
+    ['Ararat en', 'Ararat de', 'Арарат ru', 'Արարատ hy'],
+    riverKind.names(NAMES, 'Ararat').map((n) => `${n.name} ${n.langs}`)
+  );
+});
+
+test('solid borders: the OpenStreetMap link is made from the source of an imported outline only', async () => {
+  const { osmLink } = await shapeKinds();
+  eq('https://www.openstreetmap.org/relation/36', osmLink('osm:relation/36'));
+  eq(['', '', ''], [osmLink('osrm:car'), osmLink(''), osmLink(undefined)]);
+});

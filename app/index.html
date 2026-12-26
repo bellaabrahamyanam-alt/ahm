@@ -572,22 +572,7 @@
     <template id="t-ex-rtchip"><button type="button" class="ex-chip ex-chipb" data-ex="openroute"><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-route"/></svg><span data-bind="label"></span></button></template>
     <!-- /ahm:region tpl-explore -->
     <!-- ahm:region tpl-borders -->
-    <template id="t-bd-card"><div class="bd-in">
-      <div class="bd-actions" role="toolbar" aria-label="Actions"><button type="button" class="ex-ib" data-shact="edit" data-can title="Edit names, type and dates" aria-label="Edit names, type and dates"><svg class="ex-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button><button type="button" class="ex-ib" data-shact="editshape" data-can title="Edit shape" aria-label="Edit shape"><svg class="ex-i" aria-hidden="true"><use href="#rt-nodes"/></svg></button><button type="button" class="ex-ib" data-shact="addversion" data-can title="New version…" aria-label="New version…"><svg class="ex-i" aria-hidden="true"><use href="#bd-history"/></svg><span class="ahm-sr">New version…</span></button><button type="button" class="ex-ib" data-shact="fit" title="Fit map" aria-label="Fit map"><svg class="ex-i" aria-hidden="true"><use href="#mr-fit"/></svg></button><span class="mr-grow"></span><button type="button" class="ex-ib ex-danger" data-shact="delete" data-can title="Delete" aria-label="Delete"><svg class="ex-i" aria-hidden="true"><use href="#ex-trash"/></svg></button></div>
-      <div class="bd-names" data-names></div>
-      <div data-versions hidden><h4 class="mr-cap"><span data-bind="vtitle"></span></h4><div class="bd-vlist" data-vlist></div></div>
-      <p class="bd-evid" data-evid hidden><span data-bind="cert"></span><span data-srcs hidden><span data-bind="sp"></span><span data-srclist></span></span></p>
-      <div data-look></div>
-      <div data-layers></div>
-      <div><h4 class="mr-cap"><span data-bind="ntitle"></span></h4><div class="bd-notes" data-notes></div>
-        <button type="button" class="ex-btn ex-primary" data-shact="addnote" data-can><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg> Add note</button></div>
-      <p class="bd-osm" data-osm hidden>Outline © <a class="link link-primary" data-osmlink target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</p>
-      <p id="shErr" class="mr-err" role="alert"></p></div></template>
-    <template id="t-bd-name"><div class="bd-name"><span data-bind="name"></span><span class="bd-tags" data-tags></span></div></template>
-    <template id="t-bd-tag"><span class="bd-tag" data-bind="lang"></span></template>
     <template id="t-sqmark"><i class="ex-sq"></i></template>
-    <template id="t-bd-chip"><button type="button" class="btn btn-sm rounded-full" data-bind="label"></button></template>
-    <template id="t-bd-src"><a class="link link-primary" target="_blank" rel="noopener noreferrer" data-bind="title"></a></template>
     <template id="t-bd-srcopt"><label class="mr-row"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span data-bind="title"></span></label></template>
     <template id="t-bd-addbtn"><div class="ahm-pin"><button type="button" class="btn btn-primary" data-shadd="open"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg> Add border</button></div></template>
     <template id="t-bd-formview"><div class="bd-view bd-form"></div></template>
@@ -663,9 +648,6 @@
       <p id="shRiverMsg" class="ahm-sr" role="status"></p>
       <div class="rv-row"><button type="button" class="btn btn-neutral rv-sm" data-shadd="undo"><svg class="mr-i" aria-hidden="true"><use href="#bd-undo"/></svg>Undo</button><button type="button" class="btn btn-neutral rv-sm" data-rvact="restart">Start again</button></div>
       <div class="ahm-pin"><button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish">Finish</button><button type="button" class="btn btn-neutral" data-shadd="canceldraw">Cancel</button></div></div></template>
-    <template id="t-rv-name"><span class="rv-name"><span data-bind="name"></span><em data-bind="lang"></em></span></template>
-    <template id="t-rv-credit"><p class="rv-hint rv-credit">River course © <a class="link link-primary" data-osmlink target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL).</p></template>
-    <template id="t-rv-lock"><p class="rv-lock"><svg class="mr-i" aria-hidden="true"><use href="#mr-lock"/></svg>Log in to change rivers.</p></template>
     <!-- /ahm:region tpl-rivers -->
     <!-- ahm:region tpl-layers -->
 <template id="t-ly-card"><li class="ly-card"><div class="ly-head"><button type="button" class="ly-title" data-lyact="toggle"><b class="ly-name" data-bind="name"></b><span class="ly-catname" data-bind="cat"></span><span class="ly-meta" data-bind="meta"></span></button><span data-tri></span></div>

@@ -42,7 +42,8 @@ test('borders (node): no borders function builds markup from strings (list, card
     c = js.indexOf('// ---- adding: OpenStreetMap search'),
     d = js.indexOf('async function shImport');
   ok(a > 0 && b > a && c > b && d > c, 'the markers are found');
-  const fns = { ...fnBodies(js.slice(a, b)), ...fnBodies(js.slice(c, d)) };
+  const moved = fnBodies(read('app/js/sidebar/tabs/borders/legacy.js')); // the card model left shapes.js (T-136)
+  const fns = { ...fnBodies(js.slice(a, b)), ...fnBodies(js.slice(c, d)), ...moved };
   ok(Object.keys(fns).length > 20, 'many functions found: ' + Object.keys(fns).length);
   const bad = {};
   for (const [name, code] of Object.entries(fns)) if (!MARKUP_ALLOWED.has(name) && markupIn(code).length) bad[name] = markupIn(code);
@@ -51,7 +52,7 @@ test('borders (node): no borders function builds markup from strings (list, card
 });
 test('borders (node): the templates and the static regions exist; the tab keeps its ids', () => {
   const html = read('app/index.html');
-  for (const id of ['t-bd-card', 't-sqmark', 't-bd-chip', 't-bd-src', 't-bd-srcopt', 't-bd-name', 't-bd-formview', 't-bd-addbtn', 't-bd-add', 't-bd-draw']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
+  for (const id of ['t-sqmark', 't-bd-srcopt', 't-bd-formview', 't-bd-addbtn', 't-bd-add', 't-bd-draw']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
   const tab = html.slice(html.indexOf('<!-- ahm:region tab-borders -->'), html.indexOf('<!-- /ahm:region tab-borders -->'));
   for (const id of ['shIntro', 'shTypes', 'shCount', 'shFit', 'shList', 'shAdd', 'rvSel']) ok(tab.includes(`id="${id}"`), '#' + id);
   ok(/id="bdPanel"/.test(tab), 'the panel container');
@@ -139,12 +140,9 @@ scenario('borders (browser): a link to a border opens its card although the data
   await open(pg, S);
   const id = await pg.evaluate(() => shapes.find((x) => x.type === 'kingdom').id);
   // no map library here: the fit that follows a link would fail
-  await pg.addInitScript(() => {
-    const timer = globalThis.setInterval(() => {
-      if (!globalThis.AHM?.map) return;
-      globalThis.AHM.map.fitTo = () => {};
-      globalThis.clearInterval(timer);
-    }, 5);
+  await pg.route(/js\/map\/map\.js/, async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()) + '\n;AHM.map.fitTo = () => {};' });
   });
   await pg.route(/dist\/ui\.js/, async (route) => {
     await new Promise((done) => setTimeout(done, 1500));

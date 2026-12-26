@@ -14,7 +14,11 @@ export function bridgeBorders(mount, mountRows, showRows) {
       dispose = mount(box);
     },
   };
-  window.shList = { render: showRows }; // the rows serve Borders and Rivers (sidebar/view/ShapeRows.jsx)
+  // the rows serve Borders and Rivers (sidebar/view/ShapeRows.jsx)
+  window.shList = {
+    render: ({ rows, status }) =>
+      showRows({ rows: rows.map((r) => (r.expanded ? { ...r, card: legacy.card(r.id) } : r)), status }),
+  };
   mountRows(document.getElementById('shList'));
   window.shRenderList(); // the data may have arrived before this bundle ran
   legacy.openFromHash();
