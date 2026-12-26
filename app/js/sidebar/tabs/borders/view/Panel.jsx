@@ -1,0 +1,33 @@
+// The one panel over the list of Borders and Rivers: the state picks what is in it (logic/panel.mjs).
+import { createSignal, flush, Match, Switch } from 'solid-js';
+import { ShapeDraw } from '../../../view/ShapeDraw.jsx';
+import { AddBorders } from './AddBorders.jsx';
+import { AddRiver } from './AddRiver.jsx';
+import { RiverGuide } from './RiverGuide.jsx';
+
+const [shown, setShown] = createSignal(null); // { name, model }
+
+/** A panel starts afresh each time it is shown: its messages and fields are empty. */
+export function showPanel(name, model) {
+  setShown(null);
+  flush();
+  setShown({ name, model });
+  flush();
+}
+
+export const Panel = () => (
+  <Switch>
+    <Match when={shown()?.name === 'addBorder'}>
+      <AddBorders />
+    </Match>
+    <Match when={shown()?.name === 'addRiver'}>
+      <AddRiver />
+    </Match>
+    <Match when={shown()?.name === 'draw'}>
+      <ShapeDraw model={shown().model} />
+    </Match>
+    <Match when={shown()?.name === 'guide'}>
+      <RiverGuide />
+    </Match>
+  </Switch>
+);

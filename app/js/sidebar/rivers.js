@@ -53,8 +53,8 @@ function rvRenderAdd() {
   if (sh.adding) {
     window.bdFoot?.clear();
     window.rvSelect?.close();
-    if (!window.rvPanel) return; // ui.js is not there yet
-    shView(window.rvPanel.panel());
+    if (!window.bdPanel) return; // ui.js is not there yet
+    shView(window.bdPanel.show(sh.state, window.shTabs.rivers));
     $('#shRvQ').value = sh.river.q;
     return rvRenderFind();
   }
@@ -94,7 +94,7 @@ function rvRenderFind() {
 
 // ---- drawing a river part (s104) ----
 function rvRenderDraw() {
-  shView(window.bdGuide.panel());
+  shView(window.bdPanel.show(sh.state, window.shTabs.rivers, sh.draw));
   rvDrawSync(sh.draw.ctl.getGeometry());
 }
 /** The point was moved after "not on the same river": if the river now joins the two points, the section replaces the straight line. */

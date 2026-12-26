@@ -545,17 +545,9 @@ function shStartDraw(kind, existing, version = null) {
 }
 /** The point count, the error and the Finish button of the drawing panel follow the outline. */
 function shDrawSync(g) {
-  const d = sh.draw,
-    out = $('#bdPts');
+  const d = sh.draw;
   if (d && d.part) return rvDrawSync(g); // rivers.js
-  if (!d || !out) return;
-  const n = d.ctl.points().length,
-    bad = n > 0 && !g,
-    err = $('#shDrawErr');
-  out.textContent = n ? `${n} point${n === 1 ? '' : 's'} so far.` : 'No points yet.';
-  err.querySelector('[data-bind="err"]').textContent = bad ? (d.kind === 'area' ? 'An area needs at least 3 points.' : 'A line needs at least 2 points.') : '';
-  err.hidden = !bad;
-  $('#shFinish').disabled = !g;
+  if (d) window.bdPanel?.status({ count: d.ctl.points().length, complete: !!g, kind: d.kind });
 }
 async function shDiscard() {
   const d = sh.draw;
@@ -695,13 +687,13 @@ function shRenderAdd() {
     rvRenderDraw(); // rivers.js: drawing a river part
   } else if (sh.draw) {
     window.bdFoot?.clear();
-    shView(window.bdDraw(sh.draw)); // tabs/borders
+    shView(window.bdPanel.show(sh.state, window.shTabs.borders, sh.draw)); // tabs/borders
     shDrawSync(sh.draw.ctl.getGeometry());
   } else if (sh.mode === 'rivers') {
     shRenderRiversAdd();
   } else if (sh.adding) {
     window.bdFoot?.clear();
-    shView(window.bdAdd());
+    shView(window.bdPanel.show(sh.state, window.shTabs.borders));
     $('#shGeoQ').value = sh.geoQ;
     searchFieldSync();
   } else {

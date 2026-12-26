@@ -550,3 +550,24 @@ test('select rivers logic: the message counts the new ones; the base map is name
   );
   eq(['Add 0 rivers', 'Add 1 river', 'Adding…'], [addLabel(0), addLabel(1), addLabel(2, true)]);
 });
+
+test('borders: the panel over the list is picked from the state, the tab and the tool', async () => {
+  const { panelOf } = await import('../../app/js/sidebar/tabs/borders/logic/panel.mjs');
+  const borders = { group: 'border' },
+    rivers = { group: 'river' },
+    at = (name) => ({ name, id: null, mode: null });
+  eq(null, panelOf(at('list'), borders));
+  eq(null, panelOf(at('card'), rivers));
+  eq('addBorder', panelOf(at('adding'), borders));
+  eq('addRiver', panelOf(at('adding'), rivers));
+  eq('draw', panelOf(at('drawing'), rivers));
+  eq('guide', panelOf(at('drawing'), rivers, true), 'a river part is followed');
+});
+
+test('borders: what the drawing panel says about the points', async () => {
+  const { drawStatus } = await import('../../app/js/sidebar/tabs/borders/logic/panel.mjs');
+  eq({ points: 'No points yet.', error: '', done: false }, drawStatus({ count: 0, complete: false, kind: 'area' }));
+  eq({ points: '1 point so far.', error: 'A line needs at least 2 points.', done: false }, drawStatus({ count: 1, complete: false, kind: 'line' }));
+  eq({ points: '2 points so far.', error: 'An area needs at least 3 points.', done: false }, drawStatus({ count: 2, complete: false, kind: 'area' }));
+  eq({ points: '3 points so far.', error: '', done: true }, drawStatus({ count: 3, complete: true, kind: 'area' }));
+});

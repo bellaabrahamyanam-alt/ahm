@@ -1,16 +1,24 @@
-// The drawing panel of Borders and Rivers. The tool's point count, error and Finish state are written by shDrawSync.
+// The drawing panel of Borders and Rivers. What the tool says about its points is state: showStatus().
+import { createSignal, flush } from 'solid-js';
 import { Icon } from './Icon.jsx';
+
+const [status, setStatus] = createSignal({ points: '', error: '', done: false });
+
+export function showStatus(next) {
+  setStatus(next);
+  flush();
+}
 
 const Key = (props) => <kbd class="kbd">{props.name}</kbd>;
 
 export function ShapeDraw(props) {
   const m = props.model;
   return (
-    <div class="bd-view">
+    <>
       <div class="bd-headcard">
         <h3>{m.title}</h3>
         <p class="mr-hint">
-          <output id="bdPts" />
+          <output id="bdPts">{status().points}</output>
         </p>
         <p class="mr-hint" data-bind="vnote" hidden={!m.vnote}>
           {m.vnote}
@@ -40,9 +48,9 @@ export function ShapeDraw(props) {
           {m.message}
         </p>
       </div>
-      <div id="shDrawErr" class="alert alert-error alert-soft bd-alert" role="alert" hidden>
+      <div id="shDrawErr" class="alert alert-error alert-soft bd-alert" role="alert" hidden={!status().error}>
         <Icon class="mr-i" href="#mr-alert" />
-        <span data-bind="err" />
+        <span data-bind="err">{status().error}</span>
       </div>
       <div>
         <button type="button" class="btn btn-neutral btn-sm" data-shadd="undo">
@@ -52,7 +60,7 @@ export function ShapeDraw(props) {
       <p id="shAddMsg" class="mr-err" role="alert" />
       <div class="ahm-pin">
         <div class="mr-bar2">
-          <button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish" disabled>
+          <button type="button" class="btn btn-primary" id="shFinish" data-shadd="finish" disabled={!status().done}>
             {m.finish}
           </button>
           <button type="button" class="btn btn-neutral" data-shadd="canceldraw">
@@ -60,6 +68,6 @@ export function ShapeDraw(props) {
           </button>
         </div>
       </div>
-    </div>
+    </>
   );
 }

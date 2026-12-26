@@ -1,5 +1,11 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136: one state-picked panel; the drawing panel is reactive (branch refactor/t-136-list-machine)
+- What: `tabs/borders/view/Panel.jsx` shows the panel that `logic/panel.mjs` picks from the state (`viewOf`); `shDrawSync` sends facts, `ShapeDraw.jsx` renders them. The per-panel renders of `main.jsx` are gone.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: the form and the list into the same Tab (today `shView`, `shRenderAdd` and the parked form node in `shapes.js`); remaining DOM writes `shMsg` and the river search value; delete `shapes.js` and `rivers.js`; then Routes.
+
 ## 2026-12-26 T-136: the river selection tool is a reactive view (branch refactor/t-136-list-machine)
 - What: `tabs/borders/view/RiverSelect.jsx` draws the tool button and the fold into `#rvSel`; its commands are in `tabs/borders/commands.js`, its words in `logic/select.mjs`, the selected rivers in `store.js` (`picked`; no more `sh.rsel`, `sh.rbase`, `sh.rOnly`, `sh.boxOn`, `sh.rpick`). Deleted: the selection code of `shapes.js` and `rivers.js`, the static tool markup and the `t-rv-selrow`, `t-rv-area` templates. The list is hidden while the tool is open by CSS (`:has`), not by a class. Classic callers use `window.rvSelect`, `rvShows`, `rvSelection` (`bridge.js`).
 - Why: T-136, "the technique" of docs/15.
