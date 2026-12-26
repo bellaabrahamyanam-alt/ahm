@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136: Borders and Rivers keep their state in the list machine (branch refactor/t-136-list-machine)
+- What: `sh.state` (one machine value) replaces the `open`, `form`, `draw` and `adding` flags of `shapes.js`; `sh.open`, `sh.form`, `sh.draw`, `sh.adding` are read from it. `dist/ui.js` gives the classic scripts the machine as `window.shMachine`; a `#border-` link followed before it ran is opened again after it. New in the machine and rules: `add` over an open card, `form` from any state, `lookOnly` (Rivers: a visitor opens the add panel, which searches), `askFrom` (Borders asks before discarding from the first point), `outline` (Finish follows the drawing tool). As in Routes, `open` is refused while a line is drawn.
+- Why: T-136, docs/15; owner: Borders and Rivers move together (T-137 = 2).
+- Files: `app/js/sidebar/{shapes.js,rivers.js,logic/,tabs/borders/}`, `app/dist/`, `graph/`, `tests/js/{sidebar,ui-borders}.test.js`.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: card, form, drawing, import, handlers, shared views.
+
 ## 2026-12-26 T-136 (step 4, second part): the rows of Borders and Rivers are a Solid view (branch refactor/t-136-list-machine)
 - What: `sidebar/view/ShapeRows.jsx` renders into `#shList`; `shapes.js` hands it values and the card or form node through `window.shList`. Clicks are still handled in `shapes.js`.
 - Why: T-136, docs/15, step 4.

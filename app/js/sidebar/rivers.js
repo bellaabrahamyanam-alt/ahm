@@ -63,7 +63,7 @@ function rvOpenSel(on) {
 }
 function rvToggleSel(on) {
   if (on) {
-    sh.adding = false;
+    shLeaveAdding();
     if (sh.open) shClose();
   }
   rvOpenSel(on);
@@ -372,7 +372,7 @@ $('#tab-shapes').addEventListener('click', (e) => {
     $('#rvClear').click();
     rvToggleSel(false);
   } else if (a === 'close') {
-    sh.adding = false;
+    shLeaveAdding();
     AHM.map.showPreview(null);
     shRenderAdd();
   } else if (a === 'retry') shRiverFind(sh.river.q);

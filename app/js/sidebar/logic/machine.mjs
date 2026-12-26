@@ -32,14 +32,16 @@ const ANY = {
   draw: () => drawing(null, 'new'),
   redraw: (s, data) => drawing(data.id, 'edit'),
   newVersion: (s, data) => (data.path ? drawing(data.id, 'version') : form(data.id, 'version')),
+  form: (s, data) => form(data.id ?? null, data.mode),
   ask: (s) => ({ ...s, asking: true }),
   answered: (s) => ({ ...s, asking: false }),
 };
 
 const NEXT = {
   list: { add: () => ({ ...start, name: 'adding' }) },
-  adding: { added: (s, data) => card(data.id), close: () => start },
+  adding: { added: (s, data) => card(data.id), close: (s) => card(s.id) },
   card: {
+    add: (s) => ({ ...start, name: 'adding', id: s.id }),
     close: () => start,
     remove: () => start,
     edit: (s) => form(s.id, 'edit'),

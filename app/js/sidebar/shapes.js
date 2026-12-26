@@ -1,17 +1,34 @@
 // The Borders tab (sidebar domain): the list of shapes, one card per shape (look, layers, details), and the three ways to add one:
 // search OpenStreetMap, draw on the map, import a GeoJSON file. The data rules live in core/shapes.js, the drawing on the map in map/shapes.js.
 // Look changes (colour, opacity, name on the map) are saved at once from the card; names, type and dates have a form.
+const SH_LIST = { name: 'list', id: null };
 const sh = {
-  open: null, // id of the shape whose card is open
+  state: SH_LIST, // what the tab is doing: one value of the machine (docs/15), moved only by shSend()
+  record: null, // the fields of the open form: { id | null, kind, geometry, source }
+  tool: null, // the drawing tool while it is on: { mode, kind, id, version, part, ctl }
+  get open() { // the shape whose card is open (the add panel and an edit form keep it)
+    const { name, mode, id } = this.state;
+    return name === 'card' || name === 'adding' || (name === 'form' && mode === 'edit') ? id : null;
+  },
+  get form() {
+    return this.state.name === 'form' ? this.record : null;
+  },
+  get draw() {
+    return this.state.name === 'drawing' ? this.tool : null;
+  },
+  set draw(tool) { // only the browser tests set it, to ask shRiverLeg for a section without the map
+    this.tool = tool;
+    this.state = tool ? { name: 'drawing', id: null, mode: tool.mode } : SH_LIST;
+  },
+  get adding() {
+    return this.state.name === 'adding';
+  },
   mode: 'borders', // the tab the list and the card serve: 'borders' (areas and lines) or 'rivers' (rivers), same code, two tabs
   modes: { borders: { q: '', types: new Set() }, rivers: { q: '', types: new Set() } }, // the search text and the type filter of each tab
   get types() {
     return this.modes[this.mode].types;
   },
   hidden: new Set(), // shapes the person switched off in the list (this session only)
-  form: null, // { id | null, kind, geometry, source } while the form is shown
-  draw: null, // { mode: 'new' | 'edit', kind, id, ctl } while the drawing tool is on
-  adding: false, // the add panel is open
   geoQ: '',
   loaded: false, // the data has arrived (until then the list shows a loading skeleton)
   rsel: new Set(), // the selected rivers (T-057), by id; this session only
@@ -21,6 +38,13 @@ const sh = {
   river: { on: false, seen: false, q: '', lines: [], clicks: [], res: [], status: '', shown: new Set(), part: false, bad: null, msg: '', from: '' }, // rivers: the river lines found by name (only used for drawing and looking, never saved) and the clicks they were used for
 };
 const shCan = () => AHM_CONFIG.canEdit;
+/** One transition; false when the state has no such event or the rules refuse it (window.shMachine is in dist/ui.js). */
+function shSend(event, data) {
+  const was = sh.state;
+  sh.state = window.shMachine?.step(was, event, { canEdit: shCan(), lookOnly: SH_TEXT[sh.mode].lookOnly, ...data }) ?? was;
+  return sh.state !== was;
+}
+const shLeaveAdding = () => sh.adding && shSend('close');
 const shBox = (s) => s._box || (s._box = geomBBox(s.geometry));
 const shUrl = () => AHM_CONFIG.url;
 
@@ -106,7 +130,7 @@ function shIconNode(type, kind) {
 // ---- the two tabs of this module: Borders and Rivers (the card, the form, the notes and the drawing tool are shared) ----
 const SH_TEXT = {
   borders: { intro: 'Borders of countries, regions and other areas, and lines. Colour them and show their names on the map.', more: 'They can be transparent, belong to layers and follow the period filter of Explore.', search: 'Search borders', ph: 'Search borders…', fit: 'Zoom the map to the borders in the list' },
-  rivers: { intro: 'Find a river by name, then draw the part you need by clicking two points on it.', more: 'Colour them, set the width and show their names on the map. They can belong to layers and follow the period filter of Explore.', search: 'Search rivers', ph: 'Search rivers…', fit: 'Zoom the map to the rivers in the list' },
+  rivers: { lookOnly: true, intro: 'Find a river by name, then draw the part you need by clicking two points on it.', more: 'Colour them, set the width and show their names on the map. They can belong to layers and follow the period filter of Explore.', search: 'Search rivers', ph: 'Search rivers…', fit: 'Zoom the map to the rivers in the list' },
 };
 /** Called by tab(): the Borders and the Rivers tab show the same panel with their own list, filters, types and add panel. */
 function shSetMode(m) {
@@ -119,8 +143,8 @@ function shSetMode(m) {
   sh.park = sh.park || {};
   if (sh.form) {
     const full = !sh.formNode && !$('#bdPanel').hidden ? $('#bdPanel').firstElementChild : null;
-    sh.park[sh.mode] = { form: sh.form, formNode: sh.formNode, formRefs: sh.formRefs, open: sh.open, full };
-    (sh.form = null), (sh.formNode = null), (sh.formRefs = null);
+    sh.park[sh.mode] = { state: sh.state, record: sh.record, formNode: sh.formNode, formRefs: sh.formRefs, full };
+    (sh.formNode = null), (sh.formRefs = null);
     if (full) shView(null);
   }
   const back = sh.park[m];
@@ -128,9 +152,10 @@ function shSetMode(m) {
   sh.mode = m;
   $('#rvSel').hidden = m !== 'rivers';
   if (typeof rvMode === 'function') rvMode(m); // rivers.js
-  sh.open = back ? back.open : sh.modes[m].open && shapeById(sh.modes[m].open) ? sh.modes[m].open : null; // a parked form brings its card; otherwise each tab keeps its own open card
-  sh.adding = false;
-  if (back) (sh.form = back.form), (sh.formNode = back.formNode), (sh.formRefs = back.formRefs), back.full && shView(back.full);
+  const open = sh.modes[m].open;
+  sh.state = back ? back.state : SH_LIST; // a parked form brings its state back; otherwise each tab keeps its own open card
+  if (!back && open && shapeById(open)) shSend('open', { id: open });
+  if (back) (sh.record = back.record), (sh.formNode = back.formNode), (sh.formRefs = back.formRefs), back.full && shView(back.full);
   if (m === 'rivers' && !sh.river.seen) (sh.river.on = true), (sh.river.seen = true); // the first time, the Rivers tab follows a river by default; after that the choice is kept
   const t = SH_TEXT[m];
   $('#shQ').value = sh.modes[m].q;
@@ -301,8 +326,8 @@ function shOpen(id, fit) {
   if (!shapeById(id)) return;
   if (isRoute(shapeById(id))) return rtOpen(id, fit); // a route has its own tab and card (tabs/routes)
   shCancelForm();
-  if (sh.adding) ((sh.adding = false), AHM.map.showPreview(null), shRenderAdd());
-  sh.open = id;
+  if (sh.adding) (shLeaveAdding(), AHM.map.showPreview(null), shRenderAdd());
+  shSend('open', { id }); // refused while a line is drawn
   tab(isRiver(shapeById(id)) ? 'rivers' : 'shapes');
   if (sh.mode === 'rivers' && typeof rvResetFoot === 'function') rvResetFoot();
   shRenderList();
@@ -312,7 +337,7 @@ function shOpen(id, fit) {
 }
 function shClose() {
   shCancelForm();
-  sh.open = null;
+  shSend('close');
   if (sh.mode === 'rivers' && typeof rvResetFoot === 'function') rvResetFoot();
   shRenderList();
   shRenderView();
@@ -487,7 +512,7 @@ $('#tab-shapes').addEventListener('click', async (e) => {
     if (!(await dialogs.confirm('delete', { name: shapeName(s, $('#lang').value) }))) return;
     try {
       await postJSON(shUrl().shapeDelete, { id: s.id });
-      sh.open = null;
+      shSend('remove');
       history.replaceState(null, '', location.pathname + location.search);
       await shReload();
       await lyReload();
@@ -550,7 +575,8 @@ function shSrcOpts(ticked) {
   });
 }
 function shOpenForm(f) {
-  sh.form = f;
+  if (!shSend('form', { id: f.id || f.prevId, mode: f.prevId ? 'version' : f.id ? 'edit' : 'new' })) return;
+  sh.record = f;
   const l = $('#lang').value,
     prev = f.prevId && shapeById(f.prevId),
     inline = !!f.id && !prev,
@@ -633,7 +659,7 @@ async function shSaveForm() {
       const end = prev && $('#shClosePrev') && $('#shClosePrev').checked ? versionEndBefore(prev, v.date_from) : null;
       if (end) await postJSON(shUrl().shapeSave, shBody(prev, { date_to: end }));
     }
-    sh.form = null;
+    shSend('save', { id });
     sh.formNode = null;
     shRenderAdd();
     AHM.map.showPreview(null);
@@ -646,7 +672,7 @@ async function shSaveForm() {
 function shCancelForm() {
   if (!sh.form) return;
   const back = sh.form.prevId;
-  sh.form = null;
+  shSend('discard');
   sh.formNode = null;
   shRenderAdd();
   AHM.map.showPreview(null);
@@ -664,14 +690,14 @@ function shStartDraw(kind, existing, version = null) {
   shCancelForm();
   if (window.rts?.draw) rtCancelDraw();
   if (sh.draw) sh.draw.ctl.remove();
-  sh.open = null;
-  sh.adding = false;
+  sh.tool = null;
+  if (!shSend(version ? 'newVersion' : existing ? 'redraw' : 'draw', { id: version ? version.prevId : existing?.id, path: true })) return;
   shRenderList();
   shRenderView();
   AHM.map.showPreview(null);
   const coords = existing ? geomToDraw(existing.geometry) : [],
     ctl = AHM.map.drawShape({ kind, coords, expand: shRiverLeg }, (g) => shDrawSync(g));
-  sh.draw = { mode: version ? 'version' : existing ? 'edit' : 'new', kind, id: existing && !version ? existing.id : null, version, part, ctl };
+  sh.tool = { mode: sh.state.mode, kind, id: sh.state.mode === 'edit' ? existing.id : null, version, part, ctl };
   shPush();
   shRenderAdd();
   if (part) shRiverPaint(); // the found rivers stay on the map while a part of them is drawn
@@ -693,9 +719,12 @@ function shDrawSync(g) {
 }
 async function shDiscard() {
   const d = sh.draw;
-  if (d && d.mode === 'new' && d.ctl.points().length) {
+  if (d && window.shMachine.asks('cancel', sh.state, { count: d.ctl.points().length, askFrom: 1 })) {
+    if (!shSend('ask')) return; // one question at a time
     dialogs.texts['discard-drawing'] = dialogs.texts['discard-drawing'] || { title: () => 'Discard this drawing?', body: () => 'The points you clicked are lost.', ok: 'Discard', danger: true };
-    if (!(await dialogs.confirm('discard-drawing'))) return;
+    const ok = await dialogs.confirm('discard-drawing');
+    shSend('answered');
+    if (!ok) return;
   }
   shCancelDraw();
 }
@@ -778,8 +807,8 @@ async function shFinishDraw() {
       kept = d.ctl.points().filter((p) => !raw.has(p.join()));
     if (kept.length >= 2) g = { type: 'LineString', coordinates: kept };
   }
+  if (!shSend('finish', { outline: g })) return;
   d.ctl.remove();
-  sh.draw = null;
   if (d.mode === 'version') {
     shRenderAdd();
     AHM.map.showPreview(g);
@@ -803,11 +832,11 @@ function shCancelDraw() {
   const d = sh.draw;
   if (!d) return;
   d.ctl.remove();
-  sh.draw = null;
+  shSend('cancel'); // to the card the line came from, if any
+  const back = sh.state.id;
   shPush();
   shRenderAdd();
-  if (d.id) shOpen(d.id);
-  else if (d.version && shapeById(d.version.prevId)) shOpen(d.version.prevId);
+  if (back && shapeById(back)) shOpen(back);
 }
 AHM.on('draw:finish', () => sh.draw && shFinishDraw());
 AHM.on('draw:cancel', () => sh.draw && shCancelDraw());
@@ -885,7 +914,7 @@ async function shImport(file) {
       last = await shCreate({ names: [{ lang, name: name.slice(0, 200) }], type: shTypeList()[0] || 'territory', date_from: null, date_to: null, source: '', geometry: simplifyGeometry(f.geometry) });
       shMsg(`Imported ${++n} of ${feats.length}…`, true);
     }
-    sh.adding = false;
+    shLeaveAdding();
     await shReload();
     shRenderAdd();
     shOpen(last, true);
@@ -897,8 +926,8 @@ $('#tab-shapes').addEventListener('click', (e) => {
   const b = e.target.closest('[data-shadd]');
   if (!b) return;
   const a = b.dataset.shadd;
-  if (a === 'open') (sh.adding = true), shRenderAdd();
-  else if (a === 'closeadd') (sh.adding = false), AHM.map.showPreview(null), shRenderAdd();
+  if (a === 'open') shSend('add'), shRenderAdd();
+  else if (a === 'closeadd') shLeaveAdding(), AHM.map.showPreview(null), shRenderAdd();
   else if (a === 'search') window.bdSearch?.run($('#shGeoQ').value);
   else if (a === 'riverfind') shRiverFind($('#shRiverQ').value);
   else if (a === 'drawarea') shStartDraw('area');

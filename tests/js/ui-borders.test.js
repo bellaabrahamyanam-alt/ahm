@@ -135,6 +135,27 @@ const open = async (pg, S) => {
   await pg.addStyleTag({ content: '.campaigns-badge { display: none !important; }' }); // the dev badge of another feature floats over the bottom of the phone sheet
   await pg.evaluate(() => { globalThis.AHM.map.showPreview = () => {}; globalThis.tab('shapes'); });
 };
+scenario('borders (browser): a link to a border opens its card although the data came before dist/ui.js', async (pg, S) => {
+  await open(pg, S);
+  const id = await pg.evaluate(() => shapes.find((x) => x.type === 'kingdom').id);
+  // no map library here: the fit that follows a link would fail
+  await pg.addInitScript(() => {
+    const timer = globalThis.setInterval(() => {
+      if (!globalThis.AHM?.map) return;
+      globalThis.AHM.map.fitTo = () => {};
+      globalThis.clearInterval(timer);
+    }, 5);
+  });
+  await pg.route(/dist\/ui\.js/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await pg.goto(S.base + '/?late=1#border-' + id);
+  await pg.waitForTimeout(1500);
+  eq(id, await pg.evaluate(() => sh.open), 'the card of the link is open');
+  eq(id, await pg.locator('#shList .bd-open').getAttribute('data-sid'), 'and drawn in its row');
+});
+
 // a drawing tool stand-in whose points the test controls
 const DRAW = () => {
   const pts = (globalThis.__pts = []);

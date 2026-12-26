@@ -1,8 +1,12 @@
 // The names shapes.js calls. The add panel is rebuilt on every change, so the results mount into each new box.
+import { asks } from '../../logic/rules.mjs';
+import { step } from '../../logic/machine.mjs';
 import { run } from './commands.js';
+import { legacy } from './legacy.js';
 
 export function bridgeBorders(mount, mountRows, showRows) {
   let dispose = null;
+  window.shMachine = { step, asks }; // Borders and Rivers keep their state in the machine of the list tabs
   window.bdSearch = {
     run,
     mount(box) {
@@ -13,4 +17,5 @@ export function bridgeBorders(mount, mountRows, showRows) {
   window.shList = { render: showRows }; // the rows serve Borders and Rivers (sidebar/view/ShapeRows.jsx)
   mountRows(document.getElementById('shList'));
   window.shRenderList(); // the data may have arrived before this bundle ran
+  legacy.openFromHash();
 }

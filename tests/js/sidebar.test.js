@@ -414,3 +414,36 @@ test('borders logic: the names and the words of an OpenStreetMap result', async 
   eq([{ lang: 'en', name: 'Lori' }], osmNames(r, ['ru', 'en']));
   eq({ title: 'Lori Province', sub: 'Area · Armenia' }, osmText(r.name, 'Area'));
 });
+
+// Borders and Rivers on the same machine (T-136, T-137)
+test('machine: the add panel over an open card keeps the card, and closing it goes back', async () => {
+  const m = await machine(),
+    adding = walk(m, ['open', { id: 'a' }], ['add']);
+  eq(['adding', 'a', null], where(adding));
+  eq(['card', 'a', null], where(m.step(adding, 'close', EDITOR)));
+  ok(m.step(m.start, 'add', { canEdit: false }) === m.start, 'a visitor adds nothing');
+  eq('adding', m.step(m.start, 'add', { canEdit: false, lookOnly: true }).name, 'a kind whose add panel also searches');
+});
+
+test('machine: the form of an outline that is already there opens from any state', async () => {
+  const m = await machine(),
+    at = (state, data) => where(m.step(state, 'form', { ...EDITOR, ...data }));
+  eq(['form', null, 'new'], at(m.start, { mode: 'new' }));
+  eq(['form', 'a', 'edit'], at(walk(m, ['open', { id: 'a' }]), { id: 'a', mode: 'edit' }));
+  eq(['form', 'a', 'version'], at(walk(m, ['open', { id: 'a' }]), { id: 'a', mode: 'version' }));
+  ok(m.step(m.start, 'form', { canEdit: false, mode: 'new' }) === m.start, 'not for a visitor');
+});
+
+test('rules: a kind may ask before discarding from its first point', async () => {
+  const m = await machine(),
+    drawing = walk(m, ['draw']);
+  eq(true, m.asks('cancel', drawing, { count: 1, askFrom: 1 }));
+  eq(false, m.asks('cancel', drawing, { count: 0, askFrom: 1 }));
+});
+
+test('rules: a kind whose drawing tool builds the outline may finish when it has one', async () => {
+  const m = await machine(),
+    drawing = walk(m, ['draw']);
+  eq(true, m.can('finish', drawing, { outline: { type: 'Polygon' } }));
+  eq(false, m.can('finish', drawing, { outline: null }));
+});
