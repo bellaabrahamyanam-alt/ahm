@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 (agent A): what is left
+- Done: `view/Tab.jsx`; the Borders and Rivers panel renders through it.
+- Left: the list and the forms of Borders and Rivers onto `Tab` (`shView`, parked forms, `shRenderAdd`, `shRenderList`); delete `shapes.js` and `rivers.js`; cleanup; B's `window.rtFindFrom` request (needs B's side first); final PR update.
+
 ## 2026-12-26 T-136: Tab ready for B (branch refactor/t-136-list-machine)
 - What: `view/Tab.jsx`, the one view of a list tab, picks with `viewOf`; the Borders and Rivers panel already renders through it.
 - How to use: `<Tab state={state()} kind={kind} data={{ canEdit }} slots={{ list, adding, draw, form }} footers={{ add, card, draw, form }} />`. `state` is the machine value; `kind` needs `formInRow` and `lookOnly`; every slot is a function returning a view and may be left out. `list` stays mounted and hidden (`display: contents` wrapper); the others are rebuilt each time they show.
