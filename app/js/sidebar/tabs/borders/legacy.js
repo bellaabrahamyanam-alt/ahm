@@ -59,8 +59,90 @@ function card(id) {
   };
 }
 
+/** The open form of a shape as a node; `refs` are its shared pickers. `parts` renders the Solid fields. */
+function form(f, parts) {
+  const l = lang(),
+    rivers = sh.mode === 'rivers',
+    prev = f.prevId && shapeById(f.prevId),
+    inline = !!f.id && !prev,
+    names = f.names && f.names.length ? f.names : [{ lang: l || 'en', name: '' }],
+    title = prev
+      ? 'New version of “' + shapeName(prev, l) + '”'
+      : f.id
+        ? 'Edit “' + shapeName(f, l) + '”'
+        : rivers
+          ? 'New river'
+          : f.kind === 'area'
+            ? 'New border (area)'
+            : 'New border (line)',
+    frame = fields.form(inline ? (rivers ? 'Edit river' : 'Edit border') : title, { save: prev ? 'Save version' : 'Save' }),
+    namesBox = kit.tpl('t-mr-names'), // the kit's names section (More and Layers use it too)
+    ticked = f.sources || [],
+    body = parts.fields({
+      closePrev: !!(prev && !prev.date_to),
+      sources: sources.map((x) => ({ id: x.id, title: x.title, ticked: ticked.includes(x.id) })),
+    }),
+    node = Object.assign(document.createElement('div'), { className: 'bd-view bd-form' + (prev ? ' bd-newver' : '') }),
+    q = (x) => node.querySelector(x);
+  frame.id = 'shForm';
+  node.append(frame);
+  if (!inline) {
+    const sub = prev
+      ? `Move the points on the map, then save with the dates when this shape was true. “${shapeWhen(prev) || 'no dates'}” stays as it is.`
+      : f.id
+        ? 'Names, type, dates and sources. The outline is changed with Edit shape.'
+        : 'Name it, choose a type and give the dates it was true.';
+    frame.querySelector('.ahm-title').replaceWith(parts.banner(title, sub));
+  }
+  kit.fill(namesBox, { codeNote: prev ? '' : LANG_HINT });
+  frame.querySelector('[data-body]').append(namesBox, body);
+  // the frame's Save | Cancel is the shared pinned bar; this tab reads them through data-shact
+  frame.querySelectorAll('.ahm-pin > button').forEach((x) => {
+    x.dataset.shact = x.dataset.act;
+    x.classList.remove('btn-soft');
+  });
+  fields.nameList(
+    q('[data-names]'),
+    languages.map((x) => ({ code: x.code, name: langName(x.code) })),
+    names
+  );
+  const types = shTypeList(),
+    refs = {
+      type: fields.typePills(
+        types.map((t) => ({ code: t, name: SHAPE_TYPES[t].label })),
+        f.type || types[0] || 'territory'
+      ),
+      from: fields.date(f.date_from || null),
+      to: fields.date(f.date_to || null),
+    };
+  refs.type._pills.forEach((b) => b.prepend(shIconNode(b.dataset.code, 'area'))); // the type marker in front of the name, as in s033
+  q('[data-type]').append(refs.type);
+  q('[data-from]').append(refs.from);
+  q('[data-to]').append(refs.to);
+  q('.pf-cert').value = f.certainty || '';
+  return { node, refs, inline };
+}
+
+/** What the form says; throws the message to show. */
+function readForm(root, refs) {
+  const names = fields.readNames(root.querySelector('[data-names]'));
+  if (!names.length) throw Error('Give the border at least one name.');
+  names.forEach((n) => {
+    if (!languages.some((l) => l.code === n.lang))
+      throw Error(`The language “${n.lang || '?'}” is not in the list. Ask an administrator to add it.`);
+  });
+  const type = refs.type.dataset.value;
+  if (!type) throw Error('Choose a type. If there is none, an administrator adds one in More > Types.');
+  const from = fields.dateRead(refs.from, 'Began'),
+    to = fields.dateRead(refs.to, 'Ended');
+  dateOrderCheck(from, to);
+  return { names, type, date_from: from, date_to: to, ...evidenceRead(root, false) };
+}
+
 export const legacy = {
   card,
+  form,
+  readForm,
   /** A link to a border that was followed before this bundle ran. */
   openFromHash() {
     if (sh.loaded && !sh.open && location.hash.startsWith('#border-')) shOpen(location.hash.slice(8), true);

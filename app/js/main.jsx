@@ -1,16 +1,31 @@
 // Entry of app/dist/ui.js (tools/build.js): composes and mounts the Solid views. It runs after app.min.js.
 import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { Sidebar } from './sidebar/index.jsx';
 import { ShapeRows, showRows } from './sidebar/view/ShapeRows.jsx';
+import { ShapeBanner, ShapeFields } from './sidebar/view/ShapeForm.jsx';
 import { bridgeBorders } from './sidebar/tabs/borders/bridge.js';
 import { SearchResults } from './sidebar/tabs/borders/view/SearchResults.jsx';
 import { bridge } from './sidebar/tabs/routes/bridge.js';
 import { RoutesTab } from './sidebar/tabs/routes/index.jsx';
+
+/** Renders a part without reactive state and hands out its element. */
+function once(code) {
+  const host = document.createElement('div');
+  render(code, host);
+  flush();
+  return host.firstElementChild;
+}
 
 render(() => <Sidebar />, document.body.appendChild(document.createElement('div')));
 bridge((section) => render(() => <RoutesTab />, section));
 bridgeBorders(
   (box) => render(() => <SearchResults />, box),
   (host) => render(() => <ShapeRows />, host),
-  showRows
+  showRows,
+  {
+    // the form is a node that waits and moves between the tabs: its parts are rendered once
+    fields: (model) => once(() => <ShapeFields model={model} />),
+    banner: (title, sub) => once(() => <ShapeBanner title={title} sub={sub} />),
+  }
 );

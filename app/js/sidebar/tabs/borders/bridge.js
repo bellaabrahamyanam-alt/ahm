@@ -4,7 +4,7 @@ import { step } from '../../logic/machine.mjs';
 import { run } from './commands.js';
 import { legacy } from './legacy.js';
 
-export function bridgeBorders(mount, mountRows, showRows) {
+export function bridgeBorders(mount, mountRows, showRows, parts) {
   let dispose = null;
   window.shMachine = { step, asks }; // Borders and Rivers keep their state in the machine of the list tabs
   window.bdSearch = {
@@ -14,6 +14,7 @@ export function bridgeBorders(mount, mountRows, showRows) {
       dispose = mount(box);
     },
   };
+  window.bdForm = { build: (f) => legacy.form(f, parts), read: legacy.readForm };
   // the rows serve Borders and Rivers (sidebar/view/ShapeRows.jsx)
   window.shList = {
     render: ({ rows, status }) =>

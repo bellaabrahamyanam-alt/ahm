@@ -482,98 +482,27 @@ function shNewUuid() {
 }
 
 // ---- the form: names, type, dates (new shape or details of an existing one) ----
-/** The source tick boxes of the form; `ticked` = ids. */
-function shSrcOpts(ticked) {
-  const box = $('#shForm .pf-srcs');
-  box.replaceChildren();
-  if (!sources.length) {
-    const p = document.createElement('p');
-    p.className = 'ahm-hint';
-    p.textContent = 'No sources yet. Add the first one below.';
-    return box.append(p);
-  }
-  sources.forEach((x) => {
-    const n = kit.tpl('t-bd-srcopt'),
-      i = n.querySelector('input');
-    i.value = x.id;
-    i.checked = ticked.includes(x.id);
-    kit.fill(n, { title: x.title });
-    box.append(n);
-  });
-}
 function shOpenForm(f) {
   if (!shSend('form', { id: f.id || f.prevId, mode: f.prevId ? 'version' : f.id ? 'edit' : 'new' })) return;
   sh.record = f;
-  const l = $('#lang').value,
-    prev = f.prevId && shapeById(f.prevId),
-    inline = !!f.id && !prev,
-    names = f.names && f.names.length ? f.names : [{ lang: l || 'en', name: '' }],
-    v = kit.tpl('t-bd-formview'),
-    title = prev ? 'New version of “' + shapeName(prev, l) + '”' : f.id ? 'Edit “' + shapeName(f, l) + '”' : sh.mode === 'rivers' ? 'New river' : f.kind === 'area' ? 'New border (area)' : 'New border (line)',
-    frame = fields.form(inline ? (sh.mode === 'rivers' ? 'Edit river' : 'Edit border') : title, { save: prev ? 'Save version' : 'Save' }), // the Foundation form frame (fields.js), as the layers form
-    namesBox = kit.tpl('t-mr-names'), // the kit's names section (More and Layers use it too)
-    rest = kit.tpl('t-bd-form'),
-    q = (x) => v.querySelector(x);
-  v.classList.toggle('bd-newver', !!prev);
-  frame.id = 'shForm';
-  v.append(frame);
-  if (!inline) {
-    const banner = kit.tpl('t-bd-banner');
-    kit.fill(banner, { title, sub: prev ? `Move the points on the map, then save with the dates when this shape was true. “${shapeWhen(prev) || 'no dates'}” stays as it is.` : f.id ? 'Names, type, dates and sources. The outline is changed with Edit shape.' : 'Name it, choose a type and give the dates it was true.' });
-    frame.querySelector('.ahm-title').replaceWith(banner);
-  }
-  kit.fill(namesBox, { codeNote: prev ? '' : LANG_HINT });
-  frame.querySelector('[data-body]').append(namesBox, rest);
-  // the frame's Save | Cancel is the shared pinned bar; this tab reads them through data-shact
-  frame.querySelectorAll('.ahm-pin > button').forEach((x) => {
-    x.dataset.shact = x.dataset.act;
-    x.classList.remove('btn-soft');
-  });
-  fields.nameList(q('[data-names]'), languages.map((x) => ({ code: x.code, name: langName(x.code) })), names);
-  const cur = f.type || shTypeList()[0] || 'territory';
-  sh.formRefs = {
-    type: fields.typePills(shTypeList().map((t) => ({ code: t, name: SHAPE_TYPES[t].label })), cur),
-    from: fields.date(f.date_from || null),
-    to: fields.date(f.date_to || null),
-  };
-  sh.formRefs.type._pills.forEach((b) => b.prepend(shIconNode(b.dataset.code, 'area'))); // the type marker in front of the name, as in s033
-  q('[data-type]').append(sh.formRefs.type);
-  q('[data-from]').append(sh.formRefs.from);
-  q('[data-to]').append(sh.formRefs.to);
-  kit.show(q('[data-closeprev]'), !!(prev && !prev.date_to));
-  q('.pf-cert').value = f.certainty || '';
+  const { node, refs, inline } = window.bdForm.build(f); // tabs/borders
+  sh.formRefs = refs;
   if (inline) {
     // s007: editing happens inside the open card; Save / Cancel take the pinned slot of Add border
-    sh.formNode = v;
+    sh.formNode = node;
     shView(null);
     shRenderList();
     const row = $(`#shList li[data-sid="${f.id}"]`);
     if (row) row.scrollIntoView({ block: 'start' });
-  } else shView(v);
-  shSrcOpts(f.sources || []);
+  } else shView(node);
   tab(sh.mode === 'rivers' ? 'rivers' : 'shapes');
-  const n = $('#shForm [data-value=\"name\"]');
+  const n = $('#shForm [data-value="name"]');
   if (n) n.focus({ preventScroll: true });
-}
-function shReadForm() {
-  const root = $('#shForm'),
-    r = sh.formRefs,
-    names = fields.readNames(root.querySelector('[data-names]'));
-  if (!names.length) throw Error('Give the border at least one name.');
-  names.forEach((n) => {
-    if (!languages.some((l) => l.code === n.lang)) throw Error(`The language “${n.lang || '?'}” is not in the list. Ask an administrator to add it.`);
-  });
-  const type = r.type.dataset.value;
-  if (!type) throw Error('Choose a type. If there is none, an administrator adds one in More > Types.');
-  const from = fields.dateRead(r.from, 'Began'),
-    to = fields.dateRead(r.to, 'Ended');
-  dateOrderCheck(from, to);
-  return { names, type, date_from: from, date_to: to, ...evidenceRead(root, false) };
 }
 async function shSaveForm() {
   const f = sh.form;
   try {
-    const v = shReadForm();
+    const v = window.bdForm.read($('#shForm'), sh.formRefs);
     let id = f.id;
     if (id) {
       const s = shapeById(id);

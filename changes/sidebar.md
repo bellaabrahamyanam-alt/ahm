@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136: the Borders and Rivers form is a Solid view (branch refactor/t-136-list-machine)
+- What: `view/ShapeForm.jsx`; assembling and reading the form moved to `tabs/borders/legacy.js`; four templates removed.
+- Why: T-136, form step.
+- Files: `app/js/sidebar/`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `tests/js/ui-borders.test.js`.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: drawing panel, GeoJSON import.
+
 ## 2026-12-26 T-136: the card of Borders and Rivers is a Solid view (branch refactor/t-136-list-machine)
 - What: `sidebar/view/ShapeCard.jsx` draws the card from the values of `tabs/borders/legacy.js`; what a river card does differently is data in `tabs/borders/logic/kind.mjs`. Deleted: `shCardBody`, `shVersionNodes`, `rvCard` and the `t-bd-card`, `t-bd-name`, `t-bd-tag`, `t-bd-chip`, `t-bd-src`, `t-rv-name`, `t-rv-credit`, `t-rv-lock` templates. Clicks and inputs are still read by `shapes.js` and `rivers.js`. One difference: on a river card the OpenStreetMap credit is now above the error line, not below it.
 - Why: T-136, docs/15.
