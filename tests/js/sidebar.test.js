@@ -640,3 +640,13 @@ test('routes screen: the state picks the panel; an open card hides the intro but
   eq(['draw', false], [drawing.view, drawing.add]);
   eq('form', screen(to(['open', { id: 'a' }], ['edit']), FACTS).view);
 });
+
+test('rivers: only waterways of a search are kept, and the section nearest to two clicks is taken', async () => {
+  const { waterways, nearestSection } = await import('../../app/js/sidebar/tabs/borders/logic/river.mjs');
+  const line = { type: 'LineString' };
+  eq(2, waterways([{ geometry: line }, { geometry: line, kind: 'river' }, { geometry: line, kind: 'boundary' }, { geometry: { type: 'Polygon' } }]).length);
+  const cut = (g) => (g.off === null ? {} : { coords: [g.off], offKm: g.off });
+  const found = [{ name: 'Far, Lori, AM', geometry: { off: 3 } }, { name: 'Near, Lori, AM', geometry: { off: 1 } }, { name: 'None', geometry: { off: null } }];
+  eq('Near, Lori', nearestSection(found, 0, 0, cut).name);
+  eq(undefined, nearestSection([], 0, 0, cut));
+});

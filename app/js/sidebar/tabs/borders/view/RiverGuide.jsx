@@ -1,5 +1,6 @@
 // The panel while a part of a river is drawn. rivers.js gives the facts; shapes.js reads the clicks.
 import { discard, finish, follow, undo } from '../panel.commands.js';
+import { riverMessage } from './Message.jsx';
 import { createSignal, flush, For } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
 import { riverGuide } from '../logic/guide.mjs';
@@ -43,7 +44,9 @@ export const RiverGuide = () => (
       <Icon class="mr-i" href="#bd-info" />
       <span>The two points are not on the same river. Move the last point.</span>
     </div>
-    <p id="shRiverMsg" class="ahm-sr" role="status" />
+    <p id="shRiverMsg" class="ahm-sr" role="status">
+      {riverMessage()}
+    </p>
     <div class="rv-row">
       <button type="button" class="btn btn-neutral rv-sm" data-shadd="undo" onClick={undo} disabled={!guide().canUndo}>
         <Icon class="mr-i" href="#bd-undo" />

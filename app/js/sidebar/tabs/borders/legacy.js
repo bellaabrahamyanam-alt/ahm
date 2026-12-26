@@ -249,6 +249,19 @@ export const legacy = {
   label: (type) => SHAPE_TYPES[type].label,
   languages: () => languages.map((l) => l.code),
   keep: (q) => (sh.geoQ = q),
+  search: {
+    state: () => sh.river,
+    message: (text) => window.bdPanel?.riverMessage(text),
+    view: () => typeof rvRenderFind === 'function' && rvRenderFind(),
+    geocode: (q) => geocodeShapes(q, document.getElementById('lang').value, 0.0005),
+    // a very long line is simplified for the draft only; drawing uses the full one
+    draft: (lines) => {
+      const parts = lines.map((g) => simplifyGeometry(g));
+      return parts.length ? { type: 'MultiLineString', coordinates: parts.flatMap(geomLines) } : null;
+    },
+    section: (geometry, a, b) => riverSection(geometry, a, b),
+    drawingLine: () => !!sh.draw && sh.draw.kind === 'line' && sh.draw.mode === 'new',
+  },
   query: () => document.getElementById('shGeoQ').value,
   message: (text, info) => shMsg(text, info),
   corners: (geometry) => bboxCorners(geomBBox(geometry)),

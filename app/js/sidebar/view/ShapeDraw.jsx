@@ -45,7 +45,7 @@ export function ShapeDraw(props) {
           </button>
         </div>
         <p class="mr-hint" id="shRiverMsg">
-          {m().message}
+          {props.riverMessage}
         </p>
       </div>
       <div id="shDrawErr" class="alert alert-error alert-soft bd-alert" role="alert" hidden={!status().error}>

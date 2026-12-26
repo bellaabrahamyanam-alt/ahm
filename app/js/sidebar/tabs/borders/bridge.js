@@ -2,6 +2,7 @@
 import { asks } from '../../logic/rules.mjs';
 import { step } from '../../logic/machine.mjs';
 import * as tool from './commands.js';
+import * as river from './river.search.js';
 import { onBox } from '../../effects.borders.js';
 import { rowCommands } from './card.commands.js';
 import { legacy } from './legacy.js';
@@ -15,6 +16,8 @@ export function bridgeBorders(panel, mountRows, showRows, parts, intro, head) {
   window.shMachine = { step, asks }; // Borders and Rivers keep their state in the machine of the list tabs
   window.bdSearch = { run: tool.run };
   window.bdImport = tool.importFile;
+  // the names the classic scripts (and the browser tests) call
+  Object.assign(window, { shRiverFind: river.find, shRiverShow: river.show, shRiverPaint: river.paint, shRiverCut: river.cut, shRiverLeg: river.leg });
   // the panel over the list: the state says which (logic/panel.mjs)
   window.bdPanel = {
     show(state, tab, tool) {
@@ -26,6 +29,7 @@ export function bridgeBorders(panel, mountRows, showRows, parts, intro, head) {
     },
     status: (facts) => parts.status(drawStatus(facts)),
     message: parts.message,
+    riverMessage: parts.riverMessage,
   };
   window.bdGuide = { show: parts.guide };
   window.rvWords = { found: foundRows, states: listStates, short: shortName };

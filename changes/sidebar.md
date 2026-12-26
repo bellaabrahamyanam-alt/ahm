@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-26 T-136: the river search and following left shapes.js (branch refactor/t-136-list-machine)
+- What: `tabs/borders/river.search.js` with `logic/river.mjs`; `shRiver*` names published by `bridge.js`; the river message is state.
+- Why: T-136, emptying `shapes.js`.
+- Files: `app/js/sidebar/`, `app/js/main.jsx`, `app/dist/`, `tests/js/{sidebar,lint,ui-rivers}.test.js` (ui-rivers and lint: source checks only).
+- Verify: `node tests/js/run.js`.
+- Left: form and list into the Tab, the other commands, delete `shapes.js` and `rivers.js`; then Routes, docs and the PR.
+
 ## 2026-12-27 T-136 Routes (agent B): Routes renders through the shared Tab
 - What: tabs/routes/index.jsx gives view/Tab.jsx the route slots; the list view is view/RouteMain.jsx. The form buttons call commands (formClick deleted). The draw and Add bars are in their own #rtAdd wrapper, which the shared CSS names.
 - Why: T-136, "the technique" of docs/15.

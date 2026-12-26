@@ -9,3 +9,4 @@ export const onBox = (selected, cancelled) => {
   AHM.on('box:cancel', cancelled);
 };
 export const previewLook = (id, look) => AHM.map.previewShape(id, look);
+export const riverNameAt = (point) => AHM.map.riverNameAt(point);

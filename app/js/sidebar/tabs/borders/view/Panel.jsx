@@ -5,10 +5,10 @@ import { Tab } from '../../../view/Tab.jsx';
 import * as commands from '../panel.commands.js';
 import { AddBorders } from './AddBorders.jsx';
 import { AddRiver } from './AddRiver.jsx';
-import { Message, showMessage } from './Message.jsx';
+import { Message, riverMessage, showMessage, showRiverMessage } from './Message.jsx';
 import { RiverGuide } from './RiverGuide.jsx';
 
-const draw = (model) => <ShapeDraw on={commands} model={model} message={<Message class="mr-err" role="alert" />} />;
+const draw = (model) => <ShapeDraw on={commands} model={model} message={<Message class="mr-err" role="alert" />} riverMessage={riverMessage()} />;
 
 /** What differs between the two, by the kind's group. `tool.part`: the drawing follows a river. */
 const SLOTS = {
@@ -22,6 +22,7 @@ const [shown, setShown] = createSignal(null); // { state, kind, model, part }
 export function showPanel(next) {
   setShown(null);
   showMessage('', null);
+  showRiverMessage(next.model?.message ?? '');
   setShown(next);
   flush();
 }
