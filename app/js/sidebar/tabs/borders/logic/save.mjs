@@ -17,3 +17,16 @@ export const versionOf = (s, kind, newSeries) => ({
   source: s.source || '',
   look: { color: s.color, opacity: s.opacity, label: s.label, ...(s.width ? { width: s.width } : {}) },
 });
+
+/** The machine event that starts the drawing tool. */
+export const drawEvent = (existing, version) => (version ? 'newVersion' : existing ? 'redraw' : 'draw');
+
+/** What the machine is told when a form opens: a new version, an edit or a new object. */
+export const formEvent = (f) => ({ id: f.id || f.prevId, mode: f.prevId ? 'version' : f.id ? 'edit' : 'new' });
+
+/** The form that opens after a drawing; null when the drawn line is saved at once. `presetType`: a tab with one type. */
+export function formAfterDraw(drawing, geometry, presetType) {
+  if (drawing.mode === 'version') return { ...drawing.version, geometry };
+  if (drawing.mode === 'new') return { id: null, kind: drawing.kind, geometry, ...(presetType ? { type: presetType } : {}) };
+  return null;
+}

@@ -1,7 +1,7 @@
 // What a click saves: the look, the layers, the form, a finished drawing, a delete. Uses the classic scripts.
 // bridge.js puts the names on window for shapes.js and the other modules of this tab.
 import { previewLook, previewOutline } from '../../effects.borders.js';
-import { riverLine, versionOf } from './logic/save.mjs';
+import { formAfterDraw, riverLine, versionOf } from './logic/save.mjs';
 
 /** Saves a look change at once (the map is already showing it). */
 /** The card shows the saved colour at once: the ring goes on the swatch, or on the custom circle when no swatch has it. */
@@ -108,15 +108,11 @@ export async function shFinishDraw() {
   if (d.mode === 'new' && d.kind === 'line' && rv.on && rv.clicks.length) g = riverLine(g, d.ctl.points(), rv.clicks);
   if (!shSend('finish', { outline: g })) return;
   d.ctl.remove();
-  if (d.mode === 'version') {
+  const form = formAfterDraw(d, g, sh.mode === 'rivers' ? RIVER_TYPE_LIST[0] : null);
+  if (form) {
     shRenderAdd();
     previewOutline(g);
-    return shOpenForm({ ...d.version, geometry: g });
-  }
-  if (d.mode === 'new') {
-    shRenderAdd();
-    previewOutline(g);
-    return shOpenForm({ id: null, kind: d.kind, geometry: g, ...(sh.mode === 'rivers' ? { type: RIVER_TYPE_LIST[0] } : {}) });
+    return shOpenForm(form);
   }
   try {
     await postJSON(shUrl().shapeSave, shBody(shapeById(d.id), { geometry: g }));

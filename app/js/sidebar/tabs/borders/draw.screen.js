@@ -1,9 +1,10 @@
 // The drawing tool and the form of a border or river: start, follow, cancel. Uses the classic scripts.
 // bridge.js puts the names on window for shapes.js, the other tab and the map events.
 import { drawOutline, fitOutline, previewOutline } from '../../effects.borders.js';
+import { drawEvent, formEvent } from './logic/save.mjs';
 
 export function shOpenForm(f) {
-  if (!shSend('form', { id: f.id || f.prevId, mode: f.prevId ? 'version' : f.id ? 'edit' : 'new' })) return;
+  if (!shSend('form', formEvent(f))) return;
   sh.record = f;
   const { node, refs, inline } = window.bdForm.build(f); // tabs/borders
   sh.formRefs = refs;
@@ -40,7 +41,7 @@ export function shStartDraw(kind, existing, version = null) {
   if (window.rts?.draw) rtCancelDraw();
   if (sh.draw) sh.draw.ctl.remove();
   sh.tool = null;
-  if (!shSend(version ? 'newVersion' : existing ? 'redraw' : 'draw', { id: version ? version.prevId : existing?.id, path: true })) return;
+  if (!shSend(drawEvent(existing, version), { id: version ? version.prevId : existing?.id, path: true })) return;
   shRenderList();
   shRenderView();
   previewOutline(null);

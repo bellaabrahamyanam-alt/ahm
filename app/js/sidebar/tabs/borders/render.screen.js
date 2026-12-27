@@ -1,6 +1,7 @@
 // Puts the list, its head, the panel over it and the footer on screen. Uses the classic scripts.
 // bridge.js puts the names on window; shapes.js asks for them once dist/ui.js has run.
 import { inGroup } from './legacy.js';
+import { emptyStatus, rowWords } from './logic/list.mjs';
 import { screenOf } from './logic/screen.mjs';
 
 /** The chips and the count: ready chip nodes and two values (view/ListHead.jsx draws them). */
@@ -33,8 +34,7 @@ export function shRenderList() {
   shRenderHead(rows.length, all);
   if (rv) rvListState(rows.length, all); // tabs/borders/river.screen.js: its own empty, loading, error and no-result states
   if (!sh.loaded || !rows.length) {
-    const text = !sh.loaded ? 'Loading…' : all ? `No ${shWord()} match. Try fewer filters.` : `No ${shWord()} yet.`;
-    window.shRowsView?.render({ rows: [], status: rv ? null : { kind: sh.loaded ? 'empty' : 'loading', text } });
+    window.shRowsView?.render({ rows: [], status: rv ? null : emptyStatus({ loaded: sh.loaded, all, word: shWord() }) });
     return;
   }
   window.shRowsView?.render({ rows: rows.map((r) => shRow(r, typed, l)), status: null });
@@ -43,7 +43,7 @@ export function shRenderList() {
 export function shRow(s, typed, l) {
   const t = shapeType(s.type),
     when = shapeWhen(s),
-    also = nameMatch(s, typed, l), // an old name found by the search (T-043)
+    words = { type: t.label, when, also: nameMatch(s, typed, l) }, // also: an old name found by the search (T-043)
     kind = shapeKind(s.geometry) === 'area' ? 'area' : 'line',
     open = sh.open === s.id && shOnTab() && !sh.form,
     nv = isRiver(s) && open ? shapeVersions(s).length : 0;
@@ -52,8 +52,7 @@ export function shRow(s, typed, l) {
     type: t.label,
     icon: shIconNode(s.type, kind),
     title: shapeName(s, l),
-    sub: `${t.label} · ${kind}${nv ? ' · ' + (nv + 1) + ' versions' : when ? ' · ' + when : ''}`,
-    alias: also ? 'also called ' + also : '',
+    ...rowWords({ ...words, kind, versions: nv }),
     visible: sh.hidden.has(s.id) ? 'hide' : 'show',
     expanded: open,
     body: !open && sh.form && sh.formNode && sh.form.id === s.id ? sh.formNode : null,

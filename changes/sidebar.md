@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: list words, drawing event, form mode and what follows a drawing are pure logic (branch refactor/t-136-list-machine)
+- What: logic/list.mjs and logic/save.mjs hold them, with tests; the screen files only apply them.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-27 T-136: the panel and footer of the list tabs come from one tested table (branch refactor/t-136-list-machine)
 - What: screenOf (tabs/borders/logic/screen.mjs) replaces the branch tree of shRenderAdd.
 - Why: T-136.

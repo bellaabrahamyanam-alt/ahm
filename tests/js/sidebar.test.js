@@ -720,3 +720,20 @@ test('list tab screen: the state, the tab and the rights say which panel and whi
   eq('draw', at('drawing', { rivers: true }).panel);
   eq('rivers', at('adding', { rivers: true, canEdit: false }).panel, 'the Rivers tab decides its own add panel and footer');
 });
+
+test('list tab words: the empty list says why, a row says its type, kind and time or versions', async () => {
+  const { emptyStatus, rowWords } = await import('../../app/js/sidebar/tabs/borders/logic/list.mjs');
+  eq({ kind: 'loading', text: 'Loading…' }, emptyStatus({ loaded: false, all: 0, word: 'borders' }));
+  eq(['No borders yet.', 'No rivers match. Try fewer filters.'], [emptyStatus({ loaded: true, all: 0, word: 'borders' }).text, emptyStatus({ loaded: true, all: 2, word: 'rivers' }).text]);
+  eq({ sub: 'Kingdom · area · 500', alias: '' }, rowWords({ type: 'Kingdom', kind: 'area', when: '500', versions: 0, also: '' }));
+  eq({ sub: 'River · line · 3 versions', alias: 'also called Araxes' }, rowWords({ type: 'River', kind: 'line', when: '500', versions: 2, also: 'Araxes' }));
+});
+
+test('list tab decisions: the drawing event, the form mode and what opens after a drawing', async () => {
+  const { drawEvent, formEvent, formAfterDraw } = await import('../../app/js/sidebar/tabs/borders/logic/save.mjs');
+  eq(['draw', 'redraw', 'newVersion'], [drawEvent(null, null), drawEvent({ id: 'a' }, null), drawEvent({ id: 'a' }, { prevId: 'a' })]);
+  eq([{ id: undefined, mode: 'new' }, { id: 'a', mode: 'edit' }, { id: 'p', mode: 'version' }], [formEvent({ id: null }), formEvent({ id: 'a' }), formEvent({ prevId: 'p' })]);
+  eq({ a: 1, geometry: 'g' }, formAfterDraw({ mode: 'version', version: { a: 1 } }, 'g'));
+  eq({ id: null, kind: 'line', geometry: 'g', type: 'river' }, formAfterDraw({ mode: 'new', kind: 'line' }, 'g', 'river'));
+  eq(null, formAfterDraw({ mode: 'edit' }, 'g'));
+});
