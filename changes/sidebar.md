@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: dead view and CSS rule removed (branch refactor/t-136-list-machine)
+- What: view/EntityTab.jsx (nothing imported it) and the #tab-routes.rt-drawing rule (no script set the class) are deleted, as agent B asked.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-27 T-136: rivers.js is deleted
 - What: its code is `tabs/borders/river.screen.js`, started by the bridge; map calls in `effects.borders.js`. Old names stay on `window` for `shapes.js`.
 - Why: T-136, item 3. It is a move, not yet rendering from state: the list and forms still go through `shapes.js`.

@@ -123,10 +123,6 @@
 .rt-legs li {
   padding: 2px 0;
 }
-#tab-routes.rt-drawing > :not(#rtAdd) {
-  display: none;
-}
-
 /* Borders tab (owner: borders; frames s073-s077, s033). Prefix bd-, every rule starts with #side (wins over sidebar.css);
    kit parts (mr-*) come from more.css. Only what neither daisyUI nor the kit has a class for lives here. */
 #tab-shapes { padding: 0 2px; margin-right: -3px; --bd-line: #e3dec4; --bd-chip-line: #ebe7ce; --bd-field-line: #dbd8c2; --bd-track: #e9e9e9; --bd-disabled: #c9ccc4; --bd-disabled-text: #f1efe0; --bd-dash-line: #b9c4d6; --bd-rule: #d7d4bd; --bd-menu-line: #dcdcdc; }

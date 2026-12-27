@@ -42,7 +42,7 @@ The table is the shape, not the full truth: `cancel`, `discard` and `close` retu
 ## The technique (owner, 2026-12-26; wins over older text here)
 The state machine and the data describe a tab; the screen is rendered from them. What differs between tabs is data in a kind object, not an `if` in shared code. Views are reactive: no render-once nodes, no DOM writes, no show or hide by hand. Special parts stay special.
 
-One shared `Tab` (it grows out of `view/EntityTab.jsx`) takes a kind and the tab's own machine state. Each tab owns one state value, so an open form or card waits there while another tab is shown; nothing is parked or moved.
+One shared `Tab` (`view/Tab.jsx`) takes a kind and the tab's own machine state. Each tab owns one state value, so an open form or card waits there while another tab is shown; nothing is parked or moved.
 
 ### State to view (Borders, Rivers, then Routes)
 | state | main view | pinned footer (`can`) |
