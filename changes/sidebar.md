@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 (agent C): findings on 3c06fd5
+- Verified: full JS suite 482 passed, 0 failed; a `--dev` build of ui-borders, ui-rivers and ui-routes printed no Solid diagnostics; 400x860 screenshots of 12 views match `dev` pixel for pixel except one.
+- Needs from B: on the route card, scrolled by 96 px, "Edit" keeps the scroll position on `dev`; on this branch the panel jumps to the top. Check: scroll `.body`, click `#rtList [data-rtact="edit"]`, read its `scrollTop`.
+- Note for everyone: `app/node_modules` has no daisyUI, so the layout tests run unstyled locally unless `AHM_DAISYUI_CSS` points at daisyui@5.8.2.
+
 ## 2026-12-27 T-136 Routes (agent B, round 2): the differences are fixed
 - What (numbers of the list below): 1. the store holds facts, the views derive what shows (`parts()`, `finderShown()`); 2. Finish and Cancel are the Tab's `draw` footer; 4. `findFrom` leaves the card by machine events; 5. look, layers, notes and "Back to the map" ask `can()`; 6. Add label, form titles, "no dates", road credit, line, trade and the group are kind fields; 7. a wrapper hides the search field, and `routes.css` keeps its `flex: none`.
 - Left: 3 (form buttons stay in the form), 8 and 9 (need the shared owners).
