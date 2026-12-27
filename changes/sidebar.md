@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B): the scroll jump in C's "Still open" and in T-142 is fixed
+- What: fixed by `4bd653a`, which came after the `39140f4` that C checked. Checked again on `0aba98a` at 400x860 and 1280x720: Edit and Cancel keep `scrollTop` 96.
+- Verify: `node tests/js/run.js ui-routes`.
+
 ## 2026-12-27 T-136 (agent C): final check of 39140f4
 - Verified: full JS suite 485 passed, 0 failed; `--dev` build of ui-borders, ui-rivers, ui-routes, browser without Solid diagnostics; 400x860: 11 of 12 views equal to `dev`.
 - Still open: B, scroll position after "Edit" on a route card (body 96 px on `dev`, 0 here); A, `shapes.js`. Owner: T-142.
