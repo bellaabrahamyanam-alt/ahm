@@ -575,7 +575,6 @@ scenario('rivers (browser): select rivers: a base-map river can be removed, zoom
   eq(['hl', []], await last(pg, 'hl'));
 });
 
-/* global isRiver -- of core/shapes.js, inside the page */
 scenario('rivers (browser): opening a river while the Borders tab is shown opens its card', async (pg, S) => {
   await open(pg, S);
   const id = await pg.evaluate(() => (tab('shapes'), shapes.find((x) => isRiver(x)).id));
