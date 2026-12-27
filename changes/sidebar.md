@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: drawing and form start and cancel leave shapes.js (branch refactor/t-136-list-machine)
+- What: tabs/borders/draw.screen.js holds the drawing tool and the form opening; the source check of ui-borders reads it.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-27 T-136: what goes to the map leaves shapes.js (branch refactor/t-136-list-machine)
 - What: tabs/borders/map.screen.js draws borders, rivers and routes; which features and label points is logic/features.mjs with a test; shPush only asks for it.
 - Why: T-136.

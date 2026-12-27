@@ -48,7 +48,7 @@ const shUrl = () => AHM_CONFIG.url;
 /** Called by tab(): the Borders and the Rivers tab show the same panel with their own list, filters, types and add panel. */
 function shSetMode(m) {
   if (m === sh.mode) return;
-  if (sh.draw) shCancelDraw(); // a drawing belongs to its tab: leaving the tab cancels it
+  if (sh.draw) window.shCancelDraw?.(); // a drawing belongs to its tab: leaving the tab cancels it
   sh.modes[sh.mode].q = $('#shQ').value;
   sh.modes[sh.mode].open = sh.open; // each tab keeps its own open card
   window.rvSelect?.leave(); // the rectangle belongs to the Rivers tab
@@ -179,7 +179,7 @@ function shFit(id) {
 function shOpen(id, fit) {
   if (!shapeById(id)) return;
   if (isRoute(shapeById(id))) return rtOpen(id, fit); // a route has its own tab and card (tabs/routes)
-  shCancelForm();
+  window.shCancelForm?.();
   if (sh.adding) (shLeaveAdding(), AHM.map.showPreview(null), shRenderAdd());
   shSend('open', { id }); // refused while a line is drawn
   tab(isRiver(shapeById(id)) ? 'rivers' : 'shapes');
@@ -190,7 +190,7 @@ function shOpen(id, fit) {
   if (fit) shFit(id);
 }
 function shClose() {
-  shCancelForm();
+  window.shCancelForm?.();
   shSend('close');
   if (sh.mode === 'rivers' && typeof rvResetFoot === 'function') rvResetFoot();
   shRenderList();
@@ -234,76 +234,9 @@ function shNewUuid() {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-// ---- the form: names, type, dates (new shape or details of an existing one) ----
-function shOpenForm(f) {
-  if (!shSend('form', { id: f.id || f.prevId, mode: f.prevId ? 'version' : f.id ? 'edit' : 'new' })) return;
-  sh.record = f;
-  const { node, refs, inline } = window.bdForm.build(f); // tabs/borders
-  sh.formRefs = refs;
-  if (inline) {
-    // s007: editing happens inside the open card; Save / Cancel take the pinned slot of Add border
-    sh.formNode = node;
-    shView(null);
-    shRenderList();
-    const row = $(`#shList li[data-sid="${f.id}"]`);
-    if (row) row.scrollIntoView({ block: 'start' });
-  } else shView(node);
-  tab(sh.mode === 'rivers' ? 'rivers' : 'shapes');
-  const n = $('#shForm [data-value="name"]');
-  if (n) n.focus({ preventScroll: true });
-}
-function shCancelForm() {
-  if (!sh.form) return;
-  const back = sh.form.prevId;
-  shSend('discard');
-  sh.formNode = null;
-  shRenderAdd();
-  AHM.map.showPreview(null);
-  shRenderView();
-  if (back && shapeById(back)) shOpen(back);
-}
 
-// ---- drawing ----
-function shStartDraw(kind, existing, version = null) {
-  sh.river.clicks = [];
-  sh.river.bad = null;
-  sh.river.msg = '';
-  const part = sh.mode === 'rivers' && sh.river.part && kind === 'line' && !existing;
-  sh.river.part = false;
-  shCancelForm();
-  if (window.rts?.draw) rtCancelDraw();
-  if (sh.draw) sh.draw.ctl.remove();
-  sh.tool = null;
-  if (!shSend(version ? 'newVersion' : existing ? 'redraw' : 'draw', { id: version ? version.prevId : existing?.id, path: true })) return;
-  shRenderList();
-  shRenderView();
-  AHM.map.showPreview(null);
-  const coords = existing ? geomToDraw(existing.geometry) : [],
-    ctl = AHM.map.drawShape({ kind, coords, expand: shRiverLeg }, (g) => shDrawSync(g));
-  sh.tool = { mode: sh.state.mode, kind, id: sh.state.mode === 'edit' ? existing.id : null, version, part, ctl };
-  shPush();
-  shRenderAdd();
-  if (part) shRiverPaint(); // the found rivers stay on the map while a part of them is drawn
-  if (existing) AHM.map.fitTo(bboxCorners(shBox(existing)));
-}
-/** The point count, the error and the Finish button of the drawing panel follow the outline. */
-function shDrawSync(g) {
-  const d = sh.draw;
-  if (d && d.part) return rvDrawSync(g); // tabs/borders/river.screen.js
-  if (d) window.bdOver?.status({ count: d.ctl.points().length, complete: !!g, kind: d.kind });
-}
-function shCancelDraw() {
-  const d = sh.draw;
-  if (!d) return;
-  d.ctl.remove();
-  shSend('cancel'); // to the card the line came from, if any
-  const back = sh.state.id;
-  shPush();
-  shRenderAdd();
-  if (back && shapeById(back)) shOpen(back);
-}
 AHM.on('draw:finish', () => sh.draw && window.shFinishDraw?.());
-AHM.on('draw:cancel', () => sh.draw && shCancelDraw());
+AHM.on('draw:cancel', () => sh.draw && window.shCancelDraw?.());
 AHM.on('shape:click', ({ id }) => (lyState.editing ? lyToggleMember(id) : shOpen(id)));
 
 // ---- adding: OpenStreetMap search, drawing, a file ----

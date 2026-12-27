@@ -13,3 +13,4 @@ export const riverNameAt = (point) => AHM.map.riverNameAt(point);
 export const drawRiver = (coords, expand, changed) => AHM.map.drawShape({ kind: 'line', coords, expand }, changed);
 export const onDrawCancel = (run) => AHM.on('draw:cancel', run);
 export const showShapes = (collection) => AHM.map.setShapes(collection);
+export const drawOutline = (options, changed) => AHM.map.drawShape(options, changed);

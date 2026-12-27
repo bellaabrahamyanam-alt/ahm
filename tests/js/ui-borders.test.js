@@ -38,12 +38,12 @@ test('borders (node): the guard itself finds markup built from strings', () => {
 test('borders (node): no borders function builds markup from strings (list, card, form, add and drawing panels)', () => {
   const js = read('app/js/sidebar/shapes.js'),
     a = js.indexOf('// ---- the list ----'),
-    b = js.indexOf('function shCancelForm'),
+    b = js.indexOf('function shNewUuid'),
     c = js.indexOf('// ---- adding: OpenStreetMap search'),
     d = js.indexOf('function shSet(list)');
   ok(a > 0 && b > a && c > b && d > c, 'the markers are found');
   // the card model and the save actions left shapes.js (T-136)
-  const moved = { ...fnBodies(read('app/js/sidebar/tabs/borders/legacy.js')), ...fnBodies(read('app/js/sidebar/tabs/borders/actions.screen.js').replace(/^export /gm, '')) };
+  const moved = { ...fnBodies(read('app/js/sidebar/tabs/borders/legacy.js')), ...fnBodies(read('app/js/sidebar/tabs/borders/actions.screen.js').replace(/^export /gm, '')), ...fnBodies(read('app/js/sidebar/tabs/borders/draw.screen.js').replace(/^export /gm, '')) };
   const fns = { ...fnBodies(js.slice(a, b)), ...fnBodies(js.slice(c, d)), ...moved };
   ok(Object.keys(fns).length > 20, 'many functions found: ' + Object.keys(fns).length);
   const bad = {};
