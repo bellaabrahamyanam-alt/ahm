@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B): the rtFindFrom scenario waits for the finder to unfold
+- What: CI run 52057797235 (Chromium 161, no daisyUI) failed: Find path was covered by the search field right after a fold and an immediate reopen. The scenario now waits for the fold animation and, if the button is still covered, prints the finder's size. Not reproduced with Chromium 159. Found: T-141.
+- Verify: `node tests/js/run.js ui-routes` and CI.
+
 ## 2026-12-27 T-136 Routes (agent B): the finder inputs are plain controlled inputs
 - What: since places.js calls rtFindFrom, only the tab writes the inputs: their texts live in one signal (commands.setEnd, swapEnds, clearEnds); putEnds and typedEnds are gone. The ui-routes scenario that imitated the old direct write now uses rtFindFrom.
 - Why: T-136, "the technique" of docs/15.

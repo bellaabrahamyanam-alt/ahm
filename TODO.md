@@ -352,6 +352,10 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
 - [ ] T-140 `ui-explore` "anchor-positioning rules removed" passes only because of a dead rule in `css/routes.css`.
   Done when: the test checks the menu without needing an `@supports (anchor-name)` rule to exist, and the `#rtLyBtn` rule is deleted.
   Contract: no.
+- [ ] T-141 "Find path from here" does not focus the destination when the path finder was folded.
+  `focus()` runs before the unfolding content is visible; `places.js` did the same before `rtFindFrom`. Seen by agent B.
+  Done when: with the finder folded, the action leaves the focus in the destination input.
+  Contract: no.
 - [ ] T-131 (Agent 1) Seams, see 8.2.
   Done when: 8.2 done; CI green. **No parallel work before this is merged.**
   Contract: no.

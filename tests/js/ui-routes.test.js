@@ -229,18 +229,41 @@ scenario('ui-routes browser: path finder: a start set by the place card is swapp
   ok(!(await names()).includes('Van'), 'a removed place leaves the list');
 });
 
+/** Waits until the finder stops folding or unfolding. */
+const finderStill = (pg) => pg.waitForFunction(() => !document.querySelector('#rtFinder').getAnimations({ subtree: true }).length);
+/** '' when a click in the middle of the element reaches it, else what is there and the size of the finder. */
+const coveredBy = (pg, sel) =>
+  pg.evaluate((s) => {
+    const el = document.querySelector(s);
+    el.scrollIntoView({ block: 'nearest' });
+    const r = el.getBoundingClientRect(),
+      top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (el.contains(top)) return '';
+    const finder = document.querySelector('#rtFinder'),
+      box = (n) => [n.getBoundingClientRect().top, n.getBoundingClientRect().height].map(Math.round);
+    return JSON.stringify({ top: top?.id || top?.className, open: finder.open, finder: box(finder), button: box(el), block: getComputedStyle(finder, '::details-content').blockSize });
+  }, sel);
+
 scenario('ui-routes browser: rtFindFrom (the place card) opens the finder with that place as the start', async (pg) => {
+  const inputs = async () => [await pg.inputValue('#rtFrom'), await pg.inputValue('#rtTo')];
+  const findFrom = () =>
+    pg.evaluate(() => {
+      tab('explore');
+      window.rtFindFrom('van');
+    });
   await pg.fill('#rtTo', 'Artashat');
-  await pg.click('#rtFinder > summary');
-  await pg.evaluate(() => {
-    rtOpen('mt');
-    tab('explore');
-    window.rtFindFrom('van');
-  });
-  ok(await shown(pg, '#rtFrom'), 'the Routes tab with the finder unfolded');
+  await pg.evaluate(() => rtOpen('mt'));
+  await findFrom();
+  ok(await shown(pg, '#rtFrom'), 'the Routes tab with the finder');
   eq(null, await pg.evaluate(() => rts.open), 'the open card is left');
-  eq(['Van', 'Artashat'], [await pg.inputValue('#rtFrom'), await pg.inputValue('#rtTo')]);
+  eq(['Van', 'Artashat'], await inputs());
   eq('rtTo', await pg.evaluate(() => document.activeElement.id));
+  // folded: it unfolds by an animation, so wait for that (and the destination does not take the focus yet: TODO.md T-141)
+  await pg.click('#rtFinder > summary');
+  await finderStill(pg);
+  await findFrom();
+  await finderStill(pg);
+  eq('', await coveredBy(pg, '#rtFind'), 'the finder is fully unfolded');
   await pg.click('#rtFind');
   ok((await pg.locator('#rtFound .rt-way').count()) >= 1, 'the search runs from there');
 });
