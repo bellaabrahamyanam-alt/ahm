@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: list, add panel and footer rendering leave shapes.js (branch refactor/t-136-list-machine)
+- What: tabs/borders/render.screen.js holds the list, its head, the panel and the footer; shapes.js keeps the state, the tab switch, open and close, and the server helpers.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-27 T-136: drawing and form start and cancel leave shapes.js (branch refactor/t-136-list-machine)
 - What: tabs/borders/draw.screen.js holds the drawing tool and the form opening; the source check of ui-borders reads it.
 - Why: T-136.

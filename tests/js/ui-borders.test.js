@@ -43,7 +43,7 @@ test('borders (node): no borders function builds markup from strings (list, card
     d = js.indexOf('function shSet(list)');
   ok(a > 0 && b > a && c > b && d > c, 'the markers are found');
   // the card model and the save actions left shapes.js (T-136)
-  const moved = { ...fnBodies(read('app/js/sidebar/tabs/borders/legacy.js')), ...fnBodies(read('app/js/sidebar/tabs/borders/actions.screen.js').replace(/^export /gm, '')), ...fnBodies(read('app/js/sidebar/tabs/borders/draw.screen.js').replace(/^export /gm, '')) };
+  const moved = { ...fnBodies(read('app/js/sidebar/tabs/borders/legacy.js')), ...fnBodies(read('app/js/sidebar/tabs/borders/actions.screen.js').replace(/^export /gm, '')), ...fnBodies(read('app/js/sidebar/tabs/borders/draw.screen.js').replace(/^export /gm, '')), ...fnBodies(read('app/js/sidebar/tabs/borders/render.screen.js').replace(/^export /gm, '')) };
   const fns = { ...fnBodies(js.slice(a, b)), ...fnBodies(js.slice(c, d)), ...moved };
   ok(Object.keys(fns).length > 20, 'many functions found: ' + Object.keys(fns).length);
   const bad = {};

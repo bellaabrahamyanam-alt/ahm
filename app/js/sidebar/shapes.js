@@ -58,7 +58,7 @@ function shSetMode(m) {
     const full = !sh.formNode && !$('#bdPanel').hidden ? $('#bdPanel').firstElementChild : null;
     sh.park[sh.mode] = { state: sh.state, record: sh.record, formNode: sh.formNode, formRefs: sh.formRefs, full };
     (sh.formNode = null), (sh.formRefs = null);
-    if (full) shView(null);
+    if (full) window.shView?.(null);
   }
   const back = sh.park[m];
   delete sh.park[m];
@@ -68,13 +68,13 @@ function shSetMode(m) {
   const open = sh.modes[m].open;
   sh.state = back ? back.state : SH_LIST; // a parked form brings its state back; otherwise each tab keeps its own open card
   if (!back && open && shapeById(open)) shSend('open', { id: open });
-  if (back) (sh.record = back.record), (sh.formNode = back.formNode), (sh.formRefs = back.formRefs), back.full && shView(back.full);
+  if (back) (sh.record = back.record), (sh.formNode = back.formNode), (sh.formRefs = back.formRefs), back.full && window.shView?.(back.full);
   if (m === 'rivers' && !sh.river.seen) (sh.river.on = true), (sh.river.seen = true); // the first time, the Rivers tab follows a river by default; after that the choice is kept
   $('#shQ').value = sh.modes[m].q;
-  shTexts();
+  window.shTexts?.();
   searchFieldSync();
-  shRenderList();
-  shRenderAdd();
+  window.shRenderList?.();
+  window.shRenderAdd?.();
 }
 // ---- data ----
 const SH_GROUP = { borders: 'border', rivers: 'river' };
@@ -93,7 +93,7 @@ async function shReload() {
 }
 /** Called by update(): the filters, the language or the layers changed. */
 function shRefresh() {
-  shRenderList();
+  window.shRenderList?.();
   window.rtRenderList?.(); // the routes follow the same filters (tabs/routes)
   shPush();
 }
@@ -103,72 +103,7 @@ function shPush() {
 }
 
 // ---- the list ----
-/** The chips and the count: ready chip nodes and two values (view/ListHead.jsx draws them). */
-function shRenderHead(shown, all) {
-  const tab = window.shTabs?.[sh.mode];
-  if (!tab) return; // dist/ui.js has not run yet: its bridge renders the list again
-  const used = shapes.filter((s) => shapeGroup(s) === tab.group).map((s) => s.type),
-    mark = (t) => exSqMark(SHAPE_TYPES[t].color || UI_SWATCHES[0]);
-  $('#shTypes').hidden = shTypeList().length < tab.hideChipsUnder;
-  window.shCounts({
-    chips: window.shChips(shTypeList(), used, sh.types).map((c) =>
-      Object.assign(exChip(SHAPE_TYPES[c.type].label, c.count, c.on, 't', c.type, mark(c.type)), {
-        onclick: () => {
-          sh.types.has(c.type) ? sh.types.delete(c.type) : sh.types.add(c.type);
-          shRefresh();
-        },
-      })
-    ),
-    n: shown,
-    rest: 'of ' + all + ' ' + tab.texts.word,
-  });
-}
-function shRenderList() {
-  if (typeof kit === 'undefined') return; // the node test pages (layers.test.js uiPage) load no templates
-  const l = $('#lang').value,
-    typed = $('#shQ') ? $('#shQ').value : sh.modes[sh.mode].q, // the field is the truth: modes[].q is only written when the tab is left
-    rows = shVisible(),
-    all = shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).length,
-    rv = sh.mode === 'rivers' && typeof rvListState === 'function';
-  shRenderHead(rows.length, all);
-  if (rv) rvListState(rows.length, all); // tabs/borders/river.screen.js: its own empty, loading, error and no-result states
-  if (!sh.loaded || !rows.length) {
-    const text = !sh.loaded ? 'Loading…' : all ? `No ${shWord()} match. Try fewer filters.` : `No ${shWord()} yet.`;
-    window.shRowsView?.render({ rows: [], status: rv ? null : { kind: sh.loaded ? 'empty' : 'loading', text } });
-    return;
-  }
-  window.shRowsView?.render({ rows: rows.map((r) => shRow(r, typed, l)), status: null });
-}
-/** What one row shows. An expanded row gets its card in dist/ui.js; `body` is the form that takes its place. */
-function shRow(s, typed, l) {
-  const t = shapeType(s.type),
-    when = shapeWhen(s),
-    also = nameMatch(s, typed, l), // an old name found by the search (T-043)
-    kind = shapeKind(s.geometry) === 'area' ? 'area' : 'line',
-    open = sh.open === s.id && shOnTab() && !sh.form,
-    nv = isRiver(s) && open ? shapeVersions(s).length : 0;
-  return {
-    id: s.id,
-    type: t.label,
-    icon: shIconNode(s.type, kind),
-    title: shapeName(s, l),
-    sub: `${t.label} · ${kind}${nv ? ' · ' + (nv + 1) + ' versions' : when ? ' · ' + when : ''}`,
-    alias: also ? 'also called ' + also : '',
-    visible: sh.hidden.has(s.id) ? 'hide' : 'show',
-    expanded: open,
-    body: !open && sh.form && sh.formNode && sh.form.id === s.id ? sh.formNode : null,
-  };
-}
 document.addEventListener('input', (e) => e.target.id === 'shQ' && shRefresh());
-/** The words of the tab that is shown (tabs/borders/logic/tab.mjs). */
-function shTexts() {
-  const t = window.shTabs?.[sh.mode].texts;
-  if (!t) return; // dist/ui.js has not run yet: its bridge calls this again
-  window.shHead(t);
-  $('#shQ').placeholder = t.placeholder;
-  $('#shQ')?.setAttribute('aria-label', t.search);
-  $('#shFit').title = t.fit;
-}
 $('#shFit').onclick = () => AHM.map.fitTo(shVisible().flatMap((s) => bboxCorners(shBox(s))));
 function shFit(id) {
   const s = shapeById(id);
@@ -180,11 +115,11 @@ function shOpen(id, fit) {
   if (!shapeById(id)) return;
   if (isRoute(shapeById(id))) return rtOpen(id, fit); // a route has its own tab and card (tabs/routes)
   window.shCancelForm?.();
-  if (sh.adding) (shLeaveAdding(), AHM.map.showPreview(null), shRenderAdd());
+  if (sh.adding) (shLeaveAdding(), AHM.map.showPreview(null), window.shRenderAdd?.());
   shSend('open', { id }); // refused while a line is drawn
   tab(isRiver(shapeById(id)) ? 'rivers' : 'shapes');
   if (sh.mode === 'rivers' && typeof rvResetFoot === 'function') rvResetFoot();
-  shRenderList();
+  window.shRenderList?.();
   shRenderView();
   history.replaceState(null, '', '#border-' + id);
   if (fit) shFit(id);
@@ -193,23 +128,16 @@ function shClose() {
   window.shCancelForm?.();
   shSend('close');
   if (sh.mode === 'rivers' && typeof rvResetFoot === 'function') rvResetFoot();
-  shRenderList();
+  window.shRenderList?.();
   shRenderView();
   history.replaceState(null, '', location.pathname + location.search);
-}
-/** The tab shows the list (null) or one full view (add, drawing, form) in #bdPanel. */
-function shView(node) {
-  $('#bdMain').hidden = !!node;
-  $('#bdPanel').hidden = !node;
-  $('#bdPanel').textContent = '';
-  if (node) $('#bdPanel').append(node);
 }
 /** Keeps the map and the open row in step with sh.open. */
 function shRenderView() {
   const s = sh.open && shapeById(sh.open);
   if (!(window.rts?.open && curTab === 'routes')) AHM.map.highlightShape(s && shOnTab() ? s.id : null); // a route card owns the highlight (tabs/routes)
   if (sh.form) return; // the form (in its row or full view) owns the row
-  shRenderList(); // the open row carries the card
+  window.shRenderList?.(); // the open row carries the card
   const li = s && shOnTab() ? $(`#shList li[data-sid="${s.id}"]`) : null;
   if (li) revealRow(li);
 }
@@ -240,33 +168,6 @@ AHM.on('draw:cancel', () => sh.draw && window.shCancelDraw?.());
 AHM.on('shape:click', ({ id }) => (lyState.editing ? lyToggleMember(id) : shOpen(id)));
 
 // ---- adding: OpenStreetMap search, drawing, a file ----
-/** The Rivers tab: its footer and its add panel (tabs/borders). */
-function shRenderRiversAdd() {
-  if (typeof rvRenderAdd === 'function') rvRenderAdd();
-}
-function shRenderAdd() {
-  if (sh.form) return; // the form view is up (shOpenForm)
-  if (!shCan() && sh.mode !== 'rivers') return shView(null), window.bdFoot?.clear();
-  if (sh.draw && sh.draw.part) {
-    window.bdFoot?.clear();
-    rvRenderDraw(); // tabs/borders: drawing a river part
-  } else if (sh.draw) {
-    window.bdFoot?.clear();
-    shView(window.bdOver.show(sh.state, window.shTabs.borders, sh.draw)); // tabs/borders
-    shDrawSync(sh.draw.ctl.getGeometry());
-  } else if (sh.mode === 'rivers') {
-    shRenderRiversAdd();
-  } else if (sh.adding) {
-    window.bdFoot?.clear();
-    shView(window.bdOver.show(sh.state, window.shTabs.borders));
-    $('#shGeoQ').value = sh.geoQ;
-    searchFieldSync();
-  } else {
-    shView(null);
-    window.bdFoot?.add(window.shTabs.borders, { canEdit: true });
-  }
-}
-const shMsg = (m, info) => window.bdOver?.message(m, !!info); // tabs/borders
 async function shCreate(body) {
   const d = shapeDefaults(body.type, shapeKind(body.geometry));
   return (await postJSON(shUrl().shapeSave, { ...d, ...body })).id;
@@ -275,5 +176,5 @@ async function shCreate(body) {
 function shSet(list) {
   shapes = list;
   sh.loaded = true; // the list leaves its loading skeleton at the next update()
-  shRenderAdd();
+  window.shRenderAdd?.();
 }

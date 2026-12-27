@@ -390,3 +390,6 @@ export const row = {
 
 /** While members of a layer are chosen, they get a ring on the map. */
 export const haloOf = (id) => (lyState.editing ? lyHalo(id) : '');
+
+/** All borders, or all rivers. */
+export const inGroup = (group) => shapes.filter((s) => shapeGroup(s) === group);
