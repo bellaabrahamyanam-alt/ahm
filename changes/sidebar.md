@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: the panel and footer of the list tabs come from one tested table (branch refactor/t-136-list-machine)
+- What: screenOf (tabs/borders/logic/screen.mjs) replaces the branch tree of shRenderAdd.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-27 T-136 (agent C): dead selector removed, spec says where the code is
 - What: `#rtMain` left `shell.css` (B's request); `docs/15` has a "Where the code is" section.
 - Verify: `node tests/js/run.js ui-borders ui-routes`.

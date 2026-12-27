@@ -1,6 +1,7 @@
 // Puts the list, its head, the panel over it and the footer on screen. Uses the classic scripts.
 // bridge.js puts the names on window; shapes.js asks for them once dist/ui.js has run.
 import { inGroup } from './legacy.js';
+import { screenOf } from './logic/screen.mjs';
 
 /** The chips and the count: ready chip nodes and two values (view/ListHead.jsx draws them). */
 export function shRenderHead(shown, all) {
@@ -78,27 +79,27 @@ export function shView(node) {
 export function shRenderRiversAdd() {
   if (typeof rvRenderAdd === 'function') rvRenderAdd();
 }
-export function shRenderAdd() {
-  if (sh.form) return; // the form view is up (shOpenForm)
-  if (!shCan() && sh.mode !== 'rivers') return shView(null), window.bdFoot?.clear();
-  if (sh.draw && sh.draw.part) {
-    window.bdFoot?.clear();
-    rvRenderDraw(); // tabs/borders: drawing a river part
-  } else if (sh.draw) {
-    window.bdFoot?.clear();
-    shView(window.bdOver.show(sh.state, window.shTabs.borders, sh.draw)); // tabs/borders
-    shDrawSync(sh.draw.ctl.getGeometry());
-  } else if (sh.mode === 'rivers') {
-    shRenderRiversAdd();
-  } else if (sh.adding) {
-    window.bdFoot?.clear();
+// what each panel of logic/screen.mjs puts over the list
+const PANELS = {
+  none: () => shView(null),
+  add() {
     shView(window.bdOver.show(sh.state, window.shTabs.borders));
     $('#shGeoQ').value = sh.geoQ;
     searchFieldSync();
-  } else {
-    shView(null);
-    window.bdFoot?.add(window.shTabs.borders, { canEdit: true });
-  }
+  },
+  draw() {
+    shView(window.bdOver.show(sh.state, window.shTabs.borders, sh.draw));
+    shDrawSync(sh.draw.ctl.getGeometry());
+  },
+  guide: () => rvRenderDraw(),
+  rivers: () => shRenderRiversAdd(),
+};
+export function shRenderAdd() {
+  const screen = screenOf({ name: sh.state.name, rivers: sh.mode === 'rivers', canEdit: shCan(), part: !!sh.draw?.part });
+  if (!screen) return;
+  // the Rivers tab fills its own footer
+  if (screen.panel !== 'rivers') screen.foot === 'add' ? window.bdFoot?.add(window.shTabs.borders, { canEdit: true }) : window.bdFoot?.clear();
+  PANELS[screen.panel]();
 }
 export function shMsg(m, info) {
   window.bdOver?.message(m, !!info);

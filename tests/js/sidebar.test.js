@@ -707,3 +707,16 @@ test('routes source: nothing is shown or hidden by hand, and only send() moves t
   eq([], code.match(/\.hidden\s*=(?!=).*/g) || [], 'no node.hidden = …');
   eq(['rts.state = next'], code.match(/(rts|this)\.state\s*=(?!=)\s*\w+/g), 'the state is written once');
 });
+
+test('list tab screen: the state, the tab and the rights say which panel and which footer (T-136)', async () => {
+  const { screenOf } = await import('../../app/js/sidebar/tabs/borders/logic/screen.mjs');
+  const at = (name, over = {}) => screenOf({ name, rivers: false, canEdit: true, part: false, ...over });
+  eq(null, at('form'), 'the form view is up: nothing to change');
+  eq(['none', 'none'], [at('list', { canEdit: false }).panel, at('list', { canEdit: false }).foot]);
+  eq(['none', 'add'], [at('card').panel, at('card').foot]);
+  eq(['add', 'none'], [at('adding').panel, at('adding').foot]);
+  eq(['draw', 'none'], [at('drawing').panel, at('drawing').foot]);
+  eq('guide', at('drawing', { rivers: true, part: true }).panel);
+  eq('draw', at('drawing', { rivers: true }).panel);
+  eq('rivers', at('adding', { rivers: true, canEdit: false }).panel, 'the Rivers tab decides its own add panel and footer');
+});
