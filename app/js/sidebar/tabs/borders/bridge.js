@@ -4,6 +4,7 @@ import { step } from '../../logic/machine.mjs';
 import * as tool from './commands.js';
 import * as river from './river.search.js';
 import * as screen from './river.screen.js';
+import { listen } from './tab.screen.js';
 import * as actions from './actions.screen.js';
 import * as drawing from './draw.screen.js';
 import * as rendering from './render.screen.js';
@@ -78,5 +79,7 @@ export function bridgeBorders(panel, mountRows, showList, parts, intro, head) {
   window.rvMode(sh.mode); // the tab may have been entered before this bundle ran
   window.shRenderList(); // the data may have arrived before this bundle ran
   legacy.openFromHash();
+  listen();
+  window.shSetMode(curTab === 'rivers' ? 'rivers' : 'borders'); // the tab may have been chosen before this bundle ran
   window.shPush(); // the map, if the data came before this bundle ran
 }

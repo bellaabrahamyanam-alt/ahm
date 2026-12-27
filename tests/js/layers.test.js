@@ -159,7 +159,7 @@ const gated = (isBuilt, name, fn) =>
   });
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-const UI_SCRIPTS = ['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'period.js', 'placeform.js', 'layers.js', 'sidebar/shapes.js'];
+const UI_SCRIPTS = ['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'period.js', 'placeform.js', 'layers.js'];
 /** The page with the sidebar files (the old ui.js) themselves running (it declares cur, tab, show, update ...), a map stand-in, and recorded event handlers. */
 function uiPage() {
   const p = load(UI_SCRIPTS);
@@ -342,14 +342,13 @@ gated(publishesLayers, 'sidebar publishes: choosing places (start, toggle, stop)
 // (the note form and list of a layer, border, route and river are tested in ui-notes.test.js)
 
 // ---- "Add version for another time": crypto.randomUUID is undefined on a plain-http page (not a secure context) ----
-test('shNewUuid: a valid v4 UUID with and without crypto.randomUUID (plain http has none)', () => {
-  const p = load(UI_SCRIPTS);
-  const rnd = 'new Uint8Array(16).map(() => Math.floor(Math.random() * 256))';
-  p.X(`globalThis.crypto = { getRandomValues: (a) => (a.set(${rnd}), a) }`);
-  const a = p.X('shNewUuid()'), b = p.X('shNewUuid()');
+test('shNewUuid: a valid v4 UUID with and without crypto.randomUUID (plain http has none)', async () => {
+  const { newUuid } = await import('../../app/js/sidebar/logic/uuid.mjs');
+  const source = { getRandomValues: (a) => require('crypto').webcrypto.getRandomValues(a) };
+  const a = newUuid(source), b = newUuid(source);
   ok(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(a), 'v4 shape: ' + a);
   ok(a !== b, 'two calls differ');
   ok(/^[0-9a-f-]{36}$/.test(a), 'accepted by the server rule (store.php UUID)');
-  p.X('globalThis.crypto.randomUUID = () => "11111111-2222-4333-8444-555555555555"');
-  eq('11111111-2222-4333-8444-555555555555', p.X('shNewUuid()'), 'uses randomUUID when there is one');
+  source.randomUUID = () => '11111111-2222-4333-8444-555555555555';
+  eq('11111111-2222-4333-8444-555555555555', newUuid(source), 'uses randomUUID when there is one');
 });

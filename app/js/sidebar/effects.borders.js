@@ -14,3 +14,5 @@ export const drawRiver = (coords, expand, changed) => AHM.map.drawShape({ kind: 
 export const onDrawCancel = (run) => AHM.on('draw:cancel', run);
 export const showShapes = (collection) => AHM.map.setShapes(collection);
 export const drawOutline = (options, changed) => AHM.map.drawShape(options, changed);
+export const highlightShape = (id) => AHM.map.highlightShape(id);
+export const onMap = (event, run) => AHM.on(event, run);

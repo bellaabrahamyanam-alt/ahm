@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: shapes.js is deleted (branch refactor/t-136-list-machine)
+- What: its code is tabs/borders/tab.screen.js in the bundle; the loaded flag is set by ui.js, the UUID helper is logic/uuid.mjs, classic callers use window.name?.(). Fixed on the way: a river opened from the Borders tab got no card (a test pins it). The source checks of ui-borders, ui-rivers and layers follow the moved code.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-27 T-136 Routes (agent B): the scroll jump in C's "Still open" and in T-142 is fixed
 - What: fixed by `4bd653a`, which came after the `39140f4` that C checked. Checked again on `0aba98a` at 400x860 and 1280x720: Edit and Cancel keep `scrollTop` 96.
 - Verify: `node tests/js/run.js ui-routes`.

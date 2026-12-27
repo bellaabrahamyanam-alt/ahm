@@ -15,6 +15,7 @@ AHM.on("map:click", (p) => {
 const stateHtml = (kind, msg, retry) => (typeof uiState === "undefined" ? esc(msg) : uiState.html(kind, msg, retry)); // components.js is not loaded in every test page
 renderRoute();
 $("#list").innerHTML = stateHtml("loading", "Loading places…");
+let shapesLoaded = false; // read by the Borders, Rivers and Routes tabs in dist/ui.js
 Promise.all([loadPlaces(), loadNotesIndex(), loadLanguages(), loadLayers(), loadLayerNotes(), loadCategories(), loadShapes(), loadTypes(), loadSources()])
   .then(([p, n, l, ly, ln, cs, sp, ty, so]) => {
     languages = l;
@@ -25,13 +26,15 @@ Promise.all([loadPlaces(), loadNotesIndex(), loadLanguages(), loadLayers(), load
     AHM.map.setTypes(types);
     renderTypes();
     setData(p, n);
-    shSet(sp);
+    shapes = sp;
+    shapesLoaded = true; // the list leaves its loading skeleton
+    window.shRenderAdd?.();
     lySet(ly, ln, cs);
     update();
     ftRender();
     if (location.hash.startsWith("#place-")) show(location.hash.slice(7));
     else if (location.hash.startsWith("#layer-")) lyOpen(location.hash.slice(7));
-    else if (location.hash.startsWith("#border-")) shOpen(location.hash.slice(8), true);
+    else if (location.hash.startsWith("#border-")) window.shOpen?.(location.hash.slice(8), true);
     else if (location.hash.startsWith("#route-")) window.rtOpen?.(location.hash.slice(7), true);
   })
   .catch(

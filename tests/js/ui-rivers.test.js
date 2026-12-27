@@ -35,7 +35,7 @@ test('rivers (node): the guard itself finds markup built from strings', () => {
 test('rivers (node): river.screen.js and every rivers function of shapes.js build no markup from strings', () => {
   eq([], markupIn(read('app/js/sidebar/tabs/borders/river.screen.js')), 'river.screen.js');
   const moved = fnBodies(read('app/js/sidebar/tabs/borders/commands.js')); // the river selection left shapes.js (T-136)
-  const fns = { ...fnBodies(read('app/js/sidebar/shapes.js')), ...moved, ...fnBodies(read('app/js/sidebar/tabs/borders/river.search.js')), ...fnBodies(read('app/js/sidebar/tabs/borders/river.screen.js')) }; // and the river search
+  const fns = { ...fnBodies(read('app/js/sidebar/tabs/borders/tab.screen.js')), ...moved, ...fnBodies(read('app/js/sidebar/tabs/borders/river.search.js')), ...fnBodies(read('app/js/sidebar/tabs/borders/river.screen.js')) }; // and the river search
   const mine = Object.keys(fns).filter((n) => /^(rv|shRiver|shRenderRivers)/.test(n) || n in moved);
   ok(mine.length >= 8, 'rivers functions found in shapes.js: ' + mine.join());
   const bad = {};
@@ -573,4 +573,11 @@ scenario('rivers (browser): select rivers: a base-map river can be removed, zoom
   await box(pg, [44, 40.5, 45, 41.5]);
   await pg.click('#rvClear');
   eq(['hl', []], await last(pg, 'hl'));
+});
+
+scenario('rivers (browser): opening a river while the Borders tab is shown opens its card', async (pg, S) => {
+  await open(pg, S);
+  const id = await pg.evaluate(() => (tab('shapes'), shapes.find((x) => isRiver(x)).id));
+  await pg.evaluate((i) => shOpen(i), id);
+  eq(true, await pg.locator(`#shList li.bd-open[data-sid="${id}"]`).isVisible(), 'the river card is open');
 });

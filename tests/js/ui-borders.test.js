@@ -36,11 +36,11 @@ test('borders (node): the guard itself finds markup built from strings', () => {
   eq(0, markupIn("function f() {\n  return a < b && c > d; // '<b>' in a comment\n}").length, 'comparisons and comments are fine');
 });
 test('borders (node): no borders function builds markup from strings (list, card, form, add and drawing panels)', () => {
-  const js = read('app/js/sidebar/shapes.js'),
+  const js = read('app/js/sidebar/tabs/borders/tab.screen.js'),
     a = js.indexOf('// ---- the list ----'),
-    b = js.indexOf('function shNewUuid'),
+    b = js.indexOf('function shRenderView'),
     c = js.indexOf('// ---- adding: OpenStreetMap search'),
-    d = js.indexOf('function shSet(list)');
+    d = js.indexOf('export function listen');
   ok(a > 0 && b > a && c > b && d > c, 'the markers are found');
   // the card model and the save actions left shapes.js (T-136)
   const moved = { ...fnBodies(read('app/js/sidebar/tabs/borders/legacy.js')), ...fnBodies(read('app/js/sidebar/tabs/borders/actions.screen.js').replace(/^export /gm, '')), ...fnBodies(read('app/js/sidebar/tabs/borders/draw.screen.js').replace(/^export /gm, '')), ...fnBodies(read('app/js/sidebar/tabs/borders/render.screen.js').replace(/^export /gm, '')) };

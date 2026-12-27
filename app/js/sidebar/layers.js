@@ -494,7 +494,7 @@ $('#lyList').addEventListener('click', async (e) => {
   if (!ly) return;
   if (!a) {
     if (row && row.dataset.pid) show(row.dataset.pid);
-    else if (row && row.dataset.sid) shOpen(row.dataset.sid);
+    else if (row && row.dataset.sid) window.shOpen?.(row.dataset.sid);
     return;
   }
   const act = a.dataset.lyact,
@@ -561,7 +561,7 @@ function lyNotes(host, owner, { can, l }) {
 function lyNotesRedraw() {
   lyRender();
   update();
-  if (typeof shRenderView === 'function') shRenderView(); // the card of a border or a river shows its notes
+  window.shRenderView?.(); // the card of a border or a river shows its notes
   if (typeof rtRenderView === 'function') rtRenderView();
 }
 /** Opens the note form (s046) in the notes list `host` of the open card: in place of the note, or at the end for a new one. */

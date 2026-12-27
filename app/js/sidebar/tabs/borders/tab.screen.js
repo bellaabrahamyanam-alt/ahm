@@ -1,6 +1,9 @@
-// The Borders tab (sidebar domain): the list of shapes, one card per shape (look, layers, details), and the three ways to add one:
-// search OpenStreetMap, draw on the map, import a GeoJSON file. The data rules live in core/shapes.js, the drawing on the map in map/shapes.js.
-// Look changes (colour, opacity, name on the map) are saved at once from the card; names, type and dates have a form.
+// The state of the Borders and Rivers tab (one code, two tabs): the machine's value per tab, open and close, the tab switch and the
+// server helpers. Uses the classic scripts; bridge.js publishes it and classic code calls it as window.name?.().
+import { fitOutline, highlightShape, onMap, previewLook, previewOutline } from '../../effects.borders.js';
+import { newUuid } from '../../logic/uuid.mjs';
+import { mapClick, setData } from './legacy.js';
+
 const SH_LIST = { name: 'list', id: null };
 // What one tab holds for itself, so that it finds it again after the other tab was shown.
 const shTabState = () => ({
@@ -38,7 +41,12 @@ const sh = {
   },
   hidden: new Set(), // shapes the person switched off in the list (this session only)
   geoQ: '',
-  loaded: false, // the data has arrived (until then the list shows a loading skeleton)
+  get loaded() { // the data has arrived (until then the list shows a loading skeleton); ui.js says so, maybe before this bundle runs
+    return shapesLoaded;
+  },
+  set loaded(value) {
+    shapesLoaded = value;
+  },
   river: { on: false, seen: false, q: '', lines: [], clicks: [], res: [], status: '', shown: new Set(), part: false, bad: null, msg: '', from: '' }, // rivers: the river lines found by name (only used for drawing and looking, never saved) and the clicks they were used for
 };
 // sh.state and the form fields are those of the tab that is shown
@@ -65,7 +73,7 @@ function shSetMode(m) {
   if (sh.form && sh.full) window.shView?.(null); // the other tab does not show this tab's form
   sh.mode = m;
   $('#rvSel').hidden = m !== 'rivers';
-  if (typeof rvMode === 'function') rvMode(m); // tabs/borders/river.screen.js
+  window.rvMode?.(m); // river.screen.js
   if (sh.form) sh.full && window.shView?.(sh.full);
   else {
     const open = sh.open; // the open card stays; adding and a closed card do not
@@ -89,7 +97,7 @@ const shTypeList = () => (sh.mode === 'rivers' ? RIVER_TYPE_LIST : BORDER_TYPES)
 const shOnTab = () => curTab === (sh.mode === 'rivers' ? 'rivers' : 'shapes');
 const shWord = () => (sh.mode === 'rivers' ? 'rivers' : 'borders');
 async function shReload() {
-  shapes = await loadShapes();
+  setData(await loadShapes());
   sh.loaded = true;
   shRefresh();
   shRenderView();
@@ -106,11 +114,9 @@ function shPush() {
 }
 
 // ---- the list ----
-document.addEventListener('input', (e) => e.target.id === 'shQ' && shRefresh());
-$('#shFit').onclick = () => AHM.map.fitTo(shVisible().flatMap((s) => bboxCorners(shBox(s))));
 function shFit(id) {
   const s = shapeById(id);
-  if (s) AHM.map.fitTo(bboxCorners(shBox(s)));
+  if (s) fitOutline(bboxCorners(shBox(s)));
 }
 
 // ---- the card ----
@@ -118,9 +124,10 @@ function shOpen(id, fit) {
   if (!shapeById(id)) return;
   if (isRoute(shapeById(id))) return rtOpen(id, fit); // a route has its own tab and card (tabs/routes)
   window.shCancelForm?.();
-  if (sh.adding) (shLeaveAdding(), AHM.map.showPreview(null), window.shRenderAdd?.());
+  if (sh.adding) (shLeaveAdding(), previewOutline(null), window.shRenderAdd?.());
+  tab(isRiver(shapeById(id)) ? 'rivers' : 'shapes'); // first: each tab holds its own state
+  window.shCancelForm?.(); // a form that waited in that tab
   shSend('open', { id }); // refused while a line is drawn
-  tab(isRiver(shapeById(id)) ? 'rivers' : 'shapes');
   if (sh.mode === 'rivers' && typeof rvResetFoot === 'function') rvResetFoot();
   window.shRenderList?.();
   shRenderView();
@@ -138,7 +145,7 @@ function shClose() {
 /** Keeps the map and the open row in step with sh.open. */
 function shRenderView() {
   const s = sh.open && shapeById(sh.open);
-  if (!(window.rts?.open && curTab === 'routes')) AHM.map.highlightShape(s && shOnTab() ? s.id : null); // a route card owns the highlight (tabs/routes)
+  if (!(window.rts?.open && curTab === 'routes')) highlightShape(s && shOnTab() ? s.id : null); // a route card owns the highlight (tabs/routes)
   if (sh.form) return; // the form (in its row or full view) owns the row
   window.shRenderList?.(); // the open row carries the card
   const li = s && shOnTab() ? $(`#shList li[data-sid="${s.id}"]`) : null;
@@ -151,33 +158,23 @@ const shErr = (m) => {
 };
 const shBody = (s, o = {}) => ({ id: s.id, names: s.names, type: s.type, color: s.color, opacity: s.opacity, ...(s.width ? { width: s.width } : {}), label: s.label, date_from: s.date_from, date_to: s.date_to, source: s.source || '', ...o });
 const shCur = () => sh.open && shapeById(sh.open);
-const shPreview = (id, look) => AHM.map.previewShape(id, look);
-$('#tab-shapes').addEventListener('submit', (e) => e.preventDefault());
-
-// A new UUID (v4) for a series. crypto.randomUUID exists only in a secure context (https or localhost): on a plain-http forum it is undefined,
-// which broke "Add version for another time". crypto.getRandomValues works everywhere.
-function shNewUuid() {
-  if (globalThis.crypto.randomUUID) return globalThis.crypto.randomUUID();
-  const b = globalThis.crypto.getRandomValues(new Uint8Array(16));
-  b[6] = (b[6] & 15) | 64;
-  b[8] = (b[8] & 63) | 128;
-  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-}
-
-
-AHM.on('draw:finish', () => sh.draw && window.shFinishDraw?.());
-AHM.on('draw:cancel', () => sh.draw && window.shCancelDraw?.());
-AHM.on('shape:click', ({ id }) => (lyState.editing ? lyToggleMember(id) : shOpen(id)));
+const shPreview = (id, look) => previewLook(id, look);
 
 // ---- adding: OpenStreetMap search, drawing, a file ----
 async function shCreate(body) {
   const d = shapeDefaults(body.type, shapeKind(body.geometry));
   return (await postJSON(shUrl().shapeSave, { ...d, ...body })).id;
 }
-/** Called once the data is loaded. */
-function shSet(list) {
-  shapes = list;
-  sh.loaded = true; // the list leaves its loading skeleton at the next update()
-  window.shRenderAdd?.();
+
+/** The listeners and the map events of the tab; bridge.js starts them. */
+export function listen() {
+  document.addEventListener('input', (e) => e.target.id === 'shQ' && shRefresh());
+  $('#shFit').onclick = () => fitOutline(shVisible().flatMap((x) => bboxCorners(shBox(x))));
+  $('#tab-shapes').addEventListener('submit', (e) => e.preventDefault());
+  onMap('draw:finish', () => sh.draw && window.shFinishDraw?.());
+  onMap('draw:cancel', () => sh.draw && window.shCancelDraw?.());
+  onMap('shape:click', ({ id }) => mapClick(id));
 }
+
+// The other modules of this tab, the Routes tab and the classic scripts use these by name.
+Object.assign(window, { shSend, shSetMode, shReload, shRefresh, shPush, shFit, shOpen, shClose, shRenderView, shCreate, SH_LIST, shTabState, sh, shCan, shLeaveAdding, shBox, shUrl, SH_GROUP, shVisibleOf, shVisible, shTypeList, shOnTab, shWord, shErr, shBody, shCur, shPreview, shNewUuid: newUuid });

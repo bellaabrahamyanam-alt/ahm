@@ -393,3 +393,7 @@ export const haloOf = (id) => (lyState.editing ? lyHalo(id) : '');
 
 /** All borders, or all rivers. */
 export const inGroup = (group) => shapes.filter((s) => shapeGroup(s) === group);
+
+export const setData = (list) => (shapes = list);
+/** A click on a shape of the map opens it, or toggles it while the members of a layer are chosen. */
+export const mapClick = (id) => (lyState.editing ? lyToggleMember(id) : shOpen(id));

@@ -243,7 +243,7 @@ function update() {
     })),
   };
   AHM.map.setFeatures(fc);
-  shRefresh(); // the borders follow the same filters
+  window.shRefresh?.(); // the borders follow the same filters
 }
 $("#activeBar").addEventListener("click", (e) => {
   const k = e.target.closest("[data-clear]") && e.target.closest("[data-clear]").dataset.clear;
@@ -372,7 +372,7 @@ AHM.on("map:menu", ({ action }) => {
   if (action === "border") {
     const id = pick.shapes[0].id;
     AHM.map.hideMenu();
-    return shOpen(id);
+    return window.shOpen?.(id);
   }
   if (action === "add") {
     newPlace(pick);

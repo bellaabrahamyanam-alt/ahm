@@ -28,8 +28,8 @@ function tab(n) {
     $("#more-" + n).scrollIntoView({ block: "nearest" });
   }
   lyRenderDetail(); // the layer sheet belongs to the Layers tab
-  shSetMode(top === "rivers" ? "rivers" : "borders");
-  shRenderView(); // and the border card to the Borders tab
+  window.shSetMode?.(top === "rivers" ? "rivers" : "borders");
+  window.shRenderView?.(); // and the border card to the Borders tab
   window.rtRenderView?.(); // and the route card to the Routes tab
 }
 document.querySelector(".tabs").addEventListener("click", (e) => {
