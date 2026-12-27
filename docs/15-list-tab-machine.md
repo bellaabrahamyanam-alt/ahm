@@ -137,3 +137,14 @@ If either fails: do not merge; push the branch and tell the owner the numbers.
 
 ## Not in the trial
 Rivers, Explore, Layers, More. No new features, no change to the server or to stored data.
+
+## Where the code is (2026-12-27, T-136 in progress)
+| Part | Place |
+| --- | --- |
+| State machine, rules, which view a state shows | `sidebar/logic/{machine,rules,view}.mjs` |
+| The one view of a list tab | `sidebar/view/Tab.jsx` |
+| Borders and Rivers | `sidebar/tabs/borders/` (bundled into `dist/ui.js`) |
+| Routes | `sidebar/tabs/routes/` |
+| Still classic | `sidebar/shapes.js`, which shrinks as its parts move |
+
+`sidebar/rivers.js` and `sidebar/routes.js` no longer exist. A name published on `window` must differ from every element id: until `ui.js` has run, `window.name` answers with the element (`tests/js/sidebar.test.js` refuses this).
