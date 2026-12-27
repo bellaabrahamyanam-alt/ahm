@@ -258,11 +258,12 @@ scenario('ui-routes browser: rtFindFrom (the place card) opens the finder with t
   eq(null, await pg.evaluate(() => rts.open), 'the open card is left');
   eq(['Van', 'Artashat'], await inputs());
   eq('rtTo', await pg.evaluate(() => document.activeElement.id));
-  // folded: it unfolds by an animation, so wait for that (and the destination does not take the focus yet: TODO.md T-141)
+  // folded: it unfolds by an animation, so wait for that
   await pg.click('#rtFinder > summary');
   await finderStill(pg);
   await findFrom();
   await finderStill(pg);
+  eq('rtTo', await pg.evaluate(() => document.activeElement.id), 'the destination has the focus after unfolding');
   eq('', await coveredBy(pg, '#rtFind'), 'the finder is fully unfolded');
   await pg.click('#rtFind');
   ok((await pg.locator('#rtFound .rt-way').count()) >= 1, 'the search runs from there');

@@ -169,7 +169,16 @@ export const legacy = {
   routeName: (route) => shapeName(route, lang()),
   paths: (a, b) => findRoutePaths(shapesRun({ period: periodBounds(), group: routeKind.group }), place, a, b),
   dated: () => periodBounds()[0] !== null,
-  focusFinderEnd: () => $('#rtTo').focus(),
+  /** A folded finder shows its inputs only some frames after it opens, and a hidden input takes no focus. */
+  focusFinderEnd: () => {
+    const input = $('#rtTo');
+    let frames = 60;
+    const take = () => {
+      input.focus();
+      if (document.activeElement !== input && frames--) requestAnimationFrame(take);
+    };
+    take();
+  },
   onTab: () => curTab === 'routes',
   tab: () => tab('routes'),
   reveal: () => {

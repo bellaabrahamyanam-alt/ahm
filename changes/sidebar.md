@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-28 T-141: the destination takes the focus when the finder unfolds
+- What: `legacy.focusFinderEnd` retries for some frames until the input can take the focus; the `rtFindFrom` scenario checks it.
+- Verify: `node tests/js/run.js ui-routes`.
+
 ## 2026-12-28 T-140: the menu check of `ui-explore` needs no dead CSS rule (agent B)
 - What: the `#rtLyBtn` rule of `css/routes.css` is deleted. The scenario still removes anchor rules when there are any, but no longer asserts that at least one was removed; every assertion about where the menu opens is unchanged.
 - Why: T-140.
