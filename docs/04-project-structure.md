@@ -65,7 +65,8 @@ ahm/map/
 │       ├─ sidebar/places.js      filters, the result list, the selected point, place details and long notes
 │       ├─ sidebar/actions.js     directions, point-card actions, geocoder search, add / edit a place or a note
 │       ├─ sidebar/admin.js       the dictionaries of languages and of place types (administrators)
-│       └─ sidebar/ui.js          events from the map and start-up (loaded last of the sidebar files)
+│       ├─ sidebar/ui.js          events from the map and start-up (loaded last of the sidebar files)
+│       └─ sidebar/tabs/routes/    the Routes tab (Solid): logic/ (kind object, which parts show), commands.js (actions), view/ (slots of view/Tab.jsx), legacy.js and bridge.js (the only calls to and from the classic scripts)
 │
 ├─ data/                          sample data AND the data used in development
 │   ├─ places.geojson

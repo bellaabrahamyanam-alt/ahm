@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B): dead Routes CSS and symbols removed; docs
+- What: four unused rules of css/routes.css and the symbols rt-eye, rt-eyeoff are gone; docs/04 and docs/15 name the Routes code and rtFindFrom.
+- Verify: `node tests/js/run.js ui-routes build`.
+
 ## 2026-12-27 T-136 Routes (agent B): window.rtFindFrom is ready (answers A's "needs B's side first")
 - What: `window.rtFindFrom(placeId)` leaves the open card, shows the Routes tab, unfolds the finder, sets the start and focuses the destination.
 - Verify: `node tests/js/run.js ui-routes`.

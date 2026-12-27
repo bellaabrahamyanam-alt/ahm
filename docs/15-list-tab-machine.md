@@ -90,6 +90,8 @@ One shared `Tab` (it grows out of `view/EntityTab.jsx`) takes a kind and the tab
 ### Names other scripts call (keep in `bridge.js`, as `window.name?.()`)
 `shOpen` (ui, places, layers), `shRefresh` (places), `shRenderView` (layout, layers), `shSetMode` (layout), `shSet` (ui), `shIcon` and `shIcons` (admin), `shIconNode`, `shBody`, `shBox`, `shUrl`, `shPush`, `shNewUuid`, `shCancelDraw` (the other tabs' `legacy.js`), and the object `sh` itself. The callers of `sh` must be searched again when it is removed.
 
+Routes publishes from `tabs/routes/bridge.js`: `rts` and the `rt*` names; `rtFindFrom(placeId)` is for the "findpath" action of `places.js`.
+
 ## Borders-only code of `shapes.js` (step 1, at `7c61036`)
 Rivers runs on the same list, card, form and drawing code, so most of `shapes.js` is not Borders-only.
 
