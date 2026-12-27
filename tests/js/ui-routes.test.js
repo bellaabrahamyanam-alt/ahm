@@ -631,3 +631,17 @@ scenario('ui-routes browser: finder ways and legs, form names and places, Edit p
   await pg.click('#rtForm [data-rtact="save"]');
   await pg.waitForFunction(() => window.__posts.length >= 2);
 });
+
+scenario('ui-routes browser: Edit and Cancel keep the place of a scrolled card', async (pg) => {
+  await pg.setViewportSize({ width: 1280, height: 720 });
+  await pg.evaluate(() => rtOpen('mt'));
+  const top = () => pg.evaluate(() => document.querySelector('#side .body').scrollTop);
+  await pg.evaluate(() => (document.querySelector('#side .body').scrollTop = 96));
+  eq(96, await top(), 'the card is scrolled');
+  await pg.click('#rtList li.rt-open [data-rtact="edit"]'); // a real click, as the owner does it
+  await pg.waitForSelector('#rtForm');
+  eq(96, await top(), 'the form opens at the same place');
+  await pg.click('#rtForm [data-rtact="cancel"]');
+  await pg.waitForSelector('#rtList li.rt-open [data-rtact="edit"]');
+  eq(96, await top(), 'and Cancel returns to it');
+});

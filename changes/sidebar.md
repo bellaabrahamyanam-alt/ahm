@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B): Edit on a scrolled route card keeps the place (answers C's "Needs from B")
+- What: `renderList` draws the rows first, then switches the view. In one flush (since `4ea18be`, B's own change) the panel jumped to the top on Edit and on Cancel.
+- Verify: `node tests/js/run.js ui-routes` (new scenario, failed before the fix); the same numbers as `dev` at 400x860 and 1280x720.
+
 ## 2026-12-27 T-136: list words, drawing event, form mode and what follows a drawing are pure logic (branch refactor/t-136-list-machine)
 - What: logic/list.mjs and logic/save.mjs hold them, with tests; the screen files only apply them.
 - Why: T-136.

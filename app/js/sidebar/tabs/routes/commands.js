@@ -162,6 +162,7 @@ export function renderList() {
   keys();
   if (!rts.form) setProblem(''); // the card is made anew
   setRows(loaded ? rows.map((r) => legacy.row(r, r === card, rts.hidden, changeLayer, may)) : []);
+  flush(); // the rows first: switching the view in the same flush moves a scrolled panel to the top
   setFacts({
     state: rts.state,
     canEdit: legacy.canEdit(),
