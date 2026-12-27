@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 (agent A): the "find path from here" action calls window.rtFindFrom
+- What: `places.js` no longer writes the Routes state and fields itself. Answers B's request.
+- Why: T-136. Verify: `node tests/js/run.js ui-routes ui-explore`.
+
 ## 2026-12-27 T-136 Routes (agent B): dead Routes CSS and symbols removed; docs
 - What: three unused rules of css/routes.css and the symbols rt-eye, rt-eyeoff are gone (the unused #rtLyBtn rule stays for a test, T-140); docs/04 and docs/15 name the Routes code and rtFindFrom.
 - Verify: `node tests/js/run.js ui-routes build`.

@@ -620,11 +620,7 @@ $("#side").addEventListener("click", (e) => {
     tab("routes");
     rtStartDraw({ mode: "new", startPlace: cur.id });
   } else if (a === "findpath") {
-    rts.open = null;
-    tab("routes");
-    $("#rtFinder").open = true;
-    $("#rtFrom").value = ([...rtKeys()].find(([, pid]) => pid === cur.id) || [""])[0];
-    $("#rtTo").focus();
+    window.rtFindFrom?.(cur.id);
   } else if (a === "more") {
     const n = b.closest(".ex-note");
     noteOpen.has(n.dataset.nid) ? noteOpen.delete(n.dataset.nid) : noteOpen.add(n.dataset.nid);
