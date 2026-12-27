@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-28 T-140: the menu check of `ui-explore` needs no dead CSS rule (agent B)
+- What: the `#rtLyBtn` rule of `css/routes.css` is deleted. The scenario still removes anchor rules when there are any, but no longer asserts that at least one was removed; every assertion about where the menu opens is unchanged.
+- Why: T-140.
+- Verify: `node tests/js/run.js ui-explore`; with the menu moved to `position: fixed` on purpose the scenario fails.
+
 ## 2026-12-27 T-139: a real double click on a closed route row opens it and moves the map (agent B)
 - What: the first click moves the rows, so `tabs/routes/secondClick.js` takes the second click wherever it lands. Nothing under the pointer is pressed, e.g. the opacity slider of the new card.
 - Why: T-139. The same on a Borders row is T-143.
