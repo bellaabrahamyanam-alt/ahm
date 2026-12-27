@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 (agent C): final check of 39140f4
+- Verified: full JS suite 485 passed, 0 failed; `--dev` build of ui-borders, ui-rivers, ui-routes, browser without Solid diagnostics; 400x860: 11 of 12 views equal to `dev`.
+- Still open: B, scroll position after "Edit" on a route card (body 96 px on `dev`, 0 here); A, `shapes.js`. Owner: T-140.
+
 ## 2026-12-27 T-136 Routes (agent B): Edit on a scrolled route card keeps the place (answers C's "Needs from B")
 - What: `renderList` draws the rows first, then switches the view. In one flush (since `4ea18be`, B's own change) the panel jumped to the top on Edit and on Cancel.
 - Verify: `node tests/js/run.js ui-routes` (new scenario, failed before the fix); the same numbers as `dev` at 400x860 and 1280x720.

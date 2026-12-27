@@ -36,6 +36,10 @@ Item format: `- [ ] T-NNN Title` then indented lines: `Done when:` (what can be 
 
 ### History and time
 
+- [ ] T-140 Decide: PR #107 (T-136) is partial
+  All tests and CI pass, but `shapes.js` (176 non-empty lines) is not deleted, the size gate is not met, and "Edit" on a scrolled route card now jumps to the top (`dev` keeps the position). 1. fix the scroll, then merge and treat the rest as a new item; 2. delete `shapes.js` first, then merge; 3. close the PR. Recommendation: 1 (smallest step that keeps behaviour as on `dev`).
+  Done when: you write `Approved: <date> 1`, `2` or `3`.
+  Contract: no.
 - [ ] T-137 Decide: T-136 step 4 (Borders) is blocked
   Rivers runs on the same list, card, drawing and form code of `shapes.js` as Borders. Moving Borders alone adds a second path, which docs/15 forbids, and only 76 lines can be deleted, so the gate fails. 1. stop the trial and leave the branch unmerged; 2. widen the trial to Borders and Rivers together, so the shared code of `shapes.js` can be deleted. Recommendation: 1 (Routes + shared grew, so there is no evidence yet that 2 would pass).
   Done when: you write `Approved: <date> 1` or `2`.
