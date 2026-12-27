@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: the type icons leave shapes.js (branch refactor/t-136-list-machine)
+- What: the canvas markers are app/js/sidebar/type-icons.js, a classic script loaded before shapes.js because pages ask for a marker before dist/ui.js runs.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-27 T-136: dead view and CSS rule removed (branch refactor/t-136-list-machine)
 - What: view/EntityTab.jsx (nothing imported it) and the #tab-routes.rt-drawing rule (no script set the class) are deleted, as agent B asked.
 - Why: T-136.

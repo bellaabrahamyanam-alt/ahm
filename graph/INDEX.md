@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1656 | `app/js/sidebar/fields.js` (676) |
-| sidebar | 30 | 5655 | `app/js/sidebar/places.js` (668) |
+| sidebar | 31 | 5656 | `app/js/sidebar/places.js` (668) |
 | map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -48,18 +48,18 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 ## Where to look (by file name)
 
-- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +32
+- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +33
 - map: app/js/map/map.js, app/js/map/overlays.js, app/js/map/shapes.js +1
 - layer: app/js/core/layer-rules.js, app/js/sidebar/layers.js
 - search: app/js/core/search.js, app/js/sidebar/searchfield.js, app/js/sidebar/tabs/borders/river.search.js
 - date: app/js/core/dates.js, service/dates.php
 - state: app/js/state/state.js
 - campaign: app/features/campaigns/main.js
-- type: app/js/map/typeicons.js, docs/prototype/sidebar.js
+- type: app/js/map/typeicons.js, app/js/sidebar/type-icons.js, docs/prototype/sidebar.js
 - shape: app/js/core/shapes.js, app/js/map/shapes.js, app/js/sidebar/shapes.js
 - route: app/js/core/routes.js, app/js/sidebar/effects.routes.js, app/js/sidebar/tabs/routes/bridge.js +3
 - place: app/js/sidebar/placeform.js, app/js/sidebar/places.js
 - overlay: app/js/map/overlays.js
 - language: language/en/common.php
-- icon: app/js/icons.js, app/js/map/typeicons.js
+- icon: app/js/icons.js, app/js/map/typeicons.js, app/js/sidebar/type-icons.js
 - save: dev/save-handler.js
