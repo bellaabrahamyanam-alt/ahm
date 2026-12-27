@@ -349,6 +349,9 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
   The first click opens the card and hides the finder and the intro, so the second click lands on another element. Seen by agent B, the same at `7b45ebc`.
   Done when: a real double click (not a dispatched event) on a closed route row opens it and moves the map.
   Contract: no.
+- [ ] T-140 `ui-explore` "anchor-positioning rules removed" passes only because of a dead rule in `css/routes.css`.
+  Done when: the test checks the menu without needing an `@supports (anchor-name)` rule to exist, and the `#rtLyBtn` rule is deleted.
+  Contract: no.
 - [ ] T-131 (Agent 1) Seams, see 8.2.
   Done when: 8.2 done; CI green. **No parallel work before this is merged.**
   Contract: no.
