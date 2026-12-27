@@ -2,9 +2,10 @@
 import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
 import { Sidebar } from './sidebar/index.jsx';
-import { Chips, Count, showHead } from './sidebar/view/ListHead.jsx';
+import { Chips, Count } from './sidebar/view/ListHead.jsx';
+import { showList } from './sidebar/view/listModel.js';
 import { Intro, showIntro } from './sidebar/view/Intro.jsx';
-import { ShapeRows, showRows } from './sidebar/view/ShapeRows.jsx';
+import { ShapeRows } from './sidebar/view/ShapeRows.jsx';
 import { ShapeBanner, ShapeFields } from './sidebar/view/ShapeForm.jsx';
 import { bridgeBorders } from './sidebar/tabs/borders/bridge.js';
 import { showStatus } from './sidebar/view/ShapeDraw.jsx';
@@ -41,7 +42,7 @@ bridge((section) => render(() => <RoutesTab />, section));
 bridgeBorders(
   panel,
   (host, on) => render(() => <ShapeRows on={on} />, host),
-  showRows,
+  showList,
   {
     // the form is a node that waits and moves between the tabs: its parts are rendered once
     fields: (model) => once(() => <ShapeFields model={model} />),
@@ -66,7 +67,6 @@ bridgeBorders(
   },
   { show: showIntro, mount: (host) => render(() => <Intro />, host) },
   {
-    show: showHead,
     chips: (host) => render(() => <Chips />, host),
     count: (host) => render(() => <Count />, host),
   }

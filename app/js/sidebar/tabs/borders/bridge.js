@@ -17,7 +17,7 @@ import { footOf } from './logic/foot.mjs';
 import { typeChips } from '../../logic/chips.mjs';
 import { borderTab, riverTab } from './logic/tab.mjs';
 
-export function bridgeBorders(panel, mountRows, showRows, parts, intro, head) {
+export function bridgeBorders(panel, mountRows, showList, parts, intro, head) {
   // the names shapes.js calls for what Rivers does differently
   window.rvScreen = { deleting: screen.deleting, setDeleting: screen.setDeleting };
   Object.assign(window, { rvMode: screen.mode, rvResetFoot: screen.resetFoot, rvListState: screen.listState, rvRenderAdd: screen.renderAdd, rvRenderFind: screen.renderFind, rvRenderDraw: screen.renderDraw, rvRestartDraw: screen.restartDraw, rvDrawSync: screen.drawSync });
@@ -63,17 +63,14 @@ export function bridgeBorders(panel, mountRows, showRows, parts, intro, head) {
   parts.foot.mount(document.getElementById('shAdd'));
   window.bdForm = { build: (f) => legacy.form(f, parts), read: legacy.readForm };
   // the rows serve Borders and Rivers (sidebar/view/ShapeRows.jsx)
-  window.shRowsView = {
-    render: ({ rows, status }) =>
-      showRows({ rows: rows.map((r) => (r.expanded ? { ...r, card: legacy.card(r.id) } : r)), status }),
-  };
+  // an expanded row gets its card here: it is built from values that only this bundle reads
+  window.shShowList = (model) => showList({ ...model, rows: model.rows.map((r) => (r.expanded ? { ...r, card: legacy.card(r.id) } : r)) });
   mountRows(document.getElementById('shList'), rowCommands);
   window.shTabs = { borders: borderTab, rivers: riverTab };
   window.shHead = intro.show;
   intro.mount(document.getElementById('shIntro'));
   window.shTexts();
   window.shChips = typeChips;
-  window.shCounts = head.show;
   head.chips(document.getElementById('shTypes'));
   head.count(document.getElementById('shCount'));
   window.shRenderList(); // the chips and the count were not there for the first call

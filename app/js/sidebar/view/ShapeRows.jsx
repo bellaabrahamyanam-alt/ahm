@@ -1,14 +1,8 @@
 // The rows of the Borders and Rivers lists. shapes.js gives ready values; props.on says what a row does.
 // The open row carries its card; while its form is open, it carries the form node instead.
-import { createSignal, flush, For } from 'solid-js';
+import { For } from 'solid-js';
+import { list } from './listModel.js';
 import { ShapeCard } from './ShapeCard.jsx';
-
-const [list, setList] = createSignal({ rows: [], status: null });
-
-export function showRows(next) {
-  setList(next);
-  flush();
-}
 
 export function ShapeRows(props) {
   return (

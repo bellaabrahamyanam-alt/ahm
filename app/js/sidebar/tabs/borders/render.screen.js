@@ -4,14 +4,12 @@ import { inGroup } from './legacy.js';
 import { emptyStatus, rowWords } from './logic/list.mjs';
 import { screenOf } from './logic/screen.mjs';
 
-/** The chips and the count: ready chip nodes and two values (view/ListHead.jsx draws them). */
-export function shRenderHead(shown, all) {
-  const tab = window.shTabs?.[sh.mode];
-  if (!tab) return; // dist/ui.js has not run yet: its bridge renders the list again
+/** The part of the list model above the rows: ready chip nodes and the count. */
+function headModel(tab, shown, all) {
   const used = inGroup(tab.group).map((s) => s.type),
     mark = (t) => exSqMark(SHAPE_TYPES[t].color || UI_SWATCHES[0]);
   $('#shTypes').hidden = shTypeList().length < tab.hideChipsUnder;
-  window.shCounts({
+  return {
     chips: window.shChips(shTypeList(), used, sh.types).map((c) =>
       Object.assign(exChip(SHAPE_TYPES[c.type].label, c.count, c.on, 't', c.type, mark(c.type)), {
         onclick: () => {
@@ -22,7 +20,7 @@ export function shRenderHead(shown, all) {
     ),
     n: shown,
     rest: 'of ' + all + ' ' + tab.texts.word,
-  });
+  };
 }
 export function shRenderList() {
   if (typeof kit === 'undefined') return; // the node test pages (layers.test.js uiPage) load no templates
@@ -31,13 +29,15 @@ export function shRenderList() {
     rows = shVisible(),
     all = inGroup(SH_GROUP[sh.mode]).length,
     rv = sh.mode === 'rivers' && typeof rvListState === 'function';
-  shRenderHead(rows.length, all);
+  const tab = window.shTabs?.[sh.mode];
+  if (!tab) return; // dist/ui.js has not run yet: its bridge renders the list again
+  const head = headModel(tab, rows.length, all);
   if (rv) rvListState(rows.length, all); // tabs/borders/river.screen.js: its own empty, loading, error and no-result states
   if (!sh.loaded || !rows.length) {
-    window.shRowsView?.render({ rows: [], status: rv ? null : emptyStatus({ loaded: sh.loaded, all, word: shWord() }) });
+    window.shShowList({ ...head, rows: [], status: rv ? null : emptyStatus({ loaded: sh.loaded, all, word: shWord() }) });
     return;
   }
-  window.shRowsView?.render({ rows: rows.map((r) => shRow(r, typed, l)), status: null });
+  window.shShowList({ ...head, rows: rows.map((r) => shRow(r, typed, l)), status: null });
 }
 /** What one row shows. An expanded row gets its card in dist/ui.js; `body` is the form that takes its place. */
 export function shRow(s, typed, l) {
