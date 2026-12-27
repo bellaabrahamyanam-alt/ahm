@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1656 | `app/js/sidebar/fields.js` (676) |
-| sidebar | 32 | 5658 | `app/js/sidebar/places.js` (668) |
+| sidebar | 33 | 5672 | `app/js/sidebar/places.js` (668) |
 | map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -35,7 +35,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 - campaigns -> sidebar: 1 name (body)
 - core -> data: 2 names (path, save)
-- core -> sidebar: 8 names (certainty, form, name +5)
+- core -> sidebar: 9 names (certainty, form, item +6)
 - data -> core: 9 names (dateBounds, dateClean, dateOrderCheck +6)
 - data -> sidebar: 8 names (MAX_RADIUS_M, body, certainty +5)
 - map -> core: 4 names (label, places, route +1)
@@ -48,8 +48,8 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 ## Where to look (by file name)
 
-- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +34
-- map: app/js/map/map.js, app/js/map/overlays.js, app/js/map/shapes.js +1
+- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +35
+- map: app/js/map/map.js, app/js/map/overlays.js, app/js/map/shapes.js +2
 - layer: app/js/core/layer-rules.js, app/js/sidebar/layers.js
 - search: app/js/core/search.js, app/js/sidebar/searchfield.js, app/js/sidebar/tabs/borders/river.search.js
 - date: app/js/core/dates.js, service/dates.php

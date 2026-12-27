@@ -387,3 +387,6 @@ export const row = {
     shPush();
   },
 };
+
+/** While members of a layer are chosen, they get a ring on the map. */
+export const haloOf = (id) => (lyState.editing ? lyHalo(id) : '');

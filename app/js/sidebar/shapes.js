@@ -97,38 +97,9 @@ function shRefresh() {
   window.rtRenderList?.(); // the routes follow the same filters (tabs/routes)
   shPush();
 }
-/** Gives the map every visible shape with its look resolved (the map knows nothing about types). */
+/** The map follows the list; dist/ui.js draws (tabs/borders/map.screen.js), and draws again when it has run. */
 function shPush() {
-  const l = $('#lang').value,
-    out = [];
-  [...shVisibleOf('borders'), ...shVisibleOf('rivers').filter((s) => window.rvShows?.(s.id) ?? true)].filter((s) => !sh.hidden.has(s.id)).concat((window.rtVisible?.() ?? []).filter((s) => !rts.hidden.has(s.id))) // borders, rivers and routes (tabs/routes)
-    .filter((s) => !(sh.draw && sh.draw.id === s.id) && window.rts?.draw?.id !== s.id) // the shape whose outline is being redrawn is drawn by the tool
-    .sort((a, b) => bboxArea(shBox(b)) - bboxArea(shBox(a))) // big first: small shapes end on top
-    .forEach((s) => {
-      const t = shapeType(s.type),
-        kind = shapeKind(s.geometry),
-        props = {
-          id: s.id,
-          kind,
-          name: shapeName(s, l),
-          type: t.label,
-          dates: shapeWhen(s),
-          color: s.color,
-          ink: shapeInk(s.color),
-          opacity: timeLook(s) === 'faded' ? s.opacity * 0.35 : s.opacity, // only possible at the moment of the time bar (T-040)
-          width: s.width || t.width,
-          dash: t.dash,
-          label: s.label,
-          arrows: isRoute(s) && !s.twoway,
-          river: isRiver(s), // the map widens rivers with "River size" (T-055)
-          halo: lyState.editing ? lyHalo(s.id) : '', // while members are chosen, the members of the layer get a ring
-          size: bboxArea(shBox(s)),
-        };
-      out.push({ type: 'Feature', geometry: s.geometry, properties: props });
-      if (kind === 'area' && s.label)
-        out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: s._lp || (s._lp = geomLabelPoint(s.geometry)) }, properties: { ...props, id: s.id + '#label', kind: 'label' } });
-    });
-  AHM.map.setShapes({ type: 'FeatureCollection', features: out });
+  window.shMapPush?.();
 }
 
 // ---- the list ----

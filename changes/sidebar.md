@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: what goes to the map leaves shapes.js (branch refactor/t-136-list-machine)
+- What: tabs/borders/map.screen.js draws borders, rivers and routes; which features and label points is logic/features.mjs with a test; shPush only asks for it.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-27 T-136: the click actions leave shapes.js (branch refactor/t-136-list-machine)
 - What: look, layer, delete, new version, form save, discard and finish drawing are tabs/borders/actions.screen.js; the river-part line and the new-version fields are logic/save.mjs with a test. The ui-borders source check reads the new file.
 - Why: T-136.

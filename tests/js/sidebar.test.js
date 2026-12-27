@@ -676,3 +676,11 @@ test('saving a border or river: a part of a followed river keeps the river point
   eq(['a', 'u', '', 'line', { color: '#000', opacity: 1, label: false }], [v.prevId, v.series, v.source, v.kind, v.look]);
   eq(['s', 3], [versionOf({ ...s, series: 's', width: 3 }, 'line', 'u').series, versionOf({ ...s, width: 3 }, 'line', 'u').look.width]);
 });
+
+test('map features of borders and rivers: big ones first, and an area with its name on also gives a label point', async () => {
+  const { mapFeatures } = await import('../../app/js/sidebar/tabs/borders/logic/features.mjs');
+  const item = (id, size, kind, label) => ({ geometry: { type: kind }, props: { id, size, kind, label }, labelPoint: () => [1, 2] });
+  const out = mapFeatures([item('small', 1, 'area', true), item('big', 9, 'line', true)]);
+  eq(['big', 'small', 'small#label'], out.map((f) => f.properties.id));
+  eq(['label', 'Point'], [out[2].properties.kind, out[2].geometry.type]);
+});
