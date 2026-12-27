@@ -8,7 +8,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const SHOTS = process.env.AHM_SHOTS || path.join(os.tmpdir(), 'ahm-rivers-shots');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-/* global rts, normShape, AHM_CONFIG, CSS, shapes, sh, tab, shCreate, shReload, shOpen, shNewUuid, shRenderList, shRenderAdd, shRiverFind, shStartDraw, shDrawSync, rvSelection, AHM, document, getComputedStyle, innerWidth, window, rvs */
+/* global rts, normShape, AHM_CONFIG, CSS, shapes, sh, tab, shCreate, shReload, shOpen, shNewUuid, shRenderList, shRenderAdd, shRiverFind, shStartDraw, shDrawSync, rvSelection, AHM, document, getComputedStyle, innerWidth, window, rvs, isRiver */
 // ^ names that exist only inside the page, in the callbacks of pg.evaluate; the file is linted with Node globals only.
 
 // ---- node: the rule. Every function of the rivers code, and the whole of rivers.js, is scanned as it is ----
