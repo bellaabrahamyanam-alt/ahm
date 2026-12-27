@@ -241,7 +241,7 @@ const coveredBy = (pg, sel) =>
     if (el.contains(top)) return '';
     const finder = document.querySelector('#rtFinder'),
       box = (n) => [n.getBoundingClientRect().top, n.getBoundingClientRect().height].map(Math.round);
-    return JSON.stringify({ top: top?.id || top?.className, open: finder.open, finder: box(finder), button: box(el), block: getComputedStyle(finder, '::details-content').blockSize });
+    return JSON.stringify({ top: top?.id || top?.className, open: finder.open, finder: box(finder), button: box(el), block: window.getComputedStyle(finder, '::details-content').blockSize });
   }, sel);
 
 scenario('ui-routes browser: rtFindFrom (the place card) opens the finder with that place as the start', async (pg) => {
