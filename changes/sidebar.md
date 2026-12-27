@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: rivers.js is deleted
+- What: its code is `tabs/borders/river.screen.js`, started by the bridge; map calls in `effects.borders.js`. Old names stay on `window` for `shapes.js`.
+- Why: T-136, item 3. It is a move, not yet rendering from state: the list and forms still go through `shapes.js`.
+- Verify: `node tests/js/run.js ui-rivers ui-borders sidebar`.
+
 ## 2026-12-27 T-136 (agent A): two window names collided with element ids
 - What: `window.shList` and `window.bdPanel` answered with the elements `#shList` and `#bdPanel` until `ui.js` had set them; a load that finished first threw and Routes showed "Could not load routes". Renamed to `shRowsView` and `bdOver`; a test refuses such names.
 - Verify: `node tests/js/run.js sidebar ui-routes`.

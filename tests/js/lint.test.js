@@ -16,7 +16,7 @@ function eslint() {
   return null;
 }
 // published on window by app/js/sidebar/tabs/routes/bridge.js (in dist/ui.js)
-const PUBLISHED = ['shRiverFind', 'shRiverShow', 'shRiverPaint', 'shRiverCut', 'shRiverLeg', 'rts', 'rtOpen', 'rtStartDraw', 'rtKeys', 'rtRenderView', 'rtRenderList', 'rtVisible', 'rtCancelDraw', 'rtFail'];
+const PUBLISHED = ['rvMode', 'rvResetFoot', 'rvListState', 'rvRenderAdd', 'rvRenderFind', 'rvRenderDraw', 'rvRestartDraw', 'rvDrawSync', 'shRiverFind', 'shRiverShow', 'shRiverPaint', 'shRiverCut', 'shRiverLeg', 'rts', 'rtOpen', 'rtStartDraw', 'rtKeys', 'rtRenderView', 'rtRenderList', 'rtVisible', 'rtCancelDraw', 'rtFail'];
 const BROWSER = ['CSS', 'MutationObserver', 'XMLHttpRequest', 'window', 'document', 'location', 'history', 'fetch', 'localStorage', 'matchMedia', 'navigator', 'console', 'setTimeout', 'clearTimeout',
   'requestAnimationFrame', 'maplibregl', 'alert', 'confirm', 'URL', 'FormData', 'Image', 'Blob', 'FileReader', 'AbortController', 'innerWidth', 'innerHeight',
   'getComputedStyle', 'HTMLElement', 'Event', 'module', 'devicePixelRatio', 'createImageBitmap', 'OffscreenCanvas', 'Path2D', 'DOMMatrix', 'Promise', 'Intl', 'performance', 'ResizeObserver', 'cancelAnimationFrame'];

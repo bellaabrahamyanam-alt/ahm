@@ -143,7 +143,7 @@ function shSetMode(m) {
   delete sh.park[m];
   sh.mode = m;
   $('#rvSel').hidden = m !== 'rivers';
-  if (typeof rvMode === 'function') rvMode(m); // rivers.js
+  if (typeof rvMode === 'function') rvMode(m); // tabs/borders/river.screen.js
   const open = sh.modes[m].open;
   sh.state = back ? back.state : SH_LIST; // a parked form brings its state back; otherwise each tab keeps its own open card
   if (!back && open && shapeById(open)) shSend('open', { id: open });
@@ -239,7 +239,7 @@ function shRenderList() {
     all = shapes.filter((s) => shapeGroup(s) === SH_GROUP[sh.mode]).length,
     rv = sh.mode === 'rivers' && typeof rvListState === 'function';
   shRenderHead(rows.length, all);
-  if (rv) rvListState(rows.length, all); // rivers.js: its own empty, loading, error and no-result states
+  if (rv) rvListState(rows.length, all); // tabs/borders/river.screen.js: its own empty, loading, error and no-result states
   if (!sh.loaded || !rows.length) {
     const text = !sh.loaded ? 'Loading…' : all ? `No ${shWord()} match. Try fewer filters.` : `No ${shWord()} yet.`;
     window.shRowsView?.render({ rows: [], status: rv ? null : { kind: sh.loaded ? 'empty' : 'loading', text } });
@@ -483,7 +483,7 @@ function shStartDraw(kind, existing, version = null) {
 /** The point count, the error and the Finish button of the drawing panel follow the outline. */
 function shDrawSync(g) {
   const d = sh.draw;
-  if (d && d.part) return rvDrawSync(g); // rivers.js
+  if (d && d.part) return rvDrawSync(g); // tabs/borders/river.screen.js
   if (d) window.bdOver?.status({ count: d.ctl.points().length, complete: !!g, kind: d.kind });
 }
 async function shDiscard() {
@@ -544,7 +544,7 @@ AHM.on('draw:cancel', () => sh.draw && shCancelDraw());
 AHM.on('shape:click', ({ id }) => (lyState.editing ? lyToggleMember(id) : shOpen(id)));
 
 // ---- adding: OpenStreetMap search, drawing, a file ----
-/** The Rivers tab: its footer and its add panel (rivers.js). */
+/** The Rivers tab: its footer and its add panel (tabs/borders). */
 function shRenderRiversAdd() {
   if (typeof rvRenderAdd === 'function') rvRenderAdd();
 }
@@ -553,7 +553,7 @@ function shRenderAdd() {
   if (!shCan() && sh.mode !== 'rivers') return shView(null), window.bdFoot?.clear();
   if (sh.draw && sh.draw.part) {
     window.bdFoot?.clear();
-    rvRenderDraw(); // rivers.js: drawing a river part
+    rvRenderDraw(); // tabs/borders: drawing a river part
   } else if (sh.draw) {
     window.bdFoot?.clear();
     shView(window.bdOver.show(sh.state, window.shTabs.borders, sh.draw)); // tabs/borders

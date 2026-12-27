@@ -29,20 +29,20 @@ test('rivers (node): the guard itself finds markup built from strings', () => {
   eq(1, markupIn('function f() {\n  return `<i>${x}</i>`;\n}').length, 'template literal with a tag');
   eq(1, markupIn('function f() {\n  return esc(x);\n}').length, 'esc()');
   eq(0, markupIn("function f() {\n  return a < b && c > d; // '<b>' in a comment\n}").length, 'comparisons and comments are fine');
-  const planted = read('app/js/sidebar/rivers.js') + "\nfunction rvPlanted() {\n  $('#x').innerHTML = '<b>' + 1;\n}\n";
-  eq(['rvPlanted'], Object.entries(fnBodies(planted)).filter(([, c]) => markupIn(c).length).map(([n]) => n), 'a planted violation in a copy of rivers.js is found');
+  const planted = read('app/js/sidebar/tabs/borders/river.screen.js') + "\nfunction rvPlanted() {\n  $('#x').innerHTML = '<b>' + 1;\n}\n";
+  eq(['rvPlanted'], Object.entries(fnBodies(planted)).filter(([, c]) => markupIn(c).length).map(([n]) => n), 'a planted violation in a copy of river.screen.js is found');
 });
-test('rivers (node): rivers.js and every rivers function of shapes.js build no markup from strings', () => {
-  eq([], markupIn(read('app/js/sidebar/rivers.js')), 'rivers.js');
+test('rivers (node): river.screen.js and every rivers function of shapes.js build no markup from strings', () => {
+  eq([], markupIn(read('app/js/sidebar/tabs/borders/river.screen.js')), 'river.screen.js');
   const moved = fnBodies(read('app/js/sidebar/tabs/borders/commands.js')); // the river selection left shapes.js (T-136)
-  const fns = { ...fnBodies(read('app/js/sidebar/shapes.js')), ...moved, ...fnBodies(read('app/js/sidebar/tabs/borders/river.search.js')) }; // and the river search
+  const fns = { ...fnBodies(read('app/js/sidebar/shapes.js')), ...moved, ...fnBodies(read('app/js/sidebar/tabs/borders/river.search.js')), ...fnBodies(read('app/js/sidebar/tabs/borders/river.screen.js')) }; // and the river search
   const mine = Object.keys(fns).filter((n) => /^(rv|shRiver|shRenderRivers)/.test(n) || n in moved);
   ok(mine.length >= 8, 'rivers functions found in shapes.js: ' + mine.join());
   const bad = {};
   for (const n of mine) if (markupIn(fns[n]).length) bad[n] = markupIn(fns[n]);
   eq({}, bad, 'rivers functions of shapes.js that build markup');
 });
-test('rivers (node): the markup is static, inside the two regions; the rivers script is loaded', () => {
+test('rivers (node): the markup is inside the two regions and the views', () => {
   const html = read('app/index.html');
   const tabR = html.slice(html.indexOf('<!-- ahm:region tab-rivers -->'), html.indexOf('<!-- /ahm:region tab-rivers -->'));
   const tpl = html.slice(html.indexOf('<!-- ahm:region tpl-rivers -->'), html.indexOf('<!-- /ahm:region tpl-rivers -->'));
@@ -52,7 +52,7 @@ test('rivers (node): the markup is static, inside the two regions; the rivers sc
   for (const id of ['rvTool', 'rvCard', 'rvBox', 'rvByArea', 'rvArea', 'rvAreaRes', 'rvCount', 'rvOnly', 'rvZoom', 'rvClear', 'rvSelList']) ok(tool.includes(`id="${id}"`), '#' + id);
   for (const part of ['<For each={select().rows}', '<For each={select().areas}']) ok(tool.includes(part), 'the view renders ' + part);
   ok(!/<section/.test(tabR + tpl), 'no <section> in a template (tab() hides it)');
-  ok(html.includes('<script src="js/sidebar/rivers.js"></script>') && html.indexOf('sidebar/shapes.js') < html.indexOf('sidebar/rivers.js'), 'rivers.js is loaded after shapes.js');
+  ok(!html.includes('js/sidebar/rivers.js'), 'rivers.js is part of the bundle now (tabs/borders/)');
   const css = read('app/css/shapes.css'),
     own = css.slice(css.indexOf('Rivers tab (owner: rivers'));
   const rules = own.split('\n').filter((l) => /^[#.@a-z]/i.test(l) && /\{\s*$|\{.*\}\s*$/.test(l) && !/^@/.test(l) && !/^\s/.test(l));

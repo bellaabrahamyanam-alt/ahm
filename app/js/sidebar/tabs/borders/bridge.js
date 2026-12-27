@@ -3,6 +3,7 @@ import { asks } from '../../logic/rules.mjs';
 import { step } from '../../logic/machine.mjs';
 import * as tool from './commands.js';
 import * as river from './river.search.js';
+import * as screen from './river.screen.js';
 import { onBox } from '../../effects.borders.js';
 import { rowCommands } from './card.commands.js';
 import { legacy } from './legacy.js';
@@ -13,6 +14,10 @@ import { typeChips } from '../../logic/chips.mjs';
 import { borderTab, riverTab } from './logic/tab.mjs';
 
 export function bridgeBorders(panel, mountRows, showRows, parts, intro, head) {
+  // the names shapes.js calls for what Rivers does differently
+  window.rvScreen = { deleting: screen.deleting, setDeleting: screen.setDeleting };
+  Object.assign(window, { rvMode: screen.mode, rvResetFoot: screen.resetFoot, rvListState: screen.listState, rvRenderAdd: screen.renderAdd, rvRenderFind: screen.renderFind, rvRenderDraw: screen.renderDraw, rvRestartDraw: screen.restartDraw, rvDrawSync: screen.drawSync });
+  screen.listen();
   window.shMachine = { step, asks }; // Borders and Rivers keep their state in the machine of the list tabs
   window.bdSearch = { run: tool.run };
   window.bdImport = tool.importFile;
@@ -68,6 +73,7 @@ export function bridgeBorders(panel, mountRows, showRows, parts, intro, head) {
   head.count(document.getElementById('shCount'));
   window.shRenderList(); // the chips and the count were not there for the first call
   window.shRenderAdd(); // nor was the footer
+  window.rvMode(sh.mode); // the tab may have been entered before this bundle ran
   window.shRenderList(); // the data may have arrived before this bundle ran
   legacy.openFromHash();
 }

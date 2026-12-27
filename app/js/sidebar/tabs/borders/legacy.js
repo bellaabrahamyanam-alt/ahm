@@ -308,15 +308,15 @@ export const river = {
     rvRestartDraw([]);
   },
   askDelete(on) {
-    rvs.del = on ? sh.open : null;
+    window.rvScreen.setDeleting(on ? sh.open : null);
     shRenderAdd();
   },
   async remove() {
-    const s = shapeById(rvs.del);
+    const s = shapeById(window.rvScreen.deleting());
     if (!s) return;
     try {
       await postJSON(shUrl().shapeDelete, { id: s.id });
-      rvs.del = null;
+      window.rvScreen.setDeleting(null);
       shClose();
       await window.shReload();
       await window.lyReload();

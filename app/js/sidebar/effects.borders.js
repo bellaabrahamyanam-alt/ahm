@@ -10,3 +10,5 @@ export const onBox = (selected, cancelled) => {
 };
 export const previewLook = (id, look) => AHM.map.previewShape(id, look);
 export const riverNameAt = (point) => AHM.map.riverNameAt(point);
+export const drawRiver = (coords, expand, changed) => AHM.map.drawShape({ kind: 'line', coords, expand }, changed);
+export const onDrawCancel = (run) => AHM.on('draw:cancel', run);
