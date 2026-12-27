@@ -41,17 +41,6 @@ Item format: `- [ ] T-NNN Title` then indented lines: `Done when:` (what can be 
   Agent B, 2026-12-27: the scroll jump named above is fixed in `4bd653a` (browser test in `ui-routes`), so the first part of option 1 is done.
   Done when: you write `Approved: <date> 1`, `2` or `3`.
   Contract: no.
-- [ ] T-137 Decide: T-136 step 4 (Borders) is blocked
-  Rivers runs on the same list, card, drawing and form code of `shapes.js` as Borders. Moving Borders alone adds a second path, which docs/15 forbids, and only 76 lines can be deleted, so the gate fails. 1. stop the trial and leave the branch unmerged; 2. widen the trial to Borders and Rivers together, so the shared code of `shapes.js` can be deleted. Recommendation: 1 (Routes + shared grew, so there is no evidence yet that 2 would pass).
-  Done when: you write `Approved: <date> 1` or `2`.
-  Contract: no.
-  State: the owner answered 2 in the chat (2026-12-26).
-- [ ] T-138 Decide: the source-reading tests of `ui-borders` and `ui-rivers` block T-136 step 4
-  They require code in `shapes.js` and templates in `index.html` that the move deletes (list in docs/15). 1. allow replacing those source checks with the same checks on `tabs/borders/`, `tabs/rivers/` and the JSX files; browser assertions stay unchanged. 2. stop the trial. Recommendation: 2, because 1502 lines of Borders and Rivers code would have to fit in 805.
-  Done when: you write `Approved: <date> 1` or `2`.
-  Contract: no.
-  State: 2026-12-26 the owner wrote "do real job!" in the chat; taken as option 1. No `Approved:` line written.
-  State: 2026-12-26 the owner chose in the chat to finish T-136 for its structure and accept that the code grows (13516 lines against 12131).
 
 Decisions for the time and history block (T-040 to T-047).
 
@@ -394,6 +383,19 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
 
 ## Done
 
+- [x] T-137 Decide: T-136 step 4 (Borders) is blocked
+  Rivers runs on the same list, card, drawing and form code of `shapes.js` as Borders. Moving Borders alone adds a second path, which docs/15 forbids, and only 76 lines can be deleted, so the gate fails. 1. stop the trial and leave the branch unmerged; 2. widen the trial to Borders and Rivers together, so the shared code of `shapes.js` can be deleted. Recommendation: 1 (Routes + shared grew, so there is no evidence yet that 2 would pass).
+  Done when: you write `Approved: <date> 1` or `2`.
+  Contract: no.
+  State: the owner answered 2 in the chat (2026-12-26).
+  Approved: 2026-12-27 2 (the owner asked in the chat to do T-137 and T-138)
+- [x] T-138 Decide: the source-reading tests of `ui-borders` and `ui-rivers` block T-136 step 4
+  They require code in `shapes.js` and templates in `index.html` that the move deletes (list in docs/15). 1. allow replacing those source checks with the same checks on `tabs/borders/`, `tabs/rivers/` and the JSX files; browser assertions stay unchanged. 2. stop the trial. Recommendation: 2, because 1502 lines of Borders and Rivers code would have to fit in 805.
+  Done when: you write `Approved: <date> 1` or `2`.
+  Contract: no.
+  State: 2026-12-26 the owner wrote "do real job!" in the chat; taken as option 1. No `Approved:` line written.
+  State: 2026-12-26 the owner chose in the chat to finish T-136 for its structure and accept that the code grows (13516 lines against 12131).
+  Approved: 2026-12-27 1 (the owner asked in the chat to do T-137 and T-138)
 - [x] T-124 pilot: Routes tab on Solid (`EntityTab`, route kind, commands, bridge), `routes.js` deleted (2026-12-25)
   Verify: node tests/js/run.js; php tests/php/run.php. Size gate dropped (T-135, option 1).
 - [x] T-123 build: Solid 2 build step, `app/dist/ui.js`, architecture test (2026-12-25)
