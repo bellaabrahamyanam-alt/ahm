@@ -1,5 +1,11 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B): Routes renders through the shared Tab
+- What: tabs/routes/index.jsx gives view/Tab.jsx the route slots; the list view is view/RouteMain.jsx. The form buttons call commands (formClick deleted). The draw and Add bars are in their own #rtAdd wrapper, which the shared CSS names.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes browser`; visible screens equal to the build before.
+- Needs from A: delete `view/EntityTab.jsx` (nothing imports it now). `css/shapes.css` has a dead `#tab-routes.rt-drawing` rule (no script sets the class).
+
 ## 2026-12-27 T-136 Routes (agent B): browser tests for every button and key of the tab
 - What: two ui-routes scenarios walk the card, row, finder and form handlers. Checked on a `--dev` build: no console warnings in ui-routes. Found: T-139 (double click on a closed row).
 - Verify: `node tests/js/run.js ui-routes`.

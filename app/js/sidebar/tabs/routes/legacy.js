@@ -183,6 +183,11 @@ export const legacy = {
     if (input.id === 'rtWidth') $('#rtWidthVal').value = Number(input.value) + ' px';
   },
   toast: (m) => dialogs.toast(m, 'error'),
+  /** The shared search field, and how to show or hide it: it must stay in the page, its text filters the map too. */
+  searchField(id, placeholder, label) {
+    const node = searchField(id, placeholder, label);
+    return { node, show: (on) => void (node.hidden = !on) };
+  },
   restart: () => location.reload(),
   /** Calls through the published name, as before: the browser tests put their own reload there. */
   published: { reload: () => window.rtReload() },

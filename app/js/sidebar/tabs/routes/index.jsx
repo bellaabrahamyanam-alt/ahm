@@ -1,29 +1,24 @@
-// The Routes tab: the shared shell with the route parts.
+// The Routes tab: the shared Tab with the route views as its slots.
 import { For } from 'solid-js';
-import { EntityTab } from '../../view/EntityTab.jsx';
-import { filterType, fitList, formClick, reset, retry, search } from './commands.js';
+import { Tab } from '../../view/Tab.jsx';
 import { routeKind } from './logic/kind.mjs';
 import { form, view } from './store.js';
-import { DrawPanel } from './view/DrawPanel.jsx';
-import { PathFinder } from './view/PathFinder.jsx';
+import { AddBar, DrawPanel } from './view/DrawPanel.jsx';
 import { RouteForm } from './view/RouteForm.jsx';
-import { RouteList } from './view/RouteList.jsx';
+import { RouteMain } from './view/RouteMain.jsx';
 
-const ON = { type: filterType, search, fit: fitList, retry, reset, formClick };
+const SLOTS = {
+  list: () => <RouteMain />,
+  draw: () => <DrawPanel />,
+  form: () => (
+    <div id="rtFormView" class={['rt-view', 'bd-form']} onSubmit={(e) => e.preventDefault()}>
+      <For each={form() ? [form()] : []}>{(model) => <RouteForm model={model} />}</For>
+    </div>
+  ),
+};
+// Routes has no card footer of its own: an open card keeps the Add button.
+const FOOTERS = { add: () => <AddBar />, card: () => <AddBar /> };
 
 export const RoutesTab = () => (
-  <EntityTab
-    prefix="rt"
-    texts={routeKind.texts}
-    state={view()}
-    on={ON}
-    finder={
-      <div id="rtFinderHost">
-        <PathFinder />
-      </div>
-    }
-    list={<RouteList />}
-    add={<DrawPanel />}
-    form={<For each={form() ? [form()] : []}>{(model) => <RouteForm model={model} />}</For>}
-  />
+  <Tab state={view().state} kind={routeKind} data={{ canEdit: view().canEdit }} slots={SLOTS} footers={FOOTERS} />
 );

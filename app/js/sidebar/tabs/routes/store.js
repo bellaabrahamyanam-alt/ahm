@@ -1,9 +1,9 @@
 // View state of the Routes tab. Written only by commands.js.
 import { createSignal } from 'solid-js';
+import { start } from '../../logic/machine.mjs';
 
-// The drawing panel. view and add say which parts show.
+// The drawing panel; add says whether the Add button shows.
 export const [panel, setPanel] = createSignal({
-  view: false,
   add: false,
   mode: 'new',
   info: '',
@@ -25,6 +25,8 @@ export const [found, setFound] = createSignal(null); // { sub, noPath, count, wa
 
 export const [form, setForm] = createSignal(null); // the model of the open form
 export const [view, setView] = createSignal({
+  state: start, // the machine value the shared Tab reads
+  canEdit: false,
   view: 'list', // 'list' | 'draw' | 'form'
   intro: true,
   search: true,

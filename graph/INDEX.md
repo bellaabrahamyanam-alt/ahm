@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1656 | `app/js/sidebar/fields.js` (676) |
-| sidebar | 29 | 5596 | `app/js/sidebar/places.js` (672) |
+| sidebar | 29 | 5601 | `app/js/sidebar/places.js` (672) |
 | map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -32,15 +32,15 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 ## Cross-domain uses of top-level names (not through `AHM.*`; compare with the contract)
 
 - campaigns -> sidebar: 1 name (body)
-- core -> data: 1 name (path)
+- core -> data: 2 names (path, save)
 - core -> sidebar: 8 names (certainty, form, name +5)
 - data -> core: 9 names (dateBounds, dateClean, dateOrderCheck +6)
 - data -> sidebar: 8 names (MAX_RADIUS_M, body, certainty +5)
 - map -> core: 5 names (label, places, route +2)
-- map -> data: 3 names (ovDelete, ovSave, path)
+- map -> data: 4 names (ovDelete, ovSave, path +1)
 - map -> sidebar: 15 names (body, certainty, current +12)
 - sidebar -> core: 89 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +86)
-- sidebar -> data: 3 names (layerIds, layerSave, path)
+- sidebar -> data: 4 names (layerIds, layerSave, path +1)
 - sidebar -> map: 5 names (drawShape, hideMenu, locate +2)
 - state -> core: 1 name (state)
 - state -> sidebar: 1 name (place)

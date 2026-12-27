@@ -1,4 +1,5 @@
-// The panel while a line is drawn, and the pinned buttons.
+// The panel while a line is drawn with its pinned buttons, and the Add button of the list. #rtAdd keeps the
+// selectors of the shared CSS working.
 import { cancelDraw, finishDraw, setRoads, startDraw, undo } from '../commands.js';
 import { routeKind } from '../logic/kind.mjs';
 import { panel } from '../store.js';
@@ -21,10 +22,21 @@ const Alert = (props) => (
   </div>
 );
 
+export const AddBar = () => (
+  <div id="rtAdd">
+    <div class="ahm-pin" id="rtPinAdd" hidden={!panel().add}>
+      <button type="button" class="btn btn-primary" data-rtadd="new" onClick={() => startDraw({ mode: 'new' })}>
+        <Icon class="mr-i" href="#mr-plus" />
+        Add route
+      </button>
+    </div>
+  </div>
+);
+
 export function DrawPanel() {
   return (
-    <>
-      <div id="rtDrawView" class="rt-view" hidden={!panel().view}>
+    <div id="rtAdd">
+      <div id="rtDrawView" class="rt-view">
         <div class="rt-banner">
           <h3 id="rtDrawTitle">{routeKind.drawTitles[panel().mode]}</h3>
           <p class="mr-hint" id="rtDrawSub" hidden={panel().mode !== 'version'}>
@@ -61,13 +73,7 @@ export function DrawPanel() {
           </button>
         </div>
       </div>
-      <div class="ahm-pin" id="rtPinAdd" hidden={!panel().add}>
-        <button type="button" class="btn btn-primary" data-rtadd="new" onClick={() => startDraw({ mode: 'new' })}>
-          <Icon class="mr-i" href="#mr-plus" />
-          Add route
-        </button>
-      </div>
-      <div class="ahm-pin" id="rtPinDraw" hidden={!panel().view}>
+      <div class="ahm-pin" id="rtPinDraw">
         <button type="button" class="btn btn-primary" id="rtFinish" data-rtadd="finish" onClick={() => finishDraw()} disabled={panel().short}>
           {routeKind.finishLabels[panel().mode]}
         </button>
@@ -75,6 +81,6 @@ export function DrawPanel() {
           Cancel
         </button>
       </div>
-    </>
+    </div>
   );
 }

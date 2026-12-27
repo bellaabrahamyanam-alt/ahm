@@ -126,6 +126,7 @@ export function pickWay(pick) {
   fitWay(found().ways[found().pick]);
 }
 
+export const searchBox = (id, placeholder, label) => legacy.searchField(id, placeholder, label);
 export const openRoute = (id) => open(id, true);
 export const toggled = () => renderList();
 
@@ -159,12 +160,14 @@ function layout(count, all) {
   });
   setView({
     ...parts,
+    state: rts.state,
+    canEdit: legacy.can(),
     chips: legacy.chips(all, rts.types),
     count,
     rest: 'of ' + all.length + ' routes',
     error: rts.loadError,
   });
-  setPanel((now) => ({ ...now, view: parts.view === 'draw', add: parts.add }));
+  setPanel((now) => ({ ...now, add: parts.add }));
   flush();
 }
 
@@ -348,7 +351,7 @@ function saving(on) {
   flush();
 }
 
-async function save() {
+export async function saveRoute() {
   const f = rts.form;
   say();
   try {
@@ -411,25 +414,19 @@ async function askDiscard(kind) {
 }
 
 /** A line that was just drawn is only lost after a confirmation. */
-async function discardForm() {
+export async function discardForm() {
   const f = rts.form;
   if (asks('discard', rts.state) && !(await askDiscard(f?.prevId ? 'rt-discard-version' : 'discard-route'))) return;
   if (rts.form === f) cancelForm();
 }
 
-export function formClick(target) {
-  const button = target.closest('[data-rtact]');
-  if (!button) return;
-  const act = button.dataset.rtact;
-  if (act === 'save') save();
-  else if (act === 'cancel') discardForm();
-  else if (act === 'back') {
-    const prevId = rts.form?.prevId;
-    const { pending } = rts.state;
-    send('back'); // not through cancelForm: it would go back to the card
-    setForm(null);
-    startDraw({ mode: prevId ? 'version' : 'new', id: prevId, pending });
-  }
+/** From the form of a new line back to the drawing of it. */
+export function backToMap() {
+  const prevId = rts.form?.prevId;
+  const { pending } = rts.state;
+  send('back'); // not through cancelForm: it would go back to the card
+  setForm(null);
+  startDraw({ mode: prevId ? 'version' : 'new', id: prevId, pending });
 }
 
 // ---- drawing: the start (A), the points the route passes, the destination (B) ----
@@ -453,6 +450,7 @@ export async function road(a, b) {
 
 export const setRoads = (on) => {
   rts.roads = on;
+  panel({ roads: on }); // the checkbox is made anew with the drawing view
 };
 export const undo = () => ctl.undo();
 

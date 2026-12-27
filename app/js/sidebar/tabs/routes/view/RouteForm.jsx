@@ -2,7 +2,7 @@
 import { createSignal, For } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
 import { busy, problem } from '../store.js';
-import { addName, showPlace } from '../commands.js';
+import { addName, backToMap, discardForm, saveRoute, showPlace } from '../commands.js';
 
 const Cap = (props) => <h4 class="mr-cap">{props.text}</h4>;
 
@@ -112,15 +112,28 @@ export function RouteForm(props) {
         </div>
       </div>
       <div class={['ahm-pin', { 'ahm-pin-three': m.back }]}>
-        <button type="button" class="btn btn-primary" data-act="save" data-rtact="save" disabled={busy()}>
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-act="save"
+          data-rtact="save"
+          disabled={busy()}
+          onClick={() => saveRoute()}
+        >
           {m.save}
         </button>
         {m.back ? (
-          <button type="button" class="btn btn-neutral" data-rtact="back">
+          <button type="button" class="btn btn-neutral" data-rtact="back" onClick={() => backToMap()}>
             Back to the map
           </button>
         ) : null}
-        <button type="button" class="btn btn-neutral" data-act="cancel" data-rtact="cancel">
+        <button
+          type="button"
+          class="btn btn-neutral"
+          data-act="cancel"
+          data-rtact="cancel"
+          onClick={() => discardForm()}
+        >
           {m.cancel}
         </button>
       </div>
