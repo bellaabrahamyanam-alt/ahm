@@ -1,4 +1,4 @@
-// The pinned footer under the list. shapes.js and rivers.js give the facts and still read most clicks on #tab-shapes.
+// The pinned footer under the list. shapes.js and river.screen.js give the facts and still read most clicks on #tab-shapes.
 import { open } from '../panel.commands.js';
 import { createSignal, flush, Match, Switch } from 'solid-js';
 import { addSelected, cancelSelect } from '../commands.js';

@@ -1,4 +1,4 @@
-// The loading, error, empty and no-match states of the Rivers list. rivers.js reads the clicks on #rvSel.
+// The loading, error, empty and no-match states of the Rivers list. river.screen.js reads the clicks on #rvSel.
 import { createSignal, flush } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
 

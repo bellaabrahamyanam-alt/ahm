@@ -1,4 +1,4 @@
-// The panel while a part of a river is drawn. rivers.js gives the facts; shapes.js reads the clicks.
+// The panel while a part of a river is drawn. river.screen.js gives the facts; shapes.js reads the clicks.
 import { discard, finish, follow, undo } from '../panel.commands.js';
 import { riverMessage } from './Message.jsx';
 import { createSignal, flush, For } from 'solid-js';
