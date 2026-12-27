@@ -4,6 +4,7 @@ import { step } from '../../logic/machine.mjs';
 import * as tool from './commands.js';
 import * as river from './river.search.js';
 import * as screen from './river.screen.js';
+import * as actions from './actions.screen.js';
 import { onBox } from '../../effects.borders.js';
 import { rowCommands } from './card.commands.js';
 import { legacy } from './legacy.js';
@@ -18,6 +19,7 @@ export function bridgeBorders(panel, mountRows, showRows, parts, intro, head) {
   window.rvScreen = { deleting: screen.deleting, setDeleting: screen.setDeleting };
   Object.assign(window, { rvMode: screen.mode, rvResetFoot: screen.resetFoot, rvListState: screen.listState, rvRenderAdd: screen.renderAdd, rvRenderFind: screen.renderFind, rvRenderDraw: screen.renderDraw, rvRestartDraw: screen.restartDraw, rvDrawSync: screen.drawSync });
   screen.listen();
+  Object.assign(window, actions);
   window.shMachine = { step, asks }; // Borders and Rivers keep their state in the machine of the list tabs
   window.bdSearch = { run: tool.run };
   window.bdImport = tool.importFile;

@@ -664,3 +664,15 @@ test('no window name of the scripts is also an element id: the page would answer
     names = found(/\bwindow\.([A-Za-z_]\w*)/g, sources);
   eq([], [...names].filter((n) => ids.has(n)));
 });
+
+test('saving a border or river: a part of a followed river keeps the river points; a new version takes the details over', async () => {
+  const { riverLine, versionOf } = await import('../../app/js/sidebar/tabs/borders/logic/save.mjs');
+  const clicked = [[1, 1], [3, 3]],
+    outline = { type: 'LineString', coordinates: [[1, 1], [2, 2]] };
+  eq([[2, 2], [2.5, 2.5]], riverLine(outline, [[1, 1], [2, 2], [2.5, 2.5], [3, 3]], clicked).coordinates);
+  eq(outline, riverLine(outline, [[1, 1], [2, 2], [3, 3]], clicked), 'under two river points: the drawn outline');
+  const s = { id: 'a', names: [], type: 't', color: '#000', opacity: 1, label: false };
+  const v = versionOf(s, 'line', 'u');
+  eq(['a', 'u', '', 'line', { color: '#000', opacity: 1, label: false }], [v.prevId, v.series, v.source, v.kind, v.look]);
+  eq(['s', 3], [versionOf({ ...s, series: 's', width: 3 }, 'line', 'u').series, versionOf({ ...s, width: 3 }, 'line', 'u').look.width]);
+});
