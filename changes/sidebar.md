@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 (agent C): dead selector removed, spec says where the code is
+- What: `#rtMain` left `shell.css` (B's request); `docs/15` has a "Where the code is" section.
+- Verify: `node tests/js/run.js ui-borders ui-routes`.
+
 ## 2026-12-27 T-136 (agent C): findings on 3c06fd5
 - Verified: full JS suite 482 passed, 0 failed; a `--dev` build of ui-borders, ui-rivers and ui-routes printed no Solid diagnostics; 400x860 screenshots of 12 views match `dev` pixel for pixel except one.
 - Needs from B: on the route card, scrolled by 96 px, "Edit" keeps the scroll position on `dev`; on this branch the panel jumps to the top. Check: scroll `.body`, click `#rtList [data-rtact="edit"]`, read its `scrollTop`.
