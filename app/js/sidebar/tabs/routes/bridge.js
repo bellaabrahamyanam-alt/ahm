@@ -8,6 +8,7 @@ export function bridge(mount) {
   Object.assign(window, {
     rts: cmd.rts,
     rtOpen: cmd.open,
+    rtFindFrom: cmd.findFrom,
     rtClose: cmd.close,
     rtStartDraw: cmd.startDraw,
     rtFinishDraw: cmd.finishDraw,

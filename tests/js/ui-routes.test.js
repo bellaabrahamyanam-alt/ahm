@@ -228,6 +228,22 @@ scenario('ui-routes browser: path finder: values written by another tab are swap
   ok(!(await names()).includes('Van'), 'a removed place leaves the list');
 });
 
+scenario('ui-routes browser: rtFindFrom (the place card) opens the finder with that place as the start', async (pg) => {
+  await pg.fill('#rtTo', 'Artashat');
+  await pg.click('#rtFinder > summary');
+  await pg.evaluate(() => {
+    rtOpen('mt');
+    tab('explore');
+    window.rtFindFrom('van');
+  });
+  ok(await shown(pg, '#rtFrom'), 'the Routes tab with the finder unfolded');
+  eq(null, await pg.evaluate(() => rts.open), 'the open card is left');
+  eq(['Van', 'Artashat'], [await pg.inputValue('#rtFrom'), await pg.inputValue('#rtTo')]);
+  eq('rtTo', await pg.evaluate(() => document.activeElement.id));
+  await pg.click('#rtFind');
+  ok((await pg.locator('#rtFound .rt-way').count()) >= 1, 'the search runs from there');
+});
+
 scenario('ui-routes browser: list, search, type chips, eye, intro More, no results and Reset filters', async (pg) => {
   const rows = pg.locator('#rtList .rt-item');
   eq(7, await rows.count());

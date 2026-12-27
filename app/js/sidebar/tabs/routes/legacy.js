@@ -169,7 +169,7 @@ export const legacy = {
   routeName: (route) => shapeName(route, lang()),
   paths: (a, b) => findRoutePaths(shapesRun({ period: periodBounds(), group: 'route' }), place, a, b),
   dated: () => periodBounds()[0] !== null,
-  finderOpen: () => !!$('#rtFinder')?.open,
+  focusFinderEnd: () => $('#rtTo').focus(),
   onTab: () => curTab === 'routes',
   tab: () => tab('routes'),
   reveal: () => {

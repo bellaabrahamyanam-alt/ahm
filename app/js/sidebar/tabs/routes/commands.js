@@ -9,7 +9,7 @@ import { findView } from './logic/finder.mjs';
 import { routeKind } from './logic/kind.mjs';
 import { placeFor, stopsOf } from './logic/route.mjs';
 import { screen } from './logic/screen.mjs';
-import { found, setBusy, setEnds, setError, setForm, setFound, setPanel, setPlaceNames, setProblem, setRows, setShown, setView } from './store.js';
+import { finderOpen, found, setBusy, setEnds, setError, setFinderOpen, setForm, setFound, setPanel, setPlaceNames, setProblem, setRows, setShown, setView } from './store.js';
 
 // What the tab is doing is one value of the machine (docs/15). These two hold what the value cannot: the fields of
 // the open form and the drawing tool.
@@ -128,7 +128,28 @@ export function pickWay(pick) {
 
 export const searchBox = (id, placeholder, label) => legacy.searchField(id, placeholder, label);
 export const openRoute = (id) => open(id, true);
-export const toggled = () => renderList();
+export function toggled(open) {
+  setFinderOpen(open);
+  flush();
+  renderList();
+}
+/** Both inputs at once: one of them may hold a text another tab wrote, which a redraw must keep. */
+export function typedEnds(texts) {
+  setEnds(texts);
+  flush();
+}
+
+/** The place card asks for a path from its place (window.rtFindFrom). */
+export function findFrom(placeId) {
+  rts.open = null;
+  legacy.tab();
+  const from = [...keys()].find(([, id]) => id === placeId)?.[0] ?? '';
+  setFinderOpen(true);
+  setEnds((now) => ({ ...now, from }));
+  flush();
+  renderList();
+  legacy.focusFinderEnd();
+}
 
 // ---- the list ----
 export function renderList() {
@@ -156,7 +177,7 @@ function layout(count, all) {
     card: !!current(),
     total: all.length,
     count,
-    result: !!searched && legacy.finderOpen(),
+    result: !!searched && finderOpen(),
   });
   setView({
     ...parts,

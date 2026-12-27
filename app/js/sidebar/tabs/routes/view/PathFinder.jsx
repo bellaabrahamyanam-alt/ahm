@@ -1,7 +1,7 @@
 // "Find a path between places": the routes that share a place chain into a journey.
 import { For, Show } from 'solid-js';
-import { find, forget, openRoute, pickWay, putEnds, toggled } from '../commands.js';
-import { ends, error, found, placeNames, shown } from '../store.js';
+import { find, forget, openRoute, pickWay, putEnds, toggled, typedEnds } from '../commands.js';
+import { ends, error, finderOpen, found, placeNames, shown } from '../store.js';
 import { Icon } from '../../../view/Icon.jsx';
 
 
@@ -26,6 +26,7 @@ export function PathFinder() {
         ref={ref}
         list="rtPlaceList"
         value={ends()[field]}
+        onInput={() => typedEnds(typed())}
         placeholder={label + ' (a place)'}
         aria-label={label}
         aria-invalid={error().field === field ? 'true' : 'false'}
@@ -39,7 +40,13 @@ export function PathFinder() {
       <datalist id="rtPlaceList">
         <For each={placeNames()}>{(name) => <option value={name} />}</For>
       </datalist>
-      <details class="collapse mr-card" id="rtFinder" open hidden={!shown()} onToggle={toggled}>
+      <details
+        class="collapse mr-card"
+        id="rtFinder"
+        open={finderOpen()}
+        hidden={!shown()}
+        onToggle={(e) => toggled(e.currentTarget.open)}
+      >
         <summary class="collapse-title mr-head">
           <span class="mr-tile">
             <Icon class="mr-i" href="#rt-path" />

@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B): window.rtFindFrom is ready (answers A's "needs B's side first")
+- What: `window.rtFindFrom(placeId)` leaves the open card, shows the Routes tab, unfolds the finder, sets the start and focuses the destination.
+- Verify: `node tests/js/run.js ui-routes`.
+- Needs from A: in `places.js`, replace the five lines of the "findpath" action (`rts.open = null` to `$("#rtTo").focus()`) with `window.rtFindFrom?.(cur.id);`. After that commands.putEnds and typedEnds in tabs/routes can become a plain setter.
+
 ## 2026-12-26 T-136: the river search and following left shapes.js (branch refactor/t-136-list-machine)
 - What: `tabs/borders/river.search.js` with `logic/river.mjs`; `shRiver*` names published by `bridge.js`; the river message is state.
 - Why: T-136, emptying `shapes.js`.
