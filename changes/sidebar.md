@@ -1,5 +1,12 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B, round 2): the differences are fixed
+- What (numbers of the list below): 1. the store holds facts, the views derive what shows (`parts()`, `finderShown()`); 2. Finish and Cancel are the Tab's `draw` footer; 4. `findFrom` leaves the card by machine events; 5. look, layers, notes and "Back to the map" ask `can()`; 6. Add label, form titles, "no dates", road credit, line, trade and the group are kind fields; 7. a wrapper hides the search field, and `routes.css` keeps its `flex: none`.
+- Left: 3 (form buttons stay in the form), 8 and 9 (need the shared owners).
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes sidebar browser`; screens equal to the build before, except the wrapper.
+- Needs from the owner of `shell.css`: `#rtMain` in the rule `:is(#bdMain, #rtMain, #lyMain) > .ex-search` matches nothing now and can be removed.
+
 ## 2026-12-27 T-136 Routes (agent B, round 2): where Routes differs from "The technique"
 1. The screen reads a stored snapshot: `store.view` and `panel().add` hold derived show/hide flags that `layout()` writes. Fix: store facts only, derive in the views.
 2. Finish and Cancel of a drawing are inside the draw slot, not a Tab footer. Fix: `footers.draw`.
@@ -13,6 +20,7 @@
 
 - Needs from the owner of `sidebar/fields.js`: `fields.look` updates its own opacity and width outputs on input; then `legacy.rangeText` goes.
 - Needs from A: a `view/` list component that takes kind, rows and parts as props (Borders' `ShapeRows`/`ListHead` read their own signals).
+
 ## 2026-12-27 T-136: each list tab keeps its own state, no parking (branch refactor/t-136-list-machine)
 - What: sh.modes holds state, form and search per tab; the park and restore code of the tab switch is deleted. A browser test pins that an open form waits in its tab.
 - Why: T-136.

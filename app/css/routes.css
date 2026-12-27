@@ -5,6 +5,7 @@
 #side #tab-routes [hidden] { display: none !important; }
 #side #rtMain, #side .rt-view { display: flex; flex-direction: column; flex: 1 0 auto; }
 #side #rtAdd { display: contents; }
+#side #rtMain > .ahm-contents > .ex-search { flex: none; } /* the search field sits in the wrapper that hides it */
 /* a reset, not a style: zero specificity, so the menus of the shared components keep their own padding */
 #side :where(#tab-routes ul, #tab-routes ol) { margin: 0; padding: 0; list-style: none; }
 #side :where(#tab-routes li) { margin: 0; padding: 0; border: 0; background: none; }

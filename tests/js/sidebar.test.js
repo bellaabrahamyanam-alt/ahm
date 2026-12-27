@@ -684,3 +684,26 @@ test('map features of borders and rivers: big ones first, and an area with its n
   eq(['big', 'small', 'small#label'], out.map((f) => f.properties.id));
   eq(['label', 'Point'], [out[2].properties.kind, out[2].geometry.type]);
 });
+
+// ---- routes: the tab follows "The technique" of docs/15 (T-136) ----
+test('routes kind: the words and presets of the views and the form are data', async () => {
+  const { routeKind } = await import('../../app/js/sidebar/tabs/routes/logic/kind.mjs');
+  eq(
+    ['Add route', 'Save the route', 'Edit route', 'no dates', 'line', 'trade'],
+    ['addLabel', 'newTitle', 'editTitle', 'undated', 'geometry', 'formType'].map((k) => routeKind[k])
+  );
+  ok(routeKind.credit.before.endsWith('© ') && routeKind.credit.after.includes('(ODbL), via OSRM'), 'road credit');
+});
+
+test('routes source: nothing is shown or hidden by hand, and only send() moves the state', () => {
+  const fs = require('fs'),
+    path = require('path'),
+    dir = path.join(__dirname, '..', '..', 'app', 'js', 'sidebar', 'tabs', 'routes');
+  const code = fs
+    .readdirSync(dir, { recursive: true })
+    .filter((f) => /\.(js|jsx|mjs)$/.test(f))
+    .map((f) => fs.readFileSync(path.join(dir, f), 'utf8'))
+    .join('\n');
+  eq([], code.match(/\.hidden\s*=(?!=).*/g) || [], 'no node.hidden = …');
+  eq(['rts.state = next'], code.match(/(rts|this)\.state\s*=(?!=)\s*\w+/g), 'the state is written once');
+});

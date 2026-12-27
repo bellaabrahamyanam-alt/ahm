@@ -1,7 +1,7 @@
 // "Find a path between places": the routes that share a place chain into a journey.
 import { For, Show } from 'solid-js';
 import { clearEnds, find, openRoute, pickWay, setEnd, swapEnds, toggled } from '../commands.js';
-import { ends, error, finderOpen, found, placeNames, shown } from '../store.js';
+import { ends, error, finderOpen, finderShown, found, placeNames } from '../store.js';
 import { Icon } from '../../../view/Icon.jsx';
 
 
@@ -38,7 +38,7 @@ export function PathFinder() {
         class="collapse mr-card"
         id="rtFinder"
         open={finderOpen()}
-        hidden={!shown()}
+        hidden={!finderShown()}
         onToggle={(e) => toggled(e.currentTarget.open)}
       >
         <summary class="collapse-title mr-head">

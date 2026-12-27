@@ -8,8 +8,7 @@ import { drawInfo } from './logic/draw.mjs';
 import { findView } from './logic/finder.mjs';
 import { routeKind } from './logic/kind.mjs';
 import { placeFor, stopsOf } from './logic/route.mjs';
-import { screen } from './logic/screen.mjs';
-import { ends, finderOpen, found, setBusy, setEnds, setError, setFinderOpen, setForm, setFound, setPanel, setPlaceNames, setProblem, setRows, setShown, setView } from './store.js';
+import { ends, found, setBusy, setEnds, setError, setFacts, setFinderOpen, setForm, setFound, setPanel, setPlaceNames, setProblem, setRows } from './store.js';
 
 // What the tab is doing is one value of the machine (docs/15). These two hold what the value cannot: the fields of
 // the open form and the drawing tool.
@@ -27,9 +26,6 @@ export const rts = {
     const { name, mode, id } = this.state;
     return name === 'card' || (name === 'form' && mode === 'edit') ? id : null;
   },
-  set open(none) {
-    if (!none && this.open) this.state = start; // places.js leaves the card
-  },
   get form() {
     return this.state.name === 'form' ? fields : null;
   },
@@ -40,7 +36,7 @@ export const rts = {
 
 /** Moves the machine; false when the state or the rules refuse the event. */
 function send(event, data = {}) {
-  const next = step(rts.state, event, { canEdit: legacy.can(), ...data });
+  const next = step(rts.state, event, { canEdit: legacy.canEdit(), ...data });
   if (next === rts.state) return false;
   rts.state = next;
   return true;
@@ -58,6 +54,8 @@ export function keys() {
 }
 export const visible = () => legacy.visible(rts.types);
 const current = () => rts.open && legacy.get(rts.open);
+/** Asks the rule table about the open tab. */
+const may = (rule, path) => can(rule, rts.state, { canEdit: legacy.canEdit(), path });
 const body = (route, patch) => routeKind.toBody(route, legacy.body(route), patch);
 const hashOf = (id) => `#${routeKind.hash}-${id}`;
 
@@ -137,9 +135,15 @@ export function toggled(open) {
   flush();
   renderList();
 }
+/** Leaves the open card or edit form; a drawing and the form of a new line stay. */
+function leaveCard() {
+  if (!rts.open) return;
+  if (send('discard')) setForm(null); // an open edit form goes back to its card first
+  send('close');
+}
 /** The place card asks for a path from its place (window.rtFindFrom). */
 export function findFrom(placeId) {
-  rts.open = null;
+  leaveCard();
   legacy.tab();
   const from = [...keys()].find(([, id]) => id === placeId)?.[0] ?? '';
   setFinderOpen(true);
@@ -157,36 +161,20 @@ export function renderList() {
     loaded = legacy.loaded();
   keys();
   if (!rts.form) setProblem(''); // the card is made anew
-  setRows(loaded ? rows.map((r) => legacy.row(r, r === card, rts.hidden, changeLayer)) : []);
-  setShown(loaded && !rts.loadError && !!all.length && !card);
-  flush();
-  if (!card) runWay();
-  layout(shown.length, all);
-  if (card) legacy.fillRanges();
-}
-
-/** Which of the three panels is on and which parts of the list panel show. */
-function layout(count, all) {
-  const parts = screen(rts.state, {
-    canEdit: legacy.can(),
-    loaded: legacy.loaded(),
-    loadError: rts.loadError,
-    card: !!current(),
-    total: all.length,
-    count,
-    result: !!searched && finderOpen(),
-  });
-  setView({
-    ...parts,
+  setRows(loaded ? rows.map((r) => legacy.row(r, r === card, rts.hidden, changeLayer, may)) : []);
+  setFacts({
     state: rts.state,
-    canEdit: legacy.can(),
+    canEdit: legacy.canEdit(),
+    loaded,
+    loadError: rts.loadError,
+    card: !!card,
+    total: all.length,
+    count: shown.length,
     chips: legacy.chips(all, rts.types),
-    count,
-    rest: 'of ' + all.length + ' routes',
-    error: rts.loadError,
   });
-  setPanel((now) => ({ ...now, add: parts.add }));
   flush();
+  if (card) legacy.fillRanges();
+  else runWay();
 }
 
 /** After every change: the highlight on the map and the whole tab. */
@@ -269,6 +257,7 @@ async function guarded(write) {
 }
 
 const changeLayer = (route, layerId, op) =>
+  may('edit') &&
   guarded(async () => {
     await legacy.layerMembers(layerId, op, route.id);
     renderView();
@@ -303,7 +292,7 @@ export function lookInput(input) {
 
 export async function lookChange(input) {
   const route = current();
-  if (!route) return;
+  if (!route || !may('edit')) return;
   if (input.name === 'rtSw' || input.id === 'rtColor') {
     await setStyle(route, { color: input.value });
     renderList();
@@ -349,7 +338,7 @@ const TOOL = {
 export function cardTool(act, button) {
   const route = current(),
     rule = act === 'addnote' ? 'note' : routeKind.buttons[act][2];
-  if (!route || (rule && !can(rule, rts.state, { canEdit: legacy.can(), path: legacy.path(route) }))) return;
+  if (!route || (rule && !may(rule, legacy.path(route)))) return;
   TOOL[act](route, button);
 }
 
@@ -359,7 +348,7 @@ function openForm(f) {
   fields = f;
   setProblem('');
   setBusy(false);
-  setForm(legacy.formModel(f, f.id ? null : rts.state.pending));
+  setForm({ ...legacy.formModel(f, f.id ? null : rts.state.pending), back: may('back') });
   legacy.tab();
   renderList();
 }
@@ -442,7 +431,7 @@ export async function discardForm() {
 export function backToMap() {
   const prevId = rts.form?.prevId;
   const { pending } = rts.state;
-  send('back'); // not through cancelForm: it would go back to the card
+  if (!send('back')) return; // not through cancelForm: it would go back to the card
   setForm(null);
   startDraw({ mode: prevId ? 'version' : 'new', id: prevId, pending });
 }
@@ -482,7 +471,7 @@ function drawChanged() {
  *  'edit': the line of route `id`; 'version': that line as the start of a new version of the route. */
 export function startDraw({ mode, id, pending, startPlace }) {
   const event = { new: 'draw', edit: 'redraw', version: 'newVersion' }[mode],
-    facts = { canEdit: legacy.can(), path: true }; // the caller chose to draw on this line, so for the rules its path is there
+    facts = { canEdit: legacy.canEdit(), path: true }; // the caller chose to draw on this line, so for the rules its path is there
   if (!can(event, rts.state, facts)) return;
   cancelForm();
   if (rts.draw) ctl.remove();

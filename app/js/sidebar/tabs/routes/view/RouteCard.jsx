@@ -127,11 +127,11 @@ export function RouteCard(props) {
         </button>
       </div>
       <p class="mr-hint" hidden={!card.osm}>
-        The path follows modern roads: ©{' '}
+        {routeKind.credit.before}
         <a class="link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">
           OpenStreetMap contributors
-        </a>{' '}
-        (ODbL), via OSRM. Edit the path to match the historical one.
+        </a>
+        {routeKind.credit.after}
       </p>
       <div class="alert alert-error alert-soft rt-alert" role="alert" hidden={!problem()}>
         <Icon class="mr-i" href="#mr-alert" />

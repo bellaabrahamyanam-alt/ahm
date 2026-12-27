@@ -4,7 +4,7 @@ import { routeKind } from './logic/kind.mjs';
 import { kmText, placeKeys, stopsOf, vertexIds } from './logic/route.mjs';
 
 const lang = () => document.getElementById('lang').value;
-const can = () => AHM_CONFIG.canEdit;
+const canEdit = () => AHM_CONFIG.canEdit;
 const place = (id) => places.find((p) => p.id === id);
 const name = (id) => (place(id) ? label(place(id), lang()) : '?');
 const stopsIn = (s) => (s.stops || []).filter((id) => place(id));
@@ -12,9 +12,10 @@ const coordsOf = (s) => geomLines(s.geometry)[0] || [];
 const routeChip = (r, text, current = false) => ({ sid: r.id, label: text, current });
 const lengthText = (km) => kmText(km) || '< 1 km';
 
-/** The open card of one route, as plain values and the builders that other tabs share. */
-function card(s, l, onLayer) {
-  const title = shapeName(s, l),
+/** The open card of one route, as plain values and the builders that other tabs share. `may` asks the rule table. */
+function card(s, l, onLayer, may) {
+  const editable = may('edit'),
+    title = shapeName(s, l),
     versions = shapeVersions(s),
     inside = layers.filter((ly) => lyMembers[ly.id]?.has(s.id)),
     item = (ly) => ({ id: ly.id, name: lyName(ly, l), color: ly.color }),
@@ -24,14 +25,14 @@ function card(s, l, onLayer) {
     all = shapes.filter(isRoute),
     joins = [...new Set(stops.flatMap((id) => routesThrough(all, id).filter((r) => r.id !== s.id).map((r) => r.id)))];
   return {
-    can: can(),
+    can: canEdit(),
     tools: routeKind.tools,
     path: !!geomToDraw(s.geometry),
     names: s.names.filter((x) => x.name !== title).map((x) => ({ name: x.name, lang: x.lang.toUpperCase() })),
     versions: versions.length
       ? [...versions, s]
           .sort((a, b) => dateKey(a.date_from) - dateKey(b.date_from))
-          .map((v) => routeChip(v, shapeWhen(v) || 'no dates', v.id === s.id))
+          .map((v) => routeChip(v, shapeWhen(v) || routeKind.undated, v.id === s.id))
       : [],
     chain: chain(stops, routeSegments(s, place), name),
     free: free ? `and ${free} free waypoint${free > 1 ? 's' : ''} that only give the line its course.` : '',
@@ -45,22 +46,22 @@ function card(s, l, onLayer) {
         opacity: s.opacity,
         width: s.width || shapeType(s.type).width,
         label: s.label,
-        disabled: !can(),
+        disabled: !editable,
       }),
     membership: () =>
       fields.layerSection(inside.map(item), layers.filter((ly) => !inside.includes(ly)).map(item), {
-        can: can(),
+        can: editable,
         label: 'In layers',
         onOpen: lyOpen,
         onLeave: (id) => onLayer(s, id, 'remove'),
         onAdd: (id) => onLayer(s, id, 'add'),
       }),
-    fillNotes: (host) => lyNotes(host, s, { can: can(), l }),
+    fillNotes: (host) => lyNotes(host, s, { can: may('note'), l }),
   };
 }
 
 /** One row of the list. */
-function row(s, open, hidden, onLayer) {
+function row(s, open, hidden, onLayer, may) {
   const l = lang(),
     type = shapeType(s.type),
     stops = stopsIn(s),
@@ -73,7 +74,7 @@ function row(s, open, hidden, onLayer) {
     color: s.color,
     tri: () => fields.tri({ name: 'vis-' + s.id, value: hidden.has(s.id) ? 'hide' : 'show', id: s.id }),
     open,
-    cards: open ? [card(s, l, onLayer)] : [],
+    cards: open ? [card(s, l, onLayer, may)] : [],
   };
 }
 
@@ -100,25 +101,24 @@ function formModel(f, pend) {
     stops = pend ? stopsOf(pend.ids) : [],
     ends = stops.length > 1 ? `${name(stops[0])} – ${name(stops.at(-1))}` : '',
     names = f.names?.length ? f.names : [{ lang: l || 'en', name: ends }],
-    type = f.type || 'trade',
+    type = f.type || routeKind.formType,
     steps = [];
   // a run of free points is one "free point" chip
   ids.forEach((id) => (steps.length && steps.at(-1) === id) || steps.push(id));
   return {
-    title: f.id ? 'Edit route' : prev ? `New version of “${shapeName(prev, l)}”` : 'Save the route',
+    title: f.id ? routeKind.editTitle : prev ? `New version of “${shapeName(prev, l)}”` : routeKind.newTitle,
     save: f.id ? 'Save' : prev ? 'Save version' : 'Save route',
     cancel: pend ? 'Discard' : 'Cancel',
-    back: !!pend,
     head: f.id
       ? {
           title: shapeName(f, l),
           sub: [shapeType(f.type).label, km].filter(Boolean).join(' · '),
-          icon: () => shIconNode(f.type, 'line'),
+          icon: () => shIconNode(f.type, routeKind.geometry),
         }
       : null,
     sub: pend ? `${km} · ${pend.coords.length} points. Places are matched from the ends.` : km,
     vnote: prev
-      ? `The path you just drew is saved as a new version of the same route. “${shapeWhen(prev) || 'no dates'}” stays as it is. Give the dates of the new one; names, type and direction are taken over, change them if they differ.`
+      ? `The path you just drew is saved as a new version of the same route. “${shapeWhen(prev) || routeKind.undated}” stays as it is. Give the dates of the new one; names, type and direction are taken over, change them if they differ.`
       : '',
     editing: !!f.id,
     closePrev: !!(prev && !prev.date_to),
@@ -135,7 +135,7 @@ function formModel(f, pend) {
 }
 
 export const legacy = {
-  can,
+  canEdit,
   place,
   name,
   row,
@@ -145,7 +145,7 @@ export const legacy = {
   loaded: () => sh.loaded,
   all: () => shapes.filter(isRoute),
   visible: (types) =>
-    shapesRun({ q: $('#rtQ')?.value ?? '', lang: lang(), types, period: periodBounds(), group: 'route' }),
+    shapesRun({ q: $('#rtQ')?.value ?? '', lang: lang(), types, period: periodBounds(), group: routeKind.group }),
   chips: (all, on) => {
     const count = {};
     all.forEach((s) => (count[s.type] = (count[s.type] || 0) + 1));
@@ -167,7 +167,7 @@ export const legacy = {
     return map;
   },
   routeName: (route) => shapeName(route, lang()),
-  paths: (a, b) => findRoutePaths(shapesRun({ period: periodBounds(), group: 'route' }), place, a, b),
+  paths: (a, b) => findRoutePaths(shapesRun({ period: periodBounds(), group: routeKind.group }), place, a, b),
   dated: () => periodBounds()[0] !== null,
   focusFinderEnd: () => $('#rtTo').focus(),
   onTab: () => curTab === 'routes',
@@ -183,11 +183,8 @@ export const legacy = {
     if (input.id === 'rtWidth') $('#rtWidthVal').value = Number(input.value) + ' px';
   },
   toast: (m) => dialogs.toast(m, 'error'),
-  /** The shared search field, and how to show or hide it: it must stay in the page, its text filters the map too. */
-  searchField(id, placeholder, label) {
-    const node = searchField(id, placeholder, label);
-    return { node, show: (on) => void (node.hidden = !on) };
-  },
+  /** The shared search field: it must stay in the page, its text filters the map too. */
+  searchField: (id, placeholder, label) => searchField(id, placeholder, label),
   restart: () => location.reload(),
   /** Calls through the published name, as before: the browser tests put their own reload there. */
   published: { reload: () => window.rtReload() },
@@ -206,7 +203,7 @@ export const legacy = {
     shRefresh();
   },
   body: (s) => shBody(s),
-  defaults: (type) => shapeDefaults(type, 'line'),
+  defaults: (type) => shapeDefaults(type, routeKind.geometry),
   save: (data) => postJSON(shUrl().shapeSave, data),
   remove: (id) => postJSON(shUrl().shapeDelete, { id }),
   reloadLayers: () => lyReload(),

@@ -31,5 +31,12 @@ export const routeKind = extend(shapeBase, {
   },
   drawTitles: { new: 'Drawing the route', edit: 'Editing the path', version: 'New version: move the points' },
   finishLabels: { new: 'Finish', edit: 'Save path', version: 'Next: dates' },
+  addLabel: 'Add route',
+  newTitle: 'Save the route',
+  editTitle: 'Edit route',
+  undated: 'no dates',
+  geometry: 'line',
+  formType: 'trade', // the type a new form starts with
+  credit: { before: 'The path follows modern roads: © ', after: ' (ODbL), via OSRM. Edit the path to match the historical one.' },
   toBody: routeBody,
 });

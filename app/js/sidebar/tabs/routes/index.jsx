@@ -2,8 +2,8 @@
 import { For } from 'solid-js';
 import { Tab } from '../../view/Tab.jsx';
 import { routeKind } from './logic/kind.mjs';
-import { form, view } from './store.js';
-import { AddBar, DrawPanel } from './view/DrawPanel.jsx';
+import { facts, form } from './store.js';
+import { AddBar, DrawBar, DrawPanel } from './view/DrawPanel.jsx';
 import { RouteForm } from './view/RouteForm.jsx';
 import { RouteMain } from './view/RouteMain.jsx';
 
@@ -17,8 +17,8 @@ const SLOTS = {
   ),
 };
 // Routes has no card footer of its own: an open card keeps the Add button.
-const FOOTERS = { add: () => <AddBar />, card: () => <AddBar /> };
+const FOOTERS = { add: () => <AddBar />, card: () => <AddBar />, draw: () => <DrawBar /> };
 
 export const RoutesTab = () => (
-  <Tab state={view().state} kind={routeKind} data={{ canEdit: view().canEdit }} slots={SLOTS} footers={FOOTERS} />
+  <Tab state={facts().state} kind={routeKind} data={{ canEdit: facts().canEdit }} slots={SLOTS} footers={FOOTERS} />
 );

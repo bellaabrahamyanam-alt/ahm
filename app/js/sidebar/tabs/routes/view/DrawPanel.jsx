@@ -1,8 +1,8 @@
-// The panel while a line is drawn with its pinned buttons, and the Add button of the list. #rtAdd keeps the
-// selectors of the shared CSS working.
+// The panel while a line is drawn, its pinned buttons, and the Add button of the list. #rtAdd keeps the selectors
+// of the shared CSS working.
 import { cancelDraw, finishDraw, setRoads, startDraw, undo } from '../commands.js';
 import { routeKind } from '../logic/kind.mjs';
-import { panel } from '../store.js';
+import { panel, parts } from '../store.js';
 import { Icon } from '../../../view/Icon.jsx';
 
 const STEPS = [
@@ -24,10 +24,10 @@ const Alert = (props) => (
 
 export const AddBar = () => (
   <div id="rtAdd">
-    <div class="ahm-pin" id="rtPinAdd" hidden={!panel().add}>
+    <div class="ahm-pin" id="rtPinAdd" hidden={!parts().add}>
       <button type="button" class="btn btn-primary" data-rtadd="new" onClick={() => startDraw({ mode: 'new' })}>
         <Icon class="mr-i" href="#mr-plus" />
-        Add route
+        {routeKind.addLabel}
       </button>
     </div>
   </div>
@@ -73,14 +73,17 @@ export function DrawPanel() {
           </button>
         </div>
       </div>
-      <div class="ahm-pin" id="rtPinDraw">
-        <button type="button" class="btn btn-primary" id="rtFinish" data-rtadd="finish" onClick={() => finishDraw()} disabled={panel().short}>
-          {routeKind.finishLabels[panel().mode]}
-        </button>
-        <button type="button" class="btn btn-neutral" data-rtadd="canceldraw" onClick={() => cancelDraw()}>
-          Cancel
-        </button>
-      </div>
     </div>
   );
 }
+
+export const DrawBar = () => (
+  <div class="ahm-pin" id="rtPinDraw">
+    <button type="button" class="btn btn-primary" id="rtFinish" data-rtadd="finish" onClick={() => finishDraw()} disabled={panel().short}>
+      {routeKind.finishLabels[panel().mode]}
+    </button>
+    <button type="button" class="btn btn-neutral" data-rtadd="canceldraw" onClick={() => cancelDraw()}>
+      Cancel
+    </button>
+  </div>
+);
