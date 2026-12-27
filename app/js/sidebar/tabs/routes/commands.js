@@ -4,6 +4,7 @@ import { drawLine, fit, fitWay, focus, highlight, preview, setHash, showWay } fr
 import { start, step } from '../../logic/machine.mjs';
 import { asks, can } from '../../logic/rules.mjs';
 import { legacy } from './legacy.js';
+import { takeSecondClick } from './secondClick.js';
 import { drawInfo } from './logic/draw.mjs';
 import { findView } from './logic/finder.mjs';
 import { routeKind } from './logic/kind.mjs';
@@ -130,6 +131,12 @@ export function pickWay(pick) {
 
 export const searchBox = (id, placeholder, label) => legacy.searchField(id, placeholder, label);
 export const openRoute = (id) => open(id, true);
+export function rowClick(id, detail) {
+  if (detail > 1) return; // the second click of a double click
+  const closed = rts.open !== id;
+  toggle(id);
+  if (closed && detail === 1) takeSecondClick(() => open(id, true));
+}
 export function toggled(open) {
   setFinderOpen(open);
   flush();

@@ -571,7 +571,7 @@ scenario('ui-routes browser: card and row: fit, place and join chips, look slide
   await spyMap(pg);
   await pg.click('#rtFit');
   eq(1, await mapCalls(pg, 'fitTo'), 'fit the list');
-  // the event itself: a real double click lands elsewhere, since the first click moves the rows (TODO.md)
+  // the event on the open card's row; a real double click on a closed row has its own scenario (T-139)
   await pg.locator('#rtList [data-sid="ro"] .rt-row').dispatchEvent('dblclick');
   eq('ro', await pg.evaluate(() => rts.open));
   eq(2, await mapCalls(pg, 'fitTo'), 'a double click moves the map');
@@ -644,4 +644,20 @@ scenario('ui-routes browser: Edit and Cancel keep the place of a scrolled card',
   await pg.click('#rtForm [data-rtact="cancel"]');
   await pg.waitForSelector('#rtList li.rt-open [data-rtact="edit"]');
   eq(96, await top(), 'and Cancel returns to it');
+});
+
+scenario('ui-routes browser: a real double click on a closed route row opens it and moves the map (T-139)', async (pg) => {
+  await spyMap(pg);
+  let fits = 0;
+  for (const id of ['ro', 'mt']) {
+    await pg.evaluate(() => rtClose());
+    // the first click moves the rows, so the second one lands on another element
+    await pg.locator(`#rtList [data-sid="${id}"] .rt-name`).dblclick();
+    eq(id, await pg.evaluate(() => rts.open), 'its card is open');
+    eq(++fits, await mapCalls(pg, 'fitTo'), 'the map moved once');
+  }
+  eq(0, (await posts(pg)).length, 'nothing under the pointer was pressed');
+  eq(0, await pg.locator('#rtForm').count());
+  await pg.click('#rtList li.rt-open .rt-name');
+  eq(null, await pg.evaluate(() => rts.open), 'the next single click works as before');
 });

@@ -1,6 +1,6 @@
 // The rows of the list. A click opens or closes the card, a double click also moves the map.
 import { For } from 'solid-js';
-import { open, setVisible, toggle } from '../commands.js';
+import { open, rowClick, setVisible, toggle } from '../commands.js';
 import { rows } from '../store.js';
 import { Icon } from '../../../view/Icon.jsx';
 import { RouteCard } from './RouteCard.jsx';
@@ -14,7 +14,7 @@ export function RouteList() {
         <li class={['rt-item', { 'rt-open': row().open }]} data-sid={row().id} style={{ '--c': row().color }}>
           <div
             class="rt-row"
-            onClick={(e) => !triangle(e) && e.detail <= 1 && toggle(row().id)}
+            onClick={(e) => !triangle(e) && rowClick(row().id, e.detail)}
             onDblClick={(e) => !triangle(e) && open(row().id, true)}
             onChange={(e) => e.target.dataset.vis && setVisible(e.target.dataset.vis, e.target.value)}
           >

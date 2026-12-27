@@ -339,16 +339,16 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
 - [ ] T-136 (Agent 1) Trial: one state machine, data kinds and a rule table for the Routes and Borders tabs.
   Done when: `docs/15-list-tab-machine.md`, "Done when" and "Gate". T-131 and T-125 wait for its result.
   Contract: no.
-- [ ] T-139 A double click on a closed route row does not move the map.
-  The first click opens the card and hides the finder and the intro, so the second click lands on another element. Seen by agent B, the same at `7b45ebc`.
-  Done when: a real double click (not a dispatched event) on a closed route row opens it and moves the map.
-  Contract: no.
 - [ ] T-140 `ui-explore` "anchor-positioning rules removed" passes only because of a dead rule in `css/routes.css`.
   Done when: the test checks the menu without needing an `@supports (anchor-name)` rule to exist, and the `#rtLyBtn` rule is deleted.
   Contract: no.
 - [ ] T-141 "Find path from here" does not focus the destination when the path finder was folded.
   `focus()` runs before the unfolding content is visible; `places.js` did the same before `rtFindFrom`. Seen by agent B.
   Done when: with the finder folded, the action leaves the focus in the destination input.
+  Contract: no.
+- [ ] T-143 A double click on a closed row of the Borders list does not always move the map.
+  The same cause as T-139: the first click opens the card and the rows move, so the second click lands elsewhere. Seen by agent B on the first row (`shRender` list, `view/ShapeRows.jsx`); Rivers not checked. `tabs/routes/secondClick.js` shows one fix.
+  Done when: a real double click on any closed row of Borders and of Rivers opens it and moves the map.
   Contract: no.
 - [ ] T-131 (Agent 1) Seams, see 8.2.
   Done when: 8.2 done; CI green. **No parallel work before this is merged.**
@@ -382,6 +382,9 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
   Contract: no.
 
 ## Done
+
+- [x] T-139 A real double click on a closed route row opens it and moves the map (2026-12-27).
+  Verify: node tests/js/run.js ui-routes.
 
 - [x] T-137 Decide: T-136 step 4 (Borders) is blocked
   Rivers runs on the same list, card, drawing and form code of `shapes.js` as Borders. Moving Borders alone adds a second path, which docs/15 forbids, and only 76 lines can be deleted, so the gate fails. 1. stop the trial and leave the branch unmerged; 2. widen the trial to Borders and Rivers together, so the shared code of `shapes.js` can be deleted. Recommendation: 1 (Routes + shared grew, so there is no evidence yet that 2 would pass).

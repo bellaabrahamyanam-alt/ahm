@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1656 | `app/js/sidebar/fields.js` (676) |
-| sidebar | 36 | 5691 | `app/js/sidebar/places.js` (668) |
+| sidebar | 37 | 5719 | `app/js/sidebar/places.js` (668) |
 | map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -40,7 +40,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 - data -> sidebar: 8 names (MAX_RADIUS_M, body, certainty +5)
 - map -> core: 4 names (label, places, route +1)
 - map -> data: 4 names (ovDelete, ovSave, path +1)
-- map -> sidebar: 14 names (body, certainty, current +11)
+- map -> sidebar: 15 names (body, certainty, current +12)
 - sidebar -> core: 87 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +84)
 - sidebar -> data: 4 names (layerIds, layerSave, path +1)
 - sidebar -> map: 4 names (drawShape, hideMenu, locate +1)
@@ -48,7 +48,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 ## Where to look (by file name)
 
-- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +38
+- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +39
 - map: app/js/map/map.js, app/js/map/overlays.js, app/js/map/shapes.js +2
 - layer: app/js/core/layer-rules.js, app/js/sidebar/layers.js
 - search: app/js/core/search.js, app/js/sidebar/searchfield.js, app/js/sidebar/tabs/borders/river.search.js
@@ -57,7 +57,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 - campaign: app/features/campaigns/main.js
 - type: app/js/map/typeicons.js, app/js/sidebar/type-icons.js, docs/prototype/sidebar.js
 - shape: app/js/core/shapes.js, app/js/map/shapes.js
-- route: app/js/core/routes.js, app/js/sidebar/effects.routes.js, app/js/sidebar/tabs/routes/bridge.js +3
+- route: app/js/core/routes.js, app/js/sidebar/effects.routes.js, app/js/sidebar/tabs/routes/bridge.js +4
 - place: app/js/sidebar/placeform.js, app/js/sidebar/places.js
 - overlay: app/js/map/overlays.js
 - language: language/en/common.php

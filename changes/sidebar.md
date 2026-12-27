@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-139: a real double click on a closed route row opens it and moves the map (agent B)
+- What: the first click moves the rows, so `tabs/routes/secondClick.js` takes the second click wherever it lands. Nothing under the pointer is pressed, e.g. the opacity slider of the new card.
+- Why: T-139. The same on a Borders row is T-143.
+- Verify: `node tests/js/run.js ui-routes` (the new scenario failed before the fix).
+
 ## 2026-12-27 T-136: shapes.js is deleted (branch refactor/t-136-list-machine)
 - What: its code is tabs/borders/tab.screen.js in the bundle; the loaded flag is set by ui.js, the UUID helper is logic/uuid.mjs, classic callers use window.name?.(). Fixed on the way: a river opened from the Borders tab got no card (a test pins it). The source checks of ui-borders, ui-rivers and layers follow the moved code.
 - Why: T-136.
