@@ -636,6 +636,11 @@ scenario('ui-routes browser: Edit and Cancel keep the place of a scrolled card',
   await pg.setViewportSize({ width: 1280, height: 720 });
   await pg.evaluate(() => rtOpen('mt'));
   const top = () => pg.evaluate(() => document.querySelector('#side .body').scrollTop);
+  // opening the card scrolls to it smoothly: wait until that has stopped, or it moves the 96 away
+  for (let last = -1, now = await top(); now !== last; now = await top()) {
+    last = now;
+    await pg.waitForTimeout(150);
+  }
   await pg.evaluate(() => (document.querySelector('#side .body').scrollTop = 96));
   eq(96, await top(), 'the card is scrolled');
   await pg.click('#rtList li.rt-open [data-rtact="edit"]'); // a real click, as the owner does it
