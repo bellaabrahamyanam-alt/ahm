@@ -1,5 +1,19 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B, round 2): where Routes differs from "The technique"
+1. The screen reads a stored snapshot: `store.view` and `panel().add` hold derived show/hide flags that `layout()` writes. Fix: store facts only, derive in the views.
+2. Finish and Cancel of a drawing are inside the draw slot, not a Tab footer. Fix: `footers.draw`.
+3. Save and Cancel of the form stay inside the form, not `footers.form`: `shell.css` selects `.ahm-form > .ahm-pin`. Not changed.
+4. `rts.open = null` sets the state without the machine. Fix: machine events.
+5. Conditions without `can()`: the card's look, layers and notes read the raw flag; the look and layer commands have no gate; "Back to the map" is `!!pend`. Fix: `can()`.
+6. Words and defaults outside the kind: Add label, form titles, "no dates", road credit, `line`, `trade`, `route`. Fix: kind fields.
+7. The search field is hidden by hand (`node.hidden`). Fix: state of a wrapper.
+8. `legacy.js` writes into shared classic widgets: the two look outputs, and `#rtQ` on reset. Needs their owner.
+9. There is no shared list view that takes a kind, so `RouteMain.jsx` is Routes' own list. Needs from A.
+
+- Needs from the owner of `sidebar/fields.js`: `fields.look` updates its own opacity and width outputs on input; then `legacy.rangeText` goes.
+- Needs from A: a `view/` list component that takes kind, rows and parts as props (Borders' `ShapeRows`/`ListHead` read their own signals).
+
 ## 2026-12-27 T-136: list, add panel and footer rendering leave shapes.js (branch refactor/t-136-list-machine)
 - What: tabs/borders/render.screen.js holds the list, its head, the panel and the footer; shapes.js keeps the state, the tab switch, open and close, and the server helpers.
 - Why: T-136.
