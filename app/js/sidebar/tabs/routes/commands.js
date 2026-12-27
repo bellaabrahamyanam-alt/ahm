@@ -4,7 +4,7 @@ import { drawLine, fit, fitWay, focus, highlight, preview, setHash, showWay } fr
 import { start, step } from '../../logic/machine.mjs';
 import { asks, can } from '../../logic/rules.mjs';
 import { legacy } from './legacy.js';
-import { takeSecondClick } from './secondClick.js';
+import { takeSecondClick } from '../../view/dom/secondClick.js';
 import { drawInfo } from './logic/draw.mjs';
 import { findView } from './logic/finder.mjs';
 import { routeKind } from './logic/kind.mjs';

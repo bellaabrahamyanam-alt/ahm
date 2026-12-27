@@ -1,5 +1,6 @@
 // What an open card and a row of the list do.
 import { river, row, shape } from './legacy.js';
+import { takeSecondClick } from '../../view/dom/secondClick.js';
 import { livePatch, lookPatch } from './logic/look.mjs';
 
 const remove = (id) => (shape.isRiver(id) ? river.askDelete(true) : shape.delete(id)); // a river asks in its footer
@@ -22,7 +23,10 @@ export const cardCommands = {
 
 export const rowCommands = {
   click(e, id) {
-    if (!row.notForIt(e) && e.detail <= 1) row.toggle(id);
+    if (row.notForIt(e) || e.detail > 1) return; // detail 2: the second click of a double click
+    const closed = !row.isOpen(id);
+    row.toggle(id);
+    if (closed && e.detail === 1) takeSecondClick(() => row.open(id));
   },
   key(e, id) {
     if ((e.key !== 'Enter' && e.key !== ' ') || !row.isHeading(e)) return;

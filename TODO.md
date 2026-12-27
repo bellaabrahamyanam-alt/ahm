@@ -339,10 +339,6 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
 - [ ] T-136 (Agent 1) Trial: one state machine, data kinds and a rule table for the Routes and Borders tabs.
   Done when: `docs/15-list-tab-machine.md`, "Done when" and "Gate". T-131 and T-125 wait for its result.
   Contract: no.
-- [ ] T-143 (Agent B, in progress) A double click on a closed row of the Borders list does not always move the map.
-  The same cause as T-139: the first click opens the card and the rows move, so the second click lands elsewhere. Seen by agent B on the first row (`shRender` list, `view/ShapeRows.jsx`); Rivers not checked. `tabs/routes/secondClick.js` shows one fix.
-  Done when: a real double click on any closed row of Borders and of Rivers opens it and moves the map.
-  Contract: no.
 - [ ] T-131 (Agent 1) Seams, see 8.2.
   Done when: 8.2 done; CI green. **No parallel work before this is merged.**
   Contract: no.
@@ -376,6 +372,8 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
 
 ## Done
 
+- [x] T-143 A real double click on a closed row of Borders and of Rivers opens it and moves the map (2026-12-28).
+  Verify: node tests/js/run.js ui-borders ui-rivers.
 - [x] T-141 "Find path from here" focuses the destination also when the path finder was folded (2026-12-28).
   Verify: node tests/js/run.js ui-routes.
 - [x] T-140 The `ui-explore` menu check needs no anchor rule; the dead `#rtLyBtn` rule is deleted (2026-12-28).

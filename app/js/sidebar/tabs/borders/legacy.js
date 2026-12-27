@@ -379,7 +379,8 @@ export const row = {
   // a target without a row was removed by its own handler (a note's edit button): the click was not for the row
   notForIt: (e) => !e.target.closest('li[data-sid]') || !!e.target.closest('.ahm-tri') || !!e.target.closest('.bd-body'),
   isHeading: (e) => e.target.classList.contains('bd-ht'),
-  toggle: (id) => (sh.open === id && !sh.form ? shClose() : shOpen(id)),
+  isOpen: (id) => sh.open === id && !sh.form,
+  toggle: (id) => (row.isOpen(id) ? shClose() : shOpen(id)),
   open: (id) => shOpen(id, true),
   focus: (id) => document.querySelector(`#shList li[data-sid="${id}"] .bd-ht`)?.focus(),
   setVisible(id, visible) {

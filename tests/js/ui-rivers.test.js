@@ -581,3 +581,19 @@ scenario('rivers (browser): opening a river while the Borders tab is shown opens
   await pg.evaluate((i) => shOpen(i), id);
   eq(true, await pg.locator(`#shList li.bd-open[data-sid="${id}"]`).isVisible(), 'the river card is open');
 });
+
+scenario('rivers (browser): a real double click on a closed row opens it and moves the map (T-143)', async (pg, S) => {
+  await open(pg, S);
+  await pg.evaluate(() => ((globalThis.__fits = 0), (globalThis.AHM.map.fitTo = () => globalThis.__fits++)));
+  const ids = await pg.locator('#shList li[data-sid]').evaluateAll((els) => els.slice(0, 2).map((e) => e.dataset.sid));
+  eq(2, ids.length, 'two rows to try');
+  let fits = 0;
+  for (const id of ids) {
+    // the first click moves the rows, so the second one can land on another element
+    await pg.locator(`#shList li[data-sid="${id}"] .bd-title`).dblclick();
+    await pg.waitForTimeout(300);
+    eq(id, await pg.locator('#shList li.bd-open').getAttribute('data-sid'), 'its card is open');
+    eq(++fits, await pg.evaluate(() => globalThis.__fits), 'the map moved once');
+    await pg.locator('#shList li.bd-open .bd-ht').click(); // closes it
+  }
+});

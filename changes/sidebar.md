@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-28 T-143: a real double click on a closed row of Borders and Rivers moves the map (agent B)
+- What: `secondClick.js` moved from `tabs/routes/` to `view/dom/`; the shared row handler (`tabs/borders/card.commands.js`) uses it as Routes does.
+- Why: T-143, the same cause as T-139.
+- Verify: `node tests/js/run.js ui-borders ui-rivers ui-routes` (the two new scenarios failed before the fix).
+
 ## 2026-12-28 T-141: the destination takes the focus when the finder unfolds
 - What: `legacy.focusFinderEnd` retries for some frames until the input can take the focus; the `rtFindFrom` scenario checks it.
 - Verify: `node tests/js/run.js ui-routes`.
