@@ -682,3 +682,83 @@ scenario('solid: dist/ui.js renders one element, hidden, that reads the store', 
   eq(1, await pg.locator('[data-ahm-ui]').count());
   ok(!(await pg.locator('[data-ahm-ui]').isVisible()), 'no visible change');
 });
+
+// ---- the list tabs: paths without a test before T-136 ----
+/** A border, a river and a route, made through the app. */
+const seedListItems = async (pg, S) => {
+  await pg.goto(S.base);
+  await pg.waitForFunction(() => typeof sh !== 'undefined' && sh.loaded);
+  return pg.evaluate(async () => {
+    const make = (name, type, geometry, more) =>
+      postJSON(shUrl().shapeSave, { names: [{ lang: 'en', name }], type, color: '#aa3344', opacity: 0.6, label: true, date_from: null, date_to: null, source: '', geometry, ...more });
+    const line = { type: 'LineString', coordinates: [[44, 40], [44.5, 40.2]] };
+    const border = await make('Seed border', 'kingdom', { type: 'Polygon', coordinates: [[[44, 40], [45, 40], [45, 41], [44, 40]]] });
+    const river = await make('Seed river', 'waterway', line);
+    const route = await make('Seed route', 'trade', line, { stops: [], twoway: true });
+    return { border: border.id, river: river.id, route: route.id };
+  });
+};
+const ownValue = (pg, sel) => pg.locator(sel).first().inputValue();
+
+scenario('browser: a link to a route or a river opens its card although the data came before dist/ui.js', null, async (pg, S) => {
+  const ids = await seedListItems(pg, S);
+  await pg.route(/js\/map\/map\.js/, async (route) => {
+    const res = await route.fetch(); // no map library here: the fit that follows a link would fail
+    await route.fulfill({ response: res, body: (await res.text()) + '\n;AHM.map.fitTo = () => {};' });
+  });
+  await pg.route(/dist\/ui\.js/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await pg.goto(S.base + '/?a#route-' + ids.route);
+  await pg.waitForSelector(`#rtList li.rt-open[data-sid="${ids.route}"] .rt-card`);
+  await pg.goto(S.base + '/?b#border-' + ids.river);
+  await pg.waitForSelector(`#shList li[data-sid="${ids.river}"] .bd-open, #shList li.bd-open[data-sid="${ids.river}"]`);
+});
+
+scenario('browser: an open form keeps what was typed while another tab is looked at', null, async (pg, S) => {
+  const ids = await seedListItems(pg, S);
+  await pg.goto(S.base + '/?c');
+  await pg.waitForFunction(() => sh.loaded);
+  await pg.evaluate((id) => (tab('shapes'), shOpen(id)), ids.border);
+  await pg.locator('#shList .bd-open button[title^="Edit"]').first().click();
+  await pg.fill('#shForm [data-value="name"]', 'Typed, not saved');
+  for (const t of ['routes', 'rivers', 'layers', 'shapes']) await pg.click(`[data-tab="${t}"]`);
+  ok(await pg.locator('#shForm').isVisible(), 'the border form is on screen again');
+  eq('Typed, not saved', await ownValue(pg, '#shForm [data-value="name"]'));
+  await pg.evaluate((id) => rtOpen(id), ids.route);
+  await pg.click('#rtList [data-rtact="edit"]');
+  await pg.fill('#rtForm [data-value="name"]', 'Route typed');
+  for (const t of ['shapes', 'routes']) await pg.click(`[data-tab="${t}"]`);
+  ok(await pg.locator('#rtForm').isVisible(), 'the route form is on screen again');
+  eq('Route typed', await ownValue(pg, '#rtForm [data-value="name"]'));
+});
+
+scenario('browser: a reader without edit rights gets no control that changes a border, a river or a route', null, async (pg, S) => {
+  const ids = await seedListItems(pg, S);
+  await pg.route(/js\/config\.js/, async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()) + '\n;AHM_CONFIG.canEdit = false;' });
+  });
+  await pg.goto(S.base + '/?d');
+  await pg.waitForFunction(() => sh.loaded);
+  const editing = () =>
+    pg.evaluate(() =>
+      [...document.querySelectorAll('#side button, #side input, #side select')]
+        .filter((e) => e.checkVisibility() && !e.closest('[hidden]'))
+        .map((e) => e.getAttribute('title') || e.getAttribute('aria-label') || e.textContent.trim())
+        .filter((t) => /^(Add|Edit|Delete|Save|New version|Reverse|Draw|Import)/i.test(t)) // "Find a river" is for readers too (s079)
+    );
+  for (const [tab, id] of [['shapes', ids.border], ['rivers', ids.river]]) {
+    await pg.click(`[data-tab="${tab}"]`);
+    eq([], await editing(), tab + ' list');
+    await pg.click(`#shList li[data-sid="${id}"] .bd-ht`);
+    await pg.waitForSelector('#shList .bd-open');
+    eq([], await editing(), tab + ' card');
+  }
+  await pg.click('[data-tab="routes"]');
+  eq([], await editing(), 'routes list');
+  await pg.click(`#rtList li[data-sid="${ids.route}"] .rt-name`);
+  await pg.waitForSelector('#rtList .rt-card');
+  eq([], await editing(), 'routes card');
+});
