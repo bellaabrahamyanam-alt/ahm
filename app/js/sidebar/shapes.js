@@ -242,10 +242,10 @@ function shRenderList() {
   if (rv) rvListState(rows.length, all); // rivers.js: its own empty, loading, error and no-result states
   if (!sh.loaded || !rows.length) {
     const text = !sh.loaded ? 'Loading…' : all ? `No ${shWord()} match. Try fewer filters.` : `No ${shWord()} yet.`;
-    window.shList?.render({ rows: [], status: rv ? null : { kind: sh.loaded ? 'empty' : 'loading', text } });
+    window.shRowsView?.render({ rows: [], status: rv ? null : { kind: sh.loaded ? 'empty' : 'loading', text } });
     return;
   }
-  window.shList?.render({ rows: rows.map((r) => shRow(r, typed, l)), status: null });
+  window.shRowsView?.render({ rows: rows.map((r) => shRow(r, typed, l)), status: null });
 }
 /** What one row shows. An expanded row gets its card in dist/ui.js; `body` is the form that takes its place. */
 function shRow(s, typed, l) {
@@ -484,7 +484,7 @@ function shStartDraw(kind, existing, version = null) {
 function shDrawSync(g) {
   const d = sh.draw;
   if (d && d.part) return rvDrawSync(g); // rivers.js
-  if (d) window.bdPanel?.status({ count: d.ctl.points().length, complete: !!g, kind: d.kind });
+  if (d) window.bdOver?.status({ count: d.ctl.points().length, complete: !!g, kind: d.kind });
 }
 async function shDiscard() {
   const d = sh.draw;
@@ -556,13 +556,13 @@ function shRenderAdd() {
     rvRenderDraw(); // rivers.js: drawing a river part
   } else if (sh.draw) {
     window.bdFoot?.clear();
-    shView(window.bdPanel.show(sh.state, window.shTabs.borders, sh.draw)); // tabs/borders
+    shView(window.bdOver.show(sh.state, window.shTabs.borders, sh.draw)); // tabs/borders
     shDrawSync(sh.draw.ctl.getGeometry());
   } else if (sh.mode === 'rivers') {
     shRenderRiversAdd();
   } else if (sh.adding) {
     window.bdFoot?.clear();
-    shView(window.bdPanel.show(sh.state, window.shTabs.borders));
+    shView(window.bdOver.show(sh.state, window.shTabs.borders));
     $('#shGeoQ').value = sh.geoQ;
     searchFieldSync();
   } else {
@@ -570,7 +570,7 @@ function shRenderAdd() {
     window.bdFoot?.add(window.shTabs.borders, { canEdit: true });
   }
 }
-const shMsg = (m, info) => window.bdPanel?.message(m, !!info); // tabs/borders
+const shMsg = (m, info) => window.bdOver?.message(m, !!info); // tabs/borders
 async function shCreate(body) {
   const d = shapeDefaults(body.type, shapeKind(body.geometry));
   return (await postJSON(shUrl().shapeSave, { ...d, ...body })).id;

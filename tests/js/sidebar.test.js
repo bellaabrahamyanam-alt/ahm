@@ -650,3 +650,17 @@ test('rivers: only waterways of a search are kept, and the section nearest to tw
   eq('Near, Lori', nearestSection(found, 0, 0, cut).name);
   eq(undefined, nearestSection([], 0, 0, cut));
 });
+
+test('no window name of the scripts is also an element id: the page would answer with the element', () => {
+  const fs = require('fs'),
+    path = require('path'),
+    app = path.join(__dirname, '..', '..', 'app');
+  const sources = fs
+    .readdirSync(path.join(app, 'js'), { recursive: true })
+    .filter((f) => /\.(js|jsx|mjs)$/.test(f))
+    .map((f) => fs.readFileSync(path.join(app, 'js', f), 'utf8'));
+  const found = (re, texts) => new Set(texts.flatMap((t) => [...t.matchAll(re)].map((m) => m[1])));
+  const ids = found(/\bid="([A-Za-z_]\w*)"/g, [fs.readFileSync(path.join(app, 'index.html'), 'utf8'), ...sources]),
+    names = found(/\bwindow\.([A-Za-z_]\w*)/g, sources);
+  eq([], [...names].filter((n) => ids.has(n)));
+});

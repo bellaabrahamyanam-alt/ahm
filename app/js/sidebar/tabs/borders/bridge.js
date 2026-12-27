@@ -19,7 +19,7 @@ export function bridgeBorders(panel, mountRows, showRows, parts, intro, head) {
   // the names the classic scripts (and the browser tests) call
   Object.assign(window, { shRiverFind: river.find, shRiverShow: river.show, shRiverPaint: river.paint, shRiverCut: river.cut, shRiverLeg: river.leg });
   // the panel over the list: the state says which (logic/panel.mjs)
-  window.bdPanel = {
+  window.bdOver = {
     show(state, tab, tool) {
       const name = panelOf(state, tab, tool?.part);
       return (
@@ -53,7 +53,7 @@ export function bridgeBorders(panel, mountRows, showRows, parts, intro, head) {
   parts.foot.mount(document.getElementById('shAdd'));
   window.bdForm = { build: (f) => legacy.form(f, parts), read: legacy.readForm };
   // the rows serve Borders and Rivers (sidebar/view/ShapeRows.jsx)
-  window.shList = {
+  window.shRowsView = {
     render: ({ rows, status }) =>
       showRows({ rows: rows.map((r) => (r.expanded ? { ...r, card: legacy.card(r.id) } : r)), status }),
   };

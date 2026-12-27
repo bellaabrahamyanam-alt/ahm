@@ -251,7 +251,7 @@ export const legacy = {
   keep: (q) => (sh.geoQ = q),
   search: {
     state: () => sh.river,
-    message: (text) => window.bdPanel?.riverMessage(text),
+    message: (text) => window.bdOver?.riverMessage(text),
     view: () => typeof rvRenderFind === 'function' && rvRenderFind(),
     geocode: (q) => geocodeShapes(q, document.getElementById('lang').value, 0.0005),
     // a very long line is simplified for the draft only; drawing uses the full one
