@@ -9,7 +9,7 @@ import { findView } from './logic/finder.mjs';
 import { routeKind } from './logic/kind.mjs';
 import { placeFor, stopsOf } from './logic/route.mjs';
 import { screen } from './logic/screen.mjs';
-import { finderOpen, found, setBusy, setEnds, setError, setFinderOpen, setForm, setFound, setPanel, setPlaceNames, setProblem, setRows, setShown, setView } from './store.js';
+import { ends, finderOpen, found, setBusy, setEnds, setError, setFinderOpen, setForm, setFound, setPanel, setPlaceNames, setProblem, setRows, setShown, setView } from './store.js';
 
 // What the tab is doing is one value of the machine (docs/15). These two hold what the value cannot: the fields of
 // the open form and the drawing tool.
@@ -93,13 +93,12 @@ function placeIn(text, field, word) {
   return id;
 }
 
-export function find(fromText, toText, move = true) {
-  setEnds({ from: fromText, to: toText }); // the inputs are redrawn with the error line: the signal must hold their text
-  flush();
+export function find(move = true) {
+  const { from, to } = ends();
   fail_('');
   try {
-    const a = placeIn(fromText, 'from', 'start'),
-      b = placeIn(toText, 'to', 'end');
+    const a = placeIn(from, 'from', 'start'),
+      b = placeIn(to, 'to', 'end');
     if (!a || !b) throw Object.assign(Error('Choose both places.'), { field: a ? 'to' : 'from' });
     if (a === b) throw Error('The start and the end are the same place.');
     searched = [a, b];
@@ -112,12 +111,17 @@ export function find(fromText, toText, move = true) {
   }
 }
 
-/** Sets the finder inputs: the signal first takes what they show (the user or another tab wrote it), then `next`. */
-export function putEnds(now, next) {
-  setEnds(now);
-  flush();
+/** The texts of the finder inputs live in the signal `ends`. */
+function writeEnds(next) {
   setEnds(next);
   flush();
+}
+export const setEnd = (field, text) => writeEnds({ ...ends(), [field]: text });
+export const swapEnds = () => writeEnds({ from: ends().to, to: ends().from });
+/** Empties these inputs and drops the search result. */
+export function clearEnds(...fields) {
+  writeEnds({ ...ends(), ...Object.fromEntries(fields.map((field) => [field, ''])) });
+  forget();
 }
 
 export function pickWay(pick) {
@@ -133,20 +137,13 @@ export function toggled(open) {
   flush();
   renderList();
 }
-/** Both inputs at once: one of them may hold a text another tab wrote, which a redraw must keep. */
-export function typedEnds(texts) {
-  setEnds(texts);
-  flush();
-}
-
 /** The place card asks for a path from its place (window.rtFindFrom). */
 export function findFrom(placeId) {
   rts.open = null;
   legacy.tab();
   const from = [...keys()].find(([, id]) => id === placeId)?.[0] ?? '';
   setFinderOpen(true);
-  setEnds((now) => ({ ...now, from }));
-  flush();
+  setEnd('from', from);
   renderList();
   legacy.focusFinderEnd();
 }

@@ -1,32 +1,26 @@
 // "Find a path between places": the routes that share a place chain into a journey.
 import { For, Show } from 'solid-js';
-import { find, forget, openRoute, pickWay, putEnds, toggled, typedEnds } from '../commands.js';
+import { clearEnds, find, openRoute, pickWay, setEnd, swapEnds, toggled } from '../commands.js';
 import { ends, error, finderOpen, found, placeNames, shown } from '../store.js';
 import { Icon } from '../../../view/Icon.jsx';
 
 
 export function PathFinder() {
-  let from, to;
-  const run = (fit) => find(from.value, to.value, fit);
-  const enter = (e) => e.key === 'Enter' && run();
-  const typed = () => ({ from: from.value, to: to.value });
-  const clear = (next) => {
-    putEnds(typed(), next);
-    forget();
-  };
+  let to;
+  const enter = (e) => e.key === 'Enter' && find();
   const swap = () => {
-    putEnds(typed(), { from: to.value, to: from.value });
-    if (found()) run();
+    swapEnds();
+    if (found()) find();
   };
-  const end = (field, ref, label, dot) => (
+  const end = (field, label, dot, ref) => (
     <label class={['input rt-in', { 'input-error': error().field === field }]}>
       <span class={['mr-dot', dot]} />
       <input
         id={field === 'from' ? 'rtFrom' : 'rtTo'}
-        ref={ref}
+        ref={(el) => ref?.(el)}
         list="rtPlaceList"
         value={ends()[field]}
-        onInput={() => typedEnds(typed())}
+        onInput={(e) => setEnd(field, e.currentTarget.value)}
         placeholder={label + ' (a place)'}
         aria-label={label}
         aria-invalid={error().field === field ? 'true' : 'false'}
@@ -61,11 +55,11 @@ export function PathFinder() {
         </summary>
         <div class="collapse-content mr-body">
           <div class="rt-pair">
-            {end('from', (el) => (from = el), 'From', 'mr-a')}
+            {end('from', 'From', 'mr-a')}
             <button type="button" class="ex-ib" title="Swap" aria-label="Swap" id="rtSwap" onClick={swap}>
               <Icon class="ex-i" href="#rt-swap" />
             </button>
-            {end('to', (el) => (to = el), 'To', 'mr-b')}
+            {end('to', 'To', 'mr-b', (el) => (to = el))}
             <button
               type="button"
               class="ex-ib"
@@ -73,7 +67,7 @@ export function PathFinder() {
               aria-label="Clear the destination"
               id="rtToClear"
               onClick={() => {
-                clear({ from: from.value, to: '' });
+                clearEnds('to');
                 to.focus();
               }}
             >
@@ -85,10 +79,10 @@ export function PathFinder() {
             <span id="rtFindErr">{error().text}</span>
           </p>
           <div class="rt-two">
-            <button type="button" id="rtFind" class="btn btn-primary" onClick={() => run()}>
+            <button type="button" id="rtFind" class="btn btn-primary" onClick={() => find()}>
               Find path
             </button>
-            <button type="button" id="rtFindClear" class="btn btn-neutral" onClick={() => clear({ from: '', to: '' })}>
+            <button type="button" id="rtFindClear" class="btn btn-neutral" onClick={() => clearEnds('from', 'to')}>
               Clear
             </button>
           </div>

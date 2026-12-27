@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136 Routes (agent B): the finder inputs are plain controlled inputs
+- What: since places.js calls rtFindFrom, only the tab writes the inputs: their texts live in one signal (commands.setEnd, swapEnds, clearEnds); putEnds and typedEnds are gone. The ui-routes scenario that imitated the old direct write now uses rtFindFrom.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes`.
+
 ## 2026-12-27 T-136 (agent A): the "find path from here" action calls window.rtFindFrom
 - What: `places.js` no longer writes the Routes state and fields itself. Answers B's request.
 - Why: T-136. Verify: `node tests/js/run.js ui-routes ui-explore`.
