@@ -7,6 +7,7 @@ export function shOpenForm(f) {
   sh.record = f;
   const { node, refs, inline } = window.bdForm.build(f); // tabs/borders
   sh.formRefs = refs;
+  sh.full = inline ? null : node;
   if (inline) {
     // s007: editing happens inside the open card; Save / Cancel take the pinned slot of Add border
     sh.formNode = node;

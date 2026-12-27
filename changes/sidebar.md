@@ -13,6 +13,10 @@
 
 - Needs from the owner of `sidebar/fields.js`: `fields.look` updates its own opacity and width outputs on input; then `legacy.rangeText` goes.
 - Needs from A: a `view/` list component that takes kind, rows and parts as props (Borders' `ShapeRows`/`ListHead` read their own signals).
+## 2026-12-27 T-136: each list tab keeps its own state, no parking (branch refactor/t-136-list-machine)
+- What: sh.modes holds state, form and search per tab; the park and restore code of the tab switch is deleted. A browser test pins that an open form waits in its tab.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
 
 ## 2026-12-27 T-136: list, add panel and footer rendering leave shapes.js (branch refactor/t-136-list-machine)
 - What: tabs/borders/render.screen.js holds the list, its head, the panel and the footer; shapes.js keeps the state, the tab switch, open and close, and the server helpers.

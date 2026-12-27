@@ -623,3 +623,24 @@ scenario('borders (browser): form: "+N" is an outlined pill; the date message ne
   eq(await look(0), idle, 'hovering the unchecked segment changes nothing');
   ok(!/\.ahm-(modes|seg)[^{]*:hover/.test(require('fs').readFileSync(require('path').join(__dirname, '../../app/css/shapes.css'), 'utf8')), 'shapes.css has no :hover rule on the mode track');
 });
+
+scenario('borders (browser): an open form waits in its tab: in its row and as a full view', async (pg, S) => {
+  await open(pg, S);
+  const name = pg.locator('#shForm input[type=text]:visible').first();
+  const away = () => pg.evaluate(() => (tab('rivers'), tab('shapes')));
+  const id = await pg.evaluate(() => shapes.find((x) => x.type === 'kingdom').id);
+  await pg.evaluate((i) => shOpen(i), id);
+  await pg.click('#shList [data-shact=edit]');
+  await name.fill('Typed in the row');
+  await away();
+  eq('Typed in the row', await name.inputValue());
+  eq(true, await pg.locator('#shList #shForm').isVisible(), 'the form is in its row again');
+  await pg.click('[data-shact=cancel]');
+  await pg.evaluate((i) => shOpenForm({ id: null, kind: 'area', geometry: shapeById(i).geometry }), id);
+  await name.fill('Typed in the full view');
+  await pg.evaluate(() => tab('rivers'));
+  eq(false, await pg.locator('#shForm').isVisible(), 'the other tab does not show it');
+  await pg.evaluate(() => tab('shapes'));
+  eq('Typed in the full view', await name.inputValue());
+  eq(true, await pg.locator('#bdPanel #shForm').isVisible(), 'the full view is back');
+});

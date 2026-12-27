@@ -2,9 +2,17 @@
 // search OpenStreetMap, draw on the map, import a GeoJSON file. The data rules live in core/shapes.js, the drawing on the map in map/shapes.js.
 // Look changes (colour, opacity, name on the map) are saved at once from the card; names, type and dates have a form.
 const SH_LIST = { name: 'list', id: null };
-const sh = {
+// What one tab holds for itself, so that it finds it again after the other tab was shown.
+const shTabState = () => ({
   state: SH_LIST, // what the tab is doing: one value of the machine (docs/15), moved only by shSend()
   record: null, // the fields of the open form: { id | null, kind, geometry, source }
+  formNode: null, // a form inside its row
+  formRefs: null,
+  full: null, // a form as a full view
+  q: '',
+  types: new Set(),
+});
+const sh = {
   tool: null, // the drawing tool while it is on: { mode, kind, id, version, part, ctl }
   get open() { // the shape whose card is open (the add panel and an edit form keep it)
     const { name, mode, id } = this.state;
@@ -24,7 +32,7 @@ const sh = {
     return this.state.name === 'adding';
   },
   mode: 'borders', // the tab the list and the card serve: 'borders' (areas and lines) or 'rivers' (rivers), same code, two tabs
-  modes: { borders: { q: '', types: new Set() }, rivers: { q: '', types: new Set() } }, // the search text and the type filter of each tab
+  modes: { borders: shTabState(), rivers: shTabState() },
   get types() {
     return this.modes[this.mode].types;
   },
@@ -33,6 +41,9 @@ const sh = {
   loaded: false, // the data has arrived (until then the list shows a loading skeleton)
   river: { on: false, seen: false, q: '', lines: [], clicks: [], res: [], status: '', shown: new Set(), part: false, bad: null, msg: '', from: '' }, // rivers: the river lines found by name (only used for drawing and looking, never saved) and the clicks they were used for
 };
+// sh.state and the form fields are those of the tab that is shown
+for (const key of ['state', 'record', 'formNode', 'formRefs', 'full'])
+  Object.defineProperty(sh, key, { get: () => sh.modes[sh.mode][key], set: (value) => (sh.modes[sh.mode][key] = value) });
 const shCan = () => AHM_CONFIG.canEdit;
 /** One transition; false when the state has no such event or the rules refuse it (window.shMachine is in dist/ui.js). */
 function shSend(event, data) {
@@ -50,25 +61,17 @@ function shSetMode(m) {
   if (m === sh.mode) return;
   if (sh.draw) window.shCancelDraw?.(); // a drawing belongs to its tab: leaving the tab cancels it
   sh.modes[sh.mode].q = $('#shQ').value;
-  sh.modes[sh.mode].open = sh.open; // each tab keeps its own open card
   window.rvSelect?.leave(); // the rectangle belongs to the Rivers tab
-  // an open form belongs to its tab: it waits there and comes back when the tab is entered again
-  sh.park = sh.park || {};
-  if (sh.form) {
-    const full = !sh.formNode && !$('#bdPanel').hidden ? $('#bdPanel').firstElementChild : null;
-    sh.park[sh.mode] = { state: sh.state, record: sh.record, formNode: sh.formNode, formRefs: sh.formRefs, full };
-    (sh.formNode = null), (sh.formRefs = null);
-    if (full) window.shView?.(null);
-  }
-  const back = sh.park[m];
-  delete sh.park[m];
+  if (sh.form && sh.full) window.shView?.(null); // the other tab does not show this tab's form
   sh.mode = m;
   $('#rvSel').hidden = m !== 'rivers';
   if (typeof rvMode === 'function') rvMode(m); // tabs/borders/river.screen.js
-  const open = sh.modes[m].open;
-  sh.state = back ? back.state : SH_LIST; // a parked form brings its state back; otherwise each tab keeps its own open card
-  if (!back && open && shapeById(open)) shSend('open', { id: open });
-  if (back) (sh.record = back.record), (sh.formNode = back.formNode), (sh.formRefs = back.formRefs), back.full && window.shView?.(back.full);
+  if (sh.form) sh.full && window.shView?.(sh.full);
+  else {
+    const open = sh.open; // the open card stays; adding and a closed card do not
+    sh.state = SH_LIST;
+    if (open && shapeById(open)) shSend('open', { id: open });
+  }
   if (m === 'rivers' && !sh.river.seen) (sh.river.on = true), (sh.river.seen = true); // the first time, the Rivers tab follows a river by default; after that the choice is kept
   $('#shQ').value = sh.modes[m].q;
   window.shTexts?.();
