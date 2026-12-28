@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1656 | `app/js/sidebar/fields.js` (676) |
-| sidebar | 43 | 5729 | `app/js/sidebar/places.js` (668) |
+| sidebar | 49 | 5710 | `app/js/sidebar/places.js` (666) |
 | map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -18,8 +18,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 - `app/js/map/map.js` has 1516 lines (limit 600); owner: map
 - `app/js/sidebar/fields.js` has 676 lines (limit 600); owner: shared
-- `app/js/sidebar/layers.js` has 616 lines (limit 600); owner: sidebar
-- `app/js/sidebar/places.js` has 668 lines (limit 600); owner: sidebar
+- `app/js/sidebar/places.js` has 666 lines (limit 600); owner: sidebar
 - `dev/save-handler.js` has 1250 lines (limit 600); owner: data
 - `service/store.php` has 2074 lines (limit 600); owner: data
 - `card` is defined in app/js/sidebar/tabs/borders/legacy.js, app/js/sidebar/tabs/routes/legacy.js
@@ -44,15 +43,15 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 - map -> data: 4 names (ovDelete, ovSave, path +1)
 - map -> sidebar: 16 names (body, certainty, focusPlace +13)
 - sidebar -> core: 86 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +83)
-- sidebar -> data: 4 names (layerIds, layerSave, path +1)
+- sidebar -> data: 6 names (layerIds, layerSave, path +3)
 - sidebar -> map: 4 names (drawShape, hideMenu, locate +1)
 - state -> sidebar: 1 name (place)
 
 ## Where to look (by file name)
 
-- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +45
+- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +51
 - map: app/js/map/map.js, app/js/map/overlays.js, app/js/map/shapes.js +2
-- layer: app/js/core/layer-rules.js, app/js/sidebar/layers.js
+- layer: app/js/core/layer-rules.js, app/js/sidebar/effects.layers.js, app/js/sidebar/layers-classic.js +5
 - search: app/js/core/search.js, app/js/sidebar/searchfield.js, app/js/sidebar/tabs/borders/river.search.js
 - date: app/js/core/dates.js, service/dates.php
 - state: app/js/state/state.js

@@ -3,7 +3,7 @@ const { load, UI_STANDINS } = require('./lib/ctx');
 const L = (id, name, ...m) => ({ id, names: [{ lang: 'en', name }], descriptions: [], category: null, color: null, date_from: null, date_to: null, members: m.map((x) => ({ place: x })) });
 
 function page(layers = [L('A', 'Alpha', 'p1', 'p2'), L('B', 'Beta', 'p2')], cats = []) {
-  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'placeform.js', 'layers.js'], UI_STANDINS);
+  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'placeform.js', 'layers-classic.js'], UI_STANDINS);
   p.X('places = __0', [{ id: 'p1', type: 'city', names: [{ lang: 'en', name: 'One' }] }, { id: 'p2', type: 'city', names: [{ lang: 'en', name: 'Two' }] }, { id: 'p3', type: 'city', names: [{ lang: 'en', name: 'Three' }] }]);
   p.X('lySet(__0, [], __1)', layers, cats);
   return p;
@@ -40,22 +40,10 @@ test('layers: only + hide together: in the chosen layers but not in the hidden o
 
 test('layers: while places are being chosen every place is shown', () => {
   const p = page();
-  p.X('lyState.only.add("A"); lyState.open = "A"; lyStartEdit()');
+  p.X('lyState.only.add("A"); lyState.open = "A"; lyState.editing = "A"');
   ok(allows(p, 'p3'));
-  ok(p.X('lyState.editing === "A"'));
-  p.X('lyStopEdit()');
+  p.X('lyState.editing = null');
   ok(!allows(p, 'p3'));
-});
-
-test('layers: lyToggleFilter moves a layer between only and hide, and clicking again removes it', () => {
-  const p = page();
-  p.X('lyToggleFilter("only","A")');
-  eq([['A'], []], J(p.X('[[...lyState.only], [...lyState.hide]]')));
-  p.X('lyToggleFilter("hide","A")');
-  eq([[], ['A']], J(p.X('[[...lyState.only], [...lyState.hide]]')));
-  p.X('lyToggleFilter("hide","A")');
-  eq([[], []], J(p.X('[[...lyState.only], [...lyState.hide]]')));
-  ok(p.calls.includes('update'), 'the list and the map are refreshed');
 });
 
 test('layers: lyClearFilters (Reset) empties both lists', () => {
@@ -95,12 +83,12 @@ test('layers: halo = colour of an "only" layer; while choosing, the members get 
   p.X('lyState.only.add("A")');
   eq('#aa3344', p.X('lyHalo("p1")'));
   eq('', p.X('lyHalo("p2")'));
-  p.X('lyState.only.clear(); lyState.open = "A"; lyStartEdit()');
+  p.X('lyState.only.clear(); lyState.open = "A"; lyState.editing = "A"; lyState.staged = new Set(["p1", "p2"])');
   eq('#aa3344', p.X('lyHalo("p1")'));
   eq('', p.X('lyHalo("p3")'));
-  p.X('lyToggleMember("p3")');
+  p.X('lyState.staged.add("p3")');
   eq('#aa3344', p.X('lyHalo("p3")'));
-  p.X('lyToggleMember("p1")');
+  p.X('lyState.staged.delete("p1")');
   eq('', p.X('lyHalo("p1")'));
 });
 
@@ -112,37 +100,8 @@ test('layers: lyName falls back to English, then the first name', () => {
 
 // The two tests that read the drawn HTML (names escaped, search by category name) are browser tests now: tests/js/ui-layers.test.js.
 
-test('layers: choosing places shows +added −removed and Save sends ONE request with both lists', async () => {
-  const p = page(); // layer A has p1 and p2
-  const sent = [];
-  p.ctx.fetch = async (url, o) => {
-    if (o && o.method === 'POST') {
-      sent.push(J({ url, body: JSON.parse(o.body) }));
-      return { ok: true, json: async () => ({ ok: true }) };
-    }
-    return { ok: true, json: async () => (url === '/layers' ? { layers: [L('A', 'Alpha', 'p2', 'p3')] } : url === '/lnotes' ? { notes: [] } : { categories: [] }) };
-  };
-  p.X('AHM_CONFIG.url.layerSave = "/save"; AHM_CONFIG.url.layers = "/layers"; AHM_CONFIG.url.layerNotesIndex = "/lnotes"; AHM_CONFIG.url.categories = "/cats"');
-  p.el('#lang').value = 'en';
-  p.X('lyOpen("A"); lyStartEdit(); lyToggleMember("p1"); lyToggleMember("p3")');
-  eq(['p2', 'p3'].sort(), J(p.X('[...lyState.staged]')).sort());
-  await p.X('lySavePlaces()');
-  eq(1, sent.length, 'one request');
-  eq({ url: '/save', body: { layer_members: { id: 'A', add: ['p3'], remove: ['p1'] } } }, sent[0]);
-  eq(null, p.X('lyState.editing'), 'choosing is over after saving');
-});
-
-test('layers: nothing is sent when nothing changed', async () => {
-  const p = page();
-  const sent = [];
-  p.ctx.fetch = async (url, o) => (o && o.method === 'POST' ? (sent.push(1), { ok: true, json: async () => ({}) }) : { ok: true, json: async () => ({ layers: [L('A', 'Alpha', 'p1', 'p2')], notes: [], categories: [] }) });
-  p.X('AHM_CONFIG.url.layers = "/l"; AHM_CONFIG.url.layerNotesIndex = "/n"; AHM_CONFIG.url.categories = "/c"; lyState.open = "A"; lyStartEdit()');
-  await p.X('lySavePlaces()');
-  eq(0, sent.length);
-});
-
 // ---- task 003: the sidebar publishes the state (AHM.state, I-6) ----
-// Written first (TDD). While ui.js / layers.js do not publish yet, these tests are skipped so the suite stays green.
+// Written first (TDD). While ui.js / layers-classic.js do not publish yet, these tests are skipped so the suite stays green.
 // Run them red with:  AHM_TDD=1 node tests/js/run.js --no-browser sidebar
 const fs = require('fs');
 const path = require('path');
@@ -151,7 +110,7 @@ const srcOf = (f) => fs.readFileSync(path.join(JS, 'sidebar', f), 'utf8');
 // ui.js was split (T-035): the sidebar files in load order; together they are the old ui.js
 const UI_FILES = ['layout.js', 'places.js', 'actions.js', 'admin.js', 'ui.js'];
 const publishesSelected = () => /AHM\.state\.set\(\s*['"]selected['"]/.test(UI_FILES.map(srcOf).join('\n'));
-const publishesLayers = () => /AHM\.state\.patch\(\s*['"]layers['"]/.test(srcOf('layers.js'));
+const publishesLayers = () => /AHM\.state\.patch\(\s*['"]layers['"]/.test(srcOf('layers-classic.js'));
 const gated = (isBuilt, name, fn) =>
   test(name, async () => {
     if (!isBuilt() && !process.env.AHM_TDD) return console.log('    (not published yet: skipped; AHM_TDD=1 runs it)');
@@ -159,7 +118,7 @@ const gated = (isBuilt, name, fn) =>
   });
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-const UI_SCRIPTS = ['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'period.js', 'placeform.js', 'layers.js'];
+const UI_SCRIPTS = ['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'period.js', 'placeform.js', 'layers-classic.js'];
 /** The page with the sidebar files (the old ui.js) themselves running (it declares cur, tab, show, update ...), a map stand-in, and recorded event handlers. */
 function uiPage() {
   const p = load(UI_SCRIPTS);
@@ -301,16 +260,6 @@ const layPage = () => {
 };
 const lastLay = (p) => p.X('__lay[__lay.length - 1]');
 
-gated(publishesLayers, 'sidebar publishes: lyToggleFilter announces the changed only / hide sets', () => {
-  const p = layPage();
-  p.X('lyToggleFilter("only", "A")');
-  ok(p.X('__lay.length') >= 1, 'state:layers announced');
-  eq({ only: ['A'], hide: [], staged: null }, lastLay(p), 'announced after the change');
-  p.X('__lay.length = 0; lyToggleFilter("hide", "A")');
-  ok(p.X('__lay.length') >= 1);
-  eq({ only: [], hide: ['A'], staged: null }, lastLay(p));
-});
-
 gated(publishesLayers, 'sidebar publishes: lyClearFilters (Reset) announces the emptied sets', () => {
   const p = layPage();
   p.X('lyState.only.add("A"); lyState.hide.add("B"); lyClearFilters()');
@@ -326,19 +275,6 @@ gated(publishesLayers, 'sidebar publishes: a layer deleted by someone else is re
   eq({ only: ['A'], hide: [], staged: null }, lastLay(p));
 });
 
-gated(publishesLayers, 'sidebar publishes: choosing places (start, toggle, stop) announces the staged set', () => {
-  const p = layPage();
-  p.X('lyOpen("A"); __lay.length = 0; lyStartEdit()');
-  ok(p.X('__lay.length') >= 1, 'start announced');
-  eq(['p1', 'p2'], lastLay(p).staged.slice().sort());
-  p.X('__lay.length = 0; lyToggleMember("p3")');
-  ok(p.X('__lay.length') >= 1, 'toggle announced');
-  eq(['p1', 'p2', 'p3'], lastLay(p).staged.slice().sort());
-  p.X('__lay.length = 0; lyStopEdit()');
-  ok(p.X('__lay.length') >= 1, 'stop announced');
-  eq(null, lastLay(p).staged);
-});
-
 // (the note form and list of a layer, border, route and river are tested in ui-notes.test.js)
 
 // ---- "Add version for another time": crypto.randomUUID is undefined on a plain-http page (not a secure context) ----
@@ -351,4 +287,105 @@ test('shNewUuid: a valid v4 UUID with and without crypto.randomUUID (plain http 
   ok(/^[0-9a-f-]{36}$/.test(a), 'accepted by the server rule (store.php UUID)');
   source.randomUUID = () => '11111111-2222-4333-8444-555555555555';
   eq('11111111-2222-4333-8444-555555555555', newUuid(source), 'uses randomUUID when there is one');
+});
+
+// ---- the pure logic of the tab (tabs/layers/logic) ----
+const logic = (name) => import('../../app/js/sidebar/tabs/layers/logic/' + name + '.mjs');
+const LL = (id, name, members = [], extra = {}) => ({ id, names: [{ lang: 'en', name }], descriptions: [], category: null, members, ...extra });
+const emptyState = () => ({ only: new Set(), hide: new Set(), open: null, editing: null, staged: null, noteAll: false });
+
+test('layers logic: the search hay is names, descriptions, category names and notes; rows are filtered and sorted by name', async () => {
+  const { listRows } = await logic('list');
+  const layers = [LL('B', 'Beta', [], { category: 'c1' }), LL('A', 'alpha', [], { descriptions: [{ lang: 'en', text: 'Wars' }] })];
+  const d = {
+    categories: [{ id: 'c1', names: [{ lang: 'en', name: 'Military' }, { lang: 'hy', name: 'Ռազմական' }] }],
+    notes: [{ layer: 'A', title: 'Sources', text: 'Plutarch' }],
+    norm: (s) => s.toLowerCase(),
+    name: (ly) => ly.names[0].name,
+  };
+  eq(['A', 'B'], listRows(layers, { query: '', category: '' }, d));
+  eq(['B'], listRows(layers, { query: 'military', category: '' }, d));
+  eq(['B'], listRows(layers, { query: 'ռազմական', category: '' }, d));
+  eq(['A'], listRows(layers, { query: 'plutarch', category: '' }, d));
+  eq(['A'], listRows(layers, { query: 'wars', category: '' }, d));
+  eq(['B'], listRows(layers, { query: '', category: 'c1' }, d));
+  eq([], listRows(layers, { query: 'zzzz', category: '' }, d));
+});
+
+test('layers logic: the count line, the meta line, "+ N more", descriptions of the language', async () => {
+  const { countText, metaText, moreText, descriptionsFor, noteCount } = await logic('list');
+  eq(['layer', 'layers', 'of 3 layers'], [countText(1, 1), countText(3, 3), countText(1, 3)]);
+  const ly = LL('A', 'a', [{ place: 'p1' }, { shape: 's1' }, { place: 'p2' }]);
+  eq('330 BCE · 2 places · 1 border', metaText(ly, '330 BCE'));
+  eq('1 place', metaText(LL('B', 'b', [{ place: 'p1' }]), ''));
+  eq(['+ 4 more', 'Show fewer', '+ 0 more'], [moreText(false, 7), moreText(true, 7), moreText(false, 2)]);
+  const texts = [{ lang: 'en', text: 'e' }, { lang: 'hy', text: 'h' }];
+  eq(['h'], descriptionsFor({ descriptions: texts }, 'hy').map((d) => d.text));
+  eq(['e', 'h'], descriptionsFor({ descriptions: texts }, 'ru').map((d) => d.text));
+  eq(['e', 'h'], descriptionsFor({ descriptions: texts }, '').map((d) => d.text));
+  const notes = [{ layer: 'A', lang: 'en' }, { layer: 'A', lang: 'hy' }, { layer: 'B', lang: 'en' }];
+  eq([2, 1], [noteCount(notes, 'A', ''), noteCount(notes, 'A', 'en')]);
+});
+
+test('layers logic: toggleFilter moves a layer between only and hide, and clicking again removes it; setMode sets one state', async () => {
+  const { toggleFilter, setMode, triValue } = await logic('filters');
+  const st = emptyState();
+  const sets = () => [[...st.only], [...st.hide]];
+  toggleFilter(st, 'only', 'A');
+  eq([['A'], []], sets());
+  toggleFilter(st, 'hide', 'A');
+  eq([[], ['A']], sets());
+  toggleFilter(st, 'hide', 'A');
+  eq([[], []], sets());
+  setMode(st, 'A', 'only');
+  eq(['only', [['A'], []]], [triValue(st, 'A'), sets()]);
+  setMode(st, 'A', 'show');
+  eq(['show', [[], []]], [triValue(st, 'A'), sets()]);
+});
+
+test('layers logic: choosing members: start, toggle, what changed, stop', async () => {
+  const { startPick, toggleStaged, stopPick, changes, counts } = await logic('members');
+  const st = emptyState(),
+    ly = LL('A', 'a', [{ place: 'p1' }, { place: 'p2' }, { shape: 's1' }]);
+  startPick(st, ly);
+  eq(['A', ['p1', 'p2', 's1']], [st.editing, [...st.staged]]);
+  eq({ add: [], remove: [] }, changes(ly, st.staged));
+  toggleStaged(st, 'p1');
+  toggleStaged(st, 'p3');
+  eq({ add: ['p3'], remove: ['p1'] }, changes(ly, st.staged));
+  eq(['+1', '−1'], counts(ly, st.staged));
+  stopPick(st);
+  eq([null, null], [st.editing, st.staged]);
+});
+
+test('layers logic: the pick rows are filtered by any name and sorted by the shown name', async () => {
+  const { pickRows } = await logic('members');
+  const items = [{ id: 'b', names: [{ name: 'Beta' }] }, { id: 'a', names: [{ name: 'Alpha' }, { name: 'Ալֆա' }] }];
+  const d = { norm: (s) => s.toLowerCase(), name: (x) => x.names[0].name };
+  eq(['a', 'b'], pickRows(items, '', d));
+  eq(['a'], pickRows(items, 'ալֆա', d));
+  ok(!pickRows(items, 'zz', d).length);
+});
+
+test('layers logic: the body of a saved layer', async () => {
+  const { layerBody, dateModes } = await logic('form');
+  const body = layerBody({
+    id: undefined,
+    names: [{ lang: 'en', name: 'N' }],
+    descriptions: [{ lang: 'en', text: '  a  ' }, { lang: 'hy', text: '   ' }],
+    category: '',
+    from: null,
+    to: null,
+    useColor: true,
+    custom: null,
+    swatch: '#111111',
+    fallback: '#000000',
+  });
+  eq([{ lang: 'en', text: 'a' }], body.descriptions);
+  eq([null, '#111111'], [body.category, body.color]);
+  eq('#222222', layerBody({ names: [], descriptions: [], useColor: true, custom: '#222222', swatch: '#111111' }).color);
+  eq('#000000', layerBody({ names: [], descriptions: [], useColor: true, fallback: '#000000' }).color);
+  eq(null, layerBody({ names: [], descriptions: [], useColor: false, swatch: '#111111' }).color);
+  eq({ modes: ['none', 'exact'] }, dateModes(null));
+  eq({}, dateModes({ mode: 'approx' }));
 });

@@ -218,7 +218,7 @@ const archViolations = (() => {
     ['logic', (f) => /\/logic\//.test(f), /\bdocument\b|\bwindow\b/],
     ['logic fetch', (f) => /\/logic\//.test(f) && !/\/api\.mjs$/.test(f), /\bfetch\b/],
     ['logic package import', (f) => /\/logic\//.test(f), /from\s+['"][^.'"]/, true],
-    ['old globals', (f) => !/(^|\/)(legacy|bridge)\.js$|^map\/view\/engine\.js$/.test(f), /(?<![.\w])(places|shapes|layers|lyState)\b(?!\s*:)/],
+    ['old globals', (f) => !/(^|\/)(legacy|bridge)\.js$|^map\/view\/engine\.js$/.test(f), /(?<![.\w-])(places|shapes|layers|lyState)\b(?!\s*:)/],
     ['AHM.map', (f) => !/(^|\/)effects[\w.]*\.js$|^map\/view\/engine\.js$/.test(f), /\bAHM\.map\b/],
     ['AHM events in jsx', (f) => /\.jsx$/.test(f), /\bAHM\.(on|emit)\b/],
     ['sidebar imports map', (f) => f.startsWith('sidebar/'), /from\s+['"][^'"]*\/map\//, true],
@@ -244,7 +244,7 @@ test('solid: the architecture check finds each kind of violation', () => {
     'sidebar/tabs/routes/f.js': "import x from '../layers/store.js';",
   };
   for (const [f, t] of Object.entries(bad)) ok(archViolations({ [f]: t }).length, f + ' must be refused');
-  eq([], archViolations({ 'sidebar/view/dom/g.js': 'el.classList.add(1)', 'sidebar/legacy.js': 'places', 'sidebar/store.js': "const t = { tab: 'layers' }; // places" }));
+  eq([], archViolations({ 'sidebar/view/dom/g.js': 'el.classList.add(1)', 'sidebar/legacy.js': 'places', 'sidebar/store.js': "const t = { tab: 'layers' }; // places", 'sidebar/view/h.jsx': '<ul data-places />' }));
 });
 
 test('solid: the new sidebar and map view files keep the layers apart', () => {

@@ -25,7 +25,7 @@ The left panel: place list and details, search and period, layers, categories, l
 - `app/js/sidebar/places.js`
 - `app/js/sidebar/actions.js`
 - `app/js/sidebar/ui.js`
-- `app/js/sidebar/layers.js`
+- `app/js/sidebar/layers-classic.js`
 - `app/index.html`
 - `DESIGN.md`
 

@@ -1,4 +1,4 @@
-// The period filter fields of the Explore filters (sidebar domain): two date fields, "from" and "to". The footer that reads and writes them is footer.js.
+// The period filter fields of the Explore filters (sidebar domain): two date fields, "from" and "to". The footer (footer/) reads and writes them.
 const PERIOD_OPTS = { modes: ['exact'], blank: true }; // the period filter is exact only; an empty field means no limit
 const periodNode = (which) => $(which === 'from' ? '#fFrom .ahm-date' : '#fTo .ahm-date');
 /** Puts a date (or null = no limit) into one of the two fields. which = 'from' | 'to'. */

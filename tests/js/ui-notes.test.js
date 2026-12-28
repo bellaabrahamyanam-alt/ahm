@@ -64,9 +64,9 @@ test('ui-notes: the note code builds no markup from strings, and the removed per
   ok(!/innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment/.test(part), 'no markup from strings in the note block');
   ok(!/\besc\(/.test(part), 'no esc()');
   ok(!/<[a-z][a-z0-9]*[\s>]/i.test(part.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/'[^'\n]*'|"[^"\n]*"/g, '""')), 'no tag in the note block outside strings');
-  const layers = read('app/js/sidebar/layers.js'),
+  const layers = read('app/js/sidebar/layers-classic.js'),
     html = read('app/index.html');
-  ok(!/innerHTML|insertAdjacentHTML/.test(layers.slice(layers.indexOf('// ahm:legacy-start'))), 'no markup from strings in the shared layer-note helpers');
+  ok(!/innerHTML|insertAdjacentHTML/.test(layers), 'no markup from strings in the shared layer-note helpers');
   for (const id of ['t-bd-notebtn', 't-rt-noteact', 't-rv-notedel', 't-ly-noteact']) ok(!html.includes(`id="${id}"`), id + ' is replaced by the shared t-ex-noteact');
   for (const id of ['t-ex-noteform', 't-ex-ntools', 't-ex-npager', 't-ex-pgbtn', 't-note', 't-ex-noteact']) ok(html.includes(`<template id="${id}"`), id + ' exists');
   ok(!/id="nLang"|id="nTitle"|id="nText"|id="nDate"/.test(html), 'the old note fields of the dialog are gone');
@@ -74,7 +74,7 @@ test('ui-notes: the note code builds no markup from strings, and the removed per
   ok(!/^\s*#side \.(join|btn|input|textarea|checkbox|join-item)\b[^{]*\{/m.test(css), 'the notes CSS defines no daisyUI class');
 });
 test('ui-notes: lyNoteWhat names the owner of a note for the texts (layer, border, route, river)', () => {
-  const src = read('app/js/sidebar/layers.js'),
+  const src = read('app/js/sidebar/layers-classic.js'),
     what = new Function('isRiver', 'isRoute', fn(src, 'lyNoteWhat').replace(/^function lyNoteWhat/, 'return function lyNoteWhat') + '')
   void what;
   const f = new Function('isRiver', 'isRoute', 'return ' + src.match(/const lyNoteWhat = ([^;]*);/)[1])(

@@ -342,11 +342,9 @@ function focusPlace(id) {
   AHM.map.focusPlace(id);
 }
 // A double click zooms; it must not select the name under the pointer (dragging still selects text).
-[$("#list"), $("#lyList")].forEach((el) =>
-  el.addEventListener("mousedown", (e) => {
-    if (e.detail > 1) e.preventDefault();
-  }),
-);
+$("#list").addEventListener("mousedown", (e) => {
+  if (e.detail > 1) e.preventDefault();
+});
 $("#list").addEventListener("dblclick", (e) => {
   const li = e.target.closest("li[data-id]");
   if (li && !lyState.editing) focusPlace(li.dataset.id);

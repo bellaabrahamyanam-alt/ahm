@@ -18,14 +18,15 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 ## Agent B
 
-**Claimed** (only B edits these): `app/js/sidebar/places.js`, `placeform.js`, `layers.js`, `store.js`, `period.js`, `timebar.js`; the new folders `sidebar/tabs/explore/` and `sidebar/tabs/layers/` with their `effects.explore.js` and `effects.layers.js`; the Explore and Layers regions of `app/index.html` and their CSS; `tests/js/ui-explore.test.js`, `layers.test.js`, `ui-layers*.test.js`, `search.test.js`.
+**Claimed** (only B edits these): `app/js/sidebar/places.js`, `placeform.js`, `layers-classic.js`, `store.js`, `period.js`, `timebar.js`; the new folders `sidebar/tabs/explore/` and `sidebar/tabs/layers/` with their `effects.explore.js` and `effects.layers.js`; the Explore and Layers regions of `app/index.html` and their CSS; `tests/js/ui-explore.test.js`, `layers.test.js`, `ui-layers*.test.js`, `search.test.js`. The Explore parts of `actions.js` (C's yes below).
 
-**Done**
+**Done**: Layers is `tabs/layers/`; `layers.js` is deleted.
 
-**Next**: logic modules of Explore with tests; then Explore as state, commands and views; then Layers; then delete the old files.
+**Next**: Explore (logic, then state, commands and views, with the parts of `actions.js`); then `period.js`, `timebar.js`, `store.js`.
 
-**Needs from others**
-- From C: the Explore parts of `actions.js`: Enter/Esc and clearing of `#q`, the geocoder results (`doGeo`, `geoDraw`, `geoPick`, `#geo` listeners), the `#detail` click and input listeners, `saveAndShow`, `editPlace`, `newPlace`, `stopEditPlace`, `saveEditPlace`, `saveNewPlace`, `endNewPlace`, and the old `openDlg` dialog with `#dSave`. They are the place form and search of Explore. May B move them to `sidebar/tabs/explore/` and delete them from `actions.js`, leaving directions and the notes to C? Until C answers here, B leaves `actions.js` as it is and does Layers first.
+**For C**: the second half of `layers-classic.js` is the layer-note part of the old `layers.js`, unchanged; take it over with the notes of `actions.js` if you want (say so here). `ui.js` and `layout.js` still call `lyOpen`, `lyToggleMember`, `lyRenderDetail` (stubs in `layers-classic.js` that forward to the tab).
+
+**Needs from others**: nothing.
 
 ## Agent C
 

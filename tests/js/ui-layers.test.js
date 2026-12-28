@@ -1,4 +1,4 @@
-/* global AHM_CONFIG, closeDetail, cur, document, getComputedStyle, languages, layerNotes, layers, lyById, lyFail, lyLoaded, lyMembers, lyOpen, lyRender, lyRenderState, lySet, lyStartEdit, lyState, notes, openDlg, places, run, searchOptions, shapes, tab, update, window */ // page globals, used inside pg.evaluate
+/* global AHM, AHM_CONFIG, closeDetail, cur, document, getComputedStyle, languages, layerNotes, layers, lyById, lyFail, lyLoaded, lyMembers, lyOpen, lyRender, lyRenderState, lySet, lyStartEdit, lyState, notes, openDlg, places, run, searchOptions, shapes, tab, update, window */ // page globals, used inside pg.evaluate
 // Layers tab (tasks/layers.md): the rule test runs in node; the screens run in a real browser (Chromium via Playwright, MapLibre stubbed),
 // the same pattern as ui-more.test.js. Data is put into the page with lySet(), so the tests do not depend on the sample layers of the dev server.
 const { test, ok, eq } = require('./lib/harness');
@@ -9,15 +9,12 @@ const ROOT = path.join(__dirname, '..', '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 // ---- rule: no markup built from strings in the rendering code of this tab ----
-test('ui-layers: layers.js builds no markup outside the marked legacy block; the regions have no inline style or handler; no <section> in a template', () => {
-  const src = read('app/js/sidebar/layers.js'),
-    a = src.indexOf('// ahm:legacy-start'),
-    b = src.indexOf('// ahm:legacy-end');
-  ok(a > 0 && b > a, 'the legacy block (helpers other tabs still call) is marked');
-  const mine = src.slice(0, a) + src.slice(b);
-  ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|createContextualFragment/.test(mine), 'no markup from strings');
-  ok(!/\besc\(/.test(mine), 'no esc()');
-  ok(!/<[a-z][^>]*>/i.test(mine.replace(/\/\/.*$/gm, '').replace(/`[^`]*`/g, (m) => (/<[a-z]/i.test(m) ? '<!>' : m)).replace(/'[^'\n]*'/g, '')), 'no tag in a script string');
+test('ui-layers: the Layers files build no markup from strings; the regions have no inline style or handler; no <section> in a template', () => {
+  const dir = 'app/js/sidebar/tabs/layers/',
+    files = ['layers-classic.js', 'effects.layers.js'].map((f) => 'app/js/sidebar/' + f);
+  for (const sub of ['', 'logic/', 'view/']) files.push(...fs.readdirSync(path.join(ROOT, dir, sub)).filter((f) => f.includes('.')).map((f) => dir + sub + f));
+  ok(files.length > 10, 'the files of the tab are read');
+  for (const f of files) ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|createContextualFragment|\besc\(/.test(read(f)), 'no markup from strings: ' + f);
   const html = read('app/index.html'),
     region = (n) => html.slice(html.indexOf(`<!-- ahm:region ${n} -->`), html.indexOf(`<!-- /ahm:region ${n} -->`)),
     own = region('tab-layers') + region('tpl-layers');
@@ -26,7 +23,7 @@ test('ui-layers: layers.js builds no markup outside the marked legacy block; the
   const css = read('app/css/layers.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const loose = css.split('\n').filter((l) => /^[^\s}@]/.test(l) && !/^#side\b/.test(l));
   ok(loose.length === 0, 'every rule of layers.css starts with #side: ' + loose.slice(0, 2).join(' | '));
-  for (const id of ['t-ly-card', 't-ly-desc', 't-ly-prow', 't-ly-pick', 't-ly-chip', 't-ly-form', 't-ly-descrow', 't-sw']) ok(html.includes(`<template id="${id}">`), id + ' exists');
+  ok(!/t-ly-/.test(html), 'the views of the tab are not templates');
 });
 
 test('ui-layers: dev server: layer_note_delete archives ONE note, updates the index, refuses an unknown or malformed note', async () => {
@@ -326,6 +323,25 @@ scenario('ui-layers: delete (s069): the confirm modal with the layer name; Cance
   await pg.click('.ahm-cbar [data-ok]');
   await pg.waitForTimeout(400);
   eq([{ id: 'A' }], (await E(pg, () => window.__posts)).map((p) => p.body));
+});
+
+scenario('ui-layers: filters and choosing places announce the changed layer state', async (pg) => {
+  await E(pg, () => {
+    window.__lay = [];
+    AHM.on('state:layers', () => window.__lay.push({ only: [...lyState.only], hide: [...lyState.hide], staged: lyState.staged && [...lyState.staged].length }));
+  });
+  const last = () => E(pg, () => window.__lay.splice(0).pop());
+  await pg.click(card('A') + ' .ahm-tri label:nth-child(2)');
+  eq({ only: ['A'], hide: [], staged: null }, await last(), 'only');
+  await pg.click(card('A') + ' .ahm-tri label:nth-child(3)');
+  eq({ only: [], hide: ['A'], staged: null }, await last(), 'hide');
+  await pg.click(card('A') + ' .ly-title');
+  await pg.click(card('A') + ' [data-lyact=editplaces]');
+  eq({ only: [], hide: ['A'], staged: 9 }, await last(), 'start');
+  await pg.locator('#lyPick li input').first().uncheck();
+  eq({ only: [], hide: ['A'], staged: 8 }, await last(), 'toggle');
+  await pg.click('[data-lyact=cancelplaces]');
+  eq({ only: [], hide: ['A'], staged: null }, await last(), 'stop');
 });
 
 scenario('ui-layers: visitor: no Add layer, no edit tools, the login line is shown, the three-state join still works', async (pg) => {
