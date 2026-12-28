@@ -1,5 +1,6 @@
 // The card of the open border or river. A new card object gives a new card: the list makes one on every change.
 // What the buttons and the look controls do comes in props.on. data-shact (data-rvact) names a button.
+import { Look } from './Look.jsx';
 import { For } from 'solid-js';
 import { can } from '../logic/rules.mjs';
 import { Icon } from './Icon.jsx';
@@ -111,7 +112,7 @@ export function ShapeCard(props) {
         </span>
       </p>
       <div data-look hidden={hidden} onInput={(e) => props.on.preview(card.id, e.target)} onChange={(e) => props.on.style(card.id, e.target)}>
-        {card.look()}
+        <Look {...card.look} />
       </div>
       <div {...LAYER_HOST} hidden={hidden}>
         {card.membership()}

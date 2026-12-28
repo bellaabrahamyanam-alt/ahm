@@ -39,15 +39,14 @@ function card(s, l, onLayer, may) {
     joins: joins.slice(0, 12).map((id) => routeChip(shapeById(id), shapeName(shapeById(id), l))),
     osm: /^osrm:/.test(s.source || ''),
     noNotes: !layerNotes.some((n) => n.layer === s.id && (!l || n.lang === l)),
-    look: () =>
-      fields.look({
+    look: {
         prefix: 'rt',
         color: s.color,
         opacity: s.opacity,
         width: s.width || shapeType(s.type).width,
         label: s.label,
         disabled: !editable,
-      }),
+      },
     membership: () =>
       fields.layerSection(inside.map(item), layers.filter((ly) => !inside.includes(ly)).map(item), {
         can: editable,
@@ -187,10 +186,6 @@ export const legacy = {
   },
   fillRanges: () =>
     ['#rtOp', '#rtWidth'].forEach((id) => $(id) && typeof mrFill === 'function' && mrFill($(id))),
-  rangeText: (input) => {
-    if (input.id === 'rtOp') $('#rtOpVal').value = Math.round(input.value * 100) + '%';
-    if (input.id === 'rtWidth') $('#rtWidthVal').value = Number(input.value) + ' px';
-  },
   toast: (m) => dialogs.toast(m, 'error'),
   /** The shared search field: it must stay in the page, its text filters the map too. */
   restart: () => location.reload(),

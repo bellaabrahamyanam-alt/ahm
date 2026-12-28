@@ -1,5 +1,6 @@
 // The card of the open route. A new card object gives a new card: the list makes one on every change.
-// data-rtact names a button. The look controls are classic nodes (fields.look), told apart by their ids.
+// data-rtact names a button. The look controls (view/Look.jsx) are told apart by their ids.
+import { Look } from '../../../view/Look.jsx';
 import { For } from 'solid-js';
 import { can } from '../../../logic/rules.mjs';
 import { Icon } from '../../../view/Icon.jsx';
@@ -113,7 +114,9 @@ export function RouteCard(props) {
         </div>
         <p class="mr-hint">{'Routes that pass one of its places: use “Find a path” to chain them.'}</p>
       </div>
-      <div>{card.look()}</div>
+      <div>
+        <Look {...card.look} />
+      </div>
       <div {...LAYER_HOST}>{card.membership()}</div>
       <div>
         <h4 class="mr-cap">Notes</h4>

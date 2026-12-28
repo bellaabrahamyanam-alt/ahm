@@ -694,3 +694,19 @@ scenario('borders (browser): the visibility switch and the search field have the
   eq([pair.triBox[1], pair.triBox[3]], [pair.triBox[0], pair.triBox[2]]);
   eq(pair.field[1], pair.field[0]);
 });
+
+scenario('borders (browser): the look editor of a card is that of the shared classic control, and its numbers follow the sliders', async (pg, S) => {
+  await open(pg, S);
+  await pg.evaluate(() => shOpen(shapes.find((x) => x.type === 'kingdom').id));
+  const pair = await pg.evaluate(() => {
+    const el = document.querySelector('#shList .ahm-look'),
+      s = shapeById(sh.open),
+      made = fields.look({ prefix: 'sh', color: s.color, opacity: s.opacity, opLabel: 'Fill opacity', minOpacity: 0, width: null, label: s.label, disabled: false });
+    const state = (root) => [...root.querySelectorAll('input, output')].map((i) => [i.localName, i.id, i.name, i.value, i.checked ?? null, i.disabled ?? null, i.min ?? null]);
+    const text = (root) => [...root.querySelectorAll('h4, span')].map((n) => n.textContent.trim()).join('|');
+    return { on: [state(el), text(el), el.querySelector('[data-widthrow]').hidden], made: [state(made), text(made), made.querySelector('[data-widthrow]').hidden] };
+  });
+  eq(pair.made, pair.on);
+  await pg.locator('#shOp').evaluate((i) => ((i.value = '0.6'), i.dispatchEvent(new Event('input', { bubbles: true }))));
+  eq('60%', await pg.locator('#shOpVal').textContent());
+});

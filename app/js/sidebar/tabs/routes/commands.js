@@ -294,7 +294,6 @@ export function lookInput(input) {
     key = { rtColor: 'color', rtOp: 'opacity', rtWidth: 'width' }[input.id];
   if (!route || !key) return;
   preview(route.id, { [key]: key === 'color' ? input.value : +input.value });
-  legacy.rangeText(input);
 }
 
 export async function lookChange(input) {

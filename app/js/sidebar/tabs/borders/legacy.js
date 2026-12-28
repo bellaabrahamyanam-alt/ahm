@@ -38,8 +38,7 @@ function card(id) {
       .map((x) => ({ title: x.title, tip: x.citation || '', href: /^https?:\/\//i.test(x.url || '') ? x.url : '' })),
     noteCount: layerNotes.filter((n) => n.layer === s.id && (!l || n.lang === l)).length,
     osm: osmLink(s.source),
-    look: () =>
-      fields.look({
+    look: {
         prefix: 'sh',
         color: s.color,
         opacity: s.opacity,
@@ -48,7 +47,7 @@ function card(id) {
         width: area ? null : s.width || shapeType(s.type).width,
         label: s.label,
         disabled: !can,
-      }),
+      },
     membership: () =>
       fields.layerSection(inside.map(item), layers.filter((ly) => !inside.includes(ly)).map(item), {
         can,
@@ -365,9 +364,6 @@ export const shape = {
   editing: () => !!sh.form,
   preview: (id, look) => shPreview(id, look),
   style: (id, patch) => shStyle(shapeById(id), patch),
-  show(elementId, text) {
-    document.getElementById(elementId).textContent = text;
-  },
 };
 
 /** The classic side of a row of the list. */

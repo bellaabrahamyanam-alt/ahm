@@ -12,8 +12,6 @@ export const cardCommands = {
     if (shape.editing()) return;
     const patch = livePatch(el);
     if (patch) shape.preview(id, patch);
-    if (el.id === 'shOp') shape.show('shOpVal', Math.round(el.value * 100) + '%');
-    if (el.id === 'shWidth') shape.show('shWidthVal', el.value + ' px');
   },
   style(id, el) {
     const patch = !shape.editing() && lookPatch(el);
