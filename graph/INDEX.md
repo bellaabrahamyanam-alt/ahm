@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1661 | `app/js/sidebar/fields.js` (681) |
-| sidebar | 51 | 5710 | `app/js/sidebar/places.js` (666) |
+| sidebar | 55 | 5711 | `app/js/sidebar/places.js` (666) |
 | map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -25,7 +25,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 - `current` is defined in app/js/sidebar/shell/commands.js, app/js/sidebar/tabs/routes/commands.js
 - `fields` is defined in app/js/sidebar/fields.js, app/js/sidebar/tabs/routes/commands.js
 - `label` is defined in app/js/core/data.js, app/js/sidebar/footer/legacy.js
-- `lang` is defined in app/js/sidebar/tabs/borders/legacy.js, app/js/sidebar/tabs/routes/legacy.js
+- `lang` is defined in app/js/sidebar/tabs/borders/legacy.js, app/js/sidebar/tabs/more/legacy.js, app/js/sidebar/tabs/routes/legacy.js
 - `publish` is defined in app/js/sidebar/tabs/borders/commands.js, app/js/sidebar/tabs/routes/commands.js
 - `remove` is defined in app/js/sidebar/tabs/borders/card.commands.js, app/js/sidebar/tabs/routes/commands.js
 - `say` is defined in app/js/sidebar/tabs/borders/river.search.js, app/js/sidebar/tabs/routes/commands.js
@@ -36,20 +36,20 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 - campaigns -> sidebar: 1 name (body)
 - core -> data: 2 names (path, save)
-- core -> sidebar: 11 names (certainty, form, item +8)
+- core -> sidebar: 12 names (certainty, form, item +9)
 - data -> core: 8 names (dateBounds, dateClean, dateOrderCheck +5)
-- data -> sidebar: 11 names (MAX_RADIUS_M, body, certainty +8)
+- data -> sidebar: 12 names (MAX_RADIUS_M, body, certainty +9)
 - map -> core: 3 names (places, route, shapes)
 - map -> data: 4 names (ovDelete, ovSave, path +1)
 - map -> sidebar: 16 names (body, certainty, focusPlace +13)
 - sidebar -> core: 86 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +83)
-- sidebar -> data: 6 names (layerIds, layerSave, path +3)
+- sidebar -> data: 7 names (layerIds, layerSave, path +4)
 - sidebar -> map: 4 names (drawShape, hideMenu, locate +1)
 - state -> sidebar: 1 name (place)
 
 ## Where to look (by file name)
 
-- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +53
+- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +57
 - map: app/js/map/map.js, app/js/map/overlays.js, app/js/map/shapes.js +2
 - layer: app/js/core/layer-rules.js, app/js/sidebar/effects.layers.js, app/js/sidebar/layers-classic.js +5
 - search: app/js/core/search.js, app/js/sidebar/searchfield.js, app/js/sidebar/tabs/borders/river.search.js

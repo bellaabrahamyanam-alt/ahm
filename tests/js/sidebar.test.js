@@ -769,3 +769,16 @@ test('shell: limits and keyboard steps of the panel and the details dock', async
   eq(-24, dockStep('ArrowDown'));
   eq(0, dockStep('ArrowLeft'));
 });
+
+test('more: the sorted rows and the heading lines of the Languages and Categories cards', async () => {
+  const d = await import('../../app/js/sidebar/tabs/more/logic/dictionary.mjs');
+  eq(['Armenian', 'Latin'], d.byName([{ name: 'Latin' }, { name: 'Armenian' }], (x) => x.name).map((x) => x.name));
+  eq('Read only', d.languageLine({ can: false, form: null, count: 3 }));
+  eq('Add a language', d.languageLine({ can: true, form: { editing: null }, count: 3 }));
+  eq('Edit a language', d.languageLine({ can: true, form: { editing: 'hy' }, count: 3 }));
+  eq('1 language', d.languageLine({ can: true, form: null, count: 1 }));
+  eq('Groups for layers', d.categoryLine({ can: true, open: null }));
+  eq('Add a category', d.categoryLine({ can: true, open: 'new' }));
+  eq('Rename a category', d.categoryLine({ can: true, open: 'c1' }));
+  eq('Read only', d.categoryLine({ can: false, open: 'c1' }));
+});

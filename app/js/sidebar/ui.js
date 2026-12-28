@@ -23,7 +23,8 @@ function startApp() {
     .then(([p, n, l, ly, ln, cs, sp, ty, so]) => {
       languages = l;
       sources = so;
-      renderLangs();
+      window.renderLangs?.(); // tabs/more
+      window.renderCats?.();
       types = ty;
       setShapeTypes(types);
       AHM.map.setTypes(types);

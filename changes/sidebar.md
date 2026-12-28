@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-28 T-136 (agent C): Languages and Categories of More are Solid
+- What: `tabs/more/` (rows and headings as pure logic, state, commands, two views); their markup and four templates left `index.html`. `renderLangs` and `renderCats` stay as bridge names. `admin.js` keeps the type editor.
+- Verify: `node tests/js/run.js sidebar ui-more browser`.
+
 ## 2026-12-27 T-136: Solid name list in the Routes form (Agent A) (branch refactor/t-136-list-machine)
 - What: view/NameList.jsx replaces fields.nameList in the Routes form; the period row is still read by fields.js. A browser test pins markup, add, move, delete and period.
 - Why: T-136.

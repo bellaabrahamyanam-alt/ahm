@@ -18,6 +18,9 @@ import { RiverStates, showStates } from './sidebar/tabs/borders/view/RiverStates
 import { RiverSelect } from './sidebar/tabs/borders/view/RiverSelect.jsx';
 import { bridgeShell } from './sidebar/shell/bridge.js';
 import { Header, Rail, Tabs, TimeButton } from './sidebar/shell/view/Shell.jsx';
+import { bridgeMore } from './sidebar/tabs/more/bridge.js';
+import { Categories, CategoryLine } from './sidebar/tabs/more/view/Categories.jsx';
+import { LanguageLine, Languages } from './sidebar/tabs/more/view/Languages.jsx';
 import { attachResizers } from './sidebar/shell/view/dom/resize.js';
 import { bridgeFooter } from './sidebar/footer/bridge.js';
 import { Footer } from './sidebar/footer/view/Footer.jsx';
@@ -88,6 +91,10 @@ bridgeShell({
   tabs: (host) => render(() => <Tabs />, host),
   rail: (host) => render(() => <Rail />, host),
   time: (host) => render(() => <TimeButton />, host),
+});
+bridgeMore({
+  languages: ({ body, line }) => (render(() => <Languages />, body), render(() => <LanguageLine />, line)),
+  categories: ({ body, line }) => (render(() => <Categories />, body), render(() => <CategoryLine />, line)),
 });
 bridgeFooter((host) => render(() => <Footer />, host));
 attachResizers();
