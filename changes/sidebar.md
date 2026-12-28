@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: the data is loaded after the bundle has run (Agent A, load order) (branch refactor/t-136-list-machine)
+- What: ui.js starts the data load on DOMContentLoaded, after dist/ui.js; the code for data that arrived first is deleted from both bridges. docs/16-rewrite-board.md added. A browser test pins the order.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-28 T-143: a real double click on a closed row of Borders and Rivers moves the map (agent B)
 - What: `secondClick.js` moved from `tabs/routes/` to `view/dom/`; the shared row handler (`tabs/borders/card.commands.js`) uses it as Routes does.
 - Why: T-143, the same cause as T-139.

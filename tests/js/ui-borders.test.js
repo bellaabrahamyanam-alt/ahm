@@ -660,3 +660,18 @@ scenario('borders (browser): a real double click on a closed row opens it and mo
     await pg.locator('#shList li.bd-open .bd-ht').click(); // closes it
   }
 });
+
+scenario('borders (browser): the data is loaded only after dist/ui.js has run', async (pg, S) => {
+  await open(pg, S);
+  let released = false;
+  const early = [];
+  pg.on('request', (r) => !released && ['fetch', 'xhr'].includes(r.resourceType()) && early.push(r.url()));
+  await pg.route(/dist\/ui\.js/, async (route) => {
+    await new Promise((done) => setTimeout(done, 800));
+    released = true;
+    await route.continue();
+  });
+  await pg.goto(S.base + '/?order=1');
+  await pg.waitForFunction(() => shapes.length > 0);
+  eq([], early, 'no data request before the bundle');
+});

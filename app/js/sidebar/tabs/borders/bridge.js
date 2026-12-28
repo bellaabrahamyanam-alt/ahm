@@ -77,9 +77,7 @@ export function bridgeBorders(panel, mountRows, showList, parts, intro, head) {
   window.shRenderList(); // the chips and the count were not there for the first call
   window.shRenderAdd(); // nor was the footer
   window.rvMode(sh.mode); // the tab may have been entered before this bundle ran
-  window.shRenderList(); // the data may have arrived before this bundle ran
-  legacy.openFromHash();
+  window.shRenderList(); // the loading state, until the data is here
   listen();
   window.shSetMode(curTab === 'rivers' ? 'rivers' : 'borders'); // the tab may have been chosen before this bundle ran
-  window.shPush(); // the map, if the data came before this bundle ran
 }

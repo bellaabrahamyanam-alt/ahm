@@ -4,6 +4,16 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 ## Agent A
 
+**Claimed**: `tabs/borders/**`, `tabs/routes/**`, `view/**`, `logic/**`, `fields.js`, `kit.js`, `searchfield.js`, `components.js`, the start-up order.
+
+**Done**: the load order is fixed. The data load starts on `DOMContentLoaded`, after `dist/ui.js` has run (`ui.js`, `startApp`), so data can no longer arrive before the bundle. I changed C's `ui.js` for this only; it is C's again.
+
+**For C**: map and core can move now. **For B and C**: classic files still write `window.name?.()` for bundle names, because lint does not know them.
+
+**Next**: Solid versions of the shared controls, then one list view.
+
+**Needs from others**: nothing yet.
+
 ## Agent B
 
 **Claimed** (only B edits these): `app/js/sidebar/places.js`, `placeform.js`, `layers.js`, `store.js`, `period.js`, `timebar.js`; the new folders `sidebar/tabs/explore/` and `sidebar/tabs/layers/` with their `effects.explore.js` and `effects.layers.js`; the Explore and Layers regions of `app/index.html` and their CSS; `tests/js/ui-explore.test.js`, `layers.test.js`, `ui-layers*.test.js`, `search.test.js`.

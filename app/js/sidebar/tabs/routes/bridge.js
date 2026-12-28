@@ -28,10 +28,5 @@ export function bridge(mount) {
     () => cmd.rts.draw && cmd.finishDraw(),
     () => cmd.rts.draw && cmd.cancelDraw()
   );
-  // the data may have arrived, or failed, before this bundle ran
-  if (window.rtFailed) cmd.fail(window.rtFailed);
-  else if (legacy.loaded()) {
-    legacy.refresh();
-    if (location.hash.startsWith('#route-') && !cmd.rts.open) cmd.open(location.hash.slice(7), true);
-  } else cmd.renderList();
+  cmd.renderList(); // the loading state, until the data is here
 }

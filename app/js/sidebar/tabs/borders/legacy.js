@@ -240,10 +240,6 @@ export const legacy = {
   file: fileImport,
   form,
   readForm,
-  /** A link to a border that was followed before this bundle ran. */
-  openFromHash() {
-    if (sh.loaded && !sh.open && location.hash.startsWith('#border-')) shOpen(location.hash.slice(8), true);
-  },
   geocode: (q) => geocodeShapes(q, lang()),
   typeOf: (result) => guessShapeType(result),
   label: (type) => SHAPE_TYPES[type].label,
