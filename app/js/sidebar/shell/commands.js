@@ -1,6 +1,27 @@
-// Sizing the panel (width on a desktop, height on a phone) and the details dock.
-import { remember, remembered, resized, rootVar, setVar } from '../effects.shell.js';
+// The tabs, opening and closing the panel, and sizing it (width on a desktop, height on a phone) and the details dock.
+import { collapsePage, remember, remembered, resized, rootVar, setVar } from '../effects.shell.js';
+import { legacy } from './legacy.js';
 import { dockSize, dockStep, panelSize, panelStep } from './logic/size.mjs';
+import { change, shell } from './store.js';
+
+/** After every change of the tab, the Period or the data. */
+export const sync = () => change(legacy.facts());
+export const pickTab = (name) => legacy.tab(name); // layout.js shows the panel of the tab and calls sync
+function collapse(closed) {
+  change({ collapsed: closed });
+  collapsePage(closed);
+}
+export const toggle = () => collapse(!shell().collapsed);
+export const open = () => collapse(false);
+/** A rail icon opens the panel on its tab; the clock (no tab) opens it at the footer. */
+export function pickRail(name) {
+  if (name) pickTab(name);
+  collapse(false);
+}
+export function openTime() {
+  collapse(false);
+  legacy.openMoment();
+}
 
 const phone = () => matchMedia('(max-width:700px)').matches;
 const panelKey = () => (phone() ? 'ahm-side-h' : 'ahm-side-w');

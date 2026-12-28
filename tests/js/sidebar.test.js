@@ -142,14 +142,14 @@ test('time bar: every change of the moment refreshes the lists and the map (upda
   const path = require('path');
   const { ROOT } = require('./lib/ctx');
   const HTML2 = fs.readFileSync(path.join(ROOT, 'app', 'index.html'), 'utf8');
-  const LAYOUT = fs.readFileSync(path.join(ROOT, 'app', 'js', 'sidebar', 'layout.js'), 'utf8');
+  const SHELL = fs.readFileSync(path.join(ROOT, 'app', 'js', 'sidebar', 'shell', 'view', 'Shell.jsx'), 'utf8');
   test('foundation F2: the shell has the brand header and six tabs, each an icon over a label, in the prototype order', () => {
-    ok(/<header class="ahm-head">[\s\S]*<h1>Armenian Highlands<\/h1>/.test(HTML2), 'brand header with the title');
-    const tabs = [...HTML2.matchAll(/<button type="button" role="tab" data-tab="(\w+)"[^>]*><svg[^>]*aria-hidden="true">[\s\S]*?<\/svg><span>([^<]+)<\/span><\/button>/g)];
+    ok(/<header class="ahm-head">/.test(HTML2) && /<h1>Armenian Highlands<\/h1>/.test(SHELL), 'brand header with the title');
+    const tabs = [...SHELL.matchAll(/id: '(\w+)',\s*name: '([^']+)'/g)];
     eq(['explore:Explore', 'shapes:Borders', 'routes:Routes', 'rivers:Rivers', 'layers:Layers', 'more:More'], tabs.map((m) => m[1] + ':' + m[2]), 'tabs');
   });
-  test('foundation F2: a click on the icon or the label of a tab opens the tab (closest, not target)', () => {
-    ok(/e\.target\.closest\("\[data-tab\]"\)/.test(LAYOUT), 'the tab click handler uses closest("[data-tab]")');
+  test('foundation F2: a click on the icon or the label of a tab opens the tab (the handler is on the button)', () => {
+    ok(/data-tab=\{tab\.id\}[\s\S]*?onClick=\{\(\) => pickTab\(tab\.id\)\}/.test(SHELL), 'the button itself handles the click');
   });
 }
 

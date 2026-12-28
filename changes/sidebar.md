@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-28 T-136 (agent C): the shell is Solid; shell.js is gone
+- What: header buttons, tab strip, rail and the phone Time button are views of one state in `sidebar/shell/`; `tab()` in `layout.js` still shows the panels and calls `shellSync`.
+- Why: the rewrite of the whole app. Verify: `node tests/js/run.js sidebar browser ui-explore`.
+
 ## 2026-12-28 T-136 (agent B): Layers is state, commands and views
 - What: `sidebar/tabs/layers/` (logic, store, commands, model, views) on the shared Tab and machine replaces `layers.js` and its markup and templates. Uses `view/Tri.jsx` and `view/SearchField.jsx`. What classic scripts still call is in `layers-classic.js` (load, reload, save call, the shared notes of layer, border, route, river). Choosing places is the machine state "drawing". The architecture check no longer reads `data-places` as the old global.
 - Why: the rewrite of the whole app.

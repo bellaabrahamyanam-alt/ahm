@@ -1,5 +1,5 @@
 {
-  "hash": "5eafc421001e96e06dc1557ebb680d4b72d1be184a577c0ce493148be90c540a",
+  "hash": "4908c3e310d8ce7fc893fecce38dfde42dc9bd0216508051226914afd781e535",
   "js": [
     "js/config.js",
     "js/ahm.js",
@@ -27,7 +27,6 @@
     "js/sidebar/layout.js",
     "js/sidebar/places.js",
     "js/sidebar/timebar.js",
-    "js/sidebar/shell.js",
     "js/sidebar/actions.js",
     "js/sidebar/admin.js",
     "js/sidebar/dialogs.js",
@@ -46,8 +45,8 @@
     "css/routes.css"
   ],
   "bytes": {
-    "app.min.js": 212109,
+    "app.min.js": 210622,
     "app.min.css": 166826,
-    "ui.js": 237827
+    "ui.js": 242930
   }
 }

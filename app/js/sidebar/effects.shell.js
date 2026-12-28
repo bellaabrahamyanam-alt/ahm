@@ -18,3 +18,8 @@ export function remembered(key) {
     return 0;
   }
 }
+/** Closes or opens the panel; the map is told once the panel has moved. */
+export function collapsePage(closed) {
+  document.body.classList.toggle('collapsed', closed);
+  setTimeout(() => AHM.emit('sidebar:resized'), 250);
+}

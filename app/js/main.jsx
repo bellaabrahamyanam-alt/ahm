@@ -16,6 +16,8 @@ import { Foot, showFoot } from './sidebar/tabs/borders/view/Foot.jsx';
 import { showFind } from './sidebar/tabs/borders/view/AddRiver.jsx';
 import { RiverStates, showStates } from './sidebar/tabs/borders/view/RiverStates.jsx';
 import { RiverSelect } from './sidebar/tabs/borders/view/RiverSelect.jsx';
+import { bridgeShell } from './sidebar/shell/bridge.js';
+import { Header, Rail, Tabs, TimeButton } from './sidebar/shell/view/Shell.jsx';
 import { attachResizers } from './sidebar/shell/view/dom/resize.js';
 import { bridgeFooter } from './sidebar/footer/bridge.js';
 import { Footer } from './sidebar/footer/view/Footer.jsx';
@@ -81,5 +83,11 @@ bridgeBorders(
     count: (host) => render(() => <Count />, host),
   }
 );
+bridgeShell({
+  header: (host) => render(() => <Header />, host),
+  tabs: (host) => render(() => <Tabs />, host),
+  rail: (host) => render(() => <Rail />, host),
+  time: (host) => render(() => <TimeButton />, host),
+});
 bridgeFooter((host) => render(() => <Footer />, host));
 attachResizers();
