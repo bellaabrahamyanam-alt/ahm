@@ -1,8 +1,9 @@
 // The list view of the tab: intro, path finder, search, type chips, count, the rows and the empty, loading and error states.
 // Which part shows is decided by logic/screen.mjs.
+import { SearchField } from '../../../view/SearchField.jsx';
 import { createSignal } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
-import { filterType, fitList, reset, retry, search, searchBox } from '../commands.js';
+import { filterType, fitList, reset, retry, search } from '../commands.js';
 import { routeKind } from '../logic/kind.mjs';
 import { facts, parts } from '../store.js';
 import { PathFinder } from './PathFinder.jsx';
@@ -11,7 +12,6 @@ import { RouteList } from './RouteList.jsx';
 export function RouteMain() {
   const text = routeKind.texts;
   const [more, setMore] = createSignal(false);
-  const field = searchBox('rtQ', text.search, text.searchLabel);
   const chip = (e) => {
     const b = e.target.closest('[data-t]');
     if (b) filterType(b.dataset.t);
@@ -40,7 +40,7 @@ export function RouteMain() {
         <PathFinder />
       </div>
       <div class="ahm-contents" style={{ display: 'contents' }} hidden={!parts().search}>
-        {field}
+        <SearchField id="rtQ" placeholder={text.search} label={text.searchLabel} />
       </div>
       <div id="rtTypes" class="ex-chips" hidden={!parts().types} onClick={chip}>
         {facts().chips}

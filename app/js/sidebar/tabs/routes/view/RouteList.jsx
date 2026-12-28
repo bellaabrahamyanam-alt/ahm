@@ -1,4 +1,5 @@
 // The rows of the list. A click opens or closes the card, a double click also moves the map.
+import { Tri } from '../../../view/Tri.jsx';
 import { For } from 'solid-js';
 import { open, rowClick, setVisible, toggle } from '../commands.js';
 import { rows } from '../store.js';
@@ -36,7 +37,7 @@ export function RouteList() {
               <span class="rt-dt">{row().sub}</span>
             </div>
             <span class="ahm-trihost" data-tri>
-              {row().tri()}
+              <Tri name={'vis-' + row().id} value={row().visible} id={row().id} />
             </span>
             <Icon class="mr-i rt-chev" href="#mr-chev" />
           </div>

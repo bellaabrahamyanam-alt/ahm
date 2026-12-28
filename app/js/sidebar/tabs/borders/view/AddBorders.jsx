@@ -1,4 +1,5 @@
 // The add panel of Borders: search OpenStreetMap, draw, or import a file. the buttons call panel.commands.js.
+import { SearchField } from '../../../view/SearchField.jsx';
 import { close, drawArea, drawLine, onEnter, pickFile, search, takeFile } from '../panel.commands.js';
 import { Message } from './Message.jsx';
 import { SearchResults } from './SearchResults.jsx';
@@ -6,7 +7,7 @@ import { SearchResults } from './SearchResults.jsx';
 export const AddBorders = () => (
   <>
       <div class="bd-headcard"><h3>Add a border</h3><p class="mr-hint">Find it on OpenStreetMap, draw it, or import a file.</p>
-        <div class="bd-find" onKeyDown={(e) => e.target.id === 'shGeoQ' && onEnter(search)(e)}>{searchField('shGeoQ', 'Country, region, district…', 'Search OpenStreetMap')}<button type="button" class="btn btn-primary" data-shadd="search" onClick={search}>Search</button></div></div>
+        <div class="bd-find" onKeyDown={(e) => e.target.id === 'shGeoQ' && onEnter(search)(e)}><SearchField id="shGeoQ" placeholder="Country, region, district…" label="Search OpenStreetMap" /><button type="button" class="btn btn-primary" data-shadd="search" onClick={search}>Search</button></div></div>
       <h4 class="mr-cap">Results</h4><div id="shGeoRes" class="bd-results">
 <SearchResults />
 </div>

@@ -60,7 +60,7 @@ test('borders (node): the templates and the static regions exist; the tab keeps 
   // both search fields are the shared field with its clear button (AGENTS.md: every search field is the shared one)
   ok(tab.includes('data-searchfield="shQ"'), 'the list search is the shared field');
   const add = read('app/js/sidebar/tabs/borders/view/AddBorders.jsx');
-  ok(add.includes("searchField('shGeoQ'") && !add.includes('bd-search') && !html.includes('bd-search'), 'the add view search is the shared field, no own copy');
+  ok(add.includes('<SearchField id="shGeoQ"') && !add.includes('bd-search') && !html.includes('bd-search'), 'the add view search is the shared field, no own copy');
 });
 test('borders (node): shapes.css defines no class that daisyUI owns in the new (bd-) rules', () => {
   const css = read('app/css/shapes.css').slice(read('app/css/shapes.css').indexOf('Borders tab (bd-*)'));
@@ -674,4 +674,23 @@ scenario('borders (browser): the data is loaded only after dist/ui.js has run', 
   await pg.goto(S.base + '/?order=1');
   await pg.waitForFunction(() => shapes.length > 0);
   eq([], early, 'no data request before the bundle');
+});
+
+/* global fields, searchField */
+scenario('borders (browser): the visibility switch and the search field have the markup of the shared classic controls', async (pg, S) => {
+  await open(pg, S);
+  const pair = await pg.evaluate(() => {
+    const clean = (el) => el.outerHTML.replace(/<!--.*?-->/g, '').replace(/>\s+</g, '><');
+    const tri = document.querySelector('#shList .ahm-tri'),
+      input = tri.querySelector('input'),
+      made = fields.tri({ name: input.name, value: tri.querySelector('input:checked').value, id: input.dataset.vis });
+    const onScreen = (t) => [...t.querySelectorAll('input')].map((i) => [i.name, i.value, i.checked, i.dataset.vis, i.getAttribute('aria-label'), i.parentElement.title]);
+    const field = document.querySelector('#rtQ').closest('.ex-search'),
+      classic = searchField('rtQ', document.querySelector('#rtQ').placeholder, document.querySelector('#rtQ').getAttribute('aria-label'));
+    const attrs = (el) => [...el.querySelectorAll('*')].map((n) => [n.localName, ...[...n.attributes].map((a) => a.name + '=' + a.value).filter((a) => !a.startsWith('value=')).sort()].join(' '));
+    return { tri: [onScreen(tri), onScreen(made)], triBox: [attrs(tri).length, attrs(made).length, tri.className, made.className], field: [attrs(field), attrs(classic)], fieldBox: [field.className, clean(classic).includes('type="search"')] };
+  });
+  eq(pair.tri[1], pair.tri[0]);
+  eq([pair.triBox[1], pair.triBox[3]], [pair.triBox[0], pair.triBox[2]]);
+  eq(pair.field[1], pair.field[0]);
 });

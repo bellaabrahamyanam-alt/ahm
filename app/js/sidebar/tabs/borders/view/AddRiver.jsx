@@ -1,4 +1,5 @@
 // The add panel of Rivers: find a river by name, or draw freehand, or import. the buttons call river.commands.js.
+import { SearchField } from '../../../view/SearchField.jsx';
 import { pickFile, takeFile } from '../panel.commands.js';
 import { Message } from './Message.jsx';
 import { draw, find as search, leave, retry, show, unshow } from '../river.commands.js';
@@ -39,7 +40,7 @@ export function AddRiver() {
             search();
           }}
         >
-          {searchField('shRvQ', 'River name, e.g. Araks', 'River name', { required: true })}
+          <SearchField id="shRvQ" placeholder="River name, e.g. Araks" label="River name" required />
           <button type="submit" class="btn btn-primary">
             Find
           </button>

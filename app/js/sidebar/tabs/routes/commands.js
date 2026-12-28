@@ -129,7 +129,6 @@ export function pickWay(pick) {
   fitWay(found().ways[found().pick]);
 }
 
-export const searchBox = (id, placeholder, label) => legacy.searchField(id, placeholder, label);
 export const openRoute = (id) => open(id, true);
 export function rowClick(id, detail) {
   if (detail > 1) return; // the second click of a double click

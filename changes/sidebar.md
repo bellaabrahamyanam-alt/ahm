@@ -5,6 +5,10 @@
 - Why: the rewrite of the whole app.
 - Verify: `node tests/js/run.js sidebar browser ui-explore`.
 - For B: `period.js` still says the footer is `footer.js` (first comments).
+## 2026-12-27 T-136: Solid visibility switch and search field (Agent A) (branch refactor/t-136-list-machine)
+- What: view/Tri.jsx and view/SearchField.jsx, with the markup of fields.tri and searchField; used by the Borders, Rivers and Routes views. A browser test pins the markup.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
 
 ## 2026-12-27 T-136: the data is loaded after the bundle has run (Agent A, load order) (branch refactor/t-136-list-machine)
 - What: ui.js starts the data load on DOMContentLoaded, after dist/ui.js; the code for data that arrived first is deleted from both bridges. docs/16-rewrite-board.md added. A browser test pins the order.

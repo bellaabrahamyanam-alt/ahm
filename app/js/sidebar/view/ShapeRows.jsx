@@ -1,5 +1,6 @@
 // The rows of the Borders and Rivers lists. shapes.js gives ready values; props.on says what a row does.
 // The open row carries its card; while its form is open, it carries the form node instead.
+import { Tri } from './Tri.jsx';
 import { For } from 'solid-js';
 import { list } from './listModel.js';
 import { ShapeCard } from './ShapeCard.jsx';
@@ -30,7 +31,7 @@ export function ShapeRows(props) {
                 </span>
               </div>
               <span class="ahm-trihost" data-tri>
-                {fields.tri({ name: 'vis-' + row.id, value: row.visible, id: row.id })}
+                <Tri name={'vis-' + row.id} value={row.visible} id={row.id} />
               </span>
               <svg class="mr-i bd-chev" aria-hidden="true">
                 <use href="#mr-chev" />

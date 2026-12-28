@@ -72,7 +72,7 @@ function row(s, open, hidden, onLayer, may) {
     name: shapeName(s, l),
     sub: [type.label, !open && !s.twoway ? 'one way' : '', km, ends, shapeWhen(s)].filter(Boolean).join(' · '),
     color: s.color,
-    tri: () => fields.tri({ name: 'vis-' + s.id, value: hidden.has(s.id) ? 'hide' : 'show', id: s.id }),
+    visible: hidden.has(s.id) ? 'hide' : 'show',
     open,
     cards: open ? [card(s, l, onLayer, may)] : [],
   };
@@ -193,7 +193,6 @@ export const legacy = {
   },
   toast: (m) => dialogs.toast(m, 'error'),
   /** The shared search field: it must stay in the page, its text filters the map too. */
-  searchField: (id, placeholder, label) => searchField(id, placeholder, label),
   restart: () => location.reload(),
   /** Calls through the published name, as before: the browser tests put their own reload there. */
   published: { reload: () => window.rtReload() },
