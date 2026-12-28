@@ -16,6 +16,7 @@ import { Foot, showFoot } from './sidebar/tabs/borders/view/Foot.jsx';
 import { showFind } from './sidebar/tabs/borders/view/AddRiver.jsx';
 import { RiverStates, showStates } from './sidebar/tabs/borders/view/RiverStates.jsx';
 import { RiverSelect } from './sidebar/tabs/borders/view/RiverSelect.jsx';
+import { attachResizers } from './sidebar/shell/view/dom/resize.js';
 import { bridgeFooter } from './sidebar/footer/bridge.js';
 import { Footer } from './sidebar/footer/view/Footer.jsx';
 import { bridge } from './sidebar/tabs/routes/bridge.js';
@@ -74,3 +75,4 @@ bridgeBorders(
   }
 );
 bridgeFooter((host) => render(() => <Footer />, host));
+attachResizers();

@@ -751,3 +751,21 @@ test('footer: positions on the data span and the bars of the histogram', async (
   eq([false, true, true, false], bars.map((b) => b.on), 'the bars the period touches');
   eq([true, true, false, false], barsOf([1, 1, 1, 1], [0, 400], 0, 200, true).map((b) => b.on), 'up to the moment');
 });
+
+test('shell: limits and keyboard steps of the panel and the details dock', async () => {
+  const { panelSize, panelStep, dockSize, dockStep } = await import('../../app/js/sidebar/shell/logic/size.mjs');
+  eq(280, panelSize(10, { phone: false, width: 1280 }));
+  eq(720, panelSize(5000, { phone: false, width: 1280 }));
+  eq(560, panelSize(700, { phone: false, width: 800 }), 'the map keeps 240 px');
+  eq(25, panelSize(1, { phone: true, width: 400 }));
+  eq(85, panelSize(99, { phone: true, width: 400 }));
+  eq(20, panelStep('ArrowRight', false));
+  eq(-20, panelStep('ArrowDown', false));
+  eq(3, panelStep('ArrowUp', true));
+  eq(0, panelStep('a', true));
+  eq(120, dockSize(10, 600));
+  eq(480, dockSize(900, 600), '120 px of the list stay');
+  eq(160, dockSize(900, 200));
+  eq(-24, dockStep('ArrowDown'));
+  eq(0, dockStep('ArrowLeft'));
+});

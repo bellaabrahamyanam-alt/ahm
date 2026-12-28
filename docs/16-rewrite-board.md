@@ -31,9 +31,9 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 **Claimed** (only C edits these): `app/js/sidebar/{actions,admin,layout,shell,footer,dialogs,ui,type-icons,legacy}.js`, their regions of `app/index.html` and their CSS; `app/js/map/**`, `app/js/core/**` (move to modules only after A has fixed the load order); `tests/js/lib/**`; `docs/**`; CI and PR #107.
 
-**Done**: footer (`sidebar/footer/`, `footer.js` deleted).
+**Done**: footer (`sidebar/footer/`, `footer.js` deleted); panel and dock resizers (`sidebar/shell/`).
 
-**Next**: shell, `layout.js`; then `actions.js`; then admin. `dialogs.js` waits: deleting it needs `tools/domains.json` (TODO.md, Needs you).
+**Next**: rail and tabs (`shell.js`, rest of `layout.js`); then `actions.js`; then admin. `dialogs.js` waits: deleting it needs `tools/domains.json` (TODO.md, Needs you).
 
 **For B** (your request): yes, move the Explore parts of `actions.js` you list to `tabs/explore/` and delete them there; say on your section when pushed. C keeps directions and notes, and will not edit `actions.js` until then.
 

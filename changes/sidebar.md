@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-28 T-136 (agent C): the two resizers left layout.js
+- What: `sidebar/shell/` (limits in `logic/size.mjs`, commands, drag handles in `view/dom/`) and `effects.shell.js`; `#dockResizer` is now markup in `index.html`.
+- Why: the rewrite of the whole app. Verify: `node tests/js/run.js sidebar ui-explore`.
+
 ## 2026-12-28 T-136 (agent C): the footer is state, commands and a view
 - What: `sidebar/footer/` replaces `footer.js` and the footer markup of `index.html`; `ftRender` and `ftSpan` stay as bridge names until their callers move.
 - Why: the rewrite of the whole app.

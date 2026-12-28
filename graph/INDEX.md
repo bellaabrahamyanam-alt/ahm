@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1656 | `app/js/sidebar/fields.js` (676) |
-| sidebar | 40 | 5735 | `app/js/sidebar/places.js` (668) |
+| sidebar | 43 | 5741 | `app/js/sidebar/places.js` (668) |
 | map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -23,6 +23,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 - `dev/save-handler.js` has 1250 lines (limit 600); owner: data
 - `service/store.php` has 2074 lines (limit 600); owner: data
 - `card` is defined in app/js/sidebar/tabs/borders/legacy.js, app/js/sidebar/tabs/routes/legacy.js
+- `current` is defined in app/js/sidebar/shell/commands.js, app/js/sidebar/tabs/routes/commands.js
 - `fields` is defined in app/js/sidebar/fields.js, app/js/sidebar/tabs/routes/commands.js
 - `label` is defined in app/js/core/data.js, app/js/sidebar/footer/legacy.js
 - `lang` is defined in app/js/sidebar/tabs/borders/legacy.js, app/js/sidebar/tabs/routes/legacy.js
@@ -41,7 +42,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 - data -> sidebar: 11 names (MAX_RADIUS_M, body, certainty +8)
 - map -> core: 3 names (places, route, shapes)
 - map -> data: 4 names (ovDelete, ovSave, path +1)
-- map -> sidebar: 16 names (body, certainty, current +13)
+- map -> sidebar: 16 names (body, certainty, focusPlace +13)
 - sidebar -> core: 86 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +83)
 - sidebar -> data: 4 names (layerIds, layerSave, path +1)
 - sidebar -> map: 4 names (drawShape, hideMenu, locate +1)
@@ -49,7 +50,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 ## Where to look (by file name)
 
-- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +42
+- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +45
 - map: app/js/map/map.js, app/js/map/overlays.js, app/js/map/shapes.js +2
 - layer: app/js/core/layer-rules.js, app/js/sidebar/layers.js
 - search: app/js/core/search.js, app/js/sidebar/searchfield.js, app/js/sidebar/tabs/borders/river.search.js
