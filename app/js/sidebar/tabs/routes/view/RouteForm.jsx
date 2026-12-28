@@ -1,6 +1,7 @@
-// The route form: header, fields and pinned buttons. The shared widgets (names, type, dates) come with the model.
+// The route form: header, fields and pinned buttons. The classic widgets (names, dates) come with the model.
 import { createSignal, For } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
+import { TypePills } from '../../../view/TypePills.jsx';
 import { busy, problem } from '../store.js';
 import { addName, backToMap, discardForm, saveRoute, showPlace } from '../commands.js';
 
@@ -72,8 +73,8 @@ export function RouteForm(props) {
           </div>
           <div>
             <Cap text="Type" />
-            <div data-type onChange={(e) => e.target.dataset.value !== undefined && follow(e.target.dataset.value)}>
-              {m.types()}
+            <div data-type>
+              <TypePills items={m.types} value={m.type} onPick={follow} />
             </div>
             <label class="mr-row mr-tog rt-two-way">
               <span class="mr-tile">

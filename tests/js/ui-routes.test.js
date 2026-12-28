@@ -667,3 +667,35 @@ scenario('ui-routes browser: a real double click on a closed route row opens it 
   await pg.click('#rtList li.rt-open .rt-name');
   eq(null, await pg.evaluate(() => rts.open), 'the next single click works as before');
 });
+
+/* global fields, ROUTE_TYPE_LIST, SHAPE_TYPES */
+scenario('ui-routes browser: the type pills of the form are those of the shared classic control, also from the "+N" menu', async (pg) => {
+  await pg.click('#rtList li .rt-ht');
+  await pg.click('#rtList li.rt-open [data-rtact="edit"]');
+  await pg.waitForSelector('#rtForm .ahm-pill');
+  const pair = await pg.evaluate(() => {
+    const el = document.querySelector('#rtForm [data-type] .ahm-pills'),
+      made = fields.typePills(ROUTE_TYPE_LIST.map((t) => ({ code: t, name: SHAPE_TYPES[t].label })), el.dataset.value);
+    const of = (root) => ({
+      value: root.dataset.value,
+      pills: [...root.querySelectorAll('.ahm-pill')].map((b) => [b.dataset.code, b.textContent.trim(), b.title, b.getAttribute('aria-pressed'), b.classList.contains('btn-primary')]),
+      menu: [...root.querySelectorAll('[data-menu] li')].map((li) => [li.querySelector('input').value, li.textContent.trim()]),
+    });
+    return { on: of(el), made: of(made), fits: el.querySelector('[data-pills]').scrollWidth <= el.clientWidth + 1 };
+  });
+  eq(pair.made, pair.on);
+  ok(pair.fits, 'what does not fit is in the menu');
+  const value = () => pg.getAttribute('#rtForm [data-type] .ahm-pills', 'data-value');
+  const other = await pg.evaluate(() => document.querySelector('#rtForm [data-type] .ahm-pill[aria-pressed="false"]:not([hidden])').dataset.code);
+  await pg.click(`#rtForm [data-type] .ahm-pill[data-code="${other}"]`);
+  eq(other, await value());
+  if (await pg.locator('#rtForm [data-type] .ahm-more').isVisible()) {
+    await pg.click('#rtForm [data-type] .ahm-more summary');
+    const li = pg.locator('#rtForm [data-type] [data-menu] li:visible input').first(),
+      code = await li.getAttribute('value');
+    await li.check();
+    eq(code, await value());
+    eq(true, await pg.locator(`#rtForm [data-type] .ahm-pill[data-code="${code}"]`).isVisible(), 'the chosen type gets a place in the row');
+    eq(false, await pg.locator('#rtForm [data-type] .ahm-more').evaluate((d) => d.open));
+  }
+});

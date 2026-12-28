@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: Solid type pills in the Routes form (Agent A) (branch refactor/t-136-list-machine)
+- What: view/TypePills.jsx replaces fields.typePills in the Routes form; the width measurement stays fields.fit. A browser test pins markup and choosing, also from the +N menu.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-28 T-136 (agent C): the shell is Solid; shell.js is gone
 - What: header buttons, tab strip, rail and the phone Time button are views of one state in `sidebar/shell/`; `tab()` in `layout.js` still shows the panels and calls `shellSync`.
 - Why: the rewrite of the whole app. Verify: `node tests/js/run.js sidebar browser ui-explore`.

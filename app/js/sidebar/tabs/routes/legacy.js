@@ -79,18 +79,8 @@ function row(s, open, hidden, onLayer, may) {
 }
 
 /** The pills of the route types, each with the mark of its colour. */
-function typePills(type) {
-  const pills = fields.typePills(
-    ROUTE_TYPE_LIST.map((t) => ({ code: t, name: SHAPE_TYPES[t].label })),
-    type
-  );
-  pills._pills.forEach((b) => {
-    const ico = kit.tpl('t-rt-typeico');
-    ico.style.setProperty('--c', shapeType(b.dataset.code).color);
-    b.prepend(ico);
-  });
-  return pills;
-}
+const typeItems = () =>
+  ROUTE_TYPE_LIST.map((code) => ({ code, name: SHAPE_TYPES[code].label, icon: '#rt-line', color: shapeType(code).color }));
 
 /** What the form of a route shows: words, flags and the builders of the shared widgets. */
 function formModel(f, pend) {
@@ -128,7 +118,8 @@ function formModel(f, pend) {
     twoway: f.id || f.prevId ? !!f.twoway : !!SHAPE_TYPES[type].twoway,
     twowayOf: (code) => !!SHAPE_TYPES[code].twoway,
     names: (host) => fields.nameList(host, languages, names),
-    types: () => typePills(type),
+    types: typeItems(),
+    type,
     from: () => fields.date(f.date_from || null),
     to: () => fields.date(f.date_to || null),
   };
