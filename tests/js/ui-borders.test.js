@@ -710,3 +710,26 @@ scenario('borders (browser): the look editor of a card is that of the shared cla
   await pg.locator('#shOp').evaluate((i) => ((i.value = '0.6'), i.dispatchEvent(new Event('input', { bubbles: true }))));
   eq('60%', await pg.locator('#shOpVal').textContent());
 });
+
+/* global lySet, layers, layerNotes, categories */
+scenario('borders (browser): the layer section of a card is that of the shared classic control', async (pg, S) => {
+  await open(pg, S);
+  await pg.evaluate(() => {
+    lySet([...layers, { id: 'layer-for-this-test', names: [{ lang: 'en', name: 'Trade' }], color: '#a12', members: [] }], layerNotes, categories);
+    shOpen(shapes.find((x) => x.type === 'kingdom').id);
+  });
+  const pair = await pg.evaluate(() => {
+    const el = document.querySelector('#shList .ahm-lysec');
+    const names = (sel) => [...el.querySelectorAll(sel)].map((n) => n.textContent.trim());
+    const items = [...el.querySelectorAll('.ex-chip')].map((c) => ({ id: c.dataset.lid, name: c.textContent.trim(), color: c.querySelector('[data-dot]').style.getPropertyValue('--c') })),
+      free = [...el.querySelectorAll('[data-addly]')].map((b) => ({ id: b.dataset.lid, name: b.textContent.trim(), color: b.querySelector('[data-dot]').style.getPropertyValue('--c') }));
+    const made = fields.layerSection(items, free, { can: true, label: names('.ex-sec')[0], onOpen() {}, onLeave() {}, onAdd() {} });
+    const shape = (root) => [...root.querySelectorAll('*')].map((n) => [n.localName, ...[...n.attributes].map((a) => a.name + '=' + a.value.replace(/\s+/g, ' ').trim()).filter((a) => a !== 'style=').sort()].join(' '));
+    return { on: shape(el), made: shape(made), free: free.length };
+  });
+  eq(pair.made, pair.on);
+  ok(pair.free > 0, 'there is a layer to add to');
+  await pg.click('#shList .ahm-addly-btn');
+  await pg.locator('#shList [data-addly]', { hasText: 'Trade' }).click();
+  await pg.waitForFunction(() => !document.querySelector('#shList .ahm-addly').open);
+});

@@ -1,5 +1,6 @@
 // The card of the open route. A new card object gives a new card: the list makes one on every change.
 // data-rtact names a button. The look controls (view/Look.jsx) are told apart by their ids.
+import { LayerSection } from '../../../view/LayerSection.jsx';
 import { Look } from '../../../view/Look.jsx';
 import { For } from 'solid-js';
 import { can } from '../../../logic/rules.mjs';
@@ -117,7 +118,9 @@ export function RouteCard(props) {
       <div>
         <Look {...card.look} />
       </div>
-      <div {...LAYER_HOST}>{card.membership()}</div>
+      <div {...LAYER_HOST}>
+        <LayerSection {...card.membership} />
+      </div>
       <div>
         <h4 class="mr-cap">Notes</h4>
         <div class="rt-notes" data-notes ref={(host) => card.fillNotes(host)} />

@@ -47,14 +47,15 @@ function card(s, l, onLayer, may) {
         label: s.label,
         disabled: !editable,
       },
-    membership: () =>
-      fields.layerSection(inside.map(item), layers.filter((ly) => !inside.includes(ly)).map(item), {
+    membership: {
+      items: inside.map(item),
+      free: layers.filter((ly) => !inside.includes(ly)).map(item),
         can: editable,
         label: 'In layers',
         onOpen: lyOpen,
         onLeave: (id) => onLayer(s, id, 'remove'),
         onAdd: (id) => onLayer(s, id, 'add'),
-      }),
+      },
     fillNotes: (host) => lyNotes(host, s, { can: may('note'), l }),
   };
 }

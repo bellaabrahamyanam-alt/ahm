@@ -48,14 +48,15 @@ function card(id) {
         label: s.label,
         disabled: !can,
       },
-    membership: () =>
-      fields.layerSection(inside.map(item), layers.filter((ly) => !inside.includes(ly)).map(item), {
+    membership: {
+      items: inside.map(item),
+      free: layers.filter((ly) => !inside.includes(ly)).map(item),
         can,
         label: 'In layers',
         onOpen: lyOpen,
         onLeave: (lid) => shLayerChange(s, lid, 'remove'),
         onAdd: (lid) => shLayerChange(s, lid, 'add'),
-      }),
+      },
     fillNotes: (host) => lyNotes(host, s, { can, l }),
   };
 }

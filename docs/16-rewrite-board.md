@@ -10,9 +10,9 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 **For C**: map and core can move now. **For B and C**: classic files still write `window.name?.()` for bundle names, because lint does not know them.
 
-**Ready to use**: `view/Tri.jsx` (`<Tri name value id only label />`, replaces `fields.tri`) and `view/SearchField.jsx` (`<SearchField id placeholder label required />`, replaces `searchField`). Same markup, so CSS and tests hold. Also `view/Look.jsx` (`<Look prefix color opacity opLabel minOpacity width label disabled />`, replaces `fields.look`); its numbers follow the sliders by themselves. The classic builders stay until no classic caller is left.
+**Ready to use**: `view/Tri.jsx` (`<Tri name value id only label />`, replaces `fields.tri`) and `view/SearchField.jsx` (`<SearchField id placeholder label required />`, replaces `searchField`). Same markup, so CSS and tests hold. Also `view/Look.jsx` (`<Look prefix color opacity opLabel minOpacity width label disabled />`, replaces `fields.look`); its numbers follow the sliders by themselves. Also `view/LayerSection.jsx` (`<LayerSection items free can label onOpen onLeave onAdd />` and `<AddToLayer free onPick />`, replaces `fields.layerSection` and `fields.addToLayer`). The classic builders stay until no classic caller is left.
 
-**Next**: the layer section as a Solid control, then one list view.
+**Next**: the type pills, name list and date fields as Solid controls, then one list view.
 
 **Needs from others**: nothing yet.
 
