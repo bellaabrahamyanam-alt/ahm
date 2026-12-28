@@ -737,3 +737,17 @@ test('list tab decisions: the drawing event, the form mode and what opens after 
   eq({ id: null, kind: 'line', geometry: 'g', type: 'river' }, formAfterDraw({ mode: 'new', kind: 'line' }, 'g', 'river'));
   eq(null, formAfterDraw({ mode: 'edit' }, 'g'));
 });
+
+test('footer: positions on the data span and the bars of the histogram', async () => {
+  const { toSec, toPos, barsOf } = await import('../../app/js/sidebar/footer/logic/footer.mjs');
+  const span = [100, 1101]; // the last second is 1100
+  eq(100, toSec(span, 0));
+  eq(1100, toSec(span, 1000));
+  eq(500, toPos(span, 600));
+  eq(0, toPos(span, -5), 'clamped');
+  eq(1000, toPos(span, 99999), 'clamped');
+  const bars = barsOf([0, 2, 4, 0], [0, 400], 150, 300, false);
+  eq([6, 50, 100, 6], bars.map((b) => b.height));
+  eq([false, true, true, false], bars.map((b) => b.on), 'the bars the period touches');
+  eq([true, true, false, false], barsOf([1, 1, 1, 1], [0, 400], 0, 200, true).map((b) => b.on), 'up to the moment');
+});

@@ -1,5 +1,11 @@
 # Change log of the sidebar domain
 
+## 2026-12-28 T-136 (agent C): the footer is state, commands and a view
+- What: `sidebar/footer/` replaces `footer.js` and the footer markup of `index.html`; `ftRender` and `ftSpan` stay as bridge names until their callers move.
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js sidebar browser ui-explore`.
+- For B: `period.js` still says the footer is `footer.js` (first comments).
+
 ## 2026-12-27 T-136: the data is loaded after the bundle has run (Agent A, load order) (branch refactor/t-136-list-machine)
 - What: ui.js starts the data load on DOMContentLoaded, after dist/ui.js; the code for data that arrived first is deleted from both bridges. docs/16-rewrite-board.md added. A browser test pins the order.
 - Why: T-136.
