@@ -41,9 +41,7 @@ Item format: `- [ ] T-NNN Title` then indented lines: `Done when:` (what can be 
   Done when: you write `Approved: <date> 1` or `2`.
   Contract: no.
 
-- [ ] T-145 Needs you: the empty scaffold `sidebar/store.js` + `index.jsx` renders one hidden element that a browser test (`browser.test.js`, `data-ahm-ui`) asserts.
-  1. delete the two files and that test; 2. keep them. Recommendation: 1 (no tab uses them). Kept for now: browser test assertions stay unchanged.
-  Done when: you write `Approved: <date> 1` or `2`.
+- [x] T-145 The empty scaffold `sidebar/store.js` + `index.jsx` and its browser test are deleted (option 1, the owner's answer in chat, 2026-12-29).
   Contract: no.
 - [ ] T-142 Decide: PR #107 (T-136) is partial
   All tests and CI pass, but `shapes.js` (176 non-empty lines) is not deleted, the size gate is not met, and "Edit" on a scrolled route card now jumps to the top (`dev` keeps the position). 1. fix the scroll, then merge and treat the rest as a new item; 2. delete `shapes.js` first, then merge; 3. close the PR. Recommendation: 1 (smallest step that keeps behaviour as on `dev`).

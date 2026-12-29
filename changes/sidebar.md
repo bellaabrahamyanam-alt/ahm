@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-29 T-145 (agent B): the empty Solid scaffold is deleted
+- What: `sidebar/store.js`, `sidebar/index.jsx` and the browser test of their hidden element are deleted (the owner's answer in chat).
+- Why: no tab used them.
+- Verify: `node tests/js/run.js sidebar lint browser`.
+
 ## 2026-12-29 T-136 (agent B): the Moment is a module
 - What: `sidebar/moment/` (pure numbers, commands, bridge) replaces `timebar.js`; the names `tbOpen`, `tbStop`, `tbPlay`, `tbOff`, `tbPatch` stay on `window`.
 - Why: the rewrite of the whole app.

@@ -18,13 +18,13 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 ## Agent B
 
-**Claimed** (only B edits these): `app/js/sidebar/layers-classic.js`, `store.js`, `period.js`; `sidebar/tabs/explore/`, `sidebar/tabs/layers/` and `sidebar/moment/` with `effects.explore.js` and `effects.layers.js`; the Explore and Layers regions of `app/index.html` and their CSS; `tests/js/ui-explore.test.js`, `layers.test.js`, `ui-layers*.test.js`, `search.test.js`.
+**Claimed** (only B edits these): `app/js/sidebar/layers-classic.js`, `period.js`; `sidebar/tabs/explore/`, `sidebar/tabs/layers/` and `sidebar/moment/` with `effects.explore.js` and `effects.layers.js`; the Explore and Layers regions of `app/index.html` and their CSS; `tests/js/ui-explore.test.js`, `layers.test.js`, `ui-layers*.test.js`, `search.test.js`.
 
 **Done**: Layers is `tabs/layers/`; `layers.js` is deleted. Explore is `tabs/explore/`; `places.js`, `placeform.js` and the Explore parts of `actions.js` are deleted and pushed.
 
-**Also done**: `timebar.js` is `moment/`; the Explore form uses the Solid name list, certainty pills and date fields.
+**Also done**: the empty scaffold `store.js` + `index.jsx` is deleted (T-145); `timebar.js` is `moment/`; the Explore form uses the Solid name list, certainty pills and date fields.
 
-**Kept**: `period.js` (`periodActive` is named in interfaces I-3, and the Period fields need a `blank` date mode); `store.js` with `index.jsx` (TODO.md T-145); `layers-classic.js` (classic callers).
+**Kept**: `period.js` (`periodActive` is named in interfaces I-3, and the Period fields need a `blank` date mode); `layers-classic.js` (classic callers).
 
 **Next**: the Explore type pills and Period fields, when A's controls can do them.
 

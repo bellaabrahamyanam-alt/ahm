@@ -1,7 +1,6 @@
 // Entry of app/dist/ui.js (tools/build.js): composes and mounts the Solid views. It runs after app.min.js.
 import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
-import { Sidebar } from './sidebar/index.jsx';
 import { Chips, Count } from './sidebar/view/ListHead.jsx';
 import { showList } from './sidebar/view/listModel.js';
 import { Intro, showIntro } from './sidebar/view/Intro.jsx';
@@ -52,7 +51,6 @@ function once(code) {
   return host.firstElementChild;
 }
 
-render(() => <Sidebar />, document.body.appendChild(document.createElement('div')));
 bridgeMoment();
 // Explore first: the other tabs and the footer read its search and Period fields
 bridgeExplore({

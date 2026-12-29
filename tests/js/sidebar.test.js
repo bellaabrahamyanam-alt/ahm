@@ -278,7 +278,7 @@ test('solid: the new sidebar and map view files keep the layers apart', () => {
   const files = Object.fromEntries(
     fs.readdirSync(dir, { recursive: true }).filter((f) => /\.(js|jsx|mjs)$/.test(f)).map((f) => [f.split(path.sep).join('/'), fs.readFileSync(path.join(dir, f), 'utf8')])
   );
-  for (const f of ['main.jsx', 'sidebar/index.jsx', 'sidebar/store.js', 'sidebar/legacy.js']) ok(files[f], f + ' exists');
+  for (const f of ['main.jsx', 'sidebar/legacy.js']) ok(files[f], f + ' exists');
   eq([], archViolations(files));
 });
 

@@ -676,13 +676,6 @@ scenario('browser: the panel reopens at its width with its logo, and Borders kee
 });
 
 
-scenario('solid: dist/ui.js renders one element, hidden, that reads the store', null, async (pg, S) => {
-  await pg.goto(S.base);
-  await pg.waitForSelector('[data-ahm-ui="explore"]', { state: 'attached' });
-  eq(1, await pg.locator('[data-ahm-ui]').count());
-  ok(!(await pg.locator('[data-ahm-ui]').isVisible()), 'no visible change');
-});
-
 // ---- the list tabs: paths without a test before T-136 ----
 /** A border, a river and a route, made through the app. */
 const seedListItems = async (pg, S) => {
