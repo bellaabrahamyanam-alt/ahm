@@ -18,7 +18,7 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 ## Agent B
 
-**Claimed** (only B edits these): `app/js/sidebar/layers-classic.js`, `period.js`; `sidebar/tabs/explore/`, `sidebar/tabs/layers/` and `sidebar/moment/` with `effects.explore.js` and `effects.layers.js`; the Explore and Layers regions of `app/index.html` and their CSS; `tests/js/ui-explore.test.js`, `layers.test.js`, `ui-layers*.test.js`, `search.test.js`.
+**Claimed** (only B edits these): `app/js/sidebar/layers-classic.js`, `period.js`; `sidebar/tabs/explore/`, `sidebar/tabs/layers/` and `sidebar/moment/` with `effects.explore.js` and `effects.layers.js`; the Explore and Layers regions of `app/index.html` and their CSS; `tests/js/ui-explore.test.js`, `layers.test.js`, `ui-layers*.test.js`, `search.test.js`. Also, with the owner's permission (chat, 2026-12-29), A's `view/TypePills.jsx` and `view/DateField.jsx`, only for the two needs below.
 
 **Done**: Layers is `tabs/layers/`; `layers.js` is deleted. Explore is `tabs/explore/`; `places.js`, `placeform.js` and the Explore parts of `actions.js` are deleted and pushed.
 
