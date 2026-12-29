@@ -10,3 +10,4 @@ export function set(setter, value) {
   setter(value);
   flush();
 }
+export const [typeList, setTypeList] = createSignal(null); // { can, line, empty, groups }

@@ -1,4 +1,4 @@
-// Sidebar administration (More tab): the dictionary of place/line/area/river types (only administrators change it). Languages and categories are tabs/more/.
+// Sidebar administration (More tab): the editor of the place/line/area/river types. The list of types, languages and categories are tabs/more/.
 // Markup is static in app/index.html (regions tab-more and tpl-more); this file clones templates, fills them and handles events.
 /** The loading / error block of a card (kit.state); kind null clears it. */
 function mrState(cardId, kind, text, retry) {
@@ -13,11 +13,7 @@ const mrCanvas = (type, px = 20) => iconCanvas(type, px, 2);
 let tyEditing = null; // the code being edited, or null = adding
 let tyGeo = "point"; // point (a place marker), line (a route), area (a border) or river
 let tyBad = false; // the last SVG could not be read: Save stays off
-const tyOpenGroups = new Set();
 const TY_GEO = { point: "place", line: "line", area: "area", river: "river" };
-const TY_GROUP = { point: "Places", line: "Routes", area: "Areas", river: "Rivers" };
-const TY_KIND = { point: "Point", line: "Line", area: "Area", river: "River" };
-const TY_SHOWN = 3; // rows of a group shown before "+ N more"
 const TY_DASH = { solid: "", dashed: "6 4", dotted: "1 4", dashdot: "8 3 1 3" };
 const typeUsage = () => {
   const n = {};
@@ -33,51 +29,6 @@ const mrShapeImg = (code) => {
   if (m) i.src = m[1];
   return i;
 };
-function renderTypes() {
-  if (typeof kit === "undefined") return;
-  mrState("more-types", null);
-  const l = $("#lang").value,
-    n = typeUsage(),
-    can = AHM_CONFIG.canTypeAdmin;
-  $("#typeList").replaceChildren(
-    ...Object.keys(TY_GEO)
-      .map((g) => {
-        const rows = types.filter((t) => t.geometry === g).sort((a, b) => typeLabel(a.code, l).localeCompare(typeLabel(b.code, l)));
-        if (!rows.length) return null;
-        const grp = kit.tpl("t-mr-tgroup"),
-          more = grp.querySelector("[data-more]"),
-          all = tyOpenGroups.has(g) || rows.length <= TY_SHOWN + 1,
-          shown = all ? rows : rows.slice(0, TY_SHOWN);
-        kit.fill(grp, { caption: TY_GROUP[g] });
-        kit.list(grp.querySelector("[data-rows]"), shown.map((t) => ({ id: t.code, t })), "t-mr-type", (li, { t }) => {
-          const name = typeLabel(t.code, l);
-          kit.fill(li, { name, kind: TY_KIND[t.geometry], count: n[t.code] || 0 });
-          li.classList.toggle("mr-on", t.code === tyEditing);
-          li.querySelector("[data-icon]").replaceChildren(t.geometry === "point" ? mrCanvas(t.code) : mrShapeImg(t.code));
-          const b = li.querySelector("[data-tyedit]");
-          b.hidden = !can;
-          b.dataset.tyedit = t.code;
-          b.title = b.ariaLabel = "Edit " + name;
-        });
-        more.hidden = rows.length <= TY_SHOWN + 1;
-        more.dataset.more = g;
-        more.textContent = all ? "Show fewer" : "+ " + (rows.length - TY_SHOWN) + " more";
-        return grp;
-      })
-      .filter(Boolean),
-  );
-  $("#tyEmpty").hidden = !!types.length;
-  $("#typeAdmin").hidden = !can;
-  $("#tyRO").hidden = can;
-  $("#tySub").textContent = !can ? "Read only" : types.length + " place, route, area and river types";
-}
-$("#typeList").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-more]");
-  if (!b) return;
-  const g = b.dataset.more;
-  tyOpenGroups.has(g) ? tyOpenGroups.delete(g) : tyOpenGroups.add(g);
-  renderTypes();
-});
 // An SVG (a file the admin chose, or a whole <svg> pasted) becomes the path and the box of the symbol.
 function tyUseSvg(text, from) {
   const r = svgToPath(text),
@@ -281,16 +232,6 @@ async function tyPost(url, body) {
   return j;
 }
 const tyShowErr = (msg) => kit.fill($("#tyErr"), { msg });
-$("#typeList").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-tyedit]");
-  if (!b) return;
-  const t = types.find((x) => x.code === b.dataset.tyedit);
-  tyOpenEditor(t, t.geometry);
-});
-$("#typeAdmin").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-tynew]");
-  if (b) tyOpenEditor(null, b.dataset.tynew);
-});
 $("#mr-sheet").addEventListener("click", async (e) => {
   if (!$("#tyAdd")) return; // another sheet (the overlay editor) is open
   if (e.target.closest("#tyCancel")) return tyCloseEditor();

@@ -1,5 +1,5 @@
 // The mounts of the two dictionary cards and the names classic scripts call when the data changes.
-import { renderCategories, renderLanguages } from './commands.js';
+import { renderCategories, renderLanguages, renderTypes } from './commands.js';
 
 export function bridgeMore(mounts) {
   // the body and the sub line of one fold of More: the fold itself is markup of index.html
@@ -9,6 +9,8 @@ export function bridgeMore(mounts) {
   });
   window.renderLangs = renderLanguages;
   window.renderCats = renderCategories;
+  window.renderTypes = renderTypes;
   mounts.languages(parts('more-lang', 'lgSub'));
   mounts.categories(parts('more-cat', 'catSub'));
+  mounts.types(parts('more-types', 'tySub'));
 }

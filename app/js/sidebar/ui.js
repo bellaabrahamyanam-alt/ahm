@@ -28,7 +28,7 @@ function startApp() {
       types = ty;
       setShapeTypes(types);
       AHM.map.setTypes(types);
-      renderTypes();
+      window.renderTypes?.(); // tabs/more
       setData(p, n);
       shapes = sp;
       shapesLoaded = true; // the list leaves its loading skeleton

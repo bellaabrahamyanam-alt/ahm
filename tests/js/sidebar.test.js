@@ -785,3 +785,20 @@ test('more: the sorted rows and the heading lines of the Languages and Categorie
   eq('Rename a category', d.categoryLine({ can: true, open: 'c1' }));
   eq('Read only', d.categoryLine({ can: false, open: 'c1' }));
 });
+
+test('more: the type list is grouped by geometry, sorted by name, with "+ N more" after three rows', async () => {
+  const { typeGroups, typeLine } = await import('../../app/js/sidebar/tabs/more/logic/types.mjs');
+  const types = ['e', 'b', 'd', 'a', 'c'].map((code) => ({ code, geometry: 'point' })).concat({ code: 'r', geometry: 'river' });
+  const make = (open) => typeGroups(types, { name: (c) => c.toUpperCase(), count: { a: 2 }, open, editing: 'b' });
+  const [places, rivers] = make(new Set());
+  eq(['Places', 'Rivers'], [places.caption, rivers.caption]);
+  eq(['A', 'B', 'C'], places.rows.map((r) => r.name));
+  eq('+ 2 more', places.more);
+  eq([2, 0], [places.rows[0].count, places.rows[1].count]);
+  eq([false, true], [places.rows[0].on, places.rows[1].on]);
+  eq('', rivers.more, 'a short group has no button');
+  eq(5, make(new Set(['point']))[0].rows.length);
+  eq('Show fewer', make(new Set(['point']))[0].more);
+  eq('Read only', typeLine(false, 4));
+  eq('4 place, route, area and river types', typeLine(true, 4));
+});

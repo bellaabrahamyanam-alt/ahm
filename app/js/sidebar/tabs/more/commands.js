@@ -1,5 +1,6 @@
 // The actions of the Languages and Categories cards.
 import { legacy } from './legacy.js';
+import { typesLegacy } from './types.legacy.js';
 import {
   categoryForm,
   languageForm,
@@ -8,6 +9,7 @@ import {
   setCategoryList,
   setLanguageForm,
   setLanguageList,
+  setTypeList,
 } from './store.js';
 
 export function renderLanguages() {
@@ -75,3 +77,15 @@ export async function saveCategory(host) {
     changeCategory({ message: e.message });
   }
 }
+
+const openGroups = new Set();
+export function renderTypes() {
+  set(setTypeList, typesLegacy.model(openGroups));
+}
+export function toggleGroup(geometry) {
+  openGroups.has(geometry) ? openGroups.delete(geometry) : openGroups.add(geometry);
+  renderTypes();
+}
+export const addType = (geometry) => typesLegacy.add(geometry);
+export const editType = (code) => typesLegacy.edit(code);
+export const typeIcon = (row) => typesLegacy.icon(row);

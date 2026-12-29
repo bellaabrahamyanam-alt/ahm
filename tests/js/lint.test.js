@@ -16,7 +16,7 @@ function eslint() {
   return null;
 }
 // published on window by app/js/sidebar/tabs/routes/bridge.js (in dist/ui.js)
-const PUBLISHED = ['renderLangs', 'renderCats', 'shellSync', 'ftRender', 'ftSpan', 'rvMode', 'rvResetFoot', 'rvListState', 'rvRenderAdd', 'rvRenderFind', 'rvRenderDraw', 'rvRestartDraw', 'rvDrawSync', 'shRiverFind', 'shRiverShow', 'shRiverPaint', 'shRiverCut', 'shRiverLeg', 'rts', 'rtOpen', 'rtStartDraw', 'rtKeys', 'rtRenderView', 'rtRenderList', 'rtVisible', 'rtCancelDraw', 'rtFail',
+const PUBLISHED = ['renderTypes', 'renderLangs', 'renderCats', 'shellSync', 'ftRender', 'ftSpan', 'rvMode', 'rvResetFoot', 'rvListState', 'rvRenderAdd', 'rvRenderFind', 'rvRenderDraw', 'rvRestartDraw', 'rvDrawSync', 'shRiverFind', 'shRiverShow', 'shRiverPaint', 'shRiverCut', 'shRiverLeg', 'rts', 'rtOpen', 'rtStartDraw', 'rtKeys', 'rtRenderView', 'rtRenderList', 'rtVisible', 'rtCancelDraw', 'rtFail',
   // tabs/explore/bridge.js
   'update', 'show', 'closeDetail', 'setData', 'fillLangs', 'fillTypes', 'pickPoint', 'newPlace', 'editPlace', 'exNoteForm', 'openDlg', 'searchOptions', 'svgToPath', 'CERT_LABELS', 'LANG_HINT', 'radiusText', 'exChip', 'exSqMark', 'evidenceRead', 'evidenceAddSource'];
 const BROWSER = ['CSS', 'MutationObserver', 'XMLHttpRequest', 'window', 'document', 'location', 'history', 'fetch', 'localStorage', 'matchMedia', 'navigator', 'console', 'setTimeout', 'clearTimeout',
