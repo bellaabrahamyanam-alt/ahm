@@ -3,7 +3,7 @@ const { load, UI_STANDINS } = require('./lib/ctx');
 const L = (id, name, ...m) => ({ id, names: [{ lang: 'en', name }], descriptions: [], category: null, color: null, date_from: null, date_to: null, members: m.map((x) => ({ place: x })) });
 
 function page(layers = [L('A', 'Alpha', 'p1', 'p2'), L('B', 'Beta', 'p2')], cats = []) {
-  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'placeform.js', 'layers-classic.js'], UI_STANDINS);
+  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'layers-classic.js'], UI_STANDINS);
   p.X('places = __0', [{ id: 'p1', type: 'city', names: [{ lang: 'en', name: 'One' }] }, { id: 'p2', type: 'city', names: [{ lang: 'en', name: 'Two' }] }, { id: 'p3', type: 'city', names: [{ lang: 'en', name: 'Three' }] }]);
   p.X('lySet(__0, [], __1)', layers, cats);
   return p;
@@ -107,149 +107,13 @@ const fs = require('fs');
 const path = require('path');
 const { JS, SAMPLE } = require('./lib/ctx');
 const srcOf = (f) => fs.readFileSync(path.join(JS, 'sidebar', f), 'utf8');
-// ui.js was split (T-035): the sidebar files in load order; together they are the old ui.js
-const UI_FILES = ['layout.js', 'places.js', 'actions.js', 'admin.js', 'ui.js'];
-const publishesSelected = () => /AHM\.state\.set\(\s*['"]selected['"]/.test(UI_FILES.map(srcOf).join('\n'));
 const publishesLayers = () => /AHM\.state\.patch\(\s*['"]layers['"]/.test(srcOf('layers-classic.js'));
 const gated = (isBuilt, name, fn) =>
   test(name, async () => {
     if (!isBuilt() && !process.env.AHM_TDD) return console.log('    (not published yet: skipped; AHM_TDD=1 runs it)');
     await fn();
   });
-const tick = () => new Promise((r) => setTimeout(r, 0));
-
-const UI_SCRIPTS = ['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'routes.js', 'search.js', 'searchfield.js', 'period.js', 'placeform.js', 'layers-classic.js'];
-/** The page with the sidebar files (the old ui.js) themselves running (it declares cur, tab, show, update ...), a map stand-in, and recorded event handlers. */
-function uiPage() {
-  const p = load(UI_SCRIPTS);
-  const doc = p.ctx.document;
-  const h = {};
-  const plain = doc.querySelector;
-  doc.querySelector = (s) => {
-    const e = plain(s);
-    e.after ||= () => {};
-    e.replaceChildren ||= () => {};
-    e.append ||= () => {};
-    if (!e.__w) {
-      e.__w = true;
-      e.addEventListener = (ev, fn) => (h[s + ':' + ev] ||= []).push(fn);
-    }
-    return e;
-  };
-  doc.addEventListener = (ev, fn) => (h['document:' + ev] ||= []).push(fn);
-  doc.activeElement = { tagName: 'BODY' };
-  p.X(`var typeIcon = () => '';
-    periodSetField = () => {}; periodBounds = () => [null, null]; // no date fields in this stand-in
-    AHM.map = { setFeatures() {}, hidePlace() {}, focusPlace() {}, focusPoint() {}, fitTo() {}, fitRoute() {}, setRoute() {}, setRouteMarkers() {}, setPick() {}, resize() {}, getZoom: () => 6, showMenu() {}, hideMenu() {}, setShapes() {}, highlightShape() {}, previewShape() {}, showPreview() {}, editPin: () => ({ getPosition() {}, setPosition() {}, remove() {} }) };`);
-  for (const f of UI_FILES) p.X(srcOf(f));
-  p.X('setData(__0, [])', SAMPLE.places);
-  p.X(`globalThis.__sel = []; globalThis.__reads = []; globalThis.__peek = AHM.state.get;
-    AHM.on('state:selected', (e) => __sel.push(e.value));
-    const __get = AHM.state.get; AHM.state.get = (k) => (__reads.push(k), __get(k));`);
-  return { p, h };
-}
-const rowClick = (h, ev, id, detail = 1) =>
-  (h['#list:' + ev] || []).forEach((fn) => fn({ detail, target: { closest: (s) => (s === 'li[data-id]' ? { dataset: { id } } : null) } }));
-const pressEsc = (h) => (h['document:keydown'] || []).forEach((fn) => fn({ key: 'Escape' }));
-const inSync = (p) => eq(p.X('cur ? cur.id : null'), p.X('__peek("selected")'), 'selected equals the open place id (or null)');
-
-gated(publishesSelected, 'sidebar publishes: a click on a place row publishes its id; a second click folds it and publishes null', async () => {
-  const { p, h } = uiPage();
-  rowClick(h, 'click', 'p1');
-  await tick();
-  eq(['p1'], p.X('__sel'));
-  inSync(p);
-  rowClick(h, 'click', 'p1');
-  await tick();
-  eq(['p1', null], p.X('__sel'));
-  inSync(p);
-});
-
-gated(publishesSelected, 'sidebar publishes: a double click (list or map) opens and selects the place', async () => {
-  const { p, h } = uiPage();
-  p.X('AHM.emit("place:click", { id: "p1" })');
-  await tick();
-  rowClick(h, 'dblclick', 'p2');
-  await tick();
-  eq(['p1', 'p2'], p.X('__sel'));
-  p.X('AHM.emit("place:dblclick", { id: "p3" })');
-  await tick();
-  eq(['p1', 'p2', 'p3'], p.X('__sel'));
-  inSync(p);
-});
-
-gated(publishesSelected, 'sidebar publishes: switching place replaces the id; an unknown id changes nothing', async () => {
-  const { p } = uiPage();
-  await p.X('show("p1")');
-  await p.X('show("p2")');
-  await p.X('show("nope")');
-  eq(['p1', 'p2'], p.X('__sel'));
-  inSync(p);
-});
-
-gated(publishesSelected, 'sidebar publishes: a map click on empty map keeps the selection', async () => {
-  const { p } = uiPage();
-  await p.X('show("p1")');
-  p.X('AHM.emit("map:click", { lon: 44, lat: 40, name: "x" })');
-  eq(['p1'], p.X('__sel'));
-  inSync(p);
-});
-
-gated(publishesSelected, 'sidebar publishes: Esc closes the place and publishes null', async () => {
-  const { p, h } = uiPage();
-  await p.X('show("p1")');
-  pressEsc(h);
-  eq(['p1', null], p.X('__sel'));
-  inSync(p);
-});
-
-gated(publishesSelected, 'sidebar publishes: switching tab keeps the place open: nothing is published', async () => {
-  const { p } = uiPage();
-  await p.X('show("p1")');
-  p.X('tab("layers")');
-  eq(['p1'], p.X('__sel'));
-  inSync(p);
-});
-
-gated(publishesSelected, 'sidebar publishes: typing in the search closes the place and publishes null', async () => {
-  const { p, h } = uiPage();
-  await p.X('show("p1")');
-  p.el('#q').value = 'zz';
-  (h['#q:input'] || []).forEach((fn) => fn({}));
-  eq(['p1', null], p.X('__sel'));
-  inSync(p);
-});
-
-gated(publishesSelected, 'sidebar publishes: a filter that hides the open place does not change the selection', async () => {
-  const { p } = uiPage();
-  await p.X('show("p1")');
-  p.el('#q').value = 'zzzz';
-  p.X('update()');
-  eq(['p1'], p.X('__sel'));
-  inSync(p);
-});
-
-gated(publishesSelected, 'sidebar publishes: editing a place selects it; Esc then publishes null', async () => {
-  const { p, h } = uiPage();
-  p.X('editPlace(places[0])');
-  eq(['p1'], p.X('__sel'));
-  inSync(p);
-  pressEsc(h);
-  eq(['p1', null], p.X('__sel'));
-  inSync(p);
-});
-
-gated(publishesSelected, 'sidebar publishes: the sidebar never reads "selected" back', async () => {
-  const { p, h } = uiPage();
-  rowClick(h, 'click', 'p1');
-  await tick();
-  await p.X('show("p2")');
-  p.X('AHM.emit("map:click", { lon: 44, lat: 40 })');
-  p.X('tab("layers")');
-  await p.X('show("p1")');
-  pressEsc(h);
-  eq(false, p.X('__reads.includes("selected")'));
-});
+// (the tests of the selected place are browser tests: ui-explore.test.js)
 
 // ---- layers: after the sets in lyState change, AHM.state.patch('layers', {}) announces it ----
 const layPage = () => {

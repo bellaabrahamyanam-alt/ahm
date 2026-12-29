@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-29 T-136 (agent B): Explore is state, commands and views
+- What: the search, filters, result list, place card, place form and "other places" are `sidebar/tabs/explore/` with `effects.explore.js`; `places.js`, `placeform.js`, their templates and the Explore parts of `actions.js` are gone. A click on a card button no longer depends on that button still being in the card when the row hears it. `tools/make-graph.js`: a module's local names are not counted as global uses.
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js data search sidebar layers ui-explore ui-notes graph lint`.
+
 ## 2026-12-28 T-136 (agent C): Languages and Categories of More are Solid
 - What: `tabs/more/` (rows and headings as pure logic, state, commands, two views); their markup and four templates left `index.html`. `renderLangs` and `renderCats` stay as bridge names. `admin.js` keeps the type editor.
 - Verify: `node tests/js/run.js sidebar ui-more browser`.

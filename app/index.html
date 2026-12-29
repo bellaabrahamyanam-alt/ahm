@@ -63,33 +63,7 @@
           <symbol id="ex-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
           <symbol id="ex-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
         </defs></svg>
-          <div class="ex-srow">
-            <div data-searchfield="q" data-placeholder="Search places, names, notes…"></div>
-            <button type="button" id="fbtn" class="ex-ib ex-fbtn" aria-expanded="false" aria-controls="fpanel" title="Filters" aria-label="Filters"><svg class="ex-i" aria-hidden="true"><use href="#ex-filter"/></svg><span id="fcount" class="ex-badge" hidden></span></button>
-          </div>
-          <div id="activeBar" class="ex-chips ex-actbar" hidden><span id="fActive"></span><span id="lyActive"></span><button type="button" class="ex-chip ex-clear" data-clear="all">Clear all</button></div>
-          <div id="fpanel" class="ex-fpanel" hidden>
-            <div class="ex-sec">Type</div>
-            <div id="typeChips" class="ex-chips"></div>
-            <div class="ex-sec">Certainty</div>
-            <div id="certChips" class="ex-chips"></div>
-            <div class="ex-sec">Language</div>
-            <div id="langFilter"></div>
-            <select id="lang" hidden aria-label="Language"></select>
-            <div class="ex-per">
-              <div class="ex-sec ex-persec">Period</div>
-              <div class="ex-pr ex-pr-from"><svg class="ex-i" aria-hidden="true"><use href="#ex-from"/></svg><div id="fFrom"></div></div>
-              <div class="ex-pr ex-pr-to"><svg class="ex-i" aria-hidden="true"><use href="#ex-to"/></svg><div id="fTo"></div></div>
-              <p class="ex-hint" title="Places with no known dates are hidden while a period is set.">Empty field = no limit.</p>
-            </div>
-            <div class="ex-sec" id="srcLabel" hidden>Source</div>
-            <div id="srcChips" class="ex-chips" hidden></div>
-          </div>
-          <div class="ex-rbar">
-            <span class="ex-cnt" id="count"></span>
-            
-            <button type="button" id="sortBtn" class="ex-ib ex-sm" title="Sort: A–Z (click for By date)" aria-label="Sort"><svg class="ex-i" aria-hidden="true"><use href="#ex-sort"/></svg></button><button type="button" id="fit" class="ex-ib ex-sm" title="Zoom the map to the results" aria-label="Zoom the map to the results"><svg class="ex-i" aria-hidden="true"><use href="#ex-fit"/></svg></button><select id="sort" hidden aria-label="Sort"><option value="name">A–Z</option><option value="date">By date</option></select>
-          </div>
+          <div id="exHead" style="display:contents"></div>
           <ul id="list"></ul>
           <div id="dock" hidden><div id="dockResizer" tabindex="0" role="separator" aria-orientation="horizontal" aria-label="Resize details" title="Drag to resize (double-click to reset)"></div><div id="detail" hidden></div><div id="lyDetail" hidden></div><div id="shDetail" hidden></div><div id="rtDetail" hidden></div></div>
           <div id="geo" aria-live="polite"></div>
@@ -392,69 +366,10 @@
     <template id="t-search"><div class="ex-search"><svg class="ex-i" aria-hidden="true"><use href="#ex-search"/></svg></div></template>
     <template id="t-ex-searchfield"><div class="field"><input type="search" autocomplete="off"><button type="button" class="clear" title="Clear" aria-label="Clear" hidden><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-x"/></svg></button></div></template>
     <template id="t-ex-tchip"><button type="button" class="ex-chip" aria-pressed="false"><span class="ex-tm" data-mark hidden></span><span data-bind="label"></span><small data-bind="count"></small></button></template>
-    <template id="t-ex-fchip"><span class="ex-chip ex-act"><span data-bind="label"></span><button type="button" class="ex-x" data-clear title="Remove this filter" aria-label="Remove this filter"><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-x"/></svg></button></span></template>
-    <template id="t-ex-pf"><div class="ex-pf">
-      <p class="ex-pin" data-pin hidden><svg class="ex-i" aria-hidden="true"><use href="#ex-locate"/></svg><span>Drag the red pin on the map to place it, or type the coordinates below.</span></p>
-      <div class="ex-sec">Names</div>
-      <div class="ex-pfnames" data-names></div>
-      <button type="button" class="btn btn-sm btn-outline ex-addname" data-act="addname"><svg class="ex-i" aria-hidden="true"><use href="#ex-plus"/></svg>Add another name</button>
-      <p class="ahm-hint">One place can have several names, even in one language. Language missing? Ask an administrator to add it (More › Languages).</p>
-      <div class="ex-sec">Type</div>
-      <div data-type></div>
-      <p class="ahm-hint">Type missing? Ask an administrator to add it (More › Types).</p>
-      <div data-when><div class="ex-sec">Began / founded</div><div data-from></div><div class="ex-sec">Ended / abandoned</div><div data-to></div></div>
-      <div data-height hidden><div class="ex-sec">Height (optional)</div><label class="ex-unit"><input type="number" data-f="height" data-value="height" min="0" max="9000" step="1" aria-label="Height in metres" /><span>metres above sea level</span></label></div>
-      <div class="ex-sec">Certainty</div>
-      <div data-cert></div>
-      <div class="ex-sec">Radius (optional)</div>
-      <label class="ex-unit"><input type="number" data-f="radius" data-value="radius" min="1" max="1000000" step="1" aria-label="Radius in metres" /><span>metres</span></label>
-      <p class="ahm-hint">A circle is drawn on the map when the place is approximate or disputed.</p>
-      <div class="ex-sec">Sources</div>
-      <div class="ex-srcs" data-srcs></div>
-      <details class="ex-newsrc" data-newsrc><summary>New source</summary>
-        <input class="input input-sm w-full" data-f="st" placeholder="Title" aria-label="Source title" />
-        <input class="input input-sm w-full" data-f="sc" placeholder="Citation (optional)" aria-label="Source citation" />
-        <input class="input input-sm w-full" data-f="su" placeholder="Link, https://… (optional)" aria-label="Source link" />
-        <button type="button" class="btn btn-sm btn-soft" data-act="addsrc"><svg class="ex-i" aria-hidden="true"><use href="#ex-plus"/></svg>Add source</button>
-      </details>
-      <div class="ex-sec">Position</div>
-      <div class="ex-pos"><label class="input input-sm"><span>lat</span><input type="number" step="any" min="-90" max="90" required data-f="lat" data-value="lat" aria-label="Latitude" /></label><label class="input input-sm"><span>lon</span><input type="number" step="any" min="-180" max="180" required data-f="lon" data-value="lon" aria-label="Longitude" /></label></div>
-      <div data-layers hidden><div class="ex-sec">Add the new place to layers</div><div class="ex-srcs" data-lylist></div><p class="ahm-hint">It stays on the main map as well.</p></div>
-    </div></template>
-    <template id="t-ex-pfsrc"><label class="ex-srcrow"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span><b data-bind="title"></b><small data-bind="sub"></small></span></label></template>
     <template id="t-ex-pflayer"><label class="ex-srcrow"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span><b data-bind="title"></b></span></label></template>
-    <template id="t-ex-pfnosrc"><p class="ahm-hint">No sources yet. Add the first one below.</p></template>
     <template id="t-ex-pferr"><p class="ex-pferr text-error" role="alert" data-pferr></p></template>
     <template id="t-ex-pm"><div class="ex-pm" role="menu"><h6 class="ex-pmt" data-bind="title"></h6><div class="ex-pml" data-list></div><p class="ex-pmh" data-bind="hint" hidden></p></div></template>
     <template id="t-ex-pmitem"><button type="button" class="btn btn-ghost ex-pmi" role="menuitem"><svg class="ex-i" aria-hidden="true"><use href="#ex-plus"/></svg><span data-bind="label"></span></button></template>
-    <template id="t-ex-geohd"><div class="ex-sec ex-geohd">Other places (OpenStreetMap)</div></template>
-    <template id="t-ex-georow"><li class="ex-row ex-geo" tabindex="0"><span class="ex-mk ex-mkb"><svg class="ex-i" aria-hidden="true"><use href="#ex-pin"/></svg></span><div class="ex-tx"><div class="ex-nm" data-bind="name"></div><div class="ex-dt" data-bind="sub"></div></div><svg class="ex-i ex-go" aria-hidden="true"><use href="#ex-right"/></svg></li></template>
-    <template id="t-ex-geobusy"><div class="ex-geobusy" role="status"><div class="skeleton ex-sk"></div><div class="skeleton ex-sk"></div><p class="ex-hint">Searching…</p></div></template>
-    <template id="t-ex-geonone"><div class="ex-emp ex-geoempty"><span class="ex-bigmk"><svg class="ex-i" aria-hidden="true"><use href="#ex-globe"/></svg></span><b>No other places found.</b><span>Check the spelling or try another name.</span></div></template>
-    <template id="t-ex-geoerr"><div class="ex-errb" role="alert"><svg class="ex-i" aria-hidden="true"><use href="#ex-warn"/></svg><span>The search service is not available right now.</span></div></template>
-    <template id="t-ex-geocredit"><p class="ex-hint ex-credit">Search: Nominatim · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p></template>
-    <template id="t-ex-geohelp"><p class="ex-hint ex-help">Press Enter to search other places. Needs 3 or more letters.</p></template>
-    <template id="t-ex-none"><li class="ex-emp"><span class="ex-bigmk"><svg class="ex-i" aria-hidden="true"><use href="#ex-search"/></svg></span><b>No places match.</b><span>Try fewer filters.</span><button type="button" class="ex-btn" data-ex="reset">Reset filters</button></li></template>
-    <template id="t-ex-row"><li class="ex-row" tabindex="0"><span class="ex-mk" data-mark></span><div class="ex-tx"><div class="ex-nm" data-bind="name"></div><div class="ex-dt" data-bind="when"></div><div class="ex-sub" data-also hidden></div><div class="ex-sub" data-hit hidden></div></div><span class="ex-nn" data-nn hidden><svg class="ex-i" aria-hidden="true"><use href="#ex-doc"/></svg><span data-bind="count"></span></span></li></template>
-    <template id="t-ex-card"><div class="ex-card" data-mode="inline">
-      <div class="ex-h" data-ex="head" role="button" tabindex="0" aria-expanded="true"><span class="ex-mk" data-mark></span><div class="ex-tx"><div class="ex-nm" data-bind="name"></div><div class="ex-dt" data-bind="when"></div></div>
-        <span class="ex-nn" data-in="inline"><svg class="ex-i" aria-hidden="true"><use href="#ex-doc"/></svg><span data-bind="count"></span></span><span class="ex-ch" data-in="inline"><svg class="ex-i ex-chev" aria-hidden="true"><use href="#ex-down"/></svg></span>
-        <button type="button" class="ex-ib" data-in="dock" data-ex="size" title="Larger panel" aria-label="Larger panel"><svg class="ex-i" aria-hidden="true"><use href="#ex-expand"/></svg></button>
-        <button type="button" class="ex-ib" data-in="full" data-ex="size" title="Smaller panel" aria-label="Smaller panel"><svg class="ex-i" aria-hidden="true"><use href="#ex-collapse"/></svg></button>
-        <button type="button" class="ex-ib" data-in="dock full" data-ex="close" title="Close" aria-label="Close"><svg class="ex-i" aria-hidden="true"><use href="#ex-x"/></svg></button></div>
-      <div class="ex-b">
-        <div class="ex-tools" data-in="inline full"><button type="button" class="ex-ib" data-ex="edit" data-can title="Edit place" aria-label="Edit place"><svg class="ex-i" aria-hidden="true"><use href="#mr-pencil"/></svg></button><button type="button" class="ex-ib" data-ex="from" title="Directions from here" aria-label="Directions from here"><svg class="ex-i" aria-hidden="true"><use href="#ex-nav"/></svg></button><button type="button" class="ex-ib" data-ex="locate" title="Show on map" aria-label="Show on map"><svg class="ex-i" aria-hidden="true"><use href="#ex-locate"/></svg></button><span class="ex-sp"></span><button type="button" class="ex-ib" data-in="inline" data-ex="size" title="Larger panel" aria-label="Larger panel"><svg class="ex-i" aria-hidden="true"><use href="#ex-fit"/></svg></button></div>
-        <div class="ex-names" data-names></div>
-        <p class="ex-hint" data-cert hidden></p><p class="ex-hint" data-srcs hidden><span>Sources:</span> <span data-srclist></span></p>
-        <div data-in="inline dock full" data-layers></div>
-        <div data-in="inline" data-routes><div class="ex-sec">Routes</div><div class="ex-chips" data-rtchips></div><p class="ex-hint" data-noroute hidden>No route passes here.</p><div class="ex-chips ex-gap"><button type="button" class="ex-dash" data-ex="findpath">Find a path from here…</button><button type="button" class="ex-dash" data-ex="startroute" data-can>Start a route here</button></div></div>
-        <div class="ex-nhead"><div class="ex-sec" data-bind="notes">Notes</div><button type="button" class="ex-more ex-xall" data-ex="expandall" aria-expanded="false" hidden><span data-bind="alllabel">Expand all</span><svg class="ex-i ex-chev" aria-hidden="true"><use href="#ex-down"/></svg></button></div>
-        <p class="ex-hint" data-scope hidden><span data-bind="scope"></span> <a href="#" data-ex="noteall">Show all notes</a></p>
-        <div class="ex-notes" data-notes></div><p class="ex-hint" data-nonotes hidden>No notes yet.</p>
-        <button type="button" class="ex-btn ex-primary" data-ex="addnote" data-can data-in="inline full"><svg class="ex-i" aria-hidden="true"><use href="#ex-plus"/></svg>Add note</button>
-        <div class="ex-lk" data-lock data-in="inline full" hidden><svg class="ex-i" aria-hidden="true"><use href="#ex-lock"/></svg><span data-lockmsg></span></div>
-      </div></div></template>
-    <template id="t-ex-name"><span class="ex-name"><span data-bind="name"></span><em data-bind="lang"></em></span></template>
     <template id="t-editcard"><div class="ahm-editcard"><div class="bd-head"><span class="mr-tile" data-icon></span><div class="bd-ht"><b class="bd-title" data-bind="title"></b><span class="bd-sub" data-bind="sub"></span></div><svg class="mr-i bd-chev" aria-hidden="true"><use href="#mr-chev"/></svg></div><div class="ahm-editcard-body" data-slot></div></div></template>
     <template id="t-sw"><label class="ahm-sw"><input type="radio"></label></template>
     <template id="t-sw-custom"><label class="ahm-sw ahm-pick" title="Custom colour"><input type="color" aria-label="Custom colour"></label></template>
@@ -470,7 +385,6 @@
     <template id="t-addly"><details class="dropdown ahm-dd ahm-addly"><summary class="ahm-addly-btn"><svg class="mr-i" aria-hidden="true"><use href="#mr-plus"/></svg>Add to a layer</summary><ul class="dropdown-content menu bg-base-200 rounded-box ahm-menu" data-menu><li data-none hidden><span class="ahm-hint">No other layers.</span></li></ul></details></template>
     <template id="t-addly-item"><li><button type="button" class="ahm-addly-item" data-addly><i class="ahm-ldot" data-dot></i><span data-bind="label"></span></button></li></template>
     <template id="t-ex-lychip"><span class="ex-chip"><button type="button" class="ex-chipb" data-ex="golayer"><i class="ex-cdot" data-dot></i><span data-bind="label"></span></button><button type="button" class="ex-x" data-can data-ex="leave" title="Take this place out of the layer (it stays on the main map)" aria-label="Take this place out of the layer"><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-x"/></svg></button></span></template>
-    <template id="t-ex-rtchip"><button type="button" class="ex-chip ex-chipb" data-ex="openroute"><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-route"/></svg><span data-bind="label"></span></button></template>
     <!-- /ahm:region tpl-explore -->
     <!-- ahm:region tpl-borders -->
     <template id="t-sqmark"><i class="ex-sq"></i></template>
@@ -520,7 +434,6 @@
     <script src="js/sidebar/searchfield.js"></script>
     <script src="js/sidebar/fields.js"></script>
     <script src="js/sidebar/period.js"></script>
-    <script src="js/sidebar/placeform.js"></script>
     <script src="js/map/typeicons.js"></script>
     <script src="js/map/map.js"></script>
     <script src="js/map/shapes.js"></script>
@@ -528,7 +441,6 @@
     <script src="js/sidebar/layers-classic.js"></script>
     <script src="js/sidebar/type-icons.js"></script>
     <script src="js/sidebar/layout.js"></script>
-    <script src="js/sidebar/places.js"></script>
     <script src="js/sidebar/timebar.js"></script>
     <script src="js/sidebar/actions.js"></script>
     <script src="js/sidebar/admin.js"></script>

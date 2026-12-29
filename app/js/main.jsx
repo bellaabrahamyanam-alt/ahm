@@ -24,6 +24,8 @@ import { LanguageLine, Languages } from './sidebar/tabs/more/view/Languages.jsx'
 import { attachResizers } from './sidebar/shell/view/dom/resize.js';
 import { bridgeFooter } from './sidebar/footer/bridge.js';
 import { Footer } from './sidebar/footer/view/Footer.jsx';
+import { bridge as bridgeExplore } from './sidebar/tabs/explore/bridge.js';
+import { Dock, GeoResults, Head, PlaceFields, PlaceList } from './sidebar/tabs/explore/index.jsx';
 import { bridge } from './sidebar/tabs/routes/bridge.js';
 import { RoutesTab } from './sidebar/tabs/routes/index.jsx';
 import { bridge as bridgeLayers } from './sidebar/tabs/layers/bridge.js';
@@ -49,6 +51,14 @@ function once(code) {
 }
 
 render(() => <Sidebar />, document.body.appendChild(document.createElement('div')));
+// Explore first: the other tabs and the footer read its search and Period fields
+bridgeExplore({
+  head: (host) => render(() => <Head />, host),
+  list: (host, loading) => render(() => <PlaceList loading={loading} />, host),
+  geo: (host) => render(() => <GeoResults />, host),
+  dock: (host) => render(() => <Dock />, host),
+  fields: (host, model) => render(() => <PlaceFields model={model} />, host),
+});
 bridge((section) => render(() => <RoutesTab />, section));
 bridgeLayers(
   (section) => render(() => <LayersTab />, section),

@@ -5,6 +5,8 @@
 const { test, ok, eq, J } = require('./lib/harness');
 const { load, UI_STANDINS } = require('./lib/ctx');
 
+const exLogic = (name) => import('../../app/js/sidebar/tabs/explore/logic/' + name + '.mjs');
+
 // ---- types dictionary (INTERFACES.md I-8) ----
 const TYPES_DICT = [
   { code: 'city', geometry: 'point', names: [{ lang: 'en', name: 'City' }, { lang: 'ru', name: 'Город' }], color: '#b3261e', style: { symbol: 'circle', size: 10 } },
@@ -13,19 +15,20 @@ const TYPES_DICT = [
   { code: 'border', geometry: 'line', names: [{ lang: 'en', name: 'Border' }], color: '#000000', style: {} },
 ];
 
-test('types: the place form offers the point types of the dictionary, sorted by name, keeps an unknown current type', () => {
-  const p = load(['config.js', 'data.js', 'placeform.js']);
+test('types: the place form offers the point types of the dictionary, sorted by name, keeps an unknown current type', async () => {
+  const { pointTypes } = await exLogic('form');
+  const p = load(['config.js', 'data.js']);
   p.X('types = __0', TYPES_DICT);
-  const codes = (cur) => J(p.X(`pfTypes("${cur}", "en").map((t) => t.code)`));
+  const codes = (cur) => pointTypes(TYPES_DICT, cur, (code) => p.X('typeLabel(__0, "en")', code)).map((t) => t.code);
   const list = codes('iron-mine');
   ok(list.includes('iron-mine') && !list.includes('border'), 'point types only');
   ok(list.indexOf('city') < list.indexOf('odd'), 'sorted by name');
   ok(codes('gone').includes('gone'), 'a type not in the dictionary stays');
 });
 
-test('types: svgToPath joins the shapes of an SVG file into one path and takes the box from the viewBox', () => {
-  const p = load(['config.js', 'data.js', 'placeform.js']);
-  const r = (svg) => J(p.X('svgToPath(__0)', svg));
+test('types: svgToPath joins the shapes of an SVG file into one path and takes the box from the viewBox', async () => {
+  const { svgToPath } = await exLogic('svg');
+  const r = (svg) => J(svgToPath(svg));
   eq({ path: 'M256 10L500 500H10z', box: 512 }, r('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M256 10L500 500H10z"/></svg>'));
   eq({ path: 'M2 3H12V9H2Z', box: 24 }, r('<svg width="24" height="24"><rect x="2" y="3" width="10" height="6"/></svg>'), 'rectangle');
   eq('M2 5A3 3 0 1 0 8 5A3 3 0 1 0 2 5Z', r('<svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="3"/></svg>').path, 'circle');
@@ -35,9 +38,9 @@ test('types: svgToPath joins the shapes of an SVG file into one path and takes t
   eq(24, r('<svg viewBox="0 0 3000 3000"><path d="M0 0L1 1"/></svg>').box, 'a box outside 8..2048 becomes 24');
 });
 
-test('types: svgToPath refuses an SVG it would draw wrong (viewBox not starting at 0 0, any transform) and says why', () => {
-  const p = load(['config.js', 'data.js', 'placeform.js']);
-  const r = (svg) => J(p.X('svgToPath(__0)', svg));
+test('types: svgToPath refuses an SVG it would draw wrong (viewBox not starting at 0 0, any transform) and says why', async () => {
+  const { svgToPath } = await exLogic('svg');
+  const r = (svg) => J(svgToPath(svg));
   eq({ path: '', box: 24, why: 'origin' }, r('<svg viewBox="-12 -12 24 24"><path d="M0 0L5 5"/></svg>'));
   eq('origin', r('<svg viewBox="0 3 24 24"><path d="M0 0L5 5"/></svg>').why);
   eq({ path: '', box: 24, why: 'transform' }, r('<svg viewBox="0 0 24 24"><g transform="scale(2)"><path d="M0 0L5 5"/></g></svg>'));

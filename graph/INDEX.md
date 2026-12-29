@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1661 | `app/js/sidebar/fields.js` (681) |
-| sidebar | 55 | 5710 | `app/js/sidebar/places.js` (666) |
+| sidebar | 60 | 5672 | `app/js/sidebar/tabs/routes/commands.js` (532) |
 | map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -18,36 +18,24 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 - `app/js/map/map.js` has 1516 lines (limit 600); owner: map
 - `app/js/sidebar/fields.js` has 681 lines (limit 600); owner: shared
-- `app/js/sidebar/places.js` has 666 lines (limit 600); owner: sidebar
 - `dev/save-handler.js` has 1250 lines (limit 600); owner: data
 - `service/store.php` has 2074 lines (limit 600); owner: data
-- `card` is defined in app/js/sidebar/tabs/borders/legacy.js, app/js/sidebar/tabs/routes/legacy.js
-- `fields` is defined in app/js/sidebar/fields.js, app/js/sidebar/tabs/routes/commands.js
-- `lang` is defined in app/js/sidebar/tabs/borders/legacy.js, app/js/sidebar/tabs/routes/legacy.js
-- `publish` is defined in app/js/sidebar/tabs/borders/commands.js, app/js/sidebar/tabs/routes/commands.js
-- `remove` is defined in app/js/sidebar/tabs/borders/card.commands.js, app/js/sidebar/tabs/routes/commands.js
-- `say` is defined in app/js/sidebar/tabs/borders/river.search.js, app/js/sidebar/tabs/routes/commands.js
-- `state` is defined in app/js/core/search.js, app/js/sidebar/tabs/borders/river.search.js
-- `view` is defined in app/js/map/map.js, app/js/sidebar/tabs/borders/river.search.js
 
 ## Cross-domain uses of top-level names (not through `AHM.*`; compare with the contract)
 
-- campaigns -> sidebar: 1 name (body)
 - core -> data: 2 names (path, save)
-- core -> sidebar: 9 names (certainty, form, item +6)
 - data -> core: 9 names (dateBounds, dateClean, dateOrderCheck +6)
-- data -> sidebar: 8 names (MAX_RADIUS_M, body, certainty +5)
-- map -> core: 4 names (label, places, route +1)
-- map -> data: 4 names (ovDelete, ovSave, path +1)
-- map -> sidebar: 15 names (body, certainty, current +12)
-- sidebar -> core: 87 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +84)
-- sidebar -> data: 7 names (layerIds, layerSave, path +4)
-- sidebar -> map: 4 names (drawShape, hideMenu, locate +1)
-- state -> sidebar: 1 name (place)
+- map -> core: 5 names (label, places, route +2)
+- map -> data: 5 names (ovDelete, ovSave, path +2)
+- map -> sidebar: 1 name (markers)
+- sidebar -> core: 88 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +85)
+- sidebar -> data: 8 names (layerIds, layerSave, path +5)
+- sidebar -> map: 5 names (drawShape, hideMenu, locate +2)
+- state -> core: 1 name (state)
 
 ## Where to look (by file name)
 
-- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +57
+- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +62
 - map: app/js/map/map.js, app/js/map/overlays.js, app/js/map/shapes.js +2
 - layer: app/js/core/layer-rules.js, app/js/sidebar/effects.layers.js, app/js/sidebar/layers-classic.js +5
 - search: app/js/core/search.js, app/js/sidebar/searchfield.js, app/js/sidebar/tabs/borders/river.search.js
@@ -57,7 +45,6 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 - type: app/js/map/typeicons.js, app/js/sidebar/type-icons.js, docs/prototype/sidebar.js
 - shape: app/js/core/shapes.js, app/js/map/shapes.js
 - route: app/js/core/routes.js, app/js/sidebar/effects.routes.js, app/js/sidebar/tabs/routes/bridge.js +3
-- place: app/js/sidebar/placeform.js, app/js/sidebar/places.js
 - overlay: app/js/map/overlays.js
 - language: language/en/common.php
 - icon: app/js/icons.js, app/js/map/typeicons.js, app/js/sidebar/type-icons.js

@@ -12,8 +12,11 @@ function initPeriod() {
 }
 /** [start, end) of the chosen period, each null when not set. "to 5th century" covers the whole 5th century. */
 function periodBounds() {
-  const a = fields.dateSafe(periodNode('from')),
-    b = fields.dateSafe(periodNode('to'));
+  // the two fields are drawn by dist/ui.js: before that there is no period
+  const [a, b] = ['from', 'to'].map((which) => {
+    const node = periodNode(which);
+    return node && fields.dateSafe(node);
+  });
   return [a ? dateBounds(a)[0] : null, b ? dateBounds(b)[1] : null];
 }
 const periodActive = () => periodBounds().some((v) => v !== null);
