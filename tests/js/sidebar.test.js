@@ -61,43 +61,64 @@ test('types: a type name is written by administrators, so it never reaches HTML 
 });
 
 // ---- T-040: the time bar ----
-function timePage() {
-  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js', 'timebar.js'], UI_STANDINS);
+async function timePage() {
+  const { createMoment } = await import('../../app/js/sidebar/moment/commands.js');
+  const p = load(['state.js', 'config.js', 'dates.js', 'data.js', 'layer-rules.js', 'shapes.js'], UI_STANDINS);
   const y = (n) => ({ fmt: 'y', ts: String(n).padStart(4, '0') + '-01-01T00:00:00Z', mode: 'exact', ts_to: null });
   p.X('places = __0; shapes = []', [{ id: 'a', date_from: y(100), date_to: y(300) }, { id: 'b', date_from: y(500), date_to: null }]);
   p.time = () => J(p.X("JSON.parse(JSON.stringify(AHM.state.get('time')))"));
+  p.patch = (part) => p.X("AHM.state.patch('time', __0)", part);
+  p.moment = createMoment({
+    time: p.time,
+    patch: p.patch,
+    span: () => p.X('timeSpan([...places, ...shapes])'),
+    iso: (sec) => p.X('secToIso(__0)', sec),
+    sec: (iso) => p.X('isoToSec(__0)', iso),
+    advance: (...a) => p.X('timeAdvance(__0, __1, __2, __3)', ...a),
+    later: () => 0, // the steps of play are called by the test itself
+    cancel: () => {},
+  });
   return p;
 }
 
-test('time bar: "Moment" starts in the middle of the data span, "Off" switches back and stops play', () => {
-  const p = timePage();
+test('time bar: "Moment" starts in the middle of the data span, "Off" switches back and stops play', async () => {
+  const p = await timePage();
   eq(null, p.time().at);
-  p.X('tbOpen()');
+  p.moment.open();
   eq('0300-07-03T00:00:00Z', p.time().at); // the middle of 0100-01-01 .. 0500-12-31
-  p.X('tbPlay(true)');
+  p.moment.play(true);
   eq(true, p.time().playing);
-  p.X('tbOff()');
+  p.moment.off();
   eq({ at: null, playing: false, speed: 10, undated: true }, p.time());
 });
 
-test('time bar: a step of play moves the moment by the speed and stops at the latest date', () => {
-  const p = timePage();
-  p.X("AHM.state.patch('time', { at: '0100-01-01T00:00:00Z', speed: 10 })");
-  p.X('tbTick(1000)');
+test('time bar: a step of play moves the moment by the speed and stops at the latest date', async () => {
+  const p = await timePage();
+  p.patch({ at: '0100-01-01T00:00:00Z', speed: 10 });
+  p.moment.tick(1000);
   ok(p.time().at.startsWith('0110-'), 'ten years later: ' + p.time().at);
-  p.X("AHM.state.patch('time', { at: '0500-01-01T00:00:00Z', playing: true, speed: 500 })");
-  p.X('tbTick(1000)');
+  p.patch({ at: '0500-01-01T00:00:00Z', playing: true, speed: 500 });
+  p.moment.tick(1000);
   eq(false, p.time().playing, 'at the end play stops');
   ok(p.time().at.startsWith('0500-12-31') || p.time().at.startsWith('0501-01-01'), 'and the moment stays at the end: ' + p.time().at);
-  p.X('tbOff()');
+  p.moment.off();
 });
 
-test('time bar: every change of the moment refreshes the lists and the map (update)', () => {
-  const p = timePage();
-  p.calls.length = 0;
-  p.X("AHM.state.patch('time', { at: '0200-01-01T00:00:00Z' })");
-  ok(p.calls.includes('update'), 'update() ran');
-  p.X('tbOff()');
+test('time bar: every change of the moment refreshes the lists and the map (update)', async () => {
+  const { bridge } = await import('../../app/js/sidebar/moment/bridge.js');
+  const calls = [];
+  const listeners = {};
+  const had = { AHM: global.AHM, window: global.window };
+  Object.assign(global, { AHM: { on: (name, fn) => (listeners[name] = fn), state: {} }, window: { update: () => calls.push('update') } });
+  try {
+    for (const name of ['secToIso', 'isoToSec', 'timeAdvance']) global[name] ??= () => {};
+    bridge();
+    listeners['state:time']();
+  } finally {
+    Object.assign(global, had);
+    for (const name of ['secToIso', 'isoToSec', 'timeAdvance']) delete global[name];
+  }
+  ok(calls.includes('update'), 'update() ran');
 });
 
 // ---- foundation F1: design tokens and daisyUI theme (tasks/foundation.md) ----

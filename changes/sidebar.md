@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-29 T-136 (agent B): the Moment is a module
+- What: `sidebar/moment/` (pure numbers, commands, bridge) replaces `timebar.js`; the names `tbOpen`, `tbStop`, `tbPlay`, `tbOff`, `tbPatch` stay on `window`.
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js sidebar lint browser`.
+
 ## 2026-12-29 T-136 (agent B): the place form uses the Solid name list, certainty pills and date fields
 - What: `view/NameList.jsx` and `view/TypePills.jsx` (agent A) and `view/DateField.jsx` replace the classic name cards, certainty pills and dates of the Explore place form. The type pills (image marker) and the Period fields (blank mode) stay classic.
 

@@ -27,6 +27,7 @@ import { bridgeFooter } from './sidebar/footer/bridge.js';
 import { Footer } from './sidebar/footer/view/Footer.jsx';
 import { bridge as bridgeExplore } from './sidebar/tabs/explore/bridge.js';
 import { Dock, GeoResults, Head, PlaceFields, PlaceList } from './sidebar/tabs/explore/index.jsx';
+import { bridge as bridgeMoment } from './sidebar/moment/bridge.js';
 import { bridge } from './sidebar/tabs/routes/bridge.js';
 import { RoutesTab } from './sidebar/tabs/routes/index.jsx';
 import { bridge as bridgeLayers } from './sidebar/tabs/layers/bridge.js';
@@ -52,6 +53,7 @@ function once(code) {
 }
 
 render(() => <Sidebar />, document.body.appendChild(document.createElement('div')));
+bridgeMoment();
 // Explore first: the other tabs and the footer read its search and Period fields
 bridgeExplore({
   head: (host) => render(() => <Head />, host),
