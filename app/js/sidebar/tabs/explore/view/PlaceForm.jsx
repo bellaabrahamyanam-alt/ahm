@@ -1,7 +1,8 @@
 // The place form: names, type, dates (or the height of a mountain), certainty, radius, sources and position. The type pills
-// (they carry an image marker) and the date fields are still the classic controls; they come with the model.
+// are still the classic control (they carry an image marker); it comes with the model.
 import { createSignal, For } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
+import { DateField } from '../../../view/DateField.jsx';
 import { NameList } from '../../../view/NameList.jsx';
 import { TypePills } from '../../../view/TypePills.jsx';
 import { addSource, cancelForm, focusNewName, mountForm, positionTyped, saveForm } from '../commands.js';
@@ -51,9 +52,13 @@ export function PlaceFields(props) {
       <p class="ahm-hint">Type missing? Ask an administrator to add it (More › Types).</p>
       <div data-when hidden={mountain()}>
         <div class="ex-sec">Began / founded</div>
-        <div data-from>{m.from}</div>
+        <div data-from>
+          <DateField date={m.from} />
+        </div>
         <div class="ex-sec">Ended / abandoned</div>
-        <div data-to>{m.to}</div>
+        <div data-to>
+          <DateField date={m.to} />
+        </div>
       </div>
       <div data-height hidden={!mountain()}>
         <div class="ex-sec">Height (optional)</div>

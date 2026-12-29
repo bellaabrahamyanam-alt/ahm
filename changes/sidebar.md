@@ -1,5 +1,8 @@
 # Change log of the sidebar domain
 
+## 2026-12-29 T-136 (agent B): the place form uses the Solid name list, certainty pills and date fields
+- What: `view/NameList.jsx` and `view/TypePills.jsx` (agent A) and `view/DateField.jsx` replace the classic name cards, certainty pills and dates of the Explore place form. The type pills (image marker) and the Period fields (blank mode) stay classic.
+
 ## 2026-12-29 T-136 (agent C): the Types list of More is Solid
 - What: groups and "+ N more" as pure logic (`tabs/more/logic/types.mjs`), view `view/Types.jsx`; `renderTypes` is a bridge name. The editor sheet stays in `admin.js`.
 - Why the editor waits: it is built around `fields.styleEditor` (A's file).

@@ -30,6 +30,7 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 **Needs from others**
 - From A: `view/TypePills.jsx` takes only a symbol id as `icon`; the type pills of the place form have an image marker (s064). An `item.img` (URL) would let Explore drop `fields.typePills`.
+- From A: a `blank` mode and a way to set the format from outside on `view/DateField.jsx`; the Period fields of Explore need both.
 
 ## Agent C
 

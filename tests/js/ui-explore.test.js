@@ -940,3 +940,21 @@ publishes('the sidebar never reads "selected" back', async (pg, [a, b]) => {
   await esc(pg);
   eq(false, await E(pg, () => window.__reads.includes('selected')));
 });
+
+scenario('ui-explore: the dates of the place form are sent as typed and are back in the form of the saved place', async (pg) => {
+  await E(pg, () => newPlace({ lat: 40.2, lon: 44.6, name: 'Datetown' }));
+  await pg.waitForSelector('#detail .ex-pf');
+  const year = (end) => pg.locator(`#detail [data-${end}] [data-f="y"]`);
+  for (const [end, y] of [['from', '782'], ['to', '900']]) {
+    await pg.click(`#detail [data-${end}] .ahm-modes [value="exact"]`);
+    await year(end).fill(y);
+  }
+  const save = pg.waitForRequest((r) => r.method() === 'POST' && /Datetown/.test(r.postData() || ''));
+  await pg.click('#detail [data-act=save]');
+  const { place } = JSON.parse((await save).postData());
+  eq(['exact', '0782-01-01T00:00:00Z', 'exact', '0900-01-01T00:00:00Z'], [place.date_from.mode, place.date_from.ts, place.date_to.mode, place.date_to.ts]);
+  await pg.waitForSelector('.ex-card [data-ex="edit"]', { state: 'attached' });
+  await pg.locator('.ex-card [data-ex="edit"]:visible').click();
+  await pg.waitForSelector('#detail .ex-pf');
+  eq(['782', '900'], [await year('from').inputValue(), await year('to').inputValue()]);
+});

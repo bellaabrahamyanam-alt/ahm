@@ -198,7 +198,7 @@ export const legacy = {
   },
   askDeleteNote: (row, note) => noteAsk(row, `Delete the note “${note.title}”? It is removed from this place.`),
 
-  // ---- the place form: the classic type pills and date fields ----
+  // ---- the place form: the classic type pills ----
   /**
    * The controls and values of the form for p = { names, type, date_from, date_to, height_m, lat, lon, certainty, radius_m,
    * sources } (dates are date objects or null). o.pin shows the "drag the pin" line, o.layers offers the layers.
@@ -218,8 +218,8 @@ export const legacy = {
       type,
       certainties: [{ code: '', name: 'Not stated' }, ...Object.entries(CERT_LABELS).map(([code, name]) => ({ code, name }))],
       certainty: p.certainty || '',
-      from: fields.date(p.date_from || null),
-      to: fields.date(p.date_to || null),
+      from: p.date_from || null,
+      to: p.date_to || null,
       mountain: p.type === 'mountain',
       pin: !!o.pin,
       height: p.height_m ?? '',
