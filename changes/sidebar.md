@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-29 T-136 (agent B): the place form uses the Solid name list and certainty pills
+- What: `view/NameList.jsx` and `view/TypePills.jsx` (agent A) replace the classic name cards and certainty pills of the Explore place form. The type pills (image marker) and the date fields stay classic.
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js ui-explore ui-notes browser`.
+
 ## 2026-12-27 T-136: Solid date field in the Routes form (Agent A) (branch refactor/t-136-list-machine)
 - What: view/DateField.jsx replaces fields.date in the Routes form, so that form has no classic control left. A browser test compares it with the classic field step by step.
 - Why: T-136.

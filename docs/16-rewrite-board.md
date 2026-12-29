@@ -28,7 +28,8 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 **For C**: `actions.js` is yours again (`pfLangs` moved into it, the note form uses it). `editMk` and `geoRes` in `layout.js` have no reader left. `docs/04-project-structure.md` and `AGENTS.md` line 36 still name `places.js` / `placeform.js`. I changed `tools/make-graph.js`: the local names of a module are not global uses (test in `graph.test.js`), and one line of `tools/context.json`. `ui.js` and `layout.js` still call `lyOpen`, `lyToggleMember`, `lyRenderDetail` (stubs in `layers-classic.js`); the second half of `layers-classic.js` is the layer-note part, take it over with the notes if you want.
 
-**Needs from others**: nothing.
+**Needs from others**
+- From A: `view/TypePills.jsx` takes only a symbol id as `icon`; the type pills of the place form have an image marker (s064). An `item.img` (URL) would let Explore drop `fields.typePills`.
 
 ## Agent C
 

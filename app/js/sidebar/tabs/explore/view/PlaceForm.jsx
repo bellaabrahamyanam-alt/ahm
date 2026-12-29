@@ -1,8 +1,10 @@
-// The place form: names, type, dates (or the height of a mountain), certainty, radius, sources and position. The names,
-// the pills and the date fields are the classic controls; they come with the model.
+// The place form: names, type, dates (or the height of a mountain), certainty, radius, sources and position. The type pills
+// (they carry an image marker) and the date fields are still the classic controls; they come with the model.
 import { createSignal, For } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
-import { addName, addSource, cancelForm, mountForm, positionTyped, saveForm } from '../commands.js';
+import { NameList } from '../../../view/NameList.jsx';
+import { TypePills } from '../../../view/TypePills.jsx';
+import { addSource, cancelForm, focusNewName, mountForm, positionTyped, saveForm } from '../commands.js';
 import { formError, mountain } from '../store.js';
 
 const Box = (props) => (
@@ -20,6 +22,11 @@ const NumberBox = (props) => <input type="number" data-f={props.field} data-valu
 export function PlaceFields(props) {
   const m = props.model;
   const [offered, setOffered] = createSignal({ sources: m.sources, ticked: m.ticked });
+  let names; // the name cards: names.add()
+  const oneMoreName = () => {
+    names.add();
+    focusNewName();
+  };
   const newSource = async () => {
     const next = await addSource();
     if (next) setOffered(next);
@@ -31,8 +38,10 @@ export function PlaceFields(props) {
         <span>Drag the red pin on the map to place it, or type the coordinates below.</span>
       </p>
       <div class="ex-sec">Names</div>
-      {m.names}
-      <button type="button" class="btn btn-sm btn-outline ex-addname" data-act="addname" onClick={() => addName()}>
+      <div class="ex-pfnames" data-names>
+        <NameList langs={m.langs} names={m.names} api={(a) => (names = a)} />
+      </div>
+      <button type="button" class="btn btn-sm btn-outline ex-addname" data-act="addname" onClick={oneMoreName}>
         <Icon class="ex-i" href="#ex-plus" />
         Add another name
       </button>
@@ -54,7 +63,9 @@ export function PlaceFields(props) {
         </label>
       </div>
       <div class="ex-sec">Certainty</div>
-      <div data-cert>{m.cert}</div>
+      <div data-cert>
+        <TypePills items={m.certainties} value={m.certainty} />
+      </div>
       <div class="ex-sec">Radius (optional)</div>
       <label class="ex-unit">
         <NumberBox field="radius" label="Radius in metres" start={m.radius} limits={{ min: '1', max: '1000000', step: '1' }} />

@@ -439,7 +439,7 @@ export function newPlace(at) {
   redrawViews();
   chrome();
 }
-export const addName = () => legacy.addName(formNode);
+export const focusNewName = () => legacy.focusLastName(formNode);
 export const addSource = () => legacy.addSource(formNode);
 export function cancelForm() {
   if (formType === 'new') return closeDetail();

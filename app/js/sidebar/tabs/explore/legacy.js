@@ -198,19 +198,14 @@ export const legacy = {
   },
   askDeleteNote: (row, note) => noteAsk(row, `Delete the note “${note.title}”? It is removed from this place.`),
 
-  // ---- the place form: the classic name, pill and date controls ----
+  // ---- the place form: the classic type pills and date fields ----
   /**
    * The controls and values of the form for p = { names, type, date_from, date_to, height_m, lat, lon, certainty, radius_m,
    * sources } (dates are date objects or null). o.pin shows the "drag the pin" line, o.layers offers the layers.
    */
   formModel(p, o, onType) {
     const l = pageLang(),
-      names = document.createElement('div');
-    names.className = 'ex-pfnames';
-    names.dataset.names = '';
-    fields.nameList(names, langChoices(), p.names?.length ? p.names : [{ lang: l || 'en', name: '' }]);
-    const type = fields.typePills(pointTypes(types, p.type, (code) => typeLabel(code, l)), p.type),
-      cert = fields.pills([{ code: '', name: 'Not stated' }, ...Object.entries(CERT_LABELS).map(([code, name]) => ({ code, name }))], p.certainty || '', { label: (i) => i.name });
+      type = fields.typePills(pointTypes(types, p.type, (code) => typeLabel(code, l)), p.type);
     type._pills.forEach((b) => {
       const icon = Object.assign(document.createElement('img'), { className: 'ti', alt: '', src: symbolUrl(b.dataset.code) });
       b.prepend(icon); // the colour marker of the type (s064)
@@ -218,9 +213,11 @@ export const legacy = {
     type.addEventListener('change', () => onType(type.dataset.value));
     const context = [...(lyState.open ? [lyState.open] : []), ...lyState.only];
     return {
-      names,
+      langs: langChoices(),
+      names: p.names?.length ? p.names : [{ lang: l || 'en', name: '' }],
       type,
-      cert,
+      certainties: [{ code: '', name: 'Not stated' }, ...Object.entries(CERT_LABELS).map(([code, name]) => ({ code, name }))],
+      certainty: p.certainty || '',
       from: fields.date(p.date_from || null),
       to: fields.date(p.date_to || null),
       mountain: p.type === 'mountain',
@@ -238,11 +235,7 @@ export const legacy = {
         : [],
     };
   },
-  addName(root) {
-    const list = root.querySelector('[data-names]'),
-      row = fields.nameAdd(list, list.lastElementChild?._pills.dataset.value);
-    row.querySelector('[data-value=name]').focus();
-  },
+  focusLastName: (root) => [...root.querySelectorAll('.ahm-name [data-value=name]')].at(-1)?.focus(),
   /** Reads and checks the form: every problem is shown under its own field, then one Error stops the caller. */
   readForm(root) {
     const q = (s) => root.querySelector(s),
