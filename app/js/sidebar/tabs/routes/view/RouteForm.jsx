@@ -1,6 +1,7 @@
-// The route form: header, fields and pinned buttons. The classic date widgets come with the model.
+// The route form: header, fields and pinned buttons. The model holds plain values.
 import { createSignal, For } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
+import { DateField } from '../../../view/DateField.jsx';
 import { NameList } from '../../../view/NameList.jsx';
 import { TypePills } from '../../../view/TypePills.jsx';
 import { busy, problem } from '../store.js';
@@ -97,11 +98,11 @@ export function RouteForm(props) {
           </div>
           <div>
             <Cap text="Began" />
-            <div data-from>{m.from()}</div>
+            <div data-from><DateField date={m.from} /></div>
           </div>
           <div>
             <Cap text="Ended" />
-            <div data-to>{m.to()}</div>
+            <div data-to><DateField date={m.to} /></div>
             <p class="mr-hint">{'Dates are optional. Routes with dates follow the period filter.'}</p>
           </div>
           <label class="rt-check" data-closeprev hidden={!m.closePrev}>

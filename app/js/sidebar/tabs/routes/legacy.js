@@ -121,8 +121,8 @@ function formModel(f, pend) {
     names,
     types: typeItems(),
     type,
-    from: () => fields.date(f.date_from || null),
-    to: () => fields.date(f.date_to || null),
+    from: f.date_from || null,
+    to: f.date_to || null,
   };
 }
 

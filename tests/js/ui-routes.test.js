@@ -737,3 +737,62 @@ scenario('ui-routes browser: the names of the form work as the shared classic li
   eq(count, (await names()).length);
   eq('Second name', (await names())[count - 1]);
 });
+
+/* global Event */
+scenario('ui-routes browser: the date fields of the form behave as the shared classic date field, step by step', async (pg) => {
+  await pg.click('#rtList li .rt-ht');
+  await pg.click('#rtList li.rt-open [data-rtact="edit"]');
+  await pg.waitForSelector('#rtForm [data-from] .ahm-date');
+  await pg.evaluate(() => {
+    // a classic field with the same start, next to the one of the form
+    const now = document.querySelector('#rtForm [data-from] .ahm-date'),
+      box = document.createElement('div');
+    box.id = 'classicDate';
+    box.append(fields.date(fields.dateRead(now)));
+    document.querySelector('#rtForm [data-from]').after(box);
+  });
+  const state = (sel) =>
+    pg.evaluate((s) => {
+      const el = document.querySelector(s);
+      let read;
+      try {
+        read = fields.dateRead(el, 'Began');
+      } catch (e) {
+        read = e.message;
+      }
+      return {
+        data: [el.dataset.mode, el.dataset.fmt],
+        modes: [...el.querySelectorAll('[data-modes] input')].map((i) => [i.value, i.checked, i.getAttribute('aria-label')]),
+        menu: [...el.querySelectorAll('[data-menu] li')].map((li) => li.textContent.trim() + (li.querySelector('.menu-active') ? ' *' : '')),
+        fields: [...el.querySelectorAll('[data-body] input[data-f], [data-body] select')].map((i) => [i.dataset.f, i.hidden, i.hidden ? '' : i.value]),
+        era: [...el.querySelectorAll('[data-era]')].map((i) => i.checked),
+        text: [el.querySelector('summary').textContent.trim(), el.querySelector('[data-bind="preview"]').textContent, el.querySelector('[data-bind="preview"]').classList.contains('text-error')],
+        labels: [...el.querySelectorAll('.ahm-date-g .ahm-hint:not([hidden])')].map((x) => x.textContent),
+        read,
+      };
+    }, sel);
+  const both = async (what, act) => {
+    const out = [];
+    for (const sel of ['#classicDate .ahm-date', '#rtForm [data-from] .ahm-date']) {
+      await act(pg.locator(sel), sel);
+      out.push(await state(sel));
+    }
+    eq(out[0], out[1], what);
+  };
+  await both('at the start', async () => {});
+  await both('exact', (d) => d.locator('[data-modes] input[value="exact"]').check());
+  await both('a year', (d) => d.locator('input[data-f="y"]').first().fill('1200'));
+  await both('BCE', (d) => d.locator('[data-era="BCE"]').first().check());
+  await both('another format', async (d) => {
+    await d.locator('summary').click();
+    await d.locator('[data-menu] [data-fmt="ymd"]').click();
+  });
+  await both('a month and a day', async (d) => {
+    await d.locator('select[data-f="mname"], input[data-f="m"]').locator('visible=true').first().evaluate((i) => ((i.value = '3'), i.dispatchEvent(new Event('change', { bubbles: true }))));
+    await d.locator('input[data-f="d"]').first().fill('45');
+  });
+  await both('a day that is right', (d) => d.locator('input[data-f="d"]').first().fill('5'));
+  await both('a range', (d) => d.locator('[data-modes] input[value="range"]').check());
+  await both('the end of the range', (d) => d.locator('input[data-f="y"]').nth(1).fill('100'));
+  await both('unknown again', (d) => d.locator('[data-modes] input[value="none"]').check());
+});

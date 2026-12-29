@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: Solid date field in the Routes form (Agent A) (branch refactor/t-136-list-machine)
+- What: view/DateField.jsx replaces fields.date in the Routes form, so that form has no classic control left. A browser test compares it with the classic field step by step.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-29 T-136 (agent B): Explore is state, commands and views
 - What: the search, filters, result list, place card, place form and "other places" are `sidebar/tabs/explore/` with `effects.explore.js`; `places.js`, `placeform.js`, their templates and the Explore parts of `actions.js` are gone. A click on a card button no longer depends on that button still being in the card when the row hears it. `tools/make-graph.js`: a module's local names are not counted as global uses.
 - Why: the rewrite of the whole app.
