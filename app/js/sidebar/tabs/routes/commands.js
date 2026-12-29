@@ -311,7 +311,6 @@ export const showPlace = (id) => {
   const place = legacy.place(id);
   if (place) focus(place);
 };
-export const addName = () => legacy.addName();
 
 const reverse = (route) =>
   guarded(async () => {

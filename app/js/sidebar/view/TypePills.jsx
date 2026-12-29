@@ -11,7 +11,10 @@ export function TypePills(props) {
     pills = [];
   let root, more;
   const fit = () => fields.fit(root);
-  const attach = (el) => fields.watchFit((root = el), pills);
+  const attach = (el) => {
+    props.onRoot?.(el);
+    fields.watchFit((root = el), pills);
+  };
   const pick = (code) => {
     setValue(code);
     flush();
@@ -37,7 +40,7 @@ export function TypePills(props) {
                   <use href={item.icon} />
                 </svg>
               ) : null}
-              <span data-bind="code">{item.name}</span>
+              <span data-bind="code">{item.label ?? item.name}</span>
             </button>
           )}
         </For>

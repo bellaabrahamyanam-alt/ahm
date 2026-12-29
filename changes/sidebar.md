@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: Solid name list in the Routes form (Agent A) (branch refactor/t-136-list-machine)
+- What: view/NameList.jsx replaces fields.nameList in the Routes form; the period row is still read by fields.js. A browser test pins markup, add, move, delete and period.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-27 T-136: Solid type pills in the Routes form (Agent A) (branch refactor/t-136-list-machine)
 - What: view/TypePills.jsx replaces fields.typePills in the Routes form; the width measurement stays fields.fit. A browser test pins markup and choosing, also from the +N menu.
 - Why: T-136.

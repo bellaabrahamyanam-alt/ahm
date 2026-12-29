@@ -1,9 +1,10 @@
-// The route form: header, fields and pinned buttons. The classic widgets (names, dates) come with the model.
+// The route form: header, fields and pinned buttons. The classic date widgets come with the model.
 import { createSignal, For } from 'solid-js';
 import { Icon } from '../../../view/Icon.jsx';
+import { NameList } from '../../../view/NameList.jsx';
 import { TypePills } from '../../../view/TypePills.jsx';
 import { busy, problem } from '../store.js';
-import { addName, backToMap, discardForm, saveRoute, showPlace } from '../commands.js';
+import { backToMap, discardForm, saveRoute, showPlace } from '../commands.js';
 
 const Cap = (props) => <h4 class="mr-cap">{props.text}</h4>;
 
@@ -32,7 +33,8 @@ const Step = (props) => {
 export function RouteForm(props) {
   const m = props.model;
   const [two, setTwo] = createSignal(m.twoway);
-  let chosen = false;
+  let chosen = false,
+    names; // the name list
   const follow = (type) => !chosen && setTwo(m.twowayOf(type));
   const form = (
     <form class="ahm-form" id="rtForm" novalidate>
@@ -60,12 +62,12 @@ export function RouteForm(props) {
           </div>
           <div>
             <Cap text="Names" />
-            <div class="rt-namelist" id="rtNames" ref={(host) => m.names(host)} />
+            <NameList id="rtNames" langs={m.langs} names={m.names} api={(a) => (names = a)} />
             <button
               type="button"
               class="btn btn-sm btn-outline ex-addname"
               data-rtact="addname"
-              onClick={() => addName()}
+              onClick={() => names.add()}
             >
               <Icon class="mr-i" href="#mr-plus" />
               Add another name

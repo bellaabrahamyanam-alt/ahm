@@ -699,3 +699,41 @@ scenario('ui-routes browser: the type pills of the form are those of the shared 
     eq(false, await pg.locator('#rtForm [data-type] .ahm-more').evaluate((d) => d.open));
   }
 });
+
+/* global LANGS, languages */
+scenario('ui-routes browser: the names of the form work as the shared classic list: markup, add, move up, delete, period', async (pg) => {
+  await pg.click('#rtList li .rt-ht');
+  await pg.click('#rtList li.rt-open [data-rtact="edit"]');
+  await pg.waitForSelector('#rtNames .ahm-name');
+  const shape = (sel) =>
+    pg.evaluate((s) => {
+      const el = s ? document.querySelector(s) : null;
+      const root = el || document.createElement('div');
+      if (!el) fields.nameList(root, languages, fields.readNames(document.querySelector('#rtNames')));
+      return [...root.querySelectorAll('.ahm-name')].map((r) => ({
+        lang: r.querySelector('.ahm-pills').dataset.value,
+        name: r.querySelector('[data-value="name"]').value,
+        pills: [...r.querySelectorAll('.ahm-pill')].map((b) => [b.dataset.code, b.textContent.trim(), b.title]),
+        buttons: [...r.querySelectorAll('button[data-act]')].map((b) => [b.dataset.act, b.textContent.trim(), b.title]),
+        period: r.querySelector('[data-period]').textContent.replace(/\s+/g, ' ').trim(),
+      }));
+    }, sel);
+  eq(await shape(null), await shape('#rtNames'));
+  const names = () => pg.$$eval('#rtNames .ahm-name [data-value="name"]', (all) => all.map((i) => i.value));
+  const count = (await names()).length;
+  await pg.click('#rtForm [data-rtact="addname"]');
+  await pg.locator('#rtNames .ahm-name [data-value="name"]').last().fill('Second name');
+  eq(count + 1, (await names()).length);
+  await pg.locator('#rtNames .ahm-name').last().locator('[data-act="up"]').click();
+  eq('Second name', (await names())[count - 1]);
+  const row = pg.locator('#rtNames .ahm-name').nth(count - 1);
+  await row.locator('[data-act="period"]').click();
+  eq('Done', (await row.locator('[data-act="period"]').textContent()).trim());
+  eq(true, await row.locator('[data-period-body]').isVisible());
+  await row.locator('[data-act="period"]').click();
+  eq('Set', (await row.locator('[data-act="period"]').textContent()).trim());
+  eq(false, await row.locator('[data-act="del"]').isVisible(), 'the first name cannot be removed');
+  await pg.locator('#rtNames .ahm-name').last().locator('[data-act="del"]').click();
+  eq(count, (await names()).length);
+  eq('Second name', (await names())[count - 1]);
+});

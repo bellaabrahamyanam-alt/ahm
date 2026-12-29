@@ -117,7 +117,8 @@ function formModel(f, pend) {
       : [],
     twoway: f.id || f.prevId ? !!f.twoway : !!SHAPE_TYPES[type].twoway,
     twowayOf: (code) => !!SHAPE_TYPES[code].twoway,
-    names: (host) => fields.nameList(host, languages, names),
+    langs: languages,
+    names,
     types: typeItems(),
     type,
     from: () => fields.date(f.date_from || null),
@@ -239,10 +240,6 @@ export const legacy = {
       date_to: to,
       twoway: $('#rtTwo').checked,
     };
-  },
-  addName: () => {
-    const rows = $('#rtNames').querySelectorAll('.ahm-name');
-    fields.nameAdd($('#rtNames'), rows.length ? rows[rows.length - 1]._pills.dataset.value : 'en');
   },
   closePrevious: () => !!$('#rtClosePrev')?.checked,
   dayBefore: (prev, date) => versionEndBefore(prev, date),
