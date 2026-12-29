@@ -2,11 +2,11 @@
 import { legacy } from './legacy.js';
 import { show } from './store.js';
 
-let dragging = false; // true while the footer itself writes the Period: no redraw under the hand that drags
+let ftDragging = false; // true while the footer itself writes the Period: no redraw under the hand that drags
 
 /** `force`: the hand let go, draw now. */
 export function redraw(force) {
-  if (dragging && force !== true) return;
+  if (ftDragging && force !== true) return;
   legacy.shell();
   show(legacy.model());
 }
@@ -14,11 +14,11 @@ export function redraw(force) {
 export function dragEnd(which, position) {
   const span = legacy.span();
   if (!span) return;
-  dragging = true;
+  ftDragging = true;
   try {
     legacy.setEnd(which, span, position);
   } finally {
-    setTimeout(() => (dragging = false), 0); // after the observer of the Period fields has seen the new field
+    setTimeout(() => (ftDragging = false), 0); // after the observer of the Period fields has seen the new field
   }
 }
 

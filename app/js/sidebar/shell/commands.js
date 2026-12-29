@@ -7,19 +7,19 @@ import { change, shell } from './store.js';
 /** After every change of the tab, the Period or the data. */
 export const sync = () => change(legacy.facts());
 export const pickTab = (name) => legacy.tab(name); // layout.js shows the panel of the tab and calls sync
-function collapse(closed) {
+function shellCollapse(closed) {
   change({ collapsed: closed });
   collapsePage(closed);
 }
-export const toggle = () => collapse(!shell().collapsed);
-export const open = () => collapse(false);
+export const toggle = () => shellCollapse(!shell().collapsed);
+export const open = () => shellCollapse(false);
 /** A rail icon opens the panel on its tab; the clock (no tab) opens it at the footer. */
 export function pickRail(name) {
   if (name) pickTab(name);
-  collapse(false);
+  shellCollapse(false);
 }
 export function openTime() {
-  collapse(false);
+  shellCollapse(false);
   legacy.openMoment();
 }
 
@@ -36,11 +36,11 @@ export function setPanel(v, save) {
 /** Where the pointer is, as a panel size. */
 export const dragPanel = (x, y) => setPanel(phone() ? ((innerHeight - y) / innerHeight) * 100 : x);
 /** `box`: the panel as it is now. */
-const current = (box) => (phone() ? (box.offsetHeight / innerHeight) * 100 : box.offsetWidth);
-export const keepPanel = (box) => setPanel(current(box), true);
+const panelNow = (box) => (phone() ? (box.offsetHeight / innerHeight) * 100 : box.offsetWidth);
+export const keepPanel = (box) => setPanel(panelNow(box), true);
 export function panelKeyDown(key, box) {
   const step = panelStep(key, phone());
-  if (step) setPanel(current(box) + step, true);
+  if (step) setPanel(panelNow(box) + step, true);
   return !!step;
 }
 export function resetPanel() {

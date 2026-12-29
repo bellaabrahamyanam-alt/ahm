@@ -1,7 +1,7 @@
 // What the dictionary cards of More take from the classic scripts.
 import { byName } from './logic/dictionary.mjs';
 
-const lang = () => document.getElementById('lang').value;
+const mrLang = () => document.getElementById('lang').value;
 
 export const legacy = {
   languages: () => ({
@@ -14,7 +14,7 @@ export const legacy = {
     fillLangs();
   },
   categories() {
-    const l = lang();
+    const l = mrLang();
     return {
       can: !!AHM_CONFIG.canLayerAdmin,
       rows: byName(categories, (c) => catName(c, l)).map((c) => ({
@@ -27,8 +27,8 @@ export const legacy = {
   categoryDraft(id) {
     const c = categories.find((x) => x.id === id);
     return {
-      caption: c ? 'Rename · ' + catName(c, lang()) : 'New category',
-      names: c ? c.names : [{ lang: lang() || 'en', name: '' }],
+      caption: c ? 'Rename · ' + catName(c, mrLang()) : 'New category',
+      names: c ? c.names : [{ lang: mrLang() || 'en', name: '' }],
     };
   },
   /** The shared name rows, with the cursor in the first name. */

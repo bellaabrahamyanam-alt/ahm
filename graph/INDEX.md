@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1661 | `app/js/sidebar/fields.js` (681) |
-| sidebar | 55 | 5711 | `app/js/sidebar/places.js` (666) |
+| sidebar | 55 | 5710 | `app/js/sidebar/places.js` (666) |
 | map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -22,10 +22,8 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 - `dev/save-handler.js` has 1250 lines (limit 600); owner: data
 - `service/store.php` has 2074 lines (limit 600); owner: data
 - `card` is defined in app/js/sidebar/tabs/borders/legacy.js, app/js/sidebar/tabs/routes/legacy.js
-- `current` is defined in app/js/sidebar/shell/commands.js, app/js/sidebar/tabs/routes/commands.js
 - `fields` is defined in app/js/sidebar/fields.js, app/js/sidebar/tabs/routes/commands.js
-- `label` is defined in app/js/core/data.js, app/js/sidebar/footer/legacy.js
-- `lang` is defined in app/js/sidebar/tabs/borders/legacy.js, app/js/sidebar/tabs/more/legacy.js, app/js/sidebar/tabs/routes/legacy.js
+- `lang` is defined in app/js/sidebar/tabs/borders/legacy.js, app/js/sidebar/tabs/routes/legacy.js
 - `publish` is defined in app/js/sidebar/tabs/borders/commands.js, app/js/sidebar/tabs/routes/commands.js
 - `remove` is defined in app/js/sidebar/tabs/borders/card.commands.js, app/js/sidebar/tabs/routes/commands.js
 - `say` is defined in app/js/sidebar/tabs/borders/river.search.js, app/js/sidebar/tabs/routes/commands.js
@@ -36,13 +34,13 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 - campaigns -> sidebar: 1 name (body)
 - core -> data: 2 names (path, save)
-- core -> sidebar: 12 names (certainty, form, item +9)
-- data -> core: 8 names (dateBounds, dateClean, dateOrderCheck +5)
-- data -> sidebar: 12 names (MAX_RADIUS_M, body, certainty +9)
-- map -> core: 3 names (places, route, shapes)
+- core -> sidebar: 9 names (certainty, form, item +6)
+- data -> core: 9 names (dateBounds, dateClean, dateOrderCheck +6)
+- data -> sidebar: 8 names (MAX_RADIUS_M, body, certainty +5)
+- map -> core: 4 names (label, places, route +1)
 - map -> data: 4 names (ovDelete, ovSave, path +1)
-- map -> sidebar: 16 names (body, certainty, focusPlace +13)
-- sidebar -> core: 86 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +83)
+- map -> sidebar: 15 names (body, certainty, current +12)
+- sidebar -> core: 87 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +84)
 - sidebar -> data: 7 names (layerIds, layerSave, path +4)
 - sidebar -> map: 4 names (drawShape, hideMenu, locate +1)
 - state -> sidebar: 1 name (place)

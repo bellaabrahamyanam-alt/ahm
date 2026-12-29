@@ -2,7 +2,7 @@
 import * as size from '../../commands.js';
 
 /** Drag, double-click and keys of one handle; `busy` is the body class while it is dragged. */
-function handle(grip, busy, { start, move, end, reset, key }) {
+function dragHandle(grip, busy, { start, move, end, reset, key }) {
   let on = false;
   const stop = () => {
     if (!on) return;
@@ -30,13 +30,13 @@ export function attachResizers() {
     pane = document.querySelector('.pane');
   let from = null;
   size.restore(dock, pane);
-  handle(document.getElementById('resizer'), 'resizing', {
+  dragHandle(document.getElementById('resizer'), 'resizing', {
     move: (e) => size.dragPanel(e.clientX, e.clientY),
     end: () => size.keepPanel(panel),
     reset: size.resetPanel,
     key: (k) => size.panelKeyDown(k, panel),
   });
-  handle(document.getElementById('dockResizer'), 'dock-resizing', {
+  dragHandle(document.getElementById('dockResizer'), 'dock-resizing', {
     start: (e) => (from = { y: e.clientY, h: dock.offsetHeight }),
     move: (e) => size.setDock(dock, pane, from.h + from.y - e.clientY), // dragging up makes the dock taller
     end: () => size.setDock(dock, pane, dock.offsetHeight, true),
