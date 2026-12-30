@@ -1,10 +1,11 @@
 // The top of Explore: the search, the active filters, the Filters panel and the count line with sort and fit.
 import { createEffect, createMemo, For } from 'solid-js';
+import { DateField } from '../../../view/DateField.jsx';
 import { Icon } from '../../../view/Icon.jsx';
 import { SearchField } from '../../../view/SearchField.jsx';
-import { clearChip, cycleSort, drawLangFilter, fitResults, periodChanged, queryInput, queryKey, toggleIn, togglePanel, update } from '../commands.js';
+import { clearChip, cycleSort, drawLangFilter, fitResults, queryInput, queryKey, setPeriodFormat, toggleIn, togglePanel, update } from '../commands.js';
 import { headView, panelView } from '../model.js';
-import { listed, panelOpen, sort, version } from '../store.js';
+import { listed, panelOpen, period, sort, version } from '../store.js';
 
 function Chip(props) {
   return (
@@ -18,12 +19,23 @@ function Chip(props) {
   );
 }
 
-const PeriodRow = (props) => (
-  <div class={['ex-pr', 'ex-pr-' + props.which]}>
-    <Icon class="ex-i" href={'#ex-' + props.which} />
-    <div id={props.id} onInput={() => update()} onChange={() => periodChanged(props.which)} />
-  </div>
-);
+function PeriodRow(props) {
+  let host;
+  const end = () => period()[props.which];
+  // one format for both ends; the change event tells the lists and the footer
+  const pickFormat = (fmt) => {
+    setPeriodFormat(fmt);
+    host.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  return (
+    <div class={['ex-pr', 'ex-pr-' + props.which]}>
+      <Icon class="ex-i" href={'#ex-' + props.which} />
+      <div id={props.id} ref={(el) => (host = el)} onInput={() => update()} onChange={() => update()}>
+        <For each={[end()]}>{(e) => <DateField date={e.date} fmt={period().fmt} onFmt={pickFormat} modes={['exact']} blank />}</For>
+      </div>
+    </div>
+  );
+}
 
 function Panel(props) {
   const panel = createMemo(() => (version(), panelView(listed())));

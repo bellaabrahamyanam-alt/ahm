@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-30 T-136 (agent B): the Period fields and the type pills of the place form are Solid
+- What: the Period is a state of the Explore tab drawn by `view/DateField.jsx` (agent B added the props `blank`, `modes`, `fmt`, `onFmt`); the type pills use `view/TypePills.jsx` with agent A's `item.node` marker; `period.js` only reads the two fields. `periodSetField` and `initPeriod` stay on `window` (tabs/explore/bridge.js).
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js ui-explore browser footer`.
+
 ## 2026-12-29 T-136 (agent C): Directions is pure logic, commands and a view
 - What: `tabs/more/directions*` and `view/Directions.jsx`; `rt`, `rtInfo`, `rtRes` stay classic (tests and the point card use them); `renderRoute`, `setPt` are bridge names.
 - Verify: `node tests/js/run.js sidebar ui-more`.
@@ -8,6 +13,7 @@
 - What: `sidebar/store.js`, `sidebar/index.jsx` and the browser test of their hidden element are deleted (the owner's answer in chat).
 - Why: no tab used them.
 - Verify: `node tests/js/run.js sidebar lint browser`.
+
 ## 2026-12-27 T-136: Solid controls in the Borders and Rivers form (Agent A) (branch refactor/t-136-list-machine)
 - What: the form's names, type pills and date fields are the Solid ones, rendered into the frame's body; the code that built the classic ones is deleted. A browser test pins the form and what it saves.
 - Why: T-136.

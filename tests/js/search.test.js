@@ -354,3 +354,15 @@ test('explore logic: the place form is checked field by field; a mountain has a 
   const types = [{ code: 'town', geometry: 'point' }, { code: 'border', geometry: 'line' }, { code: 'city', geometry: 'point' }];
   eq(['city', 'gone', 'town'], pointTypes(types, 'gone', (c) => c).map((t) => t.code));
 });
+
+test('explore logic: a date put into one end of the Period brings its format; an empty end keeps the chosen one', async () => {
+  const { start, withDate } = await exLogic('period');
+  eq({ fmt: 'y', from: { date: null }, to: { date: null } }, start());
+  const date = { fmt: 'c', ts: '0401-01-01T00:00:00Z', mode: 'exact', ts_to: null };
+  const a = withDate(start(), 'from', date);
+  eq(['c', date], [a.fmt, a.from.date]);
+  const b = withDate(a, 'from', null);
+  eq(['c', null], [b.fmt, b.from.date]);
+  ok(b.from !== a.from, 'a new object, so the field is drawn again');
+  ok(b.to === a.to, 'the other end is not drawn again');
+});

@@ -1,7 +1,7 @@
 /* global AHM, newPlace, pickPoint, window, localStorage, innerHeight, innerWidth, places */ // page globals, used inside pg.evaluate
 // Explore tab (tasks/explore.md): the place card (inline, dock, whole panel), the list rows and the notes of a card.
 // Real browser (Chromium via Playwright, MapLibre stubbed), like ui-more.test.js.
-/* global longNotes, Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, notes, setData, update, document, getComputedStyle, AHM_CONFIG */
+/* global longNotes, Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, notes, periodSetField, initPeriod, periodBounds, setData, update, document, getComputedStyle, AHM_CONFIG */
 const { test, ok, eq } = require('./lib/harness');
 const { start } = require('./lib/devserver');
 const fs = require('fs');
@@ -194,11 +194,7 @@ scenario('ui-explore: the place form validates every field inline, keeps the val
   await pg.waitForSelector('#detail .ex-pf');
   const f = (s) => pg.locator('#detail ' + s);
   ok((await f('.ahm-name').count()) >= 1, 'a name card per name');
-  await E(pg, () => {
-    const n = document.querySelector('#detail [data-type] .ahm-pills'); // the pill may sit in the "+N" picker at this width
-    n._set('mountain');
-    n.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+  await E(pg, () => document.querySelector('#detail [data-type] input[value="mountain"]').click()); // the pill may sit in the "+N" picker at this width
   ok(await f('[data-height]').isVisible() && !(await f('[data-when]').isVisible()), 'a mountain shows Height, hides the dates');
   await f('[data-f=height]').fill('9500');
   await f('[data-f=radius]').fill('0');
@@ -957,4 +953,57 @@ scenario('ui-explore: the dates of the place form are sent as typed and are back
   await pg.locator('.ex-card [data-ex="edit"]:visible').click();
   await pg.waitForSelector('#detail .ex-pf');
   eq(['782', '900'], [await year('from').inputValue(), await year('to').inputValue()]);
+});
+
+scenario('ui-explore: each type pill of the place form has its marker, and the picked type is marked in the row and in the picker', async (pg) => {
+  await E(pg, () => newPlace({ lat: 40.2, lon: 44.6, name: 'Pilltown' }));
+  await pg.waitForSelector('#detail .ex-pf');
+  const state = () =>
+    E(pg, () => {
+      const root = document.querySelector('#detail [data-type] .ahm-pills'),
+        pills = [...root.querySelectorAll('.ahm-pill')];
+      return {
+        value: root.dataset.value,
+        pills: pills.length,
+        marked: pills.filter((p) => p.querySelector('img.ti')?.getAttribute('src')).length,
+        pressed: pills.filter((p) => p.getAttribute('aria-pressed') === 'true').map((p) => p.dataset.code),
+        checked: [...root.querySelectorAll('input:checked')].map((i) => i.value),
+      };
+    });
+  const a = await state();
+  ok(a.pills > 1, 'several types');
+  eq(a.pills, a.marked, 'a marker on every type pill');
+  eq([['settlement'], ['settlement']], [a.pressed, a.checked]);
+  await E(pg, () => document.querySelector('#detail [data-type] input[value="mountain"]').click());
+  const b = await state();
+  eq(['mountain', ['mountain'], ['mountain']], [b.value, b.pressed, b.checked]);
+  eq(0, await pg.locator('#detail [data-cert] .ahm-pill img').count(), 'certainty pills have no marker');
+});
+
+scenario('ui-explore: the Period keeps one format: a reset keeps it, a date set by the footer brings its own and the other end keeps its value', async (pg) => {
+  await pg.click('#fbtn');
+  const fmt = () => E(pg, () => ['#fFrom', '#fTo'].map((id) => document.querySelector(id + ' .ahm-date').dataset.fmt));
+  const years = () => E(pg, () => ['#fFrom', '#fTo'].map((id) => document.querySelector(id + ' [data-f="y"]').value));
+  await pg.fill('#fTo [data-f="y"]', '900');
+  await pg.click('#fFrom .ahm-fmt summary');
+  await pg.click('#fFrom .ahm-menu [data-fmt="c"]');
+  eq(['c', 'c'], await fmt(), 'one format for both ends');
+  ok(/century/i.test(await pg.locator('#ftRange').innerText()), 'the footer shows the new format');
+  await E(pg, () => {
+    periodSetField('from', { fmt: 'y', ts: '0100-01-01T00:00:00Z', mode: 'exact', ts_to: null });
+    document.querySelector('#fFrom').dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  eq(['y', 'y'], await fmt(), 'the set date brings its format');
+  const [from, to] = await years();
+  eq('100', from);
+  ok(to !== '', 'the other end keeps its value');
+  eq(1, await pg.locator('#fFrom .ahm-modes input').count(), 'the Period is exact only');
+  await pg.click('#fFrom .ahm-fmt summary');
+  await pg.click('#fFrom .ahm-menu [data-fmt="c"]');
+  await E(pg, () => {
+    initPeriod();
+    document.querySelector('#fFrom').dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  eq(['c', 'c'], await fmt(), 'a reset keeps the format');
+  eq([null, null], await E(pg, () => periodBounds()), 'and sets no limit');
 });

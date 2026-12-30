@@ -12,11 +12,13 @@ function group(fmt, ts, label) {
 const groupsOf = (mode, fmt, ts, tsTo) =>
   mode === 'none' ? [] : mode === 'range' ? [group(fmt, ts, 'From'), group(fmt, tsTo, 'To')] : [group(fmt, ts, '')];
 
-/** The same reading as fields.dateRead: a field the format does not show counts as not typed. */
-function read(mode, fmt, groups) {
+/** The same reading as fields.dateRead: a field the format does not show counts as not typed; blank: nothing typed is no date. */
+function read(mode, fmt, groups, blank) {
   if (mode === 'none') return null;
   const F = dateFormat(fmt),
     month = F.fields.includes('m');
+  const typedIn = (g) => ['d', 'm', 'y', 'n'].some((k) => g[k] !== '' && F.fields.includes(k) && !(k === 'm' && F.monthName));
+  if (blank && !groups.some(typedIn)) return null;
   const ts = (g) => {
     const of = (key, shown) => (shown ? g[key] : undefined);
     try {
@@ -34,14 +36,33 @@ function read(mode, fmt, groups) {
   return dateClean({ fmt, mode, ts: ts(groups[0]), ts_to: mode === 'range' ? ts(groups[1]) : null }, 'Date');
 }
 
-/** props: date (null, or { fmt, ts, mode, ts_to }). */
+/** What was typed in `from`, carried into a new mode or format when it can be read. */
+function carry(from, mode, fmt, blank) {
+  let keep = null;
+  try {
+    keep = read(from.mode, from.fmt, from.groups, blank);
+  } catch (e) {
+    keep = null;
+  }
+  return { mode, fmt, groups: groupsOf(mode, fmt, keep && keep.ts, keep && keep.mode === 'range' ? keep.ts_to : null) };
+}
+
+/**
+ * props: date (null, or { fmt, ts, mode, ts_to }), modes (the offered ones; all by default), blank (only the first mode is
+ * set from the start and an empty field means no date), fmt with onFmt(fmt): the format is the caller's, a pick asks for it.
+ */
 export function DateField(props) {
   const id = ++count,
-    start = props.date;
-  const [now, setNow] = createSignal({
-    mode: start ? start.mode : 'none',
-    fmt: start ? start.fmt : 'y',
-    groups: groupsOf(start ? start.mode : 'none', start ? start.fmt : 'y', start && start.ts, start && start.ts_to),
+    start = props.date,
+    blank = !!props.blank,
+    modes = props.modes || MODES;
+  // follows a format set by the caller
+  const [now, setNow] = createSignal((last) => {
+    const fmt = props.fmt;
+    if (last) return !fmt || fmt === last.fmt ? last : carry(last, last.mode, fmt, blank);
+    const mode = start ? start.mode : blank ? modes[0] : 'none',
+      first = start ? start.fmt : fmt || 'y';
+    return { mode, fmt: first, groups: groupsOf(mode, first, start && start.ts, start && start.ts_to) };
   });
   const [typed, setTyped] = createSignal(0);
   let menu;
@@ -49,23 +70,17 @@ export function DateField(props) {
   const preview = () => {
     typed();
     try {
-      const date = read(now().mode, now().fmt, now().groups);
+      const date = read(now().mode, now().fmt, now().groups, blank);
       return { text: date ? dateText(date) : '', bad: false };
     } catch (e) {
       return { text: e.message, bad: true };
     }
   };
-  // a new mode or format keeps what was typed, when it can be read
   const rebuild = (mode, fmt) => {
-    let keep = null;
-    try {
-      keep = read(now().mode, now().fmt, now().groups);
-    } catch (e) {
-      keep = null;
-    }
-    setNow({ mode, fmt, groups: groupsOf(mode, fmt, keep && keep.ts, keep && keep.mode === 'range' ? keep.ts_to : null) });
+    setNow(carry(now(), mode, fmt, blank));
     flush();
   };
+  const pickFmt = (fmt) => (props.onFmt ? props.onFmt(fmt) : rebuild(now().mode, fmt));
   const type = (g, key, value) => {
     g[key] = value;
     setTyped((n) => n + 1);
@@ -133,9 +148,9 @@ export function DateField(props) {
   };
 
   return (
-    <div class="ahm-date" data-mode={now().mode} data-fmt={now().fmt}>
+    <div class="ahm-date" data-mode={now().mode} data-fmt={now().fmt} data-blank={blank ? '1' : undefined}>
       <div class="join ahm-seg ahm-modes" role="group" aria-label="How sure is the date" data-modes>
-        {MODES.map((mode) => (
+        {modes.map((mode) => (
           <input
             type="radio"
             class="btn btn-sm join-item"
@@ -170,7 +185,7 @@ export function DateField(props) {
                     class={{ 'menu-active': now().fmt === fmt }}
                     onClick={() => {
                       menu.open = false;
-                      rebuild(now().mode, fmt);
+                      pickFmt(fmt);
                     }}
                   >
                     <b data-bind="label">{dateFormat(fmt).label}</b>

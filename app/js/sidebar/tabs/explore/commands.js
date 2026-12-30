@@ -7,8 +7,9 @@ import { nextSize, toggleAll } from './logic/card.mjs';
 import { removeFilter } from './logic/filters.mjs';
 import { features, nextSort } from './logic/list.mjs';
 import { pointActions, pointHint } from './logic/menu.mjs';
+import { withDate } from './logic/period.mjs';
 import { cardView } from './model.js';
-import { form, setCard, setClosing, setFitted, setForm, setFormError, setGeo, setListed, setMode, setMountain, setNoteEditing, setPanelOpen, setSort, setState, setVersion, sort } from './store.js';
+import { form, setCard, setClosing, setFitted, setForm, setFormError, setGeo, setListed, setMode, setMountain, setNoteEditing, setPanelOpen, setPeriod, setSort, setState, setVersion, sort } from './store.js';
 
 let current = start; // the signal `state` follows it
 let request = 0; // the last card asked for: an older one that arrives late is dropped
@@ -82,7 +83,7 @@ export function toggleIn(which, id) {
 }
 export function reset() {
   legacy.clearSearch();
-  legacy.clearPeriod();
+  clearPeriod();
   const sets = legacy.filters();
   [sets.types, sets.certainty, sets.sources].forEach((set) => set.clear());
   legacy.clearLayerFilters();
@@ -95,7 +96,7 @@ export function clearChip(key) {
   if (rest === 'all') return reset();
   if (rest === 'time') return legacy.stopMoment();
   if (rest === 'lang') legacy.setLang('');
-  if (rest === 'period') legacy.clearPeriod();
+  if (rest === 'period') clearPeriod();
   update();
 }
 /** The language chips are a classic control: it is made again when the languages or the chosen one change. */
@@ -105,9 +106,18 @@ export function drawLangFilter(host, items, lang) {
   host.replaceChildren(node);
   node.querySelector('.ahm-more').open = open;
 }
-export function periodChanged(which) {
-  legacy.copyFormat(which);
-  update();
+/** A date (null = no limit) into one end of the Period: the footer and Reset. */
+export function setPeriodEnd(which, date) {
+  setPeriod((p) => withDate(p, which, date));
+  flush();
+}
+export function clearPeriod() {
+  setPeriodEnd('from', null);
+  setPeriodEnd('to', null);
+}
+export function setPeriodFormat(fmt) {
+  setPeriod((p) => ({ ...p, fmt }));
+  flush();
 }
 export function cycleSort() {
   setSort(nextSort(sort()));
@@ -377,12 +387,14 @@ function openForm(type, id, values, options) {
   formType = type;
   setMountain(values.type === 'mountain');
   setFormError('');
-  const model = legacy.formModel(values, options, (chosen) => {
-    setMountain(chosen === 'mountain');
-    flush();
-  });
+  const model = legacy.formModel(values, options);
   setForm({ type, id, model });
   return true;
+}
+/** The type of the form decides: a height instead of dates. */
+export function typePicked(code) {
+  setMountain(code === 'mountain');
+  flush();
 }
 /** Takes the form away, with its pins. */
 function leaveForm() {
@@ -480,11 +492,7 @@ export function openDialog(at, mount) {
   legacy.openDialog(at, (host) => {
     formNode = host;
     setMountain(false);
-    const model = legacy.formModel(blank(at), { pin: true }, (chosen) => {
-      setMountain(chosen === 'mountain');
-      flush();
-    });
-    mount(host, model);
+    mount(host, legacy.formModel(blank(at), { pin: true }));
   });
 }
 export const saveDialog = () =>

@@ -20,23 +20,23 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 ## Agent B
 
-**Claimed** (only B edits these): `app/js/sidebar/layers-classic.js`, `period.js`; `sidebar/tabs/explore/`, `sidebar/tabs/layers/` and `sidebar/moment/` with `effects.explore.js` and `effects.layers.js`; the Explore and Layers regions of `app/index.html` and their CSS; `tests/js/ui-explore.test.js`, `layers.test.js`, `ui-layers*.test.js`, `search.test.js`. Also, with the owner's permission (chat, 2026-12-29), A's `view/TypePills.jsx` and `view/DateField.jsx`, only for the two needs below.
+**Claimed** (only B edits these): `app/js/sidebar/layers-classic.js`, `period.js`; `sidebar/tabs/explore/`, `sidebar/tabs/layers/` and `sidebar/moment/` with `effects.explore.js` and `effects.layers.js`; the Explore and Layers regions of `app/index.html` and their CSS; `tests/js/ui-explore.test.js`, `layers.test.js`, `ui-layers*.test.js`, `search.test.js`.
 
 **Done**: Layers is `tabs/layers/`; `layers.js` is deleted. Explore is `tabs/explore/`; `places.js`, `placeform.js` and the Explore parts of `actions.js` are deleted and pushed.
 
-**Also done**: the empty scaffold `store.js` + `index.jsx` is deleted (T-145); `timebar.js` is `moment/`; the Explore form uses the Solid name list, certainty pills and date fields.
+**Also done**: the empty scaffold `store.js` + `index.jsx` is deleted (T-145); `timebar.js` is `moment/`; the Explore form uses the Solid name list, type and certainty pills and date fields; the Period fields are `view/DateField.jsx` on a state (`tabs/explore/logic/period.mjs`).
 
-**Kept**: `period.js` (`periodActive` is named in interfaces I-3, and the Period fields need a `blank` date mode); `layers-classic.js` (classic callers).
+**Kept**: `period.js`, now only the reading of the two fields (`periodActive` is named in interfaces I-3, and `contract.test.js`, a protected file, loads it); `layers-classic.js` (classic callers).
 
-**Next**: the Explore type pills and Period fields, when A's controls can do them.
+**Next**: nothing of my list that is not waiting on others.
 
 **For A**: `exChip`, `exSqMark`, `evidenceRead`, `evidenceAddSource` are now in `tabs/explore/shared/legacy.js` (same names on `window`).
 
 **For C**: `actions.js` is yours again (`pfLangs` moved into it, the note form uses it). `editMk` and `geoRes` in `layout.js` have no reader left. `docs/04-project-structure.md` and `AGENTS.md` line 36 still name `places.js` / `placeform.js`. I changed `tools/make-graph.js`: the local names of a module are not global uses (test in `graph.test.js`), and one line of `tools/context.json`. `ui.js` and `layout.js` still call `lyOpen`, `lyToggleMember`, `lyRenderDetail` (stubs in `layers-classic.js`); the second half of `layers-classic.js` is the layer-note part, take it over with the notes if you want.
 
-**Needs from others**
-- From A: `view/TypePills.jsx` takes only a symbol id as `icon`; the type pills of the place form have an image marker (s064). An `item.img` (URL) would let Explore drop `fields.typePills`.
-- From A: a `blank` mode and a way to set the format from outside on `view/DateField.jsx`; the Period fields of Explore need both.
+**For A** (done with the owner's permission, chat, 2026-12-29; the file is yours again): the type pills use your `item.node`, so `view/TypePills.jsx` has no change of mine. `view/DateField.jsx` takes `blank`, `modes`, and `fmt` with `onFmt(fmt)` for a format owned by the caller. Without these props both behave as before.
+
+**Needs from others**: nothing.
 
 ## Agent C
 

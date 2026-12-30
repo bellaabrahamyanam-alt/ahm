@@ -5,7 +5,7 @@ import { Icon } from '../../../view/Icon.jsx';
 import { DateField } from '../../../view/DateField.jsx';
 import { NameList } from '../../../view/NameList.jsx';
 import { TypePills } from '../../../view/TypePills.jsx';
-import { addSource, cancelForm, focusNewName, mountForm, positionTyped, saveForm } from '../commands.js';
+import { addSource, cancelForm, focusNewName, mountForm, positionTyped, saveForm, typePicked } from '../commands.js';
 import { formError, mountain } from '../store.js';
 
 const Box = (props) => (
@@ -48,7 +48,9 @@ export function PlaceFields(props) {
       </button>
       <p class="ahm-hint">One place can have several names, even in one language. Language missing? Ask an administrator to add it (More › Languages).</p>
       <div class="ex-sec">Type</div>
-      <div data-type>{m.type}</div>
+      <div data-type>
+        <TypePills items={m.types} value={m.type} onPick={typePicked} />
+      </div>
       <p class="ahm-hint">Type missing? Ask an administrator to add it (More › Types).</p>
       <div data-when hidden={mountain()}>
         <div class="ex-sec">Began / founded</div>

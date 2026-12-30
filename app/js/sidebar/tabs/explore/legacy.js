@@ -62,15 +62,8 @@ export const legacy = {
   },
   halo: (id) => lyHalo(id),
   look: (p) => timeLook(p),
-  clearPeriod: () => initPeriod(),
   stopMoment: () => tbOff(),
   clearLayerFilters: () => lyClearFilters(),
-  /** One format for both period fields: the one chosen in `which` is copied to the other. */
-  copyFormat(which) {
-    const a = periodNode(which),
-      b = periodNode(which === 'from' ? 'to' : 'from');
-    if (a && b && a.dataset.fmt !== b.dataset.fmt) fields.dateSetFmt(b, a.dataset.fmt);
-  },
   /** The language filter: the top languages as chips, the rest in the "+N" picker; it takes one language. */
   langFilter(items, chosen, picked) {
     const node = fields.langFilter(items, chosen ? [chosen] : [], 5);
@@ -198,24 +191,19 @@ export const legacy = {
   },
   askDeleteNote: (row, note) => noteAsk(row, `Delete the note “${note.title}”? It is removed from this place.`),
 
-  // ---- the place form: the classic type pills ----
+  // ---- the place form ----
   /**
    * The controls and values of the form for p = { names, type, date_from, date_to, height_m, lat, lon, certainty, radius_m,
    * sources } (dates are date objects or null). o.pin shows the "drag the pin" line, o.layers offers the layers.
    */
-  formModel(p, o, onType) {
-    const l = pageLang(),
-      type = fields.typePills(pointTypes(types, p.type, (code) => typeLabel(code, l)), p.type);
-    type._pills.forEach((b) => {
-      const icon = Object.assign(document.createElement('img'), { className: 'ti', alt: '', src: symbolUrl(b.dataset.code) });
-      b.prepend(icon); // the colour marker of the type (s064)
-    });
-    type.addEventListener('change', () => onType(type.dataset.value));
+  formModel(p, o) {
+    const l = pageLang();
     const context = [...(lyState.open ? [lyState.open] : []), ...lyState.only];
     return {
       langs: langChoices(),
       names: p.names?.length ? p.names : [{ lang: l || 'en', name: '' }],
-      type,
+      types: pointTypes(types, p.type, (code) => typeLabel(code, l)).map((t) => ({ ...t, node: Object.assign(document.createElement('img'), { className: 'ti', alt: '', src: symbolUrl(t.code) }) })), // the colour marker (s064)
+      type: p.type,
       certainties: [{ code: '', name: 'Not stated' }, ...Object.entries(CERT_LABELS).map(([code, name]) => ({ code, name }))],
       certainty: p.certainty || '',
       from: p.date_from || null,

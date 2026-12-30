@@ -20,6 +20,8 @@ function exPublish(dialogFields) {
     fillTypes: cmd.typesChanged,
     pickPoint: cmd.pickPoint,
     newPlace: cmd.newPlace,
+    periodSetField: cmd.setPeriodEnd, // the footer writes the Period
+    initPeriod: cmd.clearPeriod,
     editPlace: cmd.editPlace,
     exNoteForm: cmd.openNoteForm,
     openDlg: (mode, at) => cmd.openDialog(at, dialogFields),
@@ -74,6 +76,5 @@ export function bridge(mounts) {
   mounts.geo(exById('geo'));
   mounts.dock(exById('detail'));
   flush();
-  legacy.clearPeriod(); // the two date fields of the period
   exListen();
 }

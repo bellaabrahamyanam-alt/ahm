@@ -1,6 +1,7 @@
 // The state of the Explore tab. Written by commands.js.
 import { createSignal } from 'solid-js';
 import { start } from '../../logic/machine.mjs';
+import { start as noPeriod } from './logic/period.mjs';
 
 export const [state, setState] = createSignal(start); // the machine (docs/15)
 export const [listed, setListed] = createSignal(null); // the last search: { found, query, lang, total } | null while loading
@@ -16,3 +17,4 @@ export const [form, setForm] = createSignal(null); // the place form: { type: 'n
 export const [geo, setGeo] = createSignal(null); // other places: { state: 'busy' | 'none' | 'error' | 'rows', rows } | null
 export const [mountain, setMountain] = createSignal(false); // the type of the form: a height instead of dates
 export const [formError, setFormError] = createSignal('');
+export const [period, setPeriod] = createSignal(noPeriod()); // the two ends of the Period filter and their format
