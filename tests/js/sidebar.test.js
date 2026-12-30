@@ -823,3 +823,15 @@ test('more: the type list is grouped by geometry, sorted by name, with "+ N more
   eq('Read only', typeLine(false, 4));
   eq('4 place, route, area and river types', typeLine(true, 4));
 });
+
+test('directions: the point names and what the card says about a route', async () => {
+  const { directions } = await import('../../app/js/sidebar/tabs/more/logic/directions.mjs');
+  const empty = directions({ a: null, b: null }, null, '');
+  eq(['— choose on the map', true, '', null], [empty.from.name, empty.from.empty, empty.info, empty.stats]);
+  eq('40.7894, 43.8475', directions({ a: { lat: 40.7894, lon: 43.8475 }, b: null }, null, '').from.name);
+  const done = directions({ a: { name: 'Van' }, b: { name: 'Yerevan' } }, { km: 452.2, min: 400 }, 'ignored once there is a result');
+  eq(['Van', '', { km: '452', hours: 6, minutes: 40 }], [done.from.name, done.info, done.stats]);
+  eq('12.3', directions({ a: null, b: null }, { km: 12.34, min: 59 }, '').stats.km);
+  eq(0, directions({ a: null, b: null }, { km: 1, min: 59 }, '').stats.hours);
+  eq(true, directions({ a: null, b: null }, null, 'No route found (x).').error);
+});

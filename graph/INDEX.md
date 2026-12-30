@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1661 | `app/js/sidebar/fields.js` (681) |
-| sidebar | 61 | 5649 | `app/js/sidebar/tabs/routes/commands.js` (532) |
+| sidebar | 64 | 5659 | `app/js/sidebar/tabs/routes/commands.js` (532) |
 | map | 3 | 2503 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
@@ -27,7 +27,6 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 - data -> core: 9 names (dateBounds, dateClean, dateOrderCheck +6)
 - map -> core: 5 names (label, places, route +2)
 - map -> data: 5 names (ovDelete, ovSave, path +2)
-- map -> sidebar: 1 name (markers)
 - sidebar -> core: 88 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +85)
 - sidebar -> data: 8 names (layerIds, layerSave, path +5)
 - sidebar -> map: 5 names (drawShape, hideMenu, locate +2)
@@ -35,7 +34,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 ## Where to look (by file name)
 
-- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +63
+- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +66
 - map: app/js/map/map.js, app/js/map/overlays.js, app/js/map/shapes.js +2
 - layer: app/js/core/layer-rules.js, app/js/sidebar/effects.layers.js, app/js/sidebar/layers-classic.js +5
 - search: app/js/core/search.js, app/js/sidebar/searchfield.js, app/js/sidebar/tabs/borders/river.search.js

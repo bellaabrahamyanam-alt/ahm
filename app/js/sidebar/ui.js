@@ -13,7 +13,7 @@ AHM.on("map:click", (p) => {
 // ---- start ----
 // offline / back online: said once, as a toast (a save that fails shows its own error in its form)
 const stateHtml = (kind, msg, retry) => (typeof uiState === "undefined" ? esc(msg) : uiState.html(kind, msg, retry)); // components.js is not loaded in every test page
-renderRoute();
+window.renderRoute?.(); // tabs/more
 $("#list").innerHTML = stateHtml("loading", "Loading places…");
 let shapesLoaded = false; // read by the Borders, Rivers and Routes tabs in dist/ui.js
 // The data is loaded once the whole page is parsed: dist/ui.js, the last script, has run by then, so nothing here or in the lists

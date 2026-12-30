@@ -21,6 +21,7 @@ import { bridgeMore } from './sidebar/tabs/more/bridge.js';
 import { Categories, CategoryLine } from './sidebar/tabs/more/view/Categories.jsx';
 import { LanguageLine, Languages } from './sidebar/tabs/more/view/Languages.jsx';
 import { TypeLine, Types } from './sidebar/tabs/more/view/Types.jsx';
+import { Directions } from './sidebar/tabs/more/view/Directions.jsx';
 import { attachResizers } from './sidebar/shell/view/dom/resize.js';
 import { bridgeFooter } from './sidebar/footer/bridge.js';
 import { Footer } from './sidebar/footer/view/Footer.jsx';
@@ -104,6 +105,7 @@ bridgeShell({
   time: (host) => render(() => <TimeButton />, host),
 });
 bridgeMore({
+  directions: (host) => render(() => <Directions />, host),
   languages: ({ body, line }) => (render(() => <Languages />, body), render(() => <LanguageLine />, line)),
   categories: ({ body, line }) => (render(() => <Categories />, body), render(() => <CategoryLine />, line)),
   types: ({ body, line }) => (render(() => <Types />, body), render(() => <TypeLine />, line)),

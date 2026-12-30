@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-29 T-136 (agent C): Directions is pure logic, commands and a view
+- What: `tabs/more/directions*` and `view/Directions.jsx`; `rt`, `rtInfo`, `rtRes` stay classic (tests and the point card use them); `renderRoute`, `setPt` are bridge names.
+- Verify: `node tests/js/run.js sidebar ui-more`.
+
 ## 2026-12-29 T-145 (agent B): the empty Solid scaffold is deleted
 - What: `sidebar/store.js`, `sidebar/index.jsx` and the browser test of their hidden element are deleted (the owner's answer in chat).
 - Why: no tab used them.

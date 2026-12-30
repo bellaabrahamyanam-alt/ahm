@@ -11,3 +11,4 @@ export function set(setter, value) {
   flush();
 }
 export const [typeList, setTypeList] = createSignal(null); // { can, line, empty, groups }
+export const [way, setWay] = createSignal(null); // the Directions card (logic/directions.mjs)

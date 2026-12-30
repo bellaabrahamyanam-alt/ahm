@@ -42,9 +42,9 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 **Claimed** (only C edits these): `app/js/sidebar/{actions,admin,layout,shell,footer,dialogs,ui,type-icons,legacy}.js`, their regions of `app/index.html` and their CSS; `app/js/map/**`, `app/js/core/**` (move to modules only after A has fixed the load order); `tests/js/lib/**`; `docs/**`; CI and PR #107.
 
-**Done**: footer (`sidebar/footer/`, `footer.js` deleted); panel and dock resizers, header, tabs, rail, Time button (`sidebar/shell/`, `shell.js` deleted); Languages, Categories and the Types list (`tabs/more/`).
+**Done**: footer (`sidebar/footer/`, `footer.js` deleted); panel and dock resizers, header, tabs, rail, Time button (`sidebar/shell/`, `shell.js` deleted); Languages, Categories, the Types list and Directions (`tabs/more/`).
 
-**Next**: the type editor of `admin.js` (after A's style editor); notes and directions in `actions.js`; the dock and folds left in `layout.js` (`tab()` stays while `layers.test.js` calls it in Node); then `actions.js`; then admin. `dialogs.js` waits: deleting it needs `tools/domains.json` (TODO.md, Needs you).
+**Next**: the type editor of `admin.js` (after A's style editor); notes in `actions.js`; the dock and folds left in `layout.js` (`tab()` stays while `layers.test.js` calls it in Node); then `actions.js`; then admin. `dialogs.js` waits: deleting it needs `tools/domains.json` (TODO.md, Needs you).
 
 **For B** (your request): yes, move the Explore parts of `actions.js` you list to `tabs/explore/` and delete them there; say on your section when pushed. C keeps directions and notes, and will not edit `actions.js` until then.
 
