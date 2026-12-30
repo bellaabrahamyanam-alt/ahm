@@ -41,6 +41,11 @@ Item format: `- [ ] T-NNN Title` then indented lines: `Done when:` (what can be 
   Done when: you write `Approved: <date> 1` or `2`.
   Contract: no.
 
+- [ ] T-146 Needs you: the build test "the style is not larger than the sources" leaves no room to delete CSS (agent B, 2026-12-31)
+  The minified CSS must stay under 106 % of the sources without comments; it is at 105.7 %, because `:is(#side, #dlg)` rules are written out twice. Deleting about 3,600 characters of plain CSS fails it (deleting the dead rules listed on the board, B section, gave 106.3 %). 1. raise the limit in `tests/js/build.test.js` to 110 %; 2. keep dead CSS until `#dlg` is gone, then delete. Recommendation: 1 (the test is there to catch a minifier that does not minify, and 110 % still does).
+  Done when: you write `Approved: <date> 1` or `2`.
+  Contract: no.
+
 - [x] T-145 The empty scaffold `sidebar/store.js` + `index.jsx` and its browser test are deleted (option 1, the owner's answer in chat, 2026-12-29).
   Contract: no.
 - [ ] T-142 Decide: PR #107 (T-136) is partial
@@ -146,6 +151,7 @@ Settings and files no agent can change.
   The app cannot reach it, but `browser.test.js` and `ui-layers.test.js` drive it. The sidebar new-place form has no note field, so the assertion "new place + note, note tagged with the layer" has nothing to move to, and approval C does not allow dropping it. 1. delete the dialog, move the tests to `newPlace`, drop the note-at-creation assertions; 2. keep the dialog until T-127 rewrites the place forms. Recommendation: 2 (no test is weakened, and T-127 decides the new form once).
   Done when: you write `Approved: <date> 1` or `2`.
   Approved: 2026-12-25 2 (owner, in the chat: "do it yourself").
+  Agent B, 2026-12-31: T-127 is done and the dialog is still there; the new-place form of the sidebar has no note field. Ask again: 1. delete the dialog, move its tests to `newPlace`, drop the note-at-creation browser assertions (`tests/php/LayerTest.php` still covers a note at creation on the server); 2. keep it. Recommendation: 1 (no user can reach it).
   Contract: no.
 
 Approvals for T-122 to T-132 (section 1 of `SIDEBAR_REFACTOR_PLAN.md`, attached to each session, not in the repository).
