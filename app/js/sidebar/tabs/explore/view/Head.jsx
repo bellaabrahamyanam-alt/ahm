@@ -1,9 +1,10 @@
 // The top of Explore: the search, the active filters, the Filters panel and the count line with sort and fit.
-import { createEffect, createMemo, For } from 'solid-js';
+import { createMemo, For } from 'solid-js';
 import { DateField } from '../../../view/DateField.jsx';
 import { Icon } from '../../../view/Icon.jsx';
+import { LangFilter } from './LangFilter.jsx';
 import { SearchField } from '../../../view/SearchField.jsx';
-import { clearChip, cycleSort, drawLangFilter, fitResults, queryInput, queryKey, setPeriodFormat, toggleIn, togglePanel, update } from '../commands.js';
+import { clearChip, cycleSort, fitResults, pickLang, queryInput, queryKey, setPeriodFormat, toggleIn, togglePanel, update } from '../commands.js';
 import { headView, panelView } from '../model.js';
 import { listed, panelOpen, period, sort, version } from '../store.js';
 
@@ -39,9 +40,9 @@ function PeriodRow(props) {
 
 function Panel(props) {
   const panel = createMemo(() => (version(), panelView(listed())));
-  const langKey = createMemo(() => JSON.stringify([panel().langs, panel().lang]));
-  let chips;
-  createEffect(langKey, (key) => drawLangFilter(chips, ...JSON.parse(key)));
+  // by value: the same languages and counts do not measure the chips again
+  const langKey = createMemo(() => JSON.stringify(panel().langs));
+  const langs = createMemo(() => JSON.parse(langKey()));
   return (
     <div id="fpanel" class="ex-fpanel" hidden={!props.open}>
       <div class="ex-sec">Type</div>
@@ -53,7 +54,9 @@ function Panel(props) {
         <For each={panel().certainty}>{(c) => <Chip chip={c} set="certainty" data={{ 'data-cert': c.id }} />}</For>
       </div>
       <div class="ex-sec">Language</div>
-      <div id="langFilter" ref={(el) => (chips = el)} />
+      <div id="langFilter">
+        <LangFilter items={langs()} chosen={panel().lang} onPick={pickLang} />
+      </div>
       <select id="lang" hidden aria-label="Language" onInput={() => update()}>
         <option value="">All languages</option>
         {/* keyed by code: the chosen option must stay the same node */}

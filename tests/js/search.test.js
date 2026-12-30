@@ -374,3 +374,11 @@ test('layers logic: the language pills list every language by its code, and keep
   eq([{ code: 'xx', name: 'xx', label: 'xx' }], langItems(langs, 'xx').slice(2));
   eq(2, langItems(langs, '').length);
 });
+
+test('explore logic: the language filter lists the most used first and takes one language; choosing the chosen one clears it', async () => {
+  const { rankLangs, pickedLang } = await exLogic('filters');
+  const items = [{ code: 'hy', count: 1 }, { code: 'en', count: 4 }, { code: 'ru', count: 1 }];
+  eq(['en', 'hy', 'ru'], rankLangs(items).map((i) => i.code));
+  eq('hy', items[0].code, 'the list given is not changed');
+  eq(['hy', ''], [pickedLang('en', 'hy'), pickedLang('hy', 'hy')]);
+});

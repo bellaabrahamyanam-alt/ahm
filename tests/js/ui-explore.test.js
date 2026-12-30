@@ -1007,3 +1007,50 @@ scenario('ui-explore: the Period keeps one format: a reset keeps it, a date set 
   eq(['c', 'c'], await fmt(), 'a reset keeps the format');
   eq([null, null], await E(pg, () => periodBounds()), 'and sets no limit');
 });
+
+scenario('ui-explore: language filter: a chip picks one language and a second click clears it; the "+N" picker stays open, counts its choice and clears', async (pg) => {
+  await E(pg, () => {
+    setData(places, notes.concat(['qa', 'qb', 'qc', 'qd', 'qe', 'qf', 'qg'].map((c) => ({ ...notes[0], id: 'extra-' + c, lang: c }))));
+    update();
+  });
+  await pg.click('#fbtn');
+  await pg.waitForSelector('#langFilter [data-code]');
+  await pg.waitForTimeout(200); // the chips are fitted by a ResizeObserver, after the panel opens
+  const state = () =>
+    E(pg, () => {
+      const f = document.getElementById('langFilter'),
+        all = (s) => [...f.querySelectorAll(s)];
+      return {
+        lang: document.getElementById('lang').value,
+        on: all('[data-pills] .btn-primary').map((b) => b.dataset.code),
+        checked: all('[data-menu] input:checked').map((i) => i.value),
+        chips: all('[data-pills] [data-code]').filter((b) => !b.hidden).map((b) => b.dataset.code),
+        rows: all('[data-menu] li').filter((l) => !l.hidden).length,
+        total: all('[data-menu] li').length,
+        more: f.querySelector('[data-bind="more"]').textContent,
+        open: f.querySelector('.ahm-more').open,
+      };
+    });
+  const a = await state();
+  ok(a.chips.length >= 1 && a.chips.length <= 5 && a.rows >= 1, JSON.stringify(a));
+  eq(a.total, a.chips.length + a.rows, 'each language is a chip or a row of the picker');
+  eq('+' + a.rows, a.more);
+  ok(/ \d+$/.test(await pg.locator('#langFilter [data-pills] [data-code]').first().innerText()), 'a chip says how many');
+  const chip = `#langFilter [data-pills] [data-code="${a.chips[0]}"]`;
+  await pg.click(chip);
+  const b = await state();
+  eq([a.chips[0], [a.chips[0]], [a.chips[0]]], [b.lang, b.on, b.checked]);
+  await pg.click(chip);
+  eq(['', []], [(await state()).lang, (await state()).on]);
+  await pg.click('#langFilter .ahm-more > summary');
+  await pg.locator('#langFilter [data-menu] li:visible input').first().click();
+  const c = await state();
+  ok(c.lang && !a.chips.includes(c.lang), 'a language of the picker is chosen: ' + c.lang);
+  eq([true, [c.lang]], [c.open, c.checked]);
+  ok(/^\+\d+ · 1$/.test(c.more), 'the button counts it: ' + c.more);
+  await pg.click('#langFilter [data-act="clear"]');
+  const d = await state();
+  eq(['', [], true], [d.lang, d.checked, d.open]);
+  await pg.click('#langFilter [data-act="done"]');
+  eq(false, (await state()).open);
+});

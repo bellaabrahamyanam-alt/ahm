@@ -99,13 +99,7 @@ export function clearChip(key) {
   if (rest === 'period') clearPeriod();
   update();
 }
-/** The language chips are a classic control: it is made again when the languages or the chosen one change. */
-export function drawLangFilter(host, items, lang) {
-  const open = !!host.querySelector('.ahm-more')?.open,
-    node = legacy.langFilter(items, lang, legacy.setLang);
-  host.replaceChildren(node);
-  node.querySelector('.ahm-more').open = open;
-}
+export const pickLang = (code) => legacy.setLang(code);
 /** A date (null = no limit) into one end of the Period: the footer and Reset. */
 export function setPeriodEnd(which, date) {
   setPeriod((p) => withDate(p, which, date));

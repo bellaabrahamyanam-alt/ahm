@@ -59,3 +59,8 @@ export function removeFilter(sets, key) {
   set.delete(rest.join(':'));
   return null;
 }
+
+/** The languages of the filter, the most used first. */
+export const rankLangs = (items) => items.slice().sort((a, b) => b.count - a.count);
+/** One language at a time: choosing the chosen one clears the filter. */
+export const pickedLang = (chosen, code) => (code === chosen ? '' : code);

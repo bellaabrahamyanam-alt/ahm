@@ -64,12 +64,6 @@ export const legacy = {
   look: (p) => timeLook(p),
   stopMoment: () => tbOff(),
   clearLayerFilters: () => lyClearFilters(),
-  /** The language filter: the top languages as chips, the rest in the "+N" picker; it takes one language. */
-  langFilter(items, chosen, picked) {
-    const node = fields.langFilter(items, chosen ? [chosen] : [], 5);
-    node.addEventListener('change', () => picked(node.selected().find((c) => c !== chosen) || ''));
-    return node;
-  },
   /** Writes the language filter and tells everyone who listens to it. */
   setLang(code) {
     $1('#lang').value = code;

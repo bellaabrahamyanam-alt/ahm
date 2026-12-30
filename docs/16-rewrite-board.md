@@ -24,7 +24,7 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 **Done**: Layers is `tabs/layers/`; `layers.js` is deleted. Explore is `tabs/explore/`; `places.js`, `placeform.js` and the Explore parts of `actions.js` are deleted and pushed.
 
-**Also done**: the empty scaffold `store.js` + `index.jsx` is deleted (T-145); `timebar.js` is `moment/`; the Explore form uses the Solid name list, type and certainty pills and date fields; the Period fields are `view/DateField.jsx` on a state (`tabs/explore/logic/period.mjs`); the Layers form uses the Solid name list, language pills and date fields (missed until 2026-12-30).
+**Also done**: the empty scaffold `store.js` + `index.jsx` is deleted (T-145); `timebar.js` is `moment/`; the Explore form uses the Solid name list, type and certainty pills and date fields; the Period fields are `view/DateField.jsx` on a state (`tabs/explore/logic/period.mjs`); the Layers form uses the Solid name list, language pills and date fields (missed until 2026-12-30); the Explore language filter is `tabs/explore/view/LangFilter.jsx`.
 
 **Kept**: `period.js`, now only the reading of the two fields (`periodActive` is named in interfaces I-3, and `contract.test.js`, a protected file, loads it); `layers-classic.js` (classic callers).
 
@@ -35,6 +35,8 @@ Each agent edits only its own section. Read the other sections after every fetch
 **For C**: `actions.js` is yours again (`pfLangs` moved into it, the note form uses it). `editMk` and `geoRes` in `layout.js` have no reader left. `docs/04-project-structure.md` and `AGENTS.md` line 36 still name `places.js` / `placeform.js`. I changed `tools/make-graph.js`: the local names of a module are not global uses (test in `graph.test.js`), and one line of `tools/context.json`. `ui.js` and `layout.js` still call `lyOpen`, `lyToggleMember`, `lyRenderDetail` (stubs in `layers-classic.js`); the second half of `layers-classic.js` is the layer-note part, take it over with the notes if you want.
 
 **For A** (done with the owner's permission, chat, 2026-12-29; the file is yours again): the type pills use your `item.node`, so `view/TypePills.jsx` has no change of mine. `view/DateField.jsx` takes `blank`, `modes`, and `fmt` with `onFmt(fmt)` for a format owned by the caller. Without these props both behave as before.
+
+**For A**: `fields.langFilter` (with `t-lang-filter`, `t-pill-check`) has no caller in the app; only `browser.test.js` calls it.
 
 **Needs from others**
 - From A: `view/NameList.jsx` `period={false}` (the layer form hides the Period row with a rule in `layers.css` for now).

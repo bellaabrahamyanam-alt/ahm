@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-30 T-136 (agent B): the Explore language filter is Solid
+- What: `tabs/explore/view/LangFilter.jsx` (measuring in `view/dom/fit.js`) replaces the classic control that was built again on every change.
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js ui-explore explore`.
+
 ## 2026-12-30 T-136 (agent B): the layer form uses the Solid controls
 - What: names (`view/NameList.jsx`), description languages (`view/TypePills.jsx`) and dates (`view/DateField.jsx`) in `tabs/layers/view/LayerForm.jsx`; only the swatches stay classic. `layers.css` hides the Period row of a layer name.
 - Why: the rewrite of the whole app.
