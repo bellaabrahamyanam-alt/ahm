@@ -22,6 +22,8 @@ import { Categories, CategoryLine } from './sidebar/tabs/more/view/Categories.js
 import { LanguageLine, Languages } from './sidebar/tabs/more/view/Languages.jsx';
 import { TypeLine, Types } from './sidebar/tabs/more/view/Types.jsx';
 import { Directions } from './sidebar/tabs/more/view/Directions.jsx';
+import { bridgeOverlays } from './map/bridge.js';
+import { OverlayAdmin, OverlayEmpty, OverlayLine, OverlayRows } from './map/view/OverlayList.jsx';
 import { attachResizers } from './sidebar/shell/view/dom/resize.js';
 import { bridgeFooter } from './sidebar/footer/bridge.js';
 import { Footer } from './sidebar/footer/view/Footer.jsx';
@@ -112,3 +114,9 @@ bridgeMore({
 });
 bridgeFooter((host) => render(() => <Footer />, host));
 attachResizers();
+bridgeOverlays({
+  line: (host) => render(() => <OverlayLine />, host),
+  empty: (host) => render(() => <OverlayEmpty />, host),
+  rows: (host) => render(() => <OverlayRows />, host),
+  admin: (host) => render(() => <OverlayAdmin />, host),
+});

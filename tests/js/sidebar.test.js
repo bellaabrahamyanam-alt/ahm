@@ -835,3 +835,18 @@ test('directions: the point names and what the card says about a route', async (
   eq(0, directions({ a: null, b: null }, { km: 1, min: 59 }, '').stats.hours);
   eq(true, directions({ a: null, b: null }, null, 'No route found (x).').error);
 });
+
+test('overlays: the rows of the Maps fold, their hints and the line under the title', async () => {
+  const { overlayList } = await import('../../app/js/map/logic/overlays.mjs');
+  const list = [
+    { id: 'a', title: 'Old map', opacity: 0.6, minzoom: 4, maxzoom: 12 },
+    { id: 'b', title: 'Upload', tmpUrl: 'blob:x', opacity: 1, minzoom: 0, maxzoom: 24 },
+  ];
+  const one = overlayList(list, { own: {}, hidden: new Set(), zoom: 3, can: true });
+  eq(['a'], one.rows.map((r) => r.id), 'an upload in progress is not a row yet');
+  eq([0.6, '60%', true, 'Hidden at this zoom (shown for zoom 4–12)'], [one.rows[0].opacity, one.rows[0].percent, one.rows[0].on, one.rows[0].hint]);
+  eq('1 image overlay', one.line);
+  const own = overlayList(list, { own: { a: 0.25 }, hidden: new Set(['a']), zoom: 5, can: false }).rows[0];
+  eq([0.25, '25%', false, ''], [own.opacity, own.percent, own.on, own.hint]);
+  eq('Image overlays', overlayList([], { own: {}, hidden: new Set(), zoom: 0, can: true }).line);
+});

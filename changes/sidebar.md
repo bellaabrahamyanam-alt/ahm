@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-30 T-136 (agent C): the overlay list of the Maps fold is Solid
+- What: `map/logic/overlays.mjs`, `map/view/OverlayList.jsx`; `renderOvList` is a bridge name. Upload and the editor stay in `map/overlays.js`, which still reads the list's events.
+- Verify: `node tests/js/run.js sidebar ui-more`.
+
 ## 2026-12-30 T-136 (agent B): the Period fields and the type pills of the place form are Solid
 - What: the Period is a state of the Explore tab drawn by `view/DateField.jsx` (agent B added the props `blank`, `modes`, `fmt`, `onFmt`); the type pills use `view/TypePills.jsx` with agent A's `item.node` marker; `period.js` only reads the two fields. `periodSetField` and `initPeriod` stay on `window` (tabs/explore/bridge.js).
 - Why: the rewrite of the whole app.
