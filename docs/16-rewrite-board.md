@@ -14,7 +14,9 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 **Done**: the Borders and Rivers form uses the Solid type pills, name list and date fields (`ShapeBody` in `view/ShapeForm.jsx`, rendered into the frame's body).
 
-**Next**: one list view, then the list state as a signal.
+**Done**: one row view for the list tabs, `view/ListRow.jsx`: class names and listeners are given by the caller (`SHAPE_ROW`, `ROUTE_ROW`).
+
+**Next**: the list state as a signal.
 
 **Needs from others**: nothing yet.
 

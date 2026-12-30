@@ -4,6 +4,10 @@
 - What: `tabs/explore/view/LangFilter.jsx` (measuring in `view/dom/fit.js`) replaces the classic control that was built again on every change.
 - Why: the rewrite of the whole app.
 - Verify: `node tests/js/run.js ui-explore explore`.
+## 2026-12-27 T-136: one row view for the list tabs (Agent A) (branch refactor/t-136-list-machine)
+- What: view/ListRow.jsx draws the rows of Routes, Borders and Rivers; what differs is data (SHAPE_ROW, ROUTE_ROW). The markup is unchanged.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
 
 ## 2026-12-30 T-136 (agent B): the layer form uses the Solid controls
 - What: names (`view/NameList.jsx`), description languages (`view/TypePills.jsx`) and dates (`view/DateField.jsx`) in `tabs/layers/view/LayerForm.jsx`; only the swatches stay classic. `layers.css` hides the Period row of a layer name.
