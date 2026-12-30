@@ -1,39 +1,10 @@
 // What the Layers tab takes from the classic scripts: data, server calls, classic controls. Not reactive: read
 // store.version first.
+import { swatchList } from './logic/colour.mjs';
 import { layerBody } from './logic/form.mjs';
 
 const $1 = (selector) => document.querySelector(selector);
 const pageLanguage = () => $1('#lang').value;
-
-/** The colour swatches of the form, with the custom colour. `used` is called when a colour is chosen. */
-function colourControl(stored, used) {
-  const box = document.createElement('div'),
-    all = UI_SWATCHES.slice();
-  box.className = 'ahm-colours';
-  box.setAttribute('role', 'radiogroup');
-  box.setAttribute('aria-label', 'Colour');
-  box.dataset.swatches = '';
-  if (stored && !all.some((c) => c.toLowerCase() === stored.toLowerCase())) all.push(stored);
-  fields.swatches(box, { color: stored, colors: all, name: 'lycol', custom: 'lyCustom' });
-  const pick = box.querySelector('input[type="color"]');
-  const custom = () => pick.parentElement.classList.contains('ahm-on');
-  box.addEventListener('change', used);
-  pick.addEventListener('input', () => {
-    box.querySelectorAll('input[type="radio"]').forEach((r) => (r.checked = false));
-    pick.parentElement.classList.add('ahm-on');
-    used();
-  });
-  box.addEventListener('input', (e) => e.target.type === 'radio' && pick.parentElement.classList.remove('ahm-on'));
-  return {
-    box,
-    custom: () => (custom() ? pick.value : null),
-    swatch: () => box.querySelector('input[type="radio"]:checked')?.value,
-    /** "Use a colour" was ticked and nothing is chosen: the first swatch. */
-    ensure() {
-      if (!box.querySelector('input:checked') && !custom()) box.querySelector('input').checked = true;
-    },
-  };
-}
 
 export const legacy = {
   canEdit: () => !!AHM_CONFIG.canEdit,
@@ -76,7 +47,7 @@ export const legacy = {
   addNote: (layer, button) => lyNoteForm(layer, null, lyNoteHost(button)),
 
   /** The values of the form of `layer` (null: a new one), with the classic swatches. `used`: a colour was chosen. */
-  formModel(layer, used) {
+  formModel(layer) {
     const l = pageLanguage() || 'en';
     return {
       id: layer?.id,
@@ -90,7 +61,8 @@ export const legacy = {
       from: layer?.date_from || null,
       to: layer?.date_to || null,
       useColor: !!layer?.color,
-      colour: colourControl(layer?.color || '', used),
+      stored: layer?.color || '',
+      swatches: swatchList(UI_SWATCHES, layer?.color || ''),
     };
   },
   descriptionRow: () => ({ lang: pageLanguage() || 'en', text: '' }),
@@ -111,8 +83,8 @@ export const legacy = {
       from,
       to,
       useColor: model.useColor,
-      custom: model.colour.custom(),
-      swatch: model.colour.swatch(),
+      custom: model.colour.own ? model.colour.picker : null,
+      swatch: model.colour.swatch,
       fallback: UI_SWATCHES[0],
     });
   },

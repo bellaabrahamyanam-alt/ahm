@@ -4,8 +4,9 @@ import { announce, fit as fitMap } from '../../effects.layers.js';
 import { start, step } from '../../logic/machine.mjs';
 import { legacy } from './legacy.js';
 import { setMode, toggleFilter } from './logic/filters.mjs';
+import { ensureColour, pickOwn, pickSwatch, startColour } from './logic/colour.mjs';
 import { changes, startPick as pickStart, stopPick as pickStop, toggleStaged } from './logic/members.mjs';
-import { category, descriptions, expanded, form, setCategory, setDescriptions, setExpanded, setForm, setFormError, setPickQuery, setProblem, setState, setUseColor, setVersion, useColor } from './store.js';
+import { category, colour, descriptions, expanded, form, setCategory, setColour, setDescriptions, setExpanded, setForm, setFormError, setPickQuery, setProblem, setState, setUseColor, setVersion, useColor } from './store.js';
 
 let layerTab = start; // the signal `state` follows it
 
@@ -130,10 +131,11 @@ export const retry = () => legacy.published.reload().catch(legacy.published.fail
 /** layer: the layer to change, or null for a new one. */
 export function openForm(layer) {
   if (!layerEvent('form', { id: legacy.lyState().open, mode: layer ? 'edit' : 'new' })) return;
-  const model = legacy.formModel(layer, () => useAColor(true));
+  const model = legacy.formModel(layer);
   setDescriptions(model.descriptions);
   setFormError('');
   setUseColor(model.useColor);
+  setColour(startColour(model.swatches, model.stored));
   setForm(model);
   changed();
   legacy.toTop();
@@ -150,10 +152,18 @@ export function formError(message) {
   flush();
 }
 export function useAColor(on) {
-  if (on) form().colour.ensure();
+  if (on) setColour(ensureColour(colour(), form().swatches));
   setUseColor(on);
   flush();
 }
+/** A swatch or an own colour was chosen: the layer has a colour. */
+function choose(next) {
+  setColour(next);
+  setUseColor(true);
+  flush();
+}
+export const chooseSwatch = (swatch) => choose(pickSwatch(colour(), swatch));
+export const chooseOwn = (hex) => choose(pickOwn(colour(), hex));
 export function addDescription() {
   setDescriptions([...descriptions(), legacy.descriptionRow()]);
   flush();
@@ -172,7 +182,7 @@ export const showShape = (id) => legacy.showShape(id);
 
 export async function saveForm() {
   try {
-    const layer = legacy.readForm({ ...form(), useColor: useColor() }, descriptions());
+    const layer = legacy.readForm({ ...form(), useColor: useColor(), colour: colour() }, descriptions());
     formError('');
     const j = await legacy.post(legacy.urls().layerSave, { layer });
     closeForm();

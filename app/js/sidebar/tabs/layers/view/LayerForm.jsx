@@ -1,13 +1,13 @@
-// The layer form: names, one description per language, category, dates, colour. Only the swatches are a classic control; they
-// come with the model.
+// The layer form: names, one description per language, category, dates, colour.
 import { For, Show } from 'solid-js';
 import { DateField } from '../../../view/DateField.jsx';
 import { Icon } from '../../../view/Icon.jsx';
 import { NameList } from '../../../view/NameList.jsx';
 import { TypePills } from '../../../view/TypePills.jsx';
-import { addDescription, closeForm, formError as fail, removeDescription, saveForm, useAColor } from '../commands.js';
+import { addDescription, chooseOwn, chooseSwatch, closeForm, formError as fail, removeDescription, saveForm, useAColor } from '../commands.js';
 import { dateModes, langItems } from '../logic/form.mjs';
-import { descriptions, formError, useColor } from '../store.js';
+import { colour, descriptions, formError, useColor } from '../store.js';
+import { Colours } from './Colours.jsx';
 
 const ACTS = { adddesc: addDescription, save: saveForm, cancel: closeForm };
 const NAMES = { 'data-names': '' };
@@ -98,7 +98,7 @@ export function LayerForm(props) {
             <h4 class="mr-cap">Colour (optional)</h4>
             <div class="ahm-lookrow">
               <span>Colour</span>
-              {model.colour.box}
+              <Colours swatches={model.swatches} colour={colour()} onSwatch={chooseSwatch} onOwn={chooseOwn} />
             </div>
             <label class="ahm-check">
               <input

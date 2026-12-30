@@ -613,3 +613,38 @@ scenario('ui-layers: form: a stored approximate date and a picked language are s
   eq(null, l.date_to);
   ok(!('date_from' in l.names[0]), 'no name period');
 });
+
+scenario('ui-layers: form: "Use a colour" takes the first swatch; a custom colour takes over from the swatches and back', async (pg) => {
+  await pg.click(card('A') + ' .ly-title');
+  await pg.click(card('A') + ' [data-lyact=editlayer]');
+  const state = () =>
+    E(pg, () => ({
+      checked: [...document.querySelectorAll('#lyFormBox [data-swatches] input:checked')].map((i) => i.value),
+      own: document.querySelector('#lyFormBox .ahm-pick').classList.contains('ahm-on'),
+      use: document.getElementById('lyUseColor').checked,
+      first: document.querySelector('#lyFormBox .ahm-sw input').value,
+    }));
+  const saved = async () => {
+    await pg.click('#lyFormBox [data-act=save]');
+    await pg.waitForTimeout(500);
+    return (await E(pg, () => window.__posts.splice(0))).filter((p) => p.body.layer)[0].body.layer.color;
+  };
+  eq(
+    true,
+    await E(pg, () => [...document.querySelectorAll('#lyFormBox .ahm-sw input[type=radio]')].every((i) => i.parentElement.style.getPropertyValue('--c') === i.value)),
+    'each swatch shows its colour',
+  );
+  await pg.fill('#lyCustom', '#123456');
+  let s = await state();
+  eq([[], true, true], [s.checked, s.own, s.use]);
+  await pg.click('#lyFormBox [data-swatches] label >> nth=1');
+  s = await state();
+  eq([1, false], [s.checked.length, s.own]);
+  await pg.fill('#lyCustom', '#654321');
+  eq('#654321', await saved(), 'the custom colour is saved');
+  await pg.click('#lyNew');
+  eq([[], false, false], await state().then((x) => [x.checked, x.own, x.use]), 'a new layer has no colour');
+  await pg.check('#lyUseColor');
+  s = await state();
+  eq([[s.first], false], [s.checked, s.own]);
+});

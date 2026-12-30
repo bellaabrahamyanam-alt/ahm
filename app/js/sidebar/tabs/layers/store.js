@@ -13,3 +13,4 @@ export const [form, setForm] = createSignal(null); // the model of the open form
 export const [descriptions, setDescriptions] = createSignal([]); // the description rows of the open form
 export const [formError, setFormError] = createSignal('');
 export const [useColor, setUseColor] = createSignal(false); // the "Use a colour" box
+export const [colour, setColour] = createSignal(null); // the swatch or own colour of the open form, see logic/colour.mjs

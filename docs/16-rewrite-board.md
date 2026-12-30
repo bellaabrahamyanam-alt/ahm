@@ -42,7 +42,6 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 **Needs from others**
 - From A: `view/NameList.jsx` `period={false}` (the layer form hides the Period row with a rule in `layers.css` for now).
-- From A: a Solid form of `fields.swatches` (the layer colour is still the classic control).
 
 ## Agent C
 

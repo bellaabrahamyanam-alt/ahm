@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-31 T-136 (agent B): the colour swatches of the layer form are Solid
+- What: `tabs/layers/logic/colour.mjs` (the chosen colour, a signal) and `tabs/layers/view/Colours.jsx` replace the classic control; the layer form has none left. Same markup as `fields.swatches`, which A's cards still use.
+- Verify: `node tests/js/run.js ui-layers layers search`.
+
 ## 2026-12-30 T-136 (agent B): the Explore language filter is Solid
 - What: `tabs/explore/view/LangFilter.jsx` (measuring in `view/dom/fit.js`) replaces the classic control that was built again on every change.
 - Why: the rewrite of the whole app.

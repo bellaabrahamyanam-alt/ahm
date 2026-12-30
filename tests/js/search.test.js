@@ -382,3 +382,19 @@ test('explore logic: the language filter lists the most used first and takes one
   eq('hy', items[0].code, 'the list given is not changed');
   eq(['hy', ''], [pickedLang('en', 'hy'), pickedLang('hy', 'hy')]);
 });
+
+test('layers logic: the colour of the form is one swatch or one own colour', async () => {
+  const c = await import('../../app/js/sidebar/tabs/layers/logic/colour.mjs');
+  const all = ['#aa0000', '#00bb00'];
+  eq(all, c.swatchList(all, ''));
+  eq(all, c.swatchList(all, '#AA0000'), 'a stored swatch is not listed twice');
+  eq([...all, '#123456'], c.swatchList(all, '#123456'), 'a stored colour of its own is one more swatch');
+  const start = c.startColour(all, '#AA0000');
+  eq({ swatch: '#aa0000', own: false, picker: '#aa0000' }, start);
+  eq({ swatch: '', own: false, picker: '#aa0000' }, c.startColour(all, ''), 'nothing chosen: the picker starts at the first swatch');
+  const own = c.pickOwn(start, '#654321');
+  eq({ swatch: '', own: true, picker: '#654321' }, own);
+  eq({ swatch: '#00bb00', own: false, picker: '#654321' }, c.pickSwatch(own, '#00bb00'), 'the picker keeps its colour');
+  eq('#aa0000', c.ensureColour(c.startColour(all, ''), all).swatch, '"use a colour" with nothing chosen: the first swatch');
+  ok(c.ensureColour(own, all) === own);
+});
