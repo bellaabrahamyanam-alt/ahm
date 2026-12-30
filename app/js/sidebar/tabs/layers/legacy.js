@@ -1,6 +1,6 @@
 // What the Layers tab takes from the classic scripts: data, server calls, classic controls. Not reactive: read
 // store.version first.
-import { dateModes, layerBody } from './logic/form.mjs';
+import { layerBody } from './logic/form.mjs';
 
 const $1 = (selector) => document.querySelector(selector);
 const pageLanguage = () => $1('#lang').value;
@@ -33,10 +33,6 @@ function colourControl(stored, used) {
       if (!box.querySelector('input:checked') && !custom()) box.querySelector('input').checked = true;
     },
   };
-}
-
-function descriptionRow(d) {
-  return { pills: fields.pills(languages, d.lang), text: d.text };
 }
 
 export const legacy = {
@@ -79,40 +75,38 @@ export const legacy = {
   drawNotes: (host, layer) => lyNotes(host, layer, { can: !!AHM_CONFIG.canEdit, l: pageLanguage() }),
   addNote: (layer, button) => lyNoteForm(layer, null, lyNoteHost(button)),
 
-  /** The values and the classic controls of the form of `layer` (null: a new one). `used`: a colour was chosen. */
+  /** The values of the form of `layer` (null: a new one), with the classic swatches. `used`: a colour was chosen. */
   formModel(layer, used) {
-    const l = pageLanguage() || 'en',
-      names = kit.tpl('t-mr-names');
-    kit.fill(names, { codeNote: 'Language missing? Ask an administrator (More › Languages).' });
-    fields.nameList(names.querySelector('[data-names]'), languages, layer ? layer.names : [{ lang: l, name: '' }], { period: false });
+    const l = pageLanguage() || 'en';
     return {
       id: layer?.id,
       title: layer ? 'Edit layer' : 'Add layer',
       card: layer ? { title: lyName(layer, l), sub: layer.category ? catName(catById(layer.category), l) : '', color: layer.color || '#cfc9a6' } : null,
-      names,
-      descriptions: (layer ? layer.descriptions : []).map(descriptionRow),
+      langs: languages,
+      names: layer ? layer.names : [{ lang: l, name: '' }],
+      descriptions: (layer ? layer.descriptions : []).map((d) => ({ lang: d.lang, text: d.text })),
       categories: categories.map((c) => ({ id: c.id, name: catName(c, l) })),
       category: layer?.category || '',
-      from: fields.date(layer && layer.date_from, dateModes(layer && layer.date_from)),
-      to: fields.date(layer && layer.date_to, dateModes(layer && layer.date_to)),
+      from: layer?.date_from || null,
+      to: layer?.date_to || null,
       useColor: !!layer?.color,
       colour: colourControl(layer?.color || '', used),
     };
   },
-  descriptionRow: () => descriptionRow({ lang: pageLanguage() || 'en', text: '' }),
-  addName: (model) => fields.nameAdd(model.names.querySelector('[data-names]')),
-  focusName: (model) => model.names.querySelector('[data-value="name"]')?.focus(),
+  descriptionRow: () => ({ lang: pageLanguage() || 'en', text: '' }),
+  focusName: () => $1('#lyFormBox [data-value="name"]')?.focus(),
   /** What is in the form now; throws with the message to show. */
   readForm(model, rows) {
-    const names = fields.readNames(model.names.querySelector('[data-names]'));
+    const q = (selector) => $1('#lyFormBox ' + selector);
+    const names = fields.readNames(q('[data-names]'));
     if (!names.length) throw Error('Give the layer at least one name.');
-    const from = fields.dateRead(model.from, 'From'),
-      to = fields.dateRead(model.to, 'To');
+    const from = fields.dateRead(q('[data-from] .ahm-date'), 'From'),
+      to = fields.dateRead(q('[data-to] .ahm-date'), 'To');
     dateOrderCheck(from, to);
     return layerBody({
       id: model.id,
       names,
-      descriptions: rows.map((r) => ({ lang: r.pills.dataset.value, text: r.text })),
+      descriptions: rows.map((r) => ({ lang: r.lang, text: r.text })),
       category: model.category,
       from,
       to,

@@ -69,6 +69,7 @@
 #side .ly-sec .btn-dash { align-self: flex-start; }
 #side .ly-sec .mr-cap { margin: 0; }
 #side .ly-sub { margin: 0; font: 600 11px/1.3 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ahm-muted); }
+#side #lyFormBox .ahm-name .ahm-period { display: none; } /* a layer name has no period */
 #side .ly-descrow { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid #ebe7ce; border-radius: 12px; background: var(--color-base-200); }
 #side .ly-descbox { display: flex; align-items: flex-start; gap: 8px; }
 #side .ly-descbox .textarea { flex: 1 1 auto; min-height: 5rem; field-sizing: content; }

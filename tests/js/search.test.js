@@ -366,3 +366,11 @@ test('explore logic: a date put into one end of the Period brings its format; an
   ok(b.from !== a.from, 'a new object, so the field is drawn again');
   ok(b.to === a.to, 'the other end is not drawn again');
 });
+
+test('layers logic: the language pills list every language by its code, and keep a stored language that is not in the list', async () => {
+  const { langItems } = await import('../../app/js/sidebar/tabs/layers/logic/form.mjs');
+  const langs = [{ code: 'en', name: 'English' }, { code: 'hy', name: 'Armenian' }];
+  eq([{ code: 'en', name: 'English', label: 'en' }, { code: 'hy', name: 'Armenian', label: 'hy' }], langItems(langs, 'hy'));
+  eq([{ code: 'xx', name: 'xx', label: 'xx' }], langItems(langs, 'xx').slice(2));
+  eq(2, langItems(langs, '').length);
+});

@@ -1,26 +1,42 @@
-// The layer form: names, one description per language, category, dates, colour. The names, the language pills, the date
-// fields and the swatches are the classic controls; they come with the model.
+// The layer form: names, one description per language, category, dates, colour. Only the swatches are a classic control; they
+// come with the model.
 import { For, Show } from 'solid-js';
+import { DateField } from '../../../view/DateField.jsx';
 import { Icon } from '../../../view/Icon.jsx';
-import { addDescription, addName, closeForm, formError as fail, removeDescription, saveForm, useAColor } from '../commands.js';
+import { NameList } from '../../../view/NameList.jsx';
+import { TypePills } from '../../../view/TypePills.jsx';
+import { addDescription, closeForm, formError as fail, removeDescription, saveForm, useAColor } from '../commands.js';
+import { dateModes, langItems } from '../logic/form.mjs';
 import { descriptions, formError, useColor } from '../store.js';
 
-const ACTS = { addname: addName, adddesc: addDescription, save: saveForm, cancel: closeForm };
+const ACTS = { adddesc: addDescription, save: saveForm, cancel: closeForm };
+const NAMES = { 'data-names': '' };
 
 export function LayerForm(props) {
   const model = props.model; // the form is made anew for another model
+  let names;
+  // a new name starts with the first language
+  const act = (name) => (name === 'addname' ? names.add(model.langs[0]?.code) : ACTS[name]?.());
   const body = (
     <form
       class="ahm-form"
       id="lyFormBox"
       novalidate
       onSubmit={(e) => e.preventDefault()}
-      onClick={(e) => ACTS[e.target.closest('[data-act]')?.dataset.act]?.()}
+      onClick={(e) => act(e.target.closest('[data-act]')?.dataset.act)}
       onInput={() => fail('')}
     >
       <h3 class="ahm-title">{model.title}</h3>
       <div class="ahm-form-body" data-body>
-        {model.names}
+        <div class="mr-names">
+          <h4 class="mr-cap">Names</h4>
+          <NameList class="mr-namelist" attrs={NAMES} langs={model.langs} names={model.names} api={(a) => (names = a)} />
+          <button type="button" class="btn btn-sm btn-outline ex-addname" data-act="addname">
+            <Icon class="mr-i" href="#mr-plus" />
+            <span>Add another name</span>
+          </button>
+          <p class="mr-hint">Language missing? Ask an administrator (More › Languages).</p>
+        </div>
         <div class="ly-fields">
           <div class="ly-sec">
             <h4 class="mr-cap">Description (one per language, optional)</h4>
@@ -28,7 +44,9 @@ export function LayerForm(props) {
               <For each={descriptions()}>
                 {(row) => (
                   <div class="ly-descrow">
-                    <div data-lang>{row.pills}</div>
+                    <div data-lang>
+                      <TypePills items={langItems(model.langs, row.lang)} value={row.lang} onPick={(code) => (row.lang = code)} />
+                    </div>
                     <div class="ly-descbox">
                       <textarea
                         class="textarea"
@@ -68,9 +86,13 @@ export function LayerForm(props) {
           <div class="ly-sec">
             <h4 class="mr-cap">Dates (optional)</h4>
             <p class="ly-sub">From</p>
-            <div data-from>{model.from}</div>
+            <div data-from>
+              <DateField date={model.from} modes={dateModes(model.from).modes} />
+            </div>
             <p class="ly-sub">To</p>
-            <div data-to>{model.to}</div>
+            <div data-to>
+              <DateField date={model.to} modes={dateModes(model.to).modes} />
+            </div>
           </div>
           <div class="ly-sec ahm-look">
             <h4 class="mr-cap">Colour (optional)</h4>

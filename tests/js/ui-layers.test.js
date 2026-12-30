@@ -585,3 +585,31 @@ scenario('ui-layers: form: CE | BCE changes; the Year menu closes on a second cl
   ok(!(await open()), 'choosing a format closes it');
   ok((await E(pg, () => document.querySelector('#lyFormBox [data-from] .ahm-date').dataset.fmt)) !== 'y', 'and sets the format');
 });
+
+scenario('ui-layers: form: a stored approximate date and a picked language are saved; a new name starts with the first language and has no Period', async (pg) => {
+  await E(pg, () => {
+    const a = lyById('A');
+    a.date_from = { fmt: 'y', ts: '-000082-01-01T00:00:00Z', mode: 'approx', ts_to: null };
+    lyRender();
+  });
+  await pg.click(card('A') + ' .ly-title');
+  await pg.click(card('A') + ' [data-lyact=editlayer]');
+  eq('name', await E(pg, () => document.activeElement.dataset.value), 'the name has the focus');
+  await pg.click('#lyFormBox [data-act=addname]');
+  eq(2, await pg.locator('#lyFormBox .ahm-name').count());
+  eq(await E(pg, () => languages[0].code), await E(pg, () => document.querySelectorAll('#lyFormBox .ahm-name .ahm-pills')[1].dataset.value));
+  eq(0, await pg.locator('#lyFormBox .ahm-period:visible').count(), 'a layer name has no Period');
+  eq(4, await pg.locator('#lyFormBox [data-from] .ahm-modes input').count(), 'an approximate date keeps all modes');
+  eq(2, await pg.locator('#lyFormBox [data-to] .ahm-modes input').count(), 'an empty date offers none and exact');
+  await pg.locator('#lyFormBox .ahm-name input[data-value=name]').nth(1).fill('Second name');
+  await E(pg, () => document.querySelector('#lyFormBox .ly-descrow .ahm-pills input[value="hy"]').click());
+  eq('hy', await E(pg, () => document.querySelector('#lyFormBox .ly-descrow .ahm-pills').dataset.value));
+  await pg.click('#lyFormBox [data-act=save]');
+  await pg.waitForTimeout(500);
+  const l = (await E(pg, () => window.__posts)).filter((p) => p.body.layer)[0].body.layer;
+  eq(['Campaign of Tigranes II', 'Second name'], l.names.map((n) => n.name));
+  eq(['hy'], l.descriptions.map((d) => d.lang));
+  eq(['approx', '-000082-01-01T00:00:00Z'], [l.date_from.mode, l.date_from.ts]);
+  eq(null, l.date_to);
+  ok(!('date_from' in l.names[0]), 'no name period');
+});

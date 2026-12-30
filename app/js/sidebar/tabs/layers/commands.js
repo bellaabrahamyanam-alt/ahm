@@ -137,7 +137,7 @@ export function openForm(layer) {
   setForm(model);
   changed();
   legacy.toTop();
-  legacy.focusName(model);
+  legacy.focusName();
 }
 export function closeForm() {
   if (layerTab.name !== 'form') return;
@@ -162,7 +162,6 @@ export function removeDescription(row) {
   setDescriptions(descriptions().filter((r) => r !== row));
   flush();
 }
-export const addName = () => legacy.addName(form());
 
 // ---- the classic controls of a card, and the other tabs ----
 export const drawNotes = (host, id) => legacy.drawNotes(host, legacy.get(id));

@@ -15,3 +15,10 @@ export function layerBody(v) {
     color: v.useColor ? v.custom || v.swatch || v.fallback : null,
   };
 }
+
+/** The language pills of a field: every language by its code, and a stored one that is not in the list. */
+export function langItems(languages, current) {
+  const items = languages.map((l) => ({ code: l.code, name: l.name, label: l.code }));
+  if (current && !items.some((i) => i.code === current)) items.push({ code: current, name: current, label: current });
+  return items;
+}

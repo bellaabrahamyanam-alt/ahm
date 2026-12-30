@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-30 T-136 (agent B): the layer form uses the Solid controls
+- What: names (`view/NameList.jsx`), description languages (`view/TypePills.jsx`) and dates (`view/DateField.jsx`) in `tabs/layers/view/LayerForm.jsx`; only the swatches stay classic. `layers.css` hides the Period row of a layer name.
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js ui-layers layers`.
+
 ## 2026-12-30 T-136 (agent C): the overlay list of the Maps fold is Solid
 - What: `map/logic/overlays.mjs`, `map/view/OverlayList.jsx`; `renderOvList` is a bridge name. Upload and the editor stay in `map/overlays.js`, which still reads the list's events.
 - Verify: `node tests/js/run.js sidebar ui-more`.
@@ -630,7 +635,6 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 **Why:** the owner asked for a refactoring of `ui.js` in its own PR and chose 4–5 files. All files are classic scripts in one global scope, so a name keeps working across files as long as the file that runs code at load time loads after what that code uses.
 **Verify:** `node tests/js/run.js 2>&1 | tail -15`; `node tools/build.js --check`; the page loaded in Chromium from `app/js` and from `app/dist` shows no new console errors.
 **Follow-ups:** `places.js` (430 lines) and `actions.js` (255 lines) can still be cut by topic (long notes; add / edit dialogs); `layers.js` (691 lines), `shapes.js` and `routes.js` are the next largest. Not changed on purpose: names, duplicated code between `shapes.js` and `routes.js`.
-
 
 ## 2026-11-14 — T-036: the Types editor adds line and area types
 
