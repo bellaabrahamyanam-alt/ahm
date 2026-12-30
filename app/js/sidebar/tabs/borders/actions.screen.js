@@ -66,7 +66,7 @@ export function shStartVersion(s) {
 export async function shSaveForm() {
   const f = sh.form;
   try {
-    const v = window.bdForm.read($('#shForm'), sh.formRefs);
+    const v = window.bdForm.read($('#shForm'));
     let id = f.id;
     if (id) {
       const s = shapeById(id);

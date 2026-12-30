@@ -10,7 +10,6 @@ const shTabState = () => ({
   state: SH_LIST, // what the tab is doing: one value of the machine (docs/15), moved only by shSend()
   record: null, // the fields of the open form: { id | null, kind, geometry, source }
   formNode: null, // a form inside its row
-  formRefs: null,
   full: null, // a form as a full view
   q: '',
   types: new Set(),
@@ -50,7 +49,7 @@ const sh = {
   river: { on: false, seen: false, q: '', lines: [], clicks: [], res: [], status: '', shown: new Set(), part: false, bad: null, msg: '', from: '' }, // rivers: the river lines found by name (only used for drawing and looking, never saved) and the clicks they were used for
 };
 // sh.state and the form fields are those of the tab that is shown
-for (const key of ['state', 'record', 'formNode', 'formRefs', 'full'])
+for (const key of ['state', 'record', 'formNode', 'full'])
   Object.defineProperty(sh, key, { get: () => sh.modes[sh.mode][key], set: (value) => (sh.modes[sh.mode][key] = value) });
 const shCan = () => AHM_CONFIG.canEdit;
 /** One transition; false when the state has no such event or the rules refuse it (window.shMachine is in dist/ui.js). */

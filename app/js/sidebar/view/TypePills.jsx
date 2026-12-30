@@ -40,6 +40,7 @@ export function TypePills(props) {
                   <use href={item.icon} />
                 </svg>
               ) : null}
+              {item.node}
               <span data-bind="code">{item.label ?? item.name}</span>
             </button>
           )}

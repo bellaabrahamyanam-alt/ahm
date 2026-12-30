@@ -733,3 +733,43 @@ scenario('borders (browser): the layer section of a card is that of the shared c
   await pg.locator('#shList [data-addly]', { hasText: 'Trade' }).click();
   await pg.waitForFunction(() => !document.querySelector('#shList .ahm-addly').open);
 });
+
+/* global LANGS, shapeKind */
+scenario('borders (browser): the edit form has the names, type pills and dates of the shared classic controls, and saves them', async (pg, S) => {
+  await open(pg, S);
+  await pg.evaluate(() => {
+    const s = shapes.find((x) => x.type === 'kingdom');
+    shOpenForm({ id: s.id, kind: shapeKind(s.geometry), ...s });
+  });
+  await pg.waitForSelector('#shForm .ahm-name');
+  const got = await pg.evaluate(() => {
+    const form = document.querySelector('#shForm'),
+      s = shapeById(sh.form.id);
+    const names = [...form.querySelectorAll('[data-names] .ahm-name')].map((r) => [r.querySelector('.ahm-pills').dataset.value, r.querySelector('[data-value="name"]').value]);
+    const dates = ['from', 'to'].map((w) => JSON.stringify(fields.dateRead(form.querySelector(`[data-${w}] .ahm-date`))));
+    return {
+      names,
+      wantNames: s.names.map((n) => [n.lang, n.name]),
+      dates,
+      wantDates: [s.date_from, s.date_to].map((d) => JSON.stringify(d || null)),
+      type: [form.querySelector('[data-type] .ahm-pills').dataset.value, s.type],
+      icons: [...form.querySelectorAll('[data-type] .ahm-pill')].every((b) => b.firstElementChild.localName !== 'span'),
+      add: form.querySelector('[data-act="addname"]').textContent.trim(),
+    };
+  });
+  eq(got.wantNames, got.names);
+  eq(got.wantDates, got.dates);
+  eq(got.type[1], got.type[0]);
+  ok(got.icons, 'every type pill has its marker');
+  await pg.click('#shForm [data-act="addname"]');
+  const last = pg.locator('#shForm [data-names] .ahm-name').last();
+  eq('en', await last.locator('.ahm-pills').getAttribute('data-value'), 'a new name is in the language of the page');
+  await last.locator('[data-value="name"]').fill('Another name');
+  await pg.locator('#shForm [data-from] [data-modes] input[value="exact"]').check();
+  await pg.locator('#shForm [data-from] input[data-f="y"]').first().fill('900');
+  const sent = pg.waitForRequest((r) => r.method() === 'POST' && /shape/.test(r.url()));
+  await pg.locator('#shForm [data-shact="save"]').click();
+  const body = (await sent).postDataJSON();
+  eq('Another name', body.names.at(-1).name);
+  eq('exact', body.date_from.mode);
+});

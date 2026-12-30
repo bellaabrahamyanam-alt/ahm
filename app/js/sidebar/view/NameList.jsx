@@ -67,7 +67,7 @@ function NameRow(props) {
   );
 }
 
-/** props: langs [{ code, name }], names [{ lang, name, date_from, date_to }], api(object with add()). */
+/** props: langs [{ code, name }], names [{ lang, name, date_from, date_to }], api(object with add(lang)), id, class, attrs. */
 export function NameList(props) {
   const [rows, setRows] = createSignal(props.names.map((n) => ({ ...n })));
   const change = (next) => {
@@ -75,7 +75,9 @@ export function NameList(props) {
     flush();
   };
   // a new card starts with the language of the last one
-  props.api?.({ add: () => change([...rows(), { lang: rows().at(-1)?.lang || (rows().length ? '' : 'en') || props.langs[0]?.code || '', name: '' }]) });
+  props.api?.({
+    add: (lang) => change([...rows(), { lang: lang || rows().at(-1)?.lang || props.langs[0]?.code || 'en', name: '' }]),
+  });
   const up = (row) => {
     const next = rows().slice(),
       i = next.indexOf(row);
@@ -83,7 +85,7 @@ export function NameList(props) {
     change(next);
   };
   return (
-    <div class="rt-namelist" id={props.id}>
+    <div class={props.class || 'rt-namelist'} id={props.id} {...(props.attrs || {})}>
       <For each={rows()}>
         {(row) => <NameRow name={row} langs={props.langs} onUp={() => up(row)} onDelete={() => change(rows().filter((r) => r !== row))} />}
       </For>

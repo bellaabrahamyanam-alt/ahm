@@ -6,8 +6,7 @@ import { drawEvent, formEvent } from './logic/save.mjs';
 export function shOpenForm(f) {
   if (!shSend('form', formEvent(f))) return;
   sh.record = f;
-  const { node, refs, inline } = window.bdForm.build(f); // tabs/borders
-  sh.formRefs = refs;
+  const { node, inline } = window.bdForm.build(f); // tabs/borders
   sh.full = inline ? null : node;
   if (inline) {
     // s007: editing happens inside the open card; Save / Cancel take the pinned slot of Add border

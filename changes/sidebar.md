@@ -4,6 +4,10 @@
 - What: `sidebar/store.js`, `sidebar/index.jsx` and the browser test of their hidden element are deleted (the owner's answer in chat).
 - Why: no tab used them.
 - Verify: `node tests/js/run.js sidebar lint browser`.
+## 2026-12-27 T-136: Solid controls in the Borders and Rivers form (Agent A) (branch refactor/t-136-list-machine)
+- What: the form's names, type pills and date fields are the Solid ones, rendered into the frame's body; the code that built the classic ones is deleted. A browser test pins the form and what it saves.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
 
 ## 2026-12-29 T-136 (agent B): the Moment is a module
 - What: `sidebar/moment/` (pure numbers, commands, bridge) replaces `timebar.js`; the names `tbOpen`, `tbStop`, `tbPlay`, `tbOff`, `tbPatch` stay on `window`.

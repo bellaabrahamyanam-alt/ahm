@@ -1,5 +1,10 @@
 // The fields of the Borders and Rivers form and its heading. The frame (header, names, pinned Save | Cancel) is put around them by the tab.
 import { For } from 'solid-js';
+import { DateField } from './DateField.jsx';
+import { NameList } from './NameList.jsx';
+import { TypePills } from './TypePills.jsx';
+
+const ADD_NAME = { 'data-names': '' };
 
 const CERTAINTY = [
   ['', 'Not stated'],
@@ -8,17 +13,45 @@ const CERTAINTY = [
   ['disputed', 'Disputed'],
 ];
 
-export function ShapeFields(props) {
+/** The names section and the fields; rendered straight into the body of the frame, which moves with the form. */
+export function ShapeBody(props) {
+  const m = props.model;
+  let names;
+  return (
+    <>
+      <div class="mr-names">
+        <h4 class="mr-cap">Names</h4>
+        <NameList class="mr-namelist" attrs={ADD_NAME} langs={m.langs} names={m.names} api={(a) => (names = a)} />
+        <button type="button" class="btn btn-sm btn-outline ex-addname" data-act="addname" onClick={() => names.add(m.lang())}>
+          <svg class="mr-i" aria-hidden="true">
+            <use href="#mr-plus" />
+          </svg>
+          <span>Add another name</span>
+        </button>
+        <p class="mr-hint">{m.codeNote}</p>
+      </div>
+      <ShapeFields model={m} />
+    </>
+  );
+}
+
+function ShapeFields(props) {
   const m = props.model;
   const cap = (text) => <h4 class="mr-cap">{text}</h4>;
   return (
     <div class="bd-fields">
       {cap('Type')}
-      <div data-type />
+      <div data-type>
+        <TypePills items={m.types} value={m.type} />
+      </div>
       {cap('Began')}
-      <div data-from />
+      <div data-from>
+        <DateField date={m.from} />
+      </div>
       {cap('Ended')}
-      <div data-to />
+      <div data-to>
+        <DateField date={m.to} />
+      </div>
       <p class="mr-hint">{'Leave “Unknown” for a modern border or when you do not know. Borders with dates follow the period filter.'}</p>
       <label class="mr-row" data-closeprev hidden={!m.closePrev}>
         <input type="checkbox" id="shClosePrev" class="checkbox checkbox-sm checkbox-primary" checked />
@@ -27,7 +60,9 @@ export function ShapeFields(props) {
       <div class="bd-ev">
         {cap('Certainty (optional)')}
         <select class="select pf-cert" aria-label="Certainty">
-          <For each={CERTAINTY}>{([value, text]) => <option value={value}>{text}</option>}</For>
+          <For each={CERTAINTY}>{([value, text]) => <option value={value} selected={value === (m.certainty || '')}>
+              {text}
+            </option>}</For>
         </select>
         {cap('Sources (optional)')}
         <div class="bd-col pf-srcs" data-srcs>

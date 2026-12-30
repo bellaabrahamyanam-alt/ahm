@@ -5,7 +5,7 @@ import { Chips, Count } from './sidebar/view/ListHead.jsx';
 import { showList } from './sidebar/view/listModel.js';
 import { Intro, showIntro } from './sidebar/view/Intro.jsx';
 import { ShapeRows } from './sidebar/view/ShapeRows.jsx';
-import { ShapeBanner, ShapeFields } from './sidebar/view/ShapeForm.jsx';
+import { ShapeBanner, ShapeBody } from './sidebar/view/ShapeForm.jsx';
 import { bridgeBorders } from './sidebar/tabs/borders/bridge.js';
 import { showStatus } from './sidebar/view/ShapeDraw.jsx';
 import { showMessage, showRiverMessage } from './sidebar/tabs/borders/view/Message.jsx';
@@ -70,8 +70,8 @@ bridgeBorders(
   (host, on) => render(() => <ShapeRows on={on} />, host),
   showList,
   {
-    // the form is a node that waits and moves between the tabs: its parts are rendered once
-    fields: (model) => once(() => <ShapeFields model={model} />),
+    // the form is a node that waits and moves between the tabs: its body is the render root, so clicks move with it
+    body: (host, model) => render(() => <ShapeBody model={model} />, host),
     status: showStatus,
     message: showMessage,
     riverMessage: showRiverMessage,

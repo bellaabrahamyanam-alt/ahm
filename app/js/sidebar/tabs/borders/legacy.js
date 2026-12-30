@@ -74,12 +74,8 @@ function form(f, parts) {
         ? 'Edit “' + shapeName(f, l) + '”'
         : tabKind.newTitle(f.kind),
     frame = fields.form(inline ? tabKind.editTitle : title, { save: prev ? 'Save version' : 'Save' }),
-    namesBox = kit.tpl('t-mr-names'), // the kit's names section (More and Layers use it too)
     ticked = f.sources || [],
-    body = parts.fields({
-      closePrev: !!(prev && !prev.date_to),
-      sources: sources.map((x) => ({ id: x.id, title: x.title, ticked: ticked.includes(x.id) })),
-    }),
+    types = shTypeList(),
     node = Object.assign(document.createElement('div'), { className: 'bd-view bd-form' + (prev ? ' bd-newver' : '') }),
     q = (x) => node.querySelector(x);
   frame.id = 'shForm';
@@ -92,8 +88,20 @@ function form(f, parts) {
         : 'Name it, choose a type and give the dates it was true.';
     frame.querySelector('.ahm-title').replaceWith(parts.banner(title, sub));
   }
-  kit.fill(namesBox, { codeNote: prev ? '' : LANG_HINT });
-  frame.querySelector('[data-body]').append(namesBox, body);
+  parts.body(frame.querySelector('[data-body]'), {
+    langs: languages.map((x) => ({ code: x.code, name: langName(x.code) })),
+    lang,
+    names,
+    codeNote: prev ? '' : LANG_HINT,
+    // the type marker in front of the name, as in s033
+    types: types.map((t) => ({ code: t, name: SHAPE_TYPES[t].label, node: shIconNode(t, 'area') })),
+    type: f.type || types[0] || 'territory',
+    from: f.date_from || null,
+    to: f.date_to || null,
+    certainty: f.certainty,
+    closePrev: !!(prev && !prev.date_to),
+    sources: sources.map((x) => ({ id: x.id, title: x.title, ticked: ticked.includes(x.id) })),
+  });
   // the frame's Save | Cancel is the shared pinned bar
   frame.querySelectorAll('.ahm-pin > button').forEach((x) => {
     x.dataset.shact = x.dataset.act;
@@ -103,43 +111,23 @@ function form(f, parts) {
   node.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (!sh.form) return;
-    if (act === 'addname') fields.nameAdd(q('#shForm [data-names]'), lang());
-    else if (act === 'srcadd') evidenceAddSource(q('#shForm')); // the shared part of the place form (placeform.js)
+    if (act === 'srcadd') evidenceAddSource(q('#shForm')); // the shared part of the place form (placeform.js)
   });
-  fields.nameList(
-    q('[data-names]'),
-    languages.map((x) => ({ code: x.code, name: langName(x.code) })),
-    names
-  );
-  const types = shTypeList(),
-    refs = {
-      type: fields.typePills(
-        types.map((t) => ({ code: t, name: SHAPE_TYPES[t].label })),
-        f.type || types[0] || 'territory'
-      ),
-      from: fields.date(f.date_from || null),
-      to: fields.date(f.date_to || null),
-    };
-  refs.type._pills.forEach((b) => b.prepend(shIconNode(b.dataset.code, 'area'))); // the type marker in front of the name, as in s033
-  q('[data-type]').append(refs.type);
-  q('[data-from]').append(refs.from);
-  q('[data-to]').append(refs.to);
-  q('.pf-cert').value = f.certainty || '';
-  return { node, refs, inline };
+  return { node, inline };
 }
 
 /** What the form says; throws the message to show. */
-function readForm(root, refs) {
+function readForm(root) {
   const names = fields.readNames(root.querySelector('[data-names]'));
   if (!names.length) throw Error('Give the border at least one name.');
   names.forEach((n) => {
     if (!languages.some((l) => l.code === n.lang))
       throw Error(`The language “${n.lang || '?'}” is not in the list. Ask an administrator to add it.`);
   });
-  const type = refs.type.dataset.value;
+  const type = root.querySelector('[data-type] .ahm-pills').dataset.value;
   if (!type) throw Error('Choose a type. If there is none, an administrator adds one in More > Types.');
-  const from = fields.dateRead(refs.from, 'Began'),
-    to = fields.dateRead(refs.to, 'Ended');
+  const from = fields.dateRead(root.querySelector('[data-from] .ahm-date'), 'Began'),
+    to = fields.dateRead(root.querySelector('[data-to] .ahm-date'), 'Ended');
   dateOrderCheck(from, to);
   return { names, type, date_from: from, date_to: to, ...evidenceRead(root, false) };
 }
