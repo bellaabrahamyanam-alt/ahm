@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-31 T-136 (agent B): every name card shows its clock icon
+- Fix: `view/NameList.jsx` built the icon once, so only the last card had it (place, border, river and route forms). It is a component now.
+- Verify: `node tests/js/run.js "clock icon"`.
+
 ## 2026-12-31 T-134, T-146 (agent B): the old new-place dialog and the dead CSS are deleted
 - What: `#dlg` with its code (`openDlg`, `lyDlgLayers`, `lyDlgChecked`) and styles; unused Layers and place-form CSS. The browser checks of the dialog drive the sidebar form (`newPlace`); the note-at-creation checks are dropped (the owner's answer in chat).
 - Fix: the sidebar place form offers every place type; it showed 3 of 13 and hid the "+N" menu (on `dev` too).

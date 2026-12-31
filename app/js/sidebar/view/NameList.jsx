@@ -2,7 +2,7 @@
 import { createSignal, flush, For } from 'solid-js';
 import { TypePills } from './TypePills.jsx';
 
-const CLOCK = (
+const Clock = () => (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
     <circle cx="12" cy="12" r="9" />
     <path d="M12 7v5l3 2" />
@@ -46,7 +46,7 @@ function NameRow(props) {
         </div>
         <div class="ahm-period" data-period>
           <div class="ahm-row">
-            {CLOCK}
+            <Clock />
             <span class="ahm-grow">
               Period: <b data-bind="period">{from || to ? spanText(from, to) : 'unknown'}</b>
             </span>

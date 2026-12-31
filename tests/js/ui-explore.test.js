@@ -376,6 +376,18 @@ scenario('ui-explore: one chevron turns up when its control is open (header, Sho
   eq('0s', await pg.locator('#list .ex-card .ex-chev').first().evaluate((e) => getComputedStyle(e).transitionDuration.split(',')[0].trim()), 'chevron: no transition');
 });
 
+scenario('ui-explore: every name card of the place form has its clock icon', async (pg) => {
+  await E(pg, async (id) => {
+    await show(id);
+    editPlace(cur);
+  }, EREBUNI);
+  await pg.waitForSelector('#detail .ex-pf');
+  await pg.click('#detail [data-act="addname"]');
+  const icons = await E(pg, () => [...document.querySelectorAll('#detail .ahm-name')].map((c) => c.querySelectorAll('[data-period] svg').length));
+  ok(icons.length >= 2, 'several name cards');
+  eq(icons.map(() => 1), icons);
+});
+
 for (const W of [320, 400, 460]) {
   scenario('ui-explore: date field in the place form at ' + W + 'px, monospace: 8 formats x exact/approx/range x error/valid - no overlap, nothing wider than the field, no clipped input', async (pg) => {
     await pg.addStyleTag({ content: '#side * { font-family: monospace !important }' });

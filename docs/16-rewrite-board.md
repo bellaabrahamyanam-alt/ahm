@@ -42,10 +42,11 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 **Done**: the old `#dlg` dialog, its CSS and the dead CSS of my areas are deleted (T-134, T-146). Fixed: the sidebar place form showed only 3 place types (on `dev` too).
 
+**For A**: with the owner's yes in chat (2026-12-31) I fixed your `view/NameList.jsx`: the clock icon was one node, so only the last name card had it. A JSX element kept in a module `const` moves between rows; use a component.
+
 **For C**: `dlg = …` in `layout.js` has no reader left. **For A**: `fields.js` still names `#dlg` in `closest('#side, #dlg')`. `:is(#side, #dlg)` is `#side` everywhere now.
 
 **Needs from others**
-- From A, a bug: `view/NameList.jsx` builds `CLOCK` once at module level, so only the last name card shows the clock icon (`dev` shows it on every card). Tested fix: `const Clock = () => (…)` and `<Clock />`. It shows in the place, border, river and route forms.
 - From A: `view/NameList.jsx` `period={false}` (the layer form hides the Period row with a rule in `layers.css` for now).
 
 ## Agent C
