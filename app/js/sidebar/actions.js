@@ -1,4 +1,4 @@
-// Sidebar actions: the actions of the point card, and the note form and list.
+// Sidebar actions: the actions of the point card, and the note form. The notes list is notes/ (dist/ui.js).
 // ---- directions: the card is tabs/more/ (dist/ui.js); its result lives here, with rt and rtInfo of layout.js ----
 let rtRes = null; // { km, min } of the route that is drawn, or null
 // ---- actions from the point card and the detail view ----
@@ -103,10 +103,8 @@ function noteFocus(f) {
 }
 /** Opens the form inside a notes list: in place of the note that is edited, or at the end for a new one. o.hide = elements that stay hidden until the view is drawn again. */
 function noteOpenIn(host, o) {
-  const f = noteForm(o),
-    at = o.note && host.querySelector(`[data-nid="${o.note.id}"]`);
-  if (at) at.replaceWith(f);
-  else host.append(f);
+  const f = noteForm(o);
+  window.noteShow(host, f, o.note && o.note.id); // notes/ (dist/ui.js)
   (o.hide || []).forEach((el) => el && (el.hidden = true));
   noteFocus(f);
   return f;
@@ -143,104 +141,4 @@ function noteAsk(row, text) {
     row.append(bar);
     bar.querySelector("[data-no]").focus();
   });
-}
-function noteList(host, o) {
-  host._no = o;
-  if (!host._nl) {
-    host._nl = true;
-    let lastW = 0;
-    host.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-nact]"),
-        o = host._no;
-      if (!b || !o || !host.contains(b)) return;
-      const st = noteState(o.key),
-        n = b.closest("[data-note]"),
-        a = b.dataset.nact;
-      if (a === "edit") return o.edit(n.dataset.nid);
-      if (a === "del") return o.del(n.dataset.nid, n);
-      if (a === "lang") Object.assign(st, { lang: b.dataset.nlang, page: 0 });
-      else if (a === "sort") Object.assign(st, { desc: !st.desc, page: 0 });
-      else if (a === "page") st.page = Number(b.dataset.page ?? (b.dataset.npg === "prev" ? st.page - 1 : st.page + 1));
-      else if (a === "more") st.open.has(n.dataset.nid) ? st.open.delete(n.dataset.nid) : st.open.add(n.dataset.nid);
-      else if (a === "fold") {
-        const ids = [...host.querySelectorAll("[data-note]")].map((x) => x.dataset.nid),
-          all = ids.every((id) => st.open.has(id));
-        ids.forEach((id) => (all ? st.open.delete(id) : st.open.add(id)));
-      }
-      noteList(host, o);
-    });
-    if (typeof ResizeObserver === "function")
-      new ResizeObserver(() => {
-        if (host.clientWidth !== lastW && (lastW = host.clientWidth)) noteFit(host);
-      }).observe(host);
-  }
-  const st = noteState(o.key),
-    { langs, list, pages, from, shown } = noteView(o.items, st),
-    parts = [];
-  if (o.items.length > 1) {
-    const tools = kit.tpl("t-ex-ntools"),
-      chips = tools.querySelector("[data-nchips]"),
-      sort = tools.querySelector('[data-nact="sort"]'),
-      fold = tools.querySelector('[data-nact="fold"]');
-    if (langs.length > 1)
-      [["", "All", o.items.length], ...langs.map((c) => [c, c, o.items.filter((n) => n.lang === c).length]).sort((a, b) => b[2] - a[2])].forEach(([code, label, count]) => {
-        const c = kit.tpl("t-ex-tchip");
-        kit.fill(c, { label, count });
-        c.dataset.nact = "lang";
-        c.dataset.nlang = code;
-        c.classList.toggle("on", st.lang === code);
-        c.setAttribute("aria-pressed", String(st.lang === code));
-        chips.append(c);
-      });
-    sort.title = sort.ariaLabel = st.desc ? "Newest first" : "Oldest first";
-    kit.show(fold, o.fold !== false);
-    parts.push(tools);
-  }
-  shown.forEach((n) => {
-    const a = fields.note({ title: n.title, lang: n.lang, when: n.when, text: n.text }, { managed: true });
-    a.dataset.nid = n.id;
-    a.lang = n.lang;
-    a.querySelector("[data-more]").dataset[o.managed ? "ex" : "nact"] = "more";
-    if (o.can) {
-      const tools = kit.tpl("t-ex-noteact");
-      tools.querySelectorAll("button").forEach((x) => {
-        x.dataset.id = n.id;
-        if (!o.managed) {
-          x.dataset.nact = x.dataset.ex === "editnote" ? "edit" : "del";
-          delete x.dataset.ex;
-        }
-      });
-      a.querySelector("[data-actions]").append(tools);
-    }
-    parts.push(a);
-  });
-  if (list.length > NOTE_PAGE) {
-    const pg = kit.tpl("t-ex-npager"),
-      prev = pg.querySelector('[data-npg="prev"]'),
-      next = pg.querySelector('[data-npg="next"]');
-    kit.fill(pg, { range: `${from + 1}–${Math.min(from + NOTE_PAGE, list.length)} of ${list.length}` });
-    prev.disabled = st.page === 0;
-    next.disabled = st.page === pages - 1;
-    pg.querySelector("[data-pages]").append(
-      ...Array.from({ length: pages }, (_, i) => {
-        const b = kit.tpl("t-ex-pgbtn");
-        kit.fill(b, { n: i + 1 });
-        b.dataset.page = i;
-        b.classList.toggle("btn-active", i === st.page);
-        if (i === st.page) b.setAttribute("aria-current", "page");
-        return b;
-      }),
-    );
-    parts.push(pg);
-  }
-  host.replaceChildren(...parts);
-  if (o.managed) o.after && o.after();
-  else requestAnimationFrame(() => noteFit(host));
-}
-/** Folds or opens the text of every note of a list (not the managed one: the place card has exFit). */
-function noteFit(host) {
-  const o = host._no;
-  if (!o || o.managed) return;
-  const st = noteState(o.key);
-  host.querySelectorAll("[data-note]").forEach((a) => fields.noteFit(a, st.open.has(a.dataset.nid)));
 }

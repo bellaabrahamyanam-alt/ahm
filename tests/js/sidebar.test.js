@@ -850,3 +850,13 @@ test('overlays: the rows of the Maps fold, their hints and the line under the ti
   eq([0.25, '25%', false, ''], [own.opacity, own.percent, own.on, own.hint]);
   eq('Image overlays', overlayList([], { own: {}, hidden: new Set(), zoom: 0, can: true }).line);
 });
+
+test('notes: the language chips of a list, most notes first, and the range the pager shows', async () => {
+  const { chips, range, pageButtons } = await import('../../app/js/sidebar/notes/logic/list.mjs');
+  const items = [{ lang: 'hy' }, { lang: 'en' }, { lang: 'en' }];
+  eq([['', 'All', 3, false], ['en', 'en', 2, true], ['hy', 'hy', 1, false]], chips(items, ['hy', 'en'], 'en').map((c) => [c.code, c.label, c.count, c.on]));
+  eq([], chips(items, ['en'], ''), 'one language needs no chips');
+  eq('4–6 of 7', range(3, 7, 3));
+  eq('7–7 of 7', range(6, 7, 3));
+  eq([[0, 1, false], [1, 2, true]], pageButtons(2, 1).map((p) => [p.page, p.n, p.on]));
+});
