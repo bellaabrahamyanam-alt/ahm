@@ -41,9 +41,8 @@ Item format: `- [ ] T-NNN Title` then indented lines: `Done when:` (what can be 
   Done when: you write `Approved: <date> 1` or `2`.
   Contract: no.
 
-- [ ] T-146 Needs you: the build test "the style is not larger than the sources" leaves no room to delete CSS (agent B, 2026-12-31)
-  The minified CSS must stay under 106 % of the sources without comments; it is at 105.7 %, because `:is(#side, #dlg)` rules are written out twice. Deleting about 3,600 characters of plain CSS fails it (deleting the dead rules listed on the board, B section, gave 106.3 %). 1. raise the limit in `tests/js/build.test.js` to 110 %; 2. keep dead CSS until `#dlg` is gone, then delete. Recommendation: 1 (the test is there to catch a minifier that does not minify, and 110 % still does).
-  Done when: you write `Approved: <date> 1` or `2`.
+- [x] T-146 The dead CSS of the Layers and place-form leftovers is deleted (the owner's answer in chat, 2026-12-31: raise the size-test limit and delete).
+  The limit was not raised: with the `#dlg` selectors gone too (T-134) the minified CSS is at 96.5 % of the sources, under the 106 % of `tests/js/build.test.js`.
   Contract: no.
 
 - [x] T-145 The empty scaffold `sidebar/store.js` + `index.jsx` and its browser test are deleted (option 1, the owner's answer in chat, 2026-12-29).
@@ -147,11 +146,7 @@ Settings and files no agent can change.
   Done when: you write `Approved: <date> 1` or `2`.
   Contract: no.
 
-- [ ] T-134 Decide: the old new-place dialog (`openDlg`, `#dlg`, `#dSave`, `lyDlgLayers`, `lyDlgChecked`), rest of T-122
-  The app cannot reach it, but `browser.test.js` and `ui-layers.test.js` drive it. The sidebar new-place form has no note field, so the assertion "new place + note, note tagged with the layer" has nothing to move to, and approval C does not allow dropping it. 1. delete the dialog, move the tests to `newPlace`, drop the note-at-creation assertions; 2. keep the dialog until T-127 rewrites the place forms. Recommendation: 2 (no test is weakened, and T-127 decides the new form once).
-  Done when: you write `Approved: <date> 1` or `2`.
-  Approved: 2026-12-25 2 (owner, in the chat: "do it yourself").
-  Agent B, 2026-12-31: T-127 is done and the dialog is still there; the new-place form of the sidebar has no note field. Ask again: 1. delete the dialog, move its tests to `newPlace`, drop the note-at-creation browser assertions (`tests/php/LayerTest.php` still covers a note at creation on the server); 2. keep it. Recommendation: 1 (no user can reach it).
+- [x] T-134 The old new-place dialog is deleted (option 1, the owner's answer in chat, 2026-12-31). Its browser checks drive the sidebar form; the note-at-creation checks are dropped (`tests/php/LayerTest.php` covers that on the server).
   Contract: no.
 
 Approvals for T-122 to T-132 (section 1 of `SIDEBAR_REFACTOR_PLAN.md`, attached to each session, not in the repository).
@@ -345,9 +340,9 @@ Waits for T-108 and T-109. One item = one pull request, in this order.
 
 Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-124 (gate), T-131; then in parallel Agent 1: T-125, Agent 2: T-127, Agent 3: T-126, T-128, T-132; then T-129, T-130. Each item is done only when the rows of section 6.2 for its files are applied.
 
-- [ ] T-122 (Agent 1) Delete the dead code.
+- [x] T-122 (Agent 1) Delete the dead code.
   Done when: Tests green.
-  State: 2026-12-25 listeners and templates deleted; the old dialog waits for T-134.
+  State: 2026-12-25 listeners and templates deleted; 2026-12-31 the old dialog too (T-134).
   Contract: no.
 - [ ] T-136 (Agent 1) Trial: one state machine, data kinds and a rule table for the Routes and Borders tabs.
   Done when: `docs/15-list-tab-machine.md`, "Done when" and "Gate". T-131 and T-125 wait for its result.

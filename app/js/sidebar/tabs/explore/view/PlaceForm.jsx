@@ -20,7 +20,7 @@ const Box = (props) => (
 
 const NumberBox = (props) => <input type="number" data-f={props.field} data-value={props.field} aria-label={props.label} ref={(el) => (el.value = props.start)} {...props.limits} />;
 
-export function PlaceFields(props) {
+function PlaceFields(props) {
   const m = props.model;
   const [offered, setOffered] = createSignal({ sources: m.sources, ticked: m.ticked });
   let names; // the name cards: names.add()

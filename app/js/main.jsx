@@ -30,7 +30,7 @@ import { attachResizers } from './sidebar/shell/view/dom/resize.js';
 import { bridgeFooter } from './sidebar/footer/bridge.js';
 import { Footer } from './sidebar/footer/view/Footer.jsx';
 import { bridge as bridgeExplore } from './sidebar/tabs/explore/bridge.js';
-import { Dock, GeoResults, Head, PlaceFields, PlaceList } from './sidebar/tabs/explore/index.jsx';
+import { Dock, GeoResults, Head, PlaceList } from './sidebar/tabs/explore/index.jsx';
 import { bridge as bridgeMoment } from './sidebar/moment/bridge.js';
 import { bridge } from './sidebar/tabs/routes/bridge.js';
 import { RoutesTab } from './sidebar/tabs/routes/index.jsx';
@@ -63,7 +63,6 @@ bridgeExplore({
   list: (host, loading) => render(() => <PlaceList loading={loading} />, host),
   geo: (host) => render(() => <GeoResults />, host),
   dock: (host) => render(() => <Dock />, host),
-  fields: (host, model) => render(() => <PlaceFields model={model} />, host),
 });
 bridge((section) => render(() => <RoutesTab />, section));
 bridgeLayers(

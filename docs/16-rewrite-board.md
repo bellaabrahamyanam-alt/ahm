@@ -40,9 +40,9 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 **For A**: `fields.langFilter` (with `t-lang-filter`, `t-pill-check`) has no caller in the app; only `browser.test.js` calls it.
 
-**For A and C**: the build test "the style is not larger than the sources" is at 105.7 % of 106 % (TODO.md T-146). Deleting about 3,600 characters of plain CSS fails it.
+**Done**: the old `#dlg` dialog, its CSS and the dead CSS of my areas are deleted (T-134, T-146). Fixed: the sidebar place form showed only 3 place types (on `dev` too).
 
-**Dead CSS of my areas, kept because of T-146** (no source creates them): `.ex-ldot`, `.ex-sortsel`, `.ex-sprite`, `.ly-use`, `.ly-btns`, `.ly-check`, `.ly-chip`, `.ly-dadd`, `.ly-edit`, `.ly-members`, `.ly-note`, `.ly-quick`, `.pf-add`, `.pf-del`, `.pf-line`, `.pf-name`, `.pf-period`, `.pf-sub`, `.pf-up`, `.lang-pill`, `.lang-pills`, `.type-pill`, `.type-pills`, `#pfErr`.
+**For C**: `dlg = …` in `layout.js` has no reader left. **For A**: `fields.js` still names `#dlg` in `closest('#side, #dlg')`. `:is(#side, #dlg)` is `#side` everywhere now.
 
 **Needs from others**
 - From A: `view/NameList.jsx` `period={false}` (the layer form hides the Period row with a rule in `layers.css` for now).

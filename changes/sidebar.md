@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-31 T-134, T-146 (agent B): the old new-place dialog and the dead CSS are deleted
+- What: `#dlg` with its code (`openDlg`, `lyDlgLayers`, `lyDlgChecked`) and styles; unused Layers and place-form CSS. The browser checks of the dialog drive the sidebar form (`newPlace`); the note-at-creation checks are dropped (the owner's answer in chat).
+- Fix: the sidebar place form offers every place type; it showed 3 of 13 and hid the "+N" menu (on `dev` too).
+- Verify: `node tests/js/run.js browser ui-layers ui-explore build`.
+
 ## 2026-12-30 T-136 (agent C): the notes list is a Solid view
 - What: `sidebar/notes/` draws the list, toolbar and pager for every `noteList` host; `noteOpenIn` puts the form into its state. Three templates removed. A list asked for inside another view's effect is drawn in the next microtask.
 - Not yet: the note form is still built by `actions.js`, and the callers still ask with `noteList(host, o)`.

@@ -1,4 +1,4 @@
-/* global AHM, AHM_CONFIG, closeDetail, cur, document, getComputedStyle, languages, layerNotes, layers, lyById, lyFail, lyLoaded, lyMembers, lyOpen, lyRender, lyRenderState, lySet, lyStartEdit, lyState, notes, openDlg, places, run, searchOptions, shapes, tab, update, window */ // page globals, used inside pg.evaluate
+/* global AHM, AHM_CONFIG, closeDetail, cur, document, getComputedStyle, languages, layerNotes, layers, lyById, lyFail, lyLoaded, lyMembers, lyOpen, lyRender, lyRenderState, lySet, lyStartEdit, lyState, newPlace, notes, places, run, searchOptions, shapes, tab, update, window */ // page globals, used inside pg.evaluate
 // Layers tab (tasks/layers.md): the rule test runs in node; the screens run in a real browser (Chromium via Playwright, MapLibre stubbed),
 // the same pattern as ui-more.test.js. Data is put into the page with lySet(), so the tests do not depend on the sample layers of the dev server.
 const { test, ok, eq } = require('./lib/harness');
@@ -441,19 +441,19 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   eq(0, await E(pg, () => layerNotes.length), 'note deleted');
   ok(/no notes yet/i.test(await pg.locator('#lyList li[data-open]').innerText()), 'and the card says so');
   // a new place while the layer is open joins it; place details list the layer, x takes it out
-  await E(pg, () => openDlg('place', { lon: 44.9, lat: 40.4, name: 'Newtown' }));
-  eq(1, await pg.locator('#dLayersPlace input:checked').count(), 'the open layer is preselected');
-  await pg.fill('#dNote [data-f="title"]', 'Newtown note');
-  await pg.fill('#dNote [data-f="text"]', 'Tagged text.');
-  await pg.click('#dSave');
+  await pg.click('[data-tab="explore"]');
+  await E(pg, () => newPlace({ lon: 44.9, lat: 40.4, name: 'Newtown' }));
+  eq(1, await pg.locator('#detail [data-lylist] input:checked').count(), 'the open layer is preselected');
+  await pg.click('#detail [data-act=save]');
   await pg.waitForTimeout(900);
-  ok(await E(pg, () => { const p = places.find((p) => p.names.some((n) => n.name === 'Newtown')); return lyMembers[lyState.open].has(p.id) && notes.find((n) => n.place === p.id).layers.includes(lyState.open); }), 'joined the layer, note tagged');
+  ok(await E(pg, () => lyMembers[lyState.open].has(places.find((p) => p.names.some((n) => n.name === 'Newtown')).id)), 'joined the layer');
   eq(1, await pg.locator('#list .ex-card .ex-chip [data-ex="golayer"]').count(), 'place details list the layer');
   await pg.click('#list .ex-card [data-ex="leave"]');
   await pg.waitForTimeout(800);
   ok((await E(pg, () => places.some((p) => p.names.some((n) => n.name === 'Newtown')))) && (await pg.locator('#detail .ly-chip').count()) === 0, 'removed from the layer, the place stays');
   // delete through the modal
   await E(pg, (i) => (closeDetail(), lyOpen(i)), id);
+  await pg.click('[data-tab="layers"]');
   await pg.click('#lyList li[data-open] [data-lyact=delete]');
   await pg.click('.ahm-cbar [data-ok]');
   await pg.waitForTimeout(800);

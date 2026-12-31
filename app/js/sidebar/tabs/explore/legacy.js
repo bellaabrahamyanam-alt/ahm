@@ -286,31 +286,4 @@ export const legacy = {
   },
   position: (root) => [parseFloat(root.querySelector('[data-f=lon]').value), parseFloat(root.querySelector('[data-f=lat]').value)],
 
-  // ---- the old new-place dialog (#dlg): no page reaches it any more; browser tests open it ----
-  openDialog(point, mount) {
-    dlg = { mode: 'place', p: point };
-    $1('#dErr').textContent = '';
-    $1('#dTitle').textContent = 'New place';
-    mount($1('#dPlaceForm'));
-    lyDlgLayers();
-    noteFill($1('#dNote'), null);
-    $1('#dlg').showModal();
-  },
-  async saveDialog(send) {
-    const body = {},
-      tagged = lyDlgChecked();
-    try {
-      body.place = legacy.readForm($1('#dPlaceForm'));
-      if (tagged.length) body.layer_ids = tagged;
-      if ($1('#dNote [data-f="text"]').value.trim()) {
-        // a new place may come without a note
-        body.note = noteRead($1('#dNote'), null);
-        if (tagged.length) body.note.layers = tagged;
-      }
-      await send(body);
-      $1('#dlg').close();
-    } catch (e) {
-      $1('#dErr').textContent = e.message;
-    }
-  },
 };

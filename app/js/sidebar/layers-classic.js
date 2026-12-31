@@ -109,22 +109,3 @@ async function lyDeleteNote(owner, note, row) {
     dialogs.toast(e.message, 'error');
   }
 }
-/** The "add the new place to layers" boxes of the new-place dialog (the layers of the open view start ticked). */
-function lyDlgLayers() {
-  const l = $('#lang').value,
-    ctx = [...(lyState.open ? [lyState.open] : []), ...lyState.only],
-    box = $('#dLayersPlace'),
-    ids = layers.map((x) => x.id).sort((a, b) => lyName(lyById(a), l).localeCompare(lyName(lyById(b), l)));
-  box.hidden = !ids.length;
-  box.querySelector('[data-lylist]').replaceChildren(
-    ...ids.map((id) => {
-      const r = kit.tpl('t-ex-pflayer'),
-        i = r.querySelector('input');
-      i.value = id;
-      i.checked = ctx.includes(id);
-      kit.fill(r, { title: lyName(lyById(id), l) });
-      return r;
-    })
-  );
-}
-const lyDlgChecked = () => [...document.querySelectorAll('#dLayersPlace input:checked')].map((i) => i.value);

@@ -195,7 +195,6 @@ function dropPick() {
 export function menuClosed() {
   if (!pickBusy) dropPick();
 }
-export const dialogClosed = dropPick;
 
 // ---- the open place and its card ----
 /** Opens place `id` as the inline card (or in the given size); the notes are loaded first, so the card appears whole. */
@@ -480,17 +479,3 @@ export async function saveForm() {
     showError(e.invalid ? '' : e.message); // field problems are shown under their fields
   }
 }
-
-// ---- the old new-place dialog: tests open it ----
-export function openDialog(at, mount) {
-  legacy.openDialog(at, (host) => {
-    formNode = host;
-    setMountain(false);
-    mount(host, legacy.formModel(blank(at), { pin: true }));
-  });
-}
-export const saveDialog = () =>
-  legacy.saveDialog(async (body) => {
-    await saveAndShow(body);
-    dropPick();
-  });
