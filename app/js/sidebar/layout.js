@@ -5,6 +5,7 @@ let noteText = {},
   pick = null,
   rt = { a: null, b: null },
   rtInfo = "",
+  rtRes = null,
   geoTimer = null,
   geoRes = [],
   dlg = { mode: "place", p: null };

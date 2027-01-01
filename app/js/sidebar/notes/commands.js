@@ -1,11 +1,15 @@
-// What a notes list shows, and what its buttons do. o = { key, items, can, managed, fold, edit, del, after } (actions.js).
+// What a notes list shows, and what its buttons do. o = { key, items, can, managed, fold, edit, del, after } (the callers of noteList).
 import { legacy } from './legacy.js';
-import { chips, pageButtons, range } from './logic/list.mjs';
+import { chips, NOTE_PAGE, noteView, pageButtons, range } from './logic/list.mjs';
+
+const chosen = new Map(); // owner key -> what the reader chose: { lang, desc, page, open: Set of note ids }
+const noteState = (key) =>
+  chosen.get(key) || (chosen.set(key, { lang: '', desc: false, page: 0, open: new Set() }), chosen.get(key));
 
 export function model(o) {
-  const st = legacy.state(o.key),
-    size = legacy.size(),
-    { langs, list, pages, from, shown } = legacy.view(o.items, st);
+  const st = noteState(o.key),
+    size = NOTE_PAGE,
+    { langs, list, pages, from, shown } = noteView(o.items, st);
   return {
     shown: shown.map((n) => ({ ...n })), // a new row on every draw, so nothing added to a row (the delete question) stays
     tools: o.items.length > 1,
@@ -28,7 +32,7 @@ export const node = (item, o) => legacy.node(item, o);
 
 /** `nodes`: the notes on screen. Returns true when the list has to be drawn again. */
 export function click(o, button, nodes) {
-  const st = legacy.state(o.key),
+  const st = noteState(o.key),
     note = button.closest('[data-note]'),
     act = button.dataset.nact;
   if (act === 'edit') return void o.edit(note.dataset.nid);
@@ -49,6 +53,6 @@ export function click(o, button, nodes) {
 /** Folds or opens the text of every note (not of a managed list: the place card has its own). */
 export function fit(o, nodes) {
   if (o.managed) return;
-  const st = legacy.state(o.key);
+  const st = noteState(o.key);
   nodes.forEach((a) => legacy.fit(a, st.open.has(a.dataset.nid)));
 }

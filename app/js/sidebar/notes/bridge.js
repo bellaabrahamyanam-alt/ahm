@@ -1,10 +1,25 @@
-// One view for each element that holds a notes list. `noteList` draws it, `noteOpenIn` (actions.js) puts its form in.
+// One view for each element that holds a notes list. `noteList` draws it, `noteOpenIn` puts its form in.
 import { createSignal, flush } from 'solid-js';
 import * as cmd from './commands.js';
 import { noteForm } from './form.commands.js';
+import { legacy } from './legacy.js';
 
 export function bridgeNotes(mount, mountForm) {
   window.noteForm = (o) => noteForm(o, mountForm);
+  window.noteAsk = legacy.ask;
+  /** Focus goes to the chosen language (the first field), or to the title when that pill is in the "+N" menu. */
+  window.noteFocus = (f) => {
+    (f.querySelector('.ahm-pill[aria-pressed="true"]:not([hidden])') || f.querySelector('[data-f="title"]')).focus();
+    f.scrollIntoView({ block: 'nearest' });
+  };
+  /** Opens the form inside a notes list: in place of the edited note, or at the end for a new one. o.hide: elements that stay hidden until the view is drawn again. */
+  window.noteOpenIn = (host, o) => {
+    const f = window.noteForm(o);
+    window.noteShow(host, f, o.note && o.note.id);
+    (o.hide || []).forEach((el) => el && (el.hidden = true));
+    window.noteFocus(f);
+    return f;
+  };
   const lists = new WeakMap(); // host element → its view
   const pending = new Map(); // host → what noteList asked for and is not drawn yet
   const nodesOf = (host) => [...host.querySelectorAll('[data-note]')];

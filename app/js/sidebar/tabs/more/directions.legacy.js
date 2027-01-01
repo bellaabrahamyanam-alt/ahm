@@ -1,4 +1,4 @@
-// The data of Directions stays in classic globals (layout.js: rt, rtInfo; actions.js: rtRes): the point card and the
+// The data of Directions stays in classic globals (layout.js: rt, rtInfo, rtRes): the point card and the
 // browser tests write them and then ask for a redraw.
 export const data = {
   ends: () => rt,

@@ -13,6 +13,7 @@ export function bridgeMore(mounts) {
   window.renderTypes = renderTypes;
   window.renderRoute = renderRoute;
   window.setPt = setPoint;
+  window.act = (action, point) => setPoint(action === 'from' ? 'a' : 'b', point); // the point card: 'from' | 'to'
   mounts.languages(parts('more-lang', 'lgSub'));
   mounts.categories(parts('more-cat', 'catSub'));
   mounts.types(parts('more-types', 'tySub'));

@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-30 T-136 (agent C): actions.js is gone
+- What: `noteView` and the reader's choices moved to `notes/`; the delete question and the names the other tabs call are published by `notes/bridge.js`; `act` (directions from/to) by `tabs/more/bridge.js`; `rtRes` sits in `layout.js`.
+- Also: a check of `ui-notes.test.js` that an earlier commit of agent C had commented out by mistake runs again.
+- Verify: `node tests/js/run.js ui-notes ui-layers ui-explore`.
+
 ## 2026-12-27 T-136: map.screen.js is deleted (Agent A) (branch refactor/t-136-list-machine)
 - What: what the map draws is read in legacy.js (mapItems), its look rules are logic/features.mjs (mapLook, with a test), and the map call stays in effects.borders.js.
 - Why: T-136.
