@@ -18,7 +18,9 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 **Done (item 3, first step)**: a change of the Borders and Rivers state redraws the list by itself (`tabs/borders/listSignal.js`).
 
-**Next**: the same for filters, hidden rows and data, then derive the list instead of redrawing it.
+**Done**: the type filter notifies too; `map.screen.js` and `draw.screen.js` are gone.
+
+**Next**: `render`, `actions`, `river` and `tab` screen files.
 
 **Needs from others**: nothing yet.
 

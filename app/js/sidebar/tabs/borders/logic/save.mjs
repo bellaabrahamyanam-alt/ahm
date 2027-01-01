@@ -30,3 +30,6 @@ export function formAfterDraw(drawing, geometry, presetType) {
   if (drawing.mode === 'new') return { id: null, kind: drawing.kind, geometry, ...(presetType ? { type: presetType } : {}) };
   return null;
 }
+
+/** The drawing follows a river: a new line on the Rivers tab, `asked` for by "draw a part" of a found river. */
+export const followsRiver = ({ rivers, asked, kind, existing }) => !!(rivers && asked && kind === 'line' && !existing);

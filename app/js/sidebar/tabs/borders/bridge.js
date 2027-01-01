@@ -7,7 +7,7 @@ import * as screen from './river.screen.js';
 import { followState, listDrawn, stateChanged } from './listSignal.js';
 import { listen } from './tab.screen.js';
 import * as actions from './actions.screen.js';
-import * as drawing from './draw.screen.js';
+import * as drawing from './draw.commands.js';
 import * as rendering from './render.screen.js';
 import { showShapes } from '../../effects.borders.js';
 import { mapItems } from './legacy.js';

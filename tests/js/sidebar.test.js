@@ -896,3 +896,10 @@ test('map look of a shape: faded at the moment of the time bar, the width of its
   eq([0.8 * 0.35, 7, true], [other.opacity, other.width, other.arrows]);
   eq(false, mapLook({ ...shape, twoway: true }, type, { faded: false, route: true }).arrows);
 });
+
+test('drawing: only a new line on the Rivers tab that was started from a river search follows the river', async () => {
+  const { followsRiver } = await import('../../app/js/sidebar/tabs/borders/logic/save.mjs');
+  const yes = { rivers: true, asked: true, kind: 'line', existing: null };
+  eq(true, followsRiver(yes));
+  for (const no of [{ rivers: false }, { asked: false }, { kind: 'area' }, { existing: { id: 'a' } }]) eq(false, followsRiver({ ...yes, ...no }));
+});

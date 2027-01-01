@@ -1,7 +1,8 @@
-// The drawing tool and the form of a border or river: start, follow, cancel. Uses the classic scripts.
-// bridge.js puts the names on window for shapes.js, the other tab and the map events.
+// The drawing tool and the form of a border or river: start, follow, cancel.
+// bridge.js puts the names on window for the other modules of this tab, the Routes tab and the map events.
 import { drawOutline, fitOutline, previewOutline } from '../../effects.borders.js';
-import { drawEvent, formEvent } from './logic/save.mjs';
+import { dom } from './legacy.js';
+import { drawEvent, followsRiver, formEvent } from './logic/save.mjs';
 
 export function shOpenForm(f) {
   if (!shSend('form', formEvent(f))) return;
@@ -13,12 +14,10 @@ export function shOpenForm(f) {
     sh.formNode = node;
     shView(null);
     shRenderList();
-    const row = $(`#shList li[data-sid="${f.id}"]`);
-    if (row) row.scrollIntoView({ block: 'start' });
+    dom.revealRow(f.id);
   } else shView(node);
   tab(sh.mode === 'rivers' ? 'rivers' : 'shapes');
-  const n = $('#shForm [data-value="name"]');
-  if (n) n.focus({ preventScroll: true });
+  dom.focusName();
 }
 export function shCancelForm() {
   if (!sh.form) return;
@@ -34,7 +33,7 @@ export function shStartDraw(kind, existing, version = null) {
   sh.river.clicks = [];
   sh.river.bad = null;
   sh.river.msg = '';
-  const part = sh.mode === 'rivers' && sh.river.part && kind === 'line' && !existing;
+  const part = followsRiver({ rivers: sh.mode === 'rivers', asked: sh.river.part, kind, existing });
   sh.river.part = false;
   shCancelForm();
   if (window.rts?.draw) rtCancelDraw();

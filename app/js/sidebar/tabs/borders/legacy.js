@@ -405,3 +405,9 @@ export const inGroup = (group) => shapes.filter((s) => shapeGroup(s) === group);
 export const setData = (list) => (shapes = list);
 /** A click on a shape of the map opens it, or toggles it while the members of a layer are chosen. */
 export const mapClick = (id) => (lyState.editing ? lyToggleMember(id) : shOpen(id));
+
+/** The page, for the commands of the form. */
+export const dom = {
+  revealRow: (id) => document.querySelector(`#shList li[data-sid="${id}"]`)?.scrollIntoView({ block: 'start' }),
+  focusName: () => document.querySelector('#shForm [data-value="name"]')?.focus({ preventScroll: true }),
+};

@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: draw.screen.js becomes draw.commands.js (Agent A) (branch refactor/t-136-list-machine)
+- What: the drawing and form actions are commands; their two page touches are in legacy.js (dom); whether a drawing follows a river is logic/save.mjs followsRiver, with a test.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-30 T-136 (agent C): actions.js is gone
 - What: `noteView` and the reader's choices moved to `notes/`; the delete question and the names the other tabs call are published by `notes/bridge.js`; `act` (directions from/to) by `tabs/more/bridge.js`; `rtRes` sits in `layout.js`.
 - Also: a check of `ui-notes.test.js` that an earlier commit of agent C had commented out by mistake runs again.
