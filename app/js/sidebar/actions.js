@@ -1,4 +1,4 @@
-// Sidebar actions: the actions of the point card, and the note form. The notes list is notes/ (dist/ui.js).
+// Sidebar actions: the actions of the point card and the delete question of a note. The note list and form are notes/ (dist/ui.js).
 // ---- directions: the card is tabs/more/ (dist/ui.js); its result lives here, with rt and rtInfo of layout.js ----
 let rtRes = null; // { km, min } of the route that is drawn, or null
 // ---- actions from the point card and the detail view ----
@@ -11,91 +11,9 @@ function act(a, p) {
 }
 // ---- the note form (s046, s067) and the notes list (s045): one of each for places, layers, borders, routes and rivers ----
 const NOTE_PAGE = 3; // notes per page
-const pfLangs = () => languages.map((l) => ({ code: l.code, name: langName(l.code) }));
 const noteUi = new Map(); // owner key -> what the reader chose: { lang, desc, page, open: Set of note ids }
 const noteState = (key) => noteUi.get(key) || (noteUi.set(key, { lang: "", desc: false, page: 0, open: new Set() }), noteUi.get(key));
 
-/** Puts the fields of a note into `host` (a copy of t-ex-noteform). o.layers = [{ id, name }] adds the "belongs to layers" boxes, o.checked = the ticked ids. */
-function noteFill(host, note, o = {}) {
-  const body = kit.tpl("t-ex-noteform"),
-    q = (s) => body.querySelector(s),
-    ly = o.layers || [];
-  q("[data-lang]").append(fields.pills(pfLangs(), note ? note.lang : $("#lang").value || "en"));
-  kit.show(q('[data-g="layers"]'), !!ly.length);
-  q("[data-lylist]").replaceChildren(
-    ...ly.map((x) => {
-      const r = kit.tpl("t-ex-pflayer"),
-        i = r.querySelector("input");
-      i.value = x.id;
-      i.checked = (o.checked || []).includes(x.id);
-      kit.fill(r, { title: x.name });
-      return r;
-    }),
-  );
-  q("[data-date]").append(fields.date(note ? note.date : null));
-  q('[data-f="title"]').value = note ? note.title : "";
-  q('[data-f="text"]').value = note ? (noteText[note.id] || note.text).trim() : "";
-  if (note) body.prepend(q('[data-g="title"]')); // the edit form of s046 starts with the title, the new note of s067 with the language
-  host.replaceChildren(body);
-  return body;
-}
-/** The ticked layers of a note form. */
-const noteLayers = (host) => [...host.querySelectorAll("[data-lylist] input:checked")].map((i) => i.value);
-/** What was typed, as the note to save. Every problem is shown under its own field (kit.invalid) and one Error is thrown. */
-function noteRead(host, note) {
-  const q = (s) => host.querySelector(s),
-    bad = [],
-    title = q('[data-f="title"]'),
-    text = q('[data-f="text"]'),
-    lang = q(".ahm-pills").dataset.value;
-  kit.clear(host);
-  if (!title.value.trim()) bad.push(kit.invalid(title, "A note needs a title."));
-  if (!languages.some((l) => l.code === lang)) bad.push(kit.invalid(q("[data-lang]"), `The language “${lang || "?"}” is not in the list. Ask an administrator to add it.`));
-  let date = null;
-  try {
-    date = fields.dateRead(q(".ahm-date"), "Note date"); // optional: null when the date is unknown
-  } catch (e) {
-    bad.push(kit.invalid(q("[data-date]"), e.message));
-  }
-  if (!text.value.trim()) bad.push(kit.invalid(text, "Write the note text."));
-  if (bad.length) throw Object.assign(Error("Check the fields marked in red."), { invalid: true });
-  return { id: note && note.id, lang, title: title.value.trim(), date, text: text.value.trim() };
-}
-/** The note form: the form frame (Save | Cancel bar), the fields and an error line. o = { title, note, layers, checked, save(note, layerIds), cancel() }. The caller puts it in the page. */
-function noteForm(o) {
-  const f = fields.form(o.title),
-    body = f.querySelector("[data-body]"),
-    err = kit.tpl("t-ex-pferr"),
-    save = f.querySelector('[data-act="save"]');
-  noteFill(body, o.note, o);
-  body.after(err);
-  save.onclick = async () => {
-    err.textContent = "";
-    let note;
-    try {
-      note = noteRead(body, o.note);
-    } catch (e) {
-      const bad = body.querySelector("[aria-invalid]");
-      if (bad && bad.focus) bad.focus();
-      if (!e.invalid) err.textContent = e.message;
-      return;
-    }
-    save.disabled = true;
-    try {
-      await o.save(note, noteLayers(body));
-    } catch (e) {
-      err.textContent = e.message;
-      save.disabled = false;
-    }
-  };
-  f.querySelector('[data-act="cancel"]').onclick = () => o.cancel();
-  f.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    e.stopPropagation(); // the Escape of the page would close the whole card
-    o.cancel();
-  });
-  return f;
-}
 /** Focus goes to the chosen language (the first field), or to the title when that pill is in the "+N" menu. */
 function noteFocus(f) {
   (f.querySelector('.ahm-pill[aria-pressed="true"]:not([hidden])') || f.querySelector('[data-f="title"]')).focus();
@@ -103,7 +21,7 @@ function noteFocus(f) {
 }
 /** Opens the form inside a notes list: in place of the note that is edited, or at the end for a new one. o.hide = elements that stay hidden until the view is drawn again. */
 function noteOpenIn(host, o) {
-  const f = noteForm(o);
+  const f = window.noteForm(o); // notes/form.commands.js
   window.noteShow(host, f, o.note && o.note.id); // notes/ (dist/ui.js)
   (o.hide || []).forEach((el) => el && (el.hidden = true));
   noteFocus(f);

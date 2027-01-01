@@ -860,3 +860,14 @@ test('notes: the language chips of a list, most notes first, and the range the p
   eq('7–7 of 7', range(6, 7, 3));
   eq([[0, 1, false], [1, 2, true]], pageButtons(2, 1).map((p) => [p.page, p.n, p.on]));
 });
+
+test('notes: what is wrong with a typed note, and the note to save', async () => {
+  const { checkNote } = await import('../../app/js/sidebar/notes/logic/form.mjs');
+  const bad = checkNote({ title: ' ', lang: 'xx', text: '', date: null, dateError: 'Note date: no' }, ['en']);
+  eq(['lang', 'title', 'date', 'text'], Object.keys(bad.errors));
+  eq('The language “xx” is not in the list. Ask an administrator to add it.', bad.errors.lang);
+  eq(null, bad.note);
+  const good = checkNote({ title: ' T ', lang: 'en', text: ' x ', date: null, dateError: '' }, ['en']);
+  eq({}, good.errors);
+  eq({ lang: 'en', title: 'T', date: null, text: 'x' }, good.note);
+});

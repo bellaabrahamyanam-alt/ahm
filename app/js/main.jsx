@@ -25,6 +25,7 @@ import { Directions } from './sidebar/tabs/more/view/Directions.jsx';
 import { bridgeOverlays } from './map/bridge.js';
 import { OverlayAdmin, OverlayEmpty, OverlayLine, OverlayRows } from './map/view/OverlayList.jsx';
 import { bridgeNotes } from './sidebar/notes/bridge.js';
+import { NoteForm } from './sidebar/notes/view/NoteForm.jsx';
 import { NoteList } from './sidebar/notes/view/NoteList.jsx';
 import { attachResizers } from './sidebar/shell/view/dom/resize.js';
 import { bridgeFooter } from './sidebar/footer/bridge.js';
@@ -101,7 +102,10 @@ bridgeBorders(
     count: (host) => render(() => <Count />, host),
   }
 );
-bridgeNotes((host, value, node) => render(() => <NoteList list={value().model} form={value().form} node={node} />, host));
+bridgeNotes(
+  (host, value, node) => render(() => <NoteList list={value().model} form={value().form} node={node} />, host),
+  (host, model, state, type) => render(() => <NoteForm model={model} state={state} type={type} />, host)
+);
 bridgeShell({
   header: (host) => render(() => <Header />, host),
   tabs: (host) => render(() => <Tabs />, host),

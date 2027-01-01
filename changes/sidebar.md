@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2026-12-30 T-136 (agent C): the note form is a view with its own state
+- What: `notes/logic/form.mjs` (checks), `form.commands.js`, `view/NoteForm.jsx` with the Solid date field and pills; two templates removed. The frame (`fields.form`) is still the classic builder.
+- Verify: `node tests/js/run.js ui-notes ui-layers`.
+
 ## 2026-12-31 T-136 (agent B): every name card shows its clock icon
 - Fix: `view/NameList.jsx` built the icon once, so only the last card had it (place, border, river and route forms). It is a component now.
 - Verify: `node tests/js/run.js "clock icon"`.

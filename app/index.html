@@ -315,20 +315,12 @@
     <template id="t-note"><div class="ex-note" data-note><div class="ex-nh"><h4 data-bind="title"></h4><span data-actions></span></div>
       <div class="ex-nm2"><span class="ex-lg" data-bind="lang"></span><span class="ex-dot" data-sep aria-hidden="true">·</span><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-clock"/></svg><span data-bind="when"></span></div>
       <p class="ex-clamp" data-bind="text"></p><button type="button" class="ex-more" data-more hidden><span data-bind="morelabel">Show more</span><svg class="ex-i ex-chev" aria-hidden="true"><use href="#ex-down"/></svg></button></div></template>
-    <template id="t-ex-noteform"><div class="ex-nf">
-      <div data-g="lang"><div class="ex-sec">Language</div><div data-lang></div><p class="ahm-hint">Language missing? Ask an administrator to add it (More › Languages).</p></div>
-      <div data-g="layers" hidden><div class="ex-sec">This note belongs to layers</div><p class="ahm-hint">It is always visible in the general layer too.</p><div class="ex-srcs" data-lylist></div></div>
-      <div data-g="date"><div class="ex-sec">Date (optional)</div><div data-date></div></div>
-      <div data-g="title"><div class="ex-sec">Title</div><input class="input w-full" data-f="title" placeholder="Title" aria-label="Note title" /></div>
-      <div data-g="text"><div class="ex-sec">Text</div><textarea class="textarea w-full" data-f="text" rows="6" placeholder="Note text" aria-label="Note text"></textarea></div>
-    </div></template>
     <template id="t-row"><li class="list-row ahm-listrow"><div class="ahm-ico" data-icon></div><div class="ahm-grow"><div class="ahm-rt" data-bind="title"></div><div class="ahm-hint" data-bind="sub"></div></div><span class="ahm-hint" data-bind="count"></span></li></template>
     <!-- /ahm:region templates -->
     <!-- ahm:region tpl-explore -->
     <template id="t-search"><div class="ex-search"><svg class="ex-i" aria-hidden="true"><use href="#ex-search"/></svg></div></template>
     <template id="t-ex-searchfield"><div class="field"><input type="search" autocomplete="off"><button type="button" class="clear" title="Clear" aria-label="Clear" hidden><svg class="ex-i ex-s" aria-hidden="true"><use href="#ex-x"/></svg></button></div></template>
     <template id="t-ex-tchip"><button type="button" class="ex-chip" aria-pressed="false"><span class="ex-tm" data-mark hidden></span><span data-bind="label"></span><small data-bind="count"></small></button></template>
-    <template id="t-ex-pflayer"><label class="ex-srcrow"><input type="checkbox" class="checkbox checkbox-sm checkbox-primary" /><span><b data-bind="title"></b></span></label></template>
     <template id="t-ex-pferr"><p class="ex-pferr text-error" role="alert" data-pferr></p></template>
     <template id="t-ex-pm"><div class="ex-pm" role="menu"><h6 class="ex-pmt" data-bind="title"></h6><div class="ex-pml" data-list></div><p class="ex-pmh" data-bind="hint" hidden></p></div></template>
     <template id="t-ex-pmitem"><button type="button" class="btn btn-ghost ex-pmi" role="menuitem"><svg class="ex-i" aria-hidden="true"><use href="#ex-plus"/></svg><span data-bind="label"></span></button></template>

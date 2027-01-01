@@ -68,7 +68,7 @@ test('ui-notes: the note code builds no markup from strings, and the removed per
     html = read('app/index.html');
   ok(!/innerHTML|insertAdjacentHTML/.test(layers), 'no markup from strings in the shared layer-note helpers');
   for (const id of ['t-bd-notebtn', 't-rt-noteact', 't-rv-notedel', 't-ly-noteact']) ok(!html.includes(`id="${id}"`), id + ' is replaced by the shared t-ex-noteact');
-  for (const id of ['t-ex-noteform', 't-note', 't-ex-noteact']) // the toolbar and the pager are notes/view/NoteList.jsx ok(html.includes(`<template id="${id}"`), id + ' exists');
+  for (const id of ['t-note', 't-ex-noteact']) // the toolbar and the pager are notes/view/NoteList.jsx ok(html.includes(`<template id="${id}"`), id + ' exists');
   ok(!/id="nLang"|id="nTitle"|id="nText"|id="nDate"/.test(html), 'the old note fields of the dialog are gone');
   const css = read('app/css/explore.css').slice(read('app/css/explore.css').indexOf('/* ---- notes: the toolbar'));
   ok(!/^\s*#side \.(join|btn|input|textarea|checkbox|join-item)\b[^{]*\{/m.test(css), 'the notes CSS defines no daisyUI class');

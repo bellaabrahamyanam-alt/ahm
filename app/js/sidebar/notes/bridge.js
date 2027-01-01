@@ -1,8 +1,10 @@
 // One view for each element that holds a notes list. `noteList` draws it, `noteOpenIn` (actions.js) puts its form in.
 import { createSignal, flush } from 'solid-js';
 import * as cmd from './commands.js';
+import { noteForm } from './form.commands.js';
 
-export function bridgeNotes(mount) {
+export function bridgeNotes(mount, mountForm) {
+  window.noteForm = (o) => noteForm(o, mountForm);
   const lists = new WeakMap(); // host element → its view
   const pending = new Map(); // host → what noteList asked for and is not drawn yet
   const nodesOf = (host) => [...host.querySelectorAll('[data-note]')];
