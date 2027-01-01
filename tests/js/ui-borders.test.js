@@ -773,3 +773,13 @@ scenario('borders (browser): the edit form has the names, type pills and dates o
   eq('Another name', body.names.at(-1).name);
   eq('exact', body.date_from.mode);
 });
+
+/* global shSend */
+scenario('borders (browser): the list follows the state by itself, without a render call', async (pg, S) => {
+  await open(pg, S);
+  const id = await pg.evaluate(() => shapes.find((x) => x.type === 'kingdom').id);
+  await pg.evaluate((i) => void shSend('open', { id: i }), id);
+  await pg.waitForSelector(`#shList li.bd-open[data-sid="${id}"]`, { timeout: 2000 });
+  await pg.evaluate(() => void shSend('close'));
+  await pg.waitForSelector('#shList li.bd-open', { state: 'detached', timeout: 2000 });
+});

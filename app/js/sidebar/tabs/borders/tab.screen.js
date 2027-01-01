@@ -56,6 +56,8 @@ const shCan = () => AHM_CONFIG.canEdit;
 function shSend(event, data) {
   const was = sh.state;
   sh.state = window.shMachine?.step(was, event, { canEdit: shCan(), lookOnly: window.shTabs?.[sh.mode].lookOnly, ...data }) ?? was;
+  // a question that opens or closes over the tab (`asking`) does not redraw it: an open note editor or field stays
+  if (['name', 'id', 'mode'].some((key) => sh.state[key] !== was[key])) window.shStateChanged?.();
   return sh.state !== was;
 }
 const shLeaveAdding = () => sh.adding && shSend('close');
@@ -128,7 +130,6 @@ function shOpen(id, fit) {
   window.shCancelForm?.(); // a form that waited in that tab
   shSend('open', { id }); // refused while a line is drawn
   if (sh.mode === 'rivers' && typeof rvResetFoot === 'function') rvResetFoot();
-  window.shRenderList?.();
   shRenderView();
   history.replaceState(null, '', '#border-' + id);
   if (fit) shFit(id);
@@ -137,7 +138,6 @@ function shClose() {
   window.shCancelForm?.();
   shSend('close');
   if (sh.mode === 'rivers' && typeof rvResetFoot === 'function') rvResetFoot();
-  window.shRenderList?.();
   shRenderView();
   history.replaceState(null, '', location.pathname + location.search);
 }

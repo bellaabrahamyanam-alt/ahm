@@ -4,6 +4,7 @@ import { step } from '../../logic/machine.mjs';
 import * as tool from './commands.js';
 import * as river from './river.search.js';
 import * as screen from './river.screen.js';
+import { followState, listDrawn, stateChanged } from './listSignal.js';
 import { listen } from './tab.screen.js';
 import * as actions from './actions.screen.js';
 import * as drawing from './draw.screen.js';
@@ -77,6 +78,8 @@ export function bridgeBorders(panel, mountRows, showList, parts, intro, head) {
   window.shRenderList(); // the chips and the count were not there for the first call
   window.shRenderAdd(); // nor was the footer
   window.rvMode(sh.mode); // the tab may have been entered before this bundle ran
+  Object.assign(window, { shStateChanged: stateChanged, shListDrawn: listDrawn });
+  followState(() => window.shRenderList());
   window.shRenderList(); // the loading state, until the data is here
   listen();
   window.shSetMode(curTab === 'rivers' ? 'rivers' : 'borders'); // the tab may have been chosen before this bundle ran

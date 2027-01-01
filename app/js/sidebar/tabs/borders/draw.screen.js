@@ -41,7 +41,6 @@ export function shStartDraw(kind, existing, version = null) {
   if (sh.draw) sh.draw.ctl.remove();
   sh.tool = null;
   if (!shSend(drawEvent(existing, version), { id: version ? version.prevId : existing?.id, path: true })) return;
-  shRenderList();
   shRenderView();
   previewOutline(null);
   const coords = existing ? geomToDraw(existing.geometry) : [],

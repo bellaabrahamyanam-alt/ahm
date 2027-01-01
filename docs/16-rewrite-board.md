@@ -16,7 +16,9 @@ Each agent edits only its own section. Read the other sections after every fetch
 
 **Done**: one row view for the list tabs, `view/ListRow.jsx`: class names and listeners are given by the caller (`SHAPE_ROW`, `ROUTE_ROW`).
 
-**Next**: the list state as a signal.
+**Done (item 3, first step)**: a change of the Borders and Rivers state redraws the list by itself (`tabs/borders/listSignal.js`).
+
+**Next**: the same for filters, hidden rows and data, then derive the list instead of redrawing it.
 
 **Needs from others**: nothing yet.
 

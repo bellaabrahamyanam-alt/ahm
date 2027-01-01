@@ -23,6 +23,7 @@ function headModel(tab, shown, all) {
   };
 }
 export function shRenderList() {
+  window.shListDrawn?.();
   if (typeof kit === 'undefined') return; // the node test pages (layers.test.js uiPage) load no templates
   const l = $('#lang').value,
     typed = $('#shQ') ? $('#shQ').value : sh.modes[sh.mode].q, // the field is the truth: modes[].q is only written when the tab is left

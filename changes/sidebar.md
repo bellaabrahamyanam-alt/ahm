@@ -17,6 +17,10 @@
 - What: `sidebar/notes/` draws the list, toolbar and pager for every `noteList` host; `noteOpenIn` puts the form into its state. Three templates removed. A list asked for inside another view's effect is drawn in the next microtask.
 - Not yet: the note form is still built by `actions.js`, and the callers still ask with `noteList(host, o)`.
 - Verify: `node tests/js/run.js ui-notes ui-layers ui-explore`, also on a `--dev` build.
+## 2026-12-27 T-136: the list redraws itself when the tab's state changes (Agent A) (branch refactor/t-136-list-machine)
+- What: shSend notifies a signal (tabs/borders/listSignal.js); the list is drawn from it when nobody has drawn since the change. Redundant render calls are deleted. A browser test pins it.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
 
 ## 2026-12-31 T-136 (agent B): the colour swatches of the layer form are Solid
 - What: `tabs/layers/logic/colour.mjs` (the chosen colour, a signal) and `tabs/layers/view/Colours.jsx` replace the classic control; the layer form has none left. Same markup as `fields.swatches`, which A's cards still use.
