@@ -11,3 +11,14 @@ export function mapFeatures(items) {
         : []),
     ]);
 }
+
+/** The look of a shape as the map draws it. `faded`: only possible at the moment of the time bar (T-040). */
+export const mapLook = (shape, type, { faded, route }) => ({
+  type: type.label,
+  color: shape.color,
+  opacity: faded ? shape.opacity * 0.35 : shape.opacity,
+  width: shape.width || type.width,
+  dash: type.dash,
+  label: shape.label,
+  arrows: route && !shape.twoway,
+});

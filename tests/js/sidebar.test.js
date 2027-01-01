@@ -885,3 +885,14 @@ test('list tab filter: the type set says when it really changed, and only then',
   set.clear();
   eq([4, false], [told, set.has('c')]);
 });
+
+test('map look of a shape: faded at the moment of the time bar, the width of its type, arrows only on a one-way route', async () => {
+  const { mapLook } = await import('../../app/js/sidebar/tabs/borders/logic/features.mjs');
+  const type = { label: 'Road', width: 3, dash: [2, 1] };
+  const shape = { opacity: 0.8, label: true, color: '#000' };
+  const plain = mapLook(shape, type, { faded: false, route: false });
+  eq([0.8, 3, false, 'Road'], [plain.opacity, plain.width, plain.arrows, plain.type]);
+  const other = mapLook({ ...shape, width: 7, twoway: false }, type, { faded: true, route: true });
+  eq([0.8 * 0.35, 7, true], [other.opacity, other.width, other.arrows]);
+  eq(false, mapLook({ ...shape, twoway: true }, type, { faded: false, route: true }).arrows);
+});

@@ -9,7 +9,9 @@ import { listen } from './tab.screen.js';
 import * as actions from './actions.screen.js';
 import * as drawing from './draw.screen.js';
 import * as rendering from './render.screen.js';
-import { shMapPush } from './map.screen.js';
+import { showShapes } from '../../effects.borders.js';
+import { mapItems } from './legacy.js';
+import { mapFeatures } from './logic/features.mjs';
 import { onBox } from '../../effects.borders.js';
 import { rowCommands } from './card.commands.js';
 import { legacy } from './legacy.js';
@@ -24,6 +26,7 @@ export function bridgeBorders(panel, mountRows, showList, parts, intro, head) {
   window.rvScreen = { deleting: screen.deleting, setDeleting: screen.setDeleting };
   Object.assign(window, { rvMode: screen.mode, rvResetFoot: screen.resetFoot, rvListState: screen.listState, rvRenderAdd: screen.renderAdd, rvRenderFind: screen.renderFind, rvRenderDraw: screen.renderDraw, rvRestartDraw: screen.restartDraw, rvDrawSync: screen.drawSync });
   screen.listen();
+  const shMapPush = () => showShapes({ type: 'FeatureCollection', features: mapFeatures(mapItems()) });
   Object.assign(window, actions, drawing, rendering, { shMapPush });
   window.shMachine = { step, asks }; // Borders and Rivers keep their state in the machine of the list tabs
   window.bdSearch = { run: tool.run };

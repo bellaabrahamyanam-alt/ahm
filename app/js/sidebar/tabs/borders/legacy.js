@@ -1,4 +1,5 @@
 // What the Borders and Rivers tab takes from the classic scripts: data and shared builders. Not reactive.
+import { mapLook } from './logic/features.mjs';
 import { borderKind, osmLink, riverKind } from './logic/kind.mjs';
 import { borderTab, riverTab } from './logic/tab.mjs';
 
@@ -370,8 +371,33 @@ export const row = {
   },
 };
 
-/** While members of a layer are chosen, they get a ring on the map. */
-export const haloOf = (id) => (lyState.editing ? lyHalo(id) : '');
+/** What the map draws now: borders, rivers and routes, without the hidden ones and the one whose outline is being redrawn. */
+export function mapItems() {
+  const lang = document.getElementById('lang').value;
+  const borders = [...shVisibleOf('borders'), ...shVisibleOf('rivers').filter((s) => window.rvShows?.(s.id) ?? true)];
+  return borders
+    .filter((s) => !sh.hidden.has(s.id))
+    .concat((window.rtVisible?.() ?? []).filter((s) => !rts.hidden.has(s.id)))
+    .filter((s) => !(sh.draw && sh.draw.id === s.id) && window.rts?.draw?.id !== s.id)
+    .map((s) => {
+      const kind = shapeKind(s.geometry);
+      return {
+        geometry: s.geometry,
+        labelPoint: () => s._lp || (s._lp = geomLabelPoint(s.geometry)),
+        props: {
+          id: s.id,
+          kind,
+          name: shapeName(s, lang),
+          dates: shapeWhen(s),
+          ink: shapeInk(s.color),
+          ...mapLook(s, shapeType(s.type), { faded: timeLook(s) === 'faded', route: isRoute(s) }),
+          river: isRiver(s), // the map widens rivers with "River size" (T-055)
+          halo: lyState.editing ? lyHalo(s.id) : '', // while members of a layer are chosen, they get a ring
+          size: bboxArea(shBox(s)),
+        },
+      };
+    });
+}
 
 /** All borders, or all rivers. */
 export const inGroup = (group) => shapes.filter((s) => shapeGroup(s) === group);

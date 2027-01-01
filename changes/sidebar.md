@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: map.screen.js is deleted (Agent A) (branch refactor/t-136-list-machine)
+- What: what the map draws is read in legacy.js (mapItems), its look rules are logic/features.mjs (mapLook, with a test), and the map call stays in effects.borders.js.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-27 T-136: the type filter redraws the list and the map by itself (Agent A) (branch refactor/t-136-list-machine)
 - What: sh.types is a set that says when it changed (logic/notifySet.mjs, with a test); the chip click no longer calls shRefresh. Hidden rows deliberately do not redraw: their switch already shows the value and would lose the focus.
 - Why: T-136.
