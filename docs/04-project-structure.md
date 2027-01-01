@@ -63,7 +63,7 @@ ahm/map/
 │       ├─ sidebar/layers.js      thematic layers UI: list, details, forms, categories (Layers tab)
 │       ├─ sidebar/layout.js      shared sidebar state, tabs, collapse, the details dock, resizing
 │       ├─ sidebar/places.js      filters, the result list, the selected point, place details and long notes
-│       ├─ sidebar/actions.js     directions, point-card actions, geocoder search, add / edit a place or a note
+│       ├─ sidebar/notes/         the note list, form and delete question (bundled into dist/ui.js)
 │       ├─ sidebar/admin.js       the dictionaries of languages and of place types (administrators)
 │       ├─ sidebar/ui.js          events from the map and start-up (loaded last of the sidebar files)
 │       └─ sidebar/tabs/routes/    the Routes tab (Solid): logic/ (kind object, which parts show), commands.js (actions), view/ (slots of view/Tab.jsx), legacy.js and bridge.js (the only calls to and from the classic scripts)
