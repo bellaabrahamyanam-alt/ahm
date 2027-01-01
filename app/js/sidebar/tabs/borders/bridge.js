@@ -79,7 +79,10 @@ export function bridgeBorders(panel, mountRows, showList, parts, intro, head) {
   window.shRenderAdd(); // nor was the footer
   window.rvMode(sh.mode); // the tab may have been entered before this bundle ran
   Object.assign(window, { shStateChanged: stateChanged, shListDrawn: listDrawn });
-  followState(() => window.shRenderList());
+  followState(() => {
+    window.shRenderList();
+    window.shPush(); // the filter changes what is on the map too
+  });
   window.shRenderList(); // the loading state, until the data is here
   listen();
   window.shSetMode(curTab === 'rivers' ? 'rivers' : 'borders'); // the tab may have been chosen before this bundle ran

@@ -871,3 +871,17 @@ test('notes: what is wrong with a typed note, and the note to save', async () =>
   eq({}, good.errors);
   eq({ lang: 'en', title: 'T', date: null, text: 'x' }, good.note);
 });
+
+test('list tab filter: the type set says when it really changed, and only then', async () => {
+  const { notifySet } = await import('../../app/js/sidebar/logic/notifySet.mjs');
+  let told = 0;
+  const set = notifySet(() => told++);
+  set.add('a').add('a');
+  set.delete('b');
+  set.delete('a');
+  set.clear();
+  eq([2, 0], [told, set.size]);
+  set.add('c');
+  set.clear();
+  eq([4, false], [told, set.has('c')]);
+});

@@ -14,7 +14,6 @@ function headModel(tab, shown, all) {
       Object.assign(exChip(SHAPE_TYPES[c.type].label, c.count, c.on, 't', c.type, mark(c.type)), {
         onclick: () => {
           sh.types.has(c.type) ? sh.types.delete(c.type) : sh.types.add(c.type);
-          shRefresh();
         },
       })
     ),

@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: the type filter redraws the list and the map by itself (Agent A) (branch refactor/t-136-list-machine)
+- What: sh.types is a set that says when it changed (logic/notifySet.mjs, with a test); the chip click no longer calls shRefresh. Hidden rows deliberately do not redraw: their switch already shows the value and would lose the focus.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2026-12-30 T-136 (agent C): the note form is a view with its own state
 - What: `notes/logic/form.mjs` (checks), `form.commands.js`, `view/NoteForm.jsx` with the Solid date field and pills; two templates removed. The frame (`fields.form`) is still the classic builder.
 - Verify: `node tests/js/run.js ui-notes ui-layers`.

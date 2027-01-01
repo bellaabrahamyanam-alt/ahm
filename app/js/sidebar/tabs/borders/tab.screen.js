@@ -1,6 +1,7 @@
 // The state of the Borders and Rivers tab (one code, two tabs): the machine's value per tab, open and close, the tab switch and the
 // server helpers. Uses the classic scripts; bridge.js publishes it and classic code calls it as window.name?.().
 import { fitOutline, highlightShape, onMap, previewLook, previewOutline } from '../../effects.borders.js';
+import { notifySet } from '../../logic/notifySet.mjs';
 import { newUuid } from '../../logic/uuid.mjs';
 import { mapClick, setData } from './legacy.js';
 
@@ -12,7 +13,7 @@ const shTabState = () => ({
   formNode: null, // a form inside its row
   full: null, // a form as a full view
   q: '',
-  types: new Set(),
+  types: notifySet(() => window.shStateChanged?.()), // the type filter
 });
 const sh = {
   tool: null, // the drawing tool while it is on: { mode, kind, id, version, part, ctl }

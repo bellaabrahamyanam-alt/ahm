@@ -7,7 +7,7 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 | domain | files | lines | largest file |
 |---|---|---|---|
 | shared | 11 | 1661 | `app/js/sidebar/fields.js` (681) |
-| sidebar | 71 | 5613 | `app/js/sidebar/tabs/routes/commands.js` (532) |
+| sidebar | 71 | 5616 | `app/js/sidebar/tabs/routes/commands.js` (532) |
 | map | 6 | 2497 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
