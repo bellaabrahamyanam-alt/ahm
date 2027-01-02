@@ -33,3 +33,13 @@ export function formAfterDraw(drawing, geometry, presetType) {
 
 /** The drawing follows a river: a new line on the Rivers tab, `asked` for by "draw a part" of a found river. */
 export const followsRiver = ({ rivers, asked, kind, existing }) => !!(rivers && asked && kind === 'line' && !existing);
+
+/** What a new shape is saved with: the form, the defaults of its type, and what the drawn or copied one brings (`f`). */
+export const newShape = (values, defaults, f) => ({
+  ...values,
+  ...defaults,
+  ...(f.look || {}),
+  ...(f.series ? { series: f.series } : {}),
+  source: f.source || '',
+  geometry: f.geometry,
+});

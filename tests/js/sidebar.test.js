@@ -903,3 +903,12 @@ test('drawing: only a new line on the Rivers tab that was started from a river s
   eq(true, followsRiver(yes));
   for (const no of [{ rivers: false }, { asked: false }, { kind: 'area' }, { existing: { id: 'a' } }]) eq(false, followsRiver({ ...yes, ...no }));
 });
+
+test('saving a new shape: the form over the type defaults; a new version keeps look and series', async () => {
+  const { newShape } = await import('../../app/js/sidebar/tabs/borders/logic/save.mjs');
+  const values = { type: 'k', names: [] };
+  const plain = newShape(values, { color: '#111', opacity: 0.5 }, { geometry: 'g' });
+  eq({ type: 'k', names: [], color: '#111', opacity: 0.5, source: '', geometry: 'g' }, plain);
+  const version = newShape(values, { color: '#111' }, { geometry: 'g', look: { color: '#222' }, series: 's', source: 'osm:1' });
+  eq(['#222', 's', 'osm:1'], [version.color, version.series, version.source]);
+});

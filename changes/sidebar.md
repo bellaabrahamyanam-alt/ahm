@@ -1,5 +1,10 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: actions.screen.js becomes actions.commands.js (Agent A) (branch refactor/t-136-list-machine)
+- What: the save, delete and finish actions are commands; their page touches are in legacy.js (page); what a new shape is saved with is logic/save.mjs newShape, with a test.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
 ## 2027-01-02 T-136 (agent C): unused variables and stale docs
 - What: four unread variables left `layout.js`; `docs/04`, `docs/15` and the board describe the tree as it is.
 - Verify: `node tests/js/run.js`.

@@ -411,3 +411,22 @@ export const dom = {
   revealRow: (id) => document.querySelector(`#shList li[data-sid="${id}"]`)?.scrollIntoView({ block: 'start' }),
   focusName: () => document.querySelector('#shForm [data-value="name"]')?.focus({ preventScroll: true }),
 };
+
+/** The page, for the save commands. */
+export const page = {
+  lang: () => document.getElementById('lang').value,
+  readForm: () => window.bdForm.read(document.getElementById('shForm')),
+  closePrevious: () => !!document.getElementById('shClosePrev')?.checked,
+  clearHash: () => history.replaceState(null, '', location.pathname + location.search),
+  alert: (message) => alert(message),
+  /** The card shows the saved colour at once: the ring goes on the swatch, or on the custom circle when no swatch has it. */
+  markColour(color) {
+    const radios = [...document.querySelectorAll('#shList [name="shSw"]')];
+    radios.forEach((r) => (r.checked = r.value.toLowerCase() === String(color).toLowerCase()));
+    const custom = document.getElementById('shColor');
+    if (custom) {
+      custom.value = color;
+      custom.parentElement.classList.toggle('ahm-on', !radios.some((r) => r.checked));
+    }
+  },
+};

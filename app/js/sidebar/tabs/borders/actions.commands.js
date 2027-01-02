@@ -1,17 +1,10 @@
-// What a click saves: the look, the layers, the form, a finished drawing, a delete. Uses the classic scripts.
-// bridge.js puts the names on window for shapes.js and the other modules of this tab.
+// What a click saves: the look, the layers, the form, a finished drawing, a delete.
+// bridge.js puts the names on window for the other modules of this tab.
 import { previewLook, previewOutline } from '../../effects.borders.js';
-import { formAfterDraw, riverLine, versionOf } from './logic/save.mjs';
+import { page } from './legacy.js';
+import { formAfterDraw, newShape, riverLine, versionOf } from './logic/save.mjs';
 
 /** Saves a look change at once (the map is already showing it). */
-/** The card shows the saved colour at once: the ring goes on the swatch, or on the custom circle when no swatch has it. */
-export function shMarkColour(s) {
-  const col = String(s.color).toLowerCase(),
-    radios = [...document.querySelectorAll('#shList [name="shSw"]')];
-  radios.forEach((r) => (r.checked = r.value.toLowerCase() === col));
-  const c = $('#shColor');
-  if (c) ((c.value = s.color), c.parentElement.classList.toggle('ahm-on', !radios.some((r) => r.checked)));
-}
 export async function shStyle(s, patch) {
   const old = Object.fromEntries(Object.keys(patch).map((k) => [k, s[k]]));
   Object.assign(s, patch);
@@ -20,7 +13,7 @@ export async function shStyle(s, patch) {
   try {
     await postJSON(shUrl().shapeSave, shBody(s));
     shErr('');
-    if ('color' in patch) shMarkColour(s);
+    if ('color' in patch) page.markColour(s.color);
   } catch (e) {
     Object.assign(s, old);
     shPush();
@@ -41,11 +34,11 @@ export async function shLayerChange(s, lid, op) {
 }
 /** A border asks in a dialog; a river in its footer (tabs/borders/river.commands.js). */
 export async function shAskDelete(s) {
-  if (!(await dialogs.confirm('delete', { name: shapeName(s, $('#lang').value) }))) return;
+  if (!(await dialogs.confirm('delete', { name: shapeName(s, page.lang()) }))) return;
   try {
     await postJSON(shUrl().shapeDelete, { id: s.id });
     shSend('remove');
-    history.replaceState(null, '', location.pathname + location.search);
+    page.clearHash();
     await shReload();
     await lyReload();
   } catch (err) {
@@ -66,7 +59,7 @@ export function shStartVersion(s) {
 export async function shSaveForm() {
   const f = sh.form;
   try {
-    const v = window.bdForm.read($('#shForm'));
+    const v = page.readForm();
     let id = f.id;
     if (id) {
       const s = shapeById(id);
@@ -75,8 +68,8 @@ export async function shSaveForm() {
       const d = shapeDefaults(v.type, f.kind),
         prev = f.prevId && shapeById(f.prevId);
       if (prev && !prev.series) await postJSON(shUrl().shapeSave, shBody(prev, { series: f.series })); // the shape the copy was made from joins the series first (T-041)
-      id = (await postJSON(shUrl().shapeSave, { ...v, ...d, ...(f.look || {}), ...(f.series ? { series: f.series } : {}), source: f.source || '', geometry: f.geometry })).id;
-      const end = prev && $('#shClosePrev') && $('#shClosePrev').checked ? versionEndBefore(prev, v.date_from) : null;
+      id = (await postJSON(shUrl().shapeSave, newShape(v, d, f))).id;
+      const end = prev && page.closePrevious() ? versionEndBefore(prev, v.date_from) : null;
       if (end) await postJSON(shUrl().shapeSave, shBody(prev, { date_to: end }));
     }
     shSend('save', { id });
@@ -117,7 +110,7 @@ export async function shFinishDraw() {
   try {
     await postJSON(shUrl().shapeSave, shBody(shapeById(d.id), { geometry: g }));
   } catch (e) {
-    alert(e.message);
+    page.alert(e.message);
   }
   await shReload();
   shRenderAdd();
