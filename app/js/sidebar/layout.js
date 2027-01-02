@@ -1,14 +1,10 @@
-// Sidebar layout: the state the sidebar files share, tabs, collapse, the details dock, the sizes are dragged in sidebar/shell/ (dist/ui.js).
+// Sidebar layout: the state the sidebar files share, tabs, collapse, the details dock. The sizes are dragged in sidebar/shell/ (dist/ui.js).
 let noteText = {},
-  editMk = null,
   cur = null,
   pick = null,
   rt = { a: null, b: null },
   rtInfo = "",
-  rtRes = null,
-  geoTimer = null,
-  geoRes = [],
-  dlg = { mode: "place", p: null };
+  rtRes = null;
 // ---- tabs (the strip and the rail are sidebar/shell/, which also opens and closes the panel) ----
 // Three tabs: Explore, Layers, More. "More" holds folds: maps, route (directions), lang; tab("route") opens that fold.
 let curTab = "explore";

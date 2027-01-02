@@ -138,13 +138,13 @@ If either fails: do not merge; push the branch and tell the owner the numbers.
 ## Not in the trial
 Rivers, Explore, Layers, More. No new features, no change to the server or to stored data.
 
-## Where the code is (2026-12-27, T-136 in progress)
+## Where the code is (2027-01-02)
 | Part | Place |
 | --- | --- |
 | State machine, rules, which view a state shows | `sidebar/logic/{machine,rules,view}.mjs` |
-| The one view of a list tab | `sidebar/view/Tab.jsx` |
-| Borders and Rivers | `sidebar/tabs/borders/` (bundled into `dist/ui.js`) |
-| Routes | `sidebar/tabs/routes/` |
-| Still classic | `sidebar/shapes.js`, which shrinks as its parts move |
+| The one view of a list tab, and the shared pickers | `sidebar/view/` |
+| Borders and Rivers | `sidebar/tabs/borders/` (its `*.screen.js` files are still old-style code) |
+| Routes, Explore, Layers, More | `sidebar/tabs/` |
+| Header, footer, Moment bar, notes | `sidebar/{shell,footer,moment,notes}/` |
 
-`sidebar/rivers.js` and `sidebar/routes.js` no longer exist. A name published on `window` must differ from every element id: until `ui.js` has run, `window.name` answers with the element (`tests/js/sidebar.test.js` refuses this).
+`sidebar/shapes.js`, `rivers.js` and `routes.js` no longer exist; the sections below that name them describe the code at the time of the trial. A name published on `window` must differ from every element id: until `ui.js` has run, `window.name` answers with the element (`tests/js/sidebar.test.js` refuses this).

@@ -1,5 +1,9 @@
 # Change log of the sidebar domain
 
+## 2027-01-02 T-136 (agent C): unused variables and stale docs
+- What: four unread variables left `layout.js`; `docs/04`, `docs/15` and the board describe the tree as it is.
+- Verify: `node tests/js/run.js`.
+
 ## 2026-12-27 T-136: draw.screen.js becomes draw.commands.js (Agent A) (branch refactor/t-136-list-machine)
 - What: the drawing and form actions are commands; their two page touches are in legacy.js (dom); whether a drawing follows a river is logic/save.mjs followsRiver, with a test.
 - Why: T-136.

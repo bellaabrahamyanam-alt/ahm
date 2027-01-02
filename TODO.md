@@ -47,6 +47,9 @@ Item format: `- [ ] T-NNN Title` then indented lines: `Done when:` (what can be 
 
 - [x] T-145 The empty scaffold `sidebar/store.js` + `index.jsx` and its browser test are deleted (option 1, the owner's answer in chat, 2026-12-29).
   Contract: no.
+- [ ] T-147 Needs you: `AGENTS.md` (protected) still says `PLACE_TYPES` is in `sidebar/placeform.js`, a deleted file.
+  Done when: you write `Approved: <date>` and an agent corrects the line.
+  Contract: no.
 - [ ] T-142 Decide: PR #107 (T-136) is partial
   All tests and CI pass, but `shapes.js` (176 non-empty lines) is not deleted, the size gate is not met, and "Edit" on a scrolled route card now jumps to the top (`dev` keeps the position). 1. fix the scroll, then merge and treat the rest as a new item; 2. delete `shapes.js` first, then merge; 3. close the PR. Recommendation: 1 (smallest step that keeps behaviour as on `dev`).
   Agent B, 2026-12-27: the scroll jump named above is fixed in `4bd653a` (browser test in `ui-routes`), so the first part of option 1 is done.
