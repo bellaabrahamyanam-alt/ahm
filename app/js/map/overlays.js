@@ -32,7 +32,7 @@ async function loadOverlays() {
     ovList = [];
   }
   syncOverlays();
-  renderOvList();
+  window.renderOvList?.();
 }
 // Make the map layers match ovList (add, update, remove).
 function syncOverlays() {
@@ -58,19 +58,8 @@ function syncOverlays() {
     map.setLayoutProperty(id, 'visibility', ovHidden.has(o.id) && !editing ? 'none' : 'visible');
   });
 }
-// Only a map that is not drawn at the current zoom needs a line of explanation.
-const ovHint = (o) => {
-  const z = map ? map.getZoom() : 0;
-  return z >= o.minzoom && z < o.maxzoom ? '' : `Hidden at this zoom (shown for zoom ${fmtZ(o.minzoom)}–${fmtZ(o.maxzoom)})`;
-};
 function updateOvHints() {
-  ovList.forEach((o) => {
-    const e = document.querySelector(`[data-id="${o.id}"] .ovhint`);
-    if (e) {
-      e.textContent = ovHint(o);
-      e.hidden = !e.textContent;
-    }
-  });
+  window.renderOvList?.(); // map/view/OverlayList.jsx, in dist/ui.js
   const z = $('#ovZoom');
   if (z) z.textContent = fmtZ(map.getZoom());
 }
@@ -78,34 +67,6 @@ function overlaysInit() {
   map.on('zoom', updateOvHints);
 }
 
-function renderOvList() {
-  const shown = ovList.filter((o) => !o.tmpUrl),
-    can = AHM_CONFIG.canOverlay;
-  kit.list($('#ovList'), shown.map((o) => ({ id: o.id, o })), 't-mr-ov', (row, { o }) => {
-    const op = ovLocal[o.id] ?? o.opacity,
-      hint = ovHint(o);
-    kit.fill(row, { title: o.title, opacity: Math.round(op * 100) + '%', hint });
-    kit.show(row.querySelector('.ovhint'), !!hint);
-    const cb = row.querySelector('[data-ov]');
-    cb.dataset.ov = o.id;
-    cb.checked = !ovHidden.has(o.id);
-    const r = row.querySelector('[data-opa]');
-    r.dataset.opa = o.id;
-    r.value = op;
-    row.querySelector('[data-fit]').dataset.fit = o.id;
-    const ed = row.querySelector('[data-edit]');
-    ed.dataset.edit = o.id;
-    ed.hidden = !can;
-  });
-  $('#ovEmpty').hidden = !!shown.length;
-  $('#ovSub').textContent = shown.length ? shown.length + (shown.length === 1 ? ' image overlay' : ' image overlays') : 'Image overlays';
-  $('#ovAdmin').hidden = !can;
-  const add = $('#ovAdd');
-  add.classList.toggle('btn-primary', true);
-  add.classList.toggle('btn-dash', !!shown.length);
-  add.classList.toggle('rounded-full', !!shown.length);
-  add.querySelector('use').setAttribute('href', shown.length ? '#mr-plus' : '#mr-upload');
-}
 const ovFit = (c) =>
   map.fitBounds(
     c.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(c[0], c[0])),
@@ -129,7 +90,7 @@ $('#ovList').addEventListener('click', (e) => {
   if (b.dataset.fit) ovFit(ovList.find((o) => o.id === b.dataset.fit).coordinates);
   else startEdit(ovList.find((o) => o.id === b.dataset.edit));
 });
-$('#ovAdmin').addEventListener('click', (e) => {
+$('#more-hist').addEventListener('click', (e) => {
   if (e.target.closest('#ovAdd')) $('#ovFile').click();
 });
 // The line under the list: the picture could not be read or saved (hidden when empty).
@@ -417,7 +378,7 @@ function stopEdit() {
   }
   ovEdit = null;
   syncOverlays();
-  renderOvList();
+  window.renderOvList?.();
   renderEditPanel();
 }
 

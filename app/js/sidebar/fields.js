@@ -400,6 +400,11 @@ const fields = {
     return node;
   },
   /** Shows as many pills as fit; the "+N" button lists the others. Needs the node to be in the page. */
+  /** For view/TypePills.jsx: which pills fit is measured on the first size and on every change of it. */
+  watchFit(node, pills) {
+    node._pills = pills;
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => fields.fit(node)).observe(node);
+  },
   fit(node) {
     const pills = node._pills,
       more = node.querySelector('.ahm-more'),

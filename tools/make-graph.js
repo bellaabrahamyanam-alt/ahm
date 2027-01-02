@@ -21,19 +21,22 @@ const add = (map, key, value) => (map.has(key) ? map.get(key).push(value) : map.
 /** What one file defines, calls, emits and listens to. */
 function parse(file, text) {
   const php = file.endsWith('.php');
-  const n = { path: file, php, browser: !php && file.startsWith('app/'), lines: lineCount(text), defines: new Set(), names: new Set(), calls: new Set(), emits: new Set(), listens: new Set(), tokens: new Set(text.match(new RegExp(IDENT, 'g')) || []) };
+  const n = { path: file, php, browser: !php && file.startsWith('app/'), lines: lineCount(text), defines: new Set(), names: new Set(), locals: new Set(), calls: new Set(), emits: new Set(), listens: new Set(), tokens: new Set(text.match(new RegExp(IDENT, 'g')) || []) };
+  // only a classic script shares its top-level names: a module's are its own, except what it puts on `window`
+  const esm = !php && /^(import|export)\b/m.test(text);
   const def = (name) => (n.defines.add(name), n.names.add(name));
+  const local = (name) => (esm ? (n.defines.add(name), n.locals.add(name)) : def(name));
   if (php) {
     for (const m of text.matchAll(/^\s*(?:abstract\s+|final\s+)?class\s+(\w+)/gm)) def(m[1]);
     for (const m of text.matchAll(/^\s*public\s+(?:static\s+)?function\s+(\w+)/gm)) n.defines.add(m[1]);
     return n;
   }
-  for (const m of text.matchAll(new RegExp(`^(?:async\\s+)?function\\s*\\*?\\s*(${IDENT})`, 'gm'))) def(m[1]);
-  for (const m of text.matchAll(new RegExp(`^(?:const|let|var|class)\\s+(${IDENT})`, 'gm'))) def(m[1]);
+  for (const m of text.matchAll(new RegExp(`^(?:async\\s+)?function\\s*\\*?\\s*(${IDENT})`, 'gm'))) local(m[1]);
+  for (const m of text.matchAll(new RegExp(`^(?:const|let|var|class)\\s+(${IDENT})`, 'gm'))) local(m[1]);
   for (const m of text.matchAll(/^(?:const|let|var)\s*\{([^}]*)\}\s*=/gm)) {
     for (const part of m[1].split(',')) {
       const name = part.split(':').pop().split('=')[0].trim();
-      if (new RegExp(`^${IDENT}$`).test(name)) def(name);
+      if (new RegExp(`^${IDENT}$`).test(name)) local(name);
     }
   }
   for (const m of text.matchAll(new RegExp(`^window\\.(${IDENT})\\s*=[^=]`, 'gm'))) def(m[1]);
@@ -72,7 +75,7 @@ function build(files, ownerOf, opts = {}) {
     if (defs.length !== 1) continue;
     const a = defs[0];
     for (const b of nodes) {
-      if (b === a || b.php !== a.php || !b.tokens.has(name)) continue;
+      if (b === a || b.php !== a.php || !b.tokens.has(name) || b.locals.has(name)) continue;
       users.get(a.path).add(b);
       if (a.domain !== b.domain && a.domain !== 'shared' && b.domain !== 'shared') {
         const key = `${b.domain} -> ${a.domain}`;

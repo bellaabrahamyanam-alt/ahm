@@ -1,7 +1,7 @@
 /* global AHM, newPlace, pickPoint, window, localStorage, innerHeight, innerWidth, places */ // page globals, used inside pg.evaluate
 // Explore tab (tasks/explore.md): the place card (inline, dock, whole panel), the list rows and the notes of a card.
 // Real browser (Chromium via Playwright, MapLibre stubbed), like ui-more.test.js.
-/* global Option, exLangBuild, Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, ex, noteText, exRender, document, getComputedStyle, AHM_CONFIG */
+/* global longNotes, Event, postJSON, lyReload, DF_FORMAT_GROUPS, fields, requestAnimationFrame, performance, CSS, editPlace, tab, show, cur, notes, periodSetField, initPeriod, periodBounds, setData, update, document, getComputedStyle, AHM_CONFIG */
 const { test, ok, eq } = require('./lib/harness');
 const { start } = require('./lib/devserver');
 const fs = require('fs');
@@ -21,6 +21,12 @@ function playwright() {
 }
 const STUB = fs.readFileSync(path.join(__dirname, 'ui-more.test.js'), 'utf8').match(/const STUB = `([\s\S]*?)`;/)[1];
 const daisy = () => [process.env.AHM_DAISYUI_CSS, path.join(ROOT, 'app', 'node_modules', 'daisyui', 'daisyui.css'), '/tmp/ahm-ui/node_modules/daisyui/daisyui.css', path.join(ROOT, 'tools', 'assets', 'daisyui-5.8.2.css')].filter(Boolean).find((f) => fs.existsSync(f));
+
+/** In the page: gives the notes of one place long texts. New ids, so their bodies are not read from the files. */
+const LONG_NOTES = `window.longNotes = (place) => {
+  const text = Array.from({ length: 30 }, (_, k) => 'A long sentence number ' + k + '.').join(' ');
+  setData(places, notes.map((n) => (n.place === place ? { ...n, id: n.id + '-long', text } : n)));
+};`;
 
 function scenario(name, fn) {
   test(name, async () => {
@@ -44,6 +50,7 @@ function scenario(name, fn) {
     const dz = daisy();
     if (dz) await pg.route('**/daisyui@*/daisyui.css', (r) => r.fulfill({ contentType: 'text/css', path: dz }));
     await pg.addInitScript(STUB);
+    await pg.addInitScript(LONG_NOTES);
     try {
       await pg.goto(S.base + '/');
       await pg.waitForTimeout(1200);
@@ -116,10 +123,8 @@ scenario('ui-explore: names carry their language tag; layers show as chips; the 
 
 scenario('ui-explore: a long note is clamped to 3 lines with Show more / Show less; Expand all opens every long note', async (pg) => {
   await E(pg, async (id) => {
+    longNotes(id);
     await show(id);
-    const ids = ex.data.ns.map((n) => n.id);
-    ids.forEach((i) => (noteText[i] = Array.from({ length: 30 }, (_, k) => 'A long sentence number ' + k + '.').join(' ')));
-    exRender();
   }, EREBUNI);
   await pg.waitForSelector('#list .ex-card .ex-note');
   const first = pg.locator('#list .ex-card .ex-note').first();
@@ -173,9 +178,10 @@ test('ui-explore: no markup is built from strings in the Explore files (self-tes
   eq([2], violations('const a = 1;\nel.innerHTML = "<b>x</b>";'), 'planted innerHTML is caught');
   eq([1], violations('x.insertAdjacentHTML("beforeend", s)'), 'planted insertAdjacentHTML is caught');
   eq([], violations('el.textContent = "ok"; // innerHTML in a comment'), 'a comment is not a violation');
-  // placeform.js is stage 3 and still v1; the finished Explore files must be clean
-  for (const f of ['places.js', 'searchfield.js']) {
-    const src = fs.readFileSync(path.join(ROOT, 'app', 'js', 'sidebar', f), 'utf8');
+  const dir = path.join(ROOT, 'app', 'js', 'sidebar');
+  const files = fs.readdirSync(path.join(dir, 'tabs', 'explore'), { recursive: true }).map((f) => path.join('tabs', 'explore', f));
+  for (const f of [...files.filter((f) => /\.(m?js|jsx)$/.test(f)), 'effects.explore.js', 'searchfield.js']) {
+    const src = fs.readFileSync(path.join(dir, f), 'utf8');
     eq([], violations(src), f + ' builds no markup from strings');
   }
 });
@@ -188,11 +194,7 @@ scenario('ui-explore: the place form validates every field inline, keeps the val
   await pg.waitForSelector('#detail .ex-pf');
   const f = (s) => pg.locator('#detail ' + s);
   ok((await f('.ahm-name').count()) >= 1, 'a name card per name');
-  await E(pg, () => {
-    const n = document.querySelector('#detail [data-type] .ahm-pills'); // the pill may sit in the "+N" picker at this width
-    n._set('mountain');
-    n.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+  await E(pg, () => document.querySelector('#detail [data-type] input[value="mountain"]').click()); // the pill may sit in the "+N" picker at this width
   ok(await f('[data-height]').isVisible() && !(await f('[data-when]').isVisible()), 'a mountain shows Height, hides the dates');
   await f('[data-f=height]').fill('9500');
   await f('[data-f=radius]').fill('0');
@@ -323,9 +325,8 @@ scenario('ui-explore: "Add to a layer" is an in-flow list in the card, works wit
 
 scenario('ui-explore: one chevron turns up when its control is open (header, Show more/less, Expand/Collapse all, +N, format chip); the card folds without overlapping the next row', async (pg) => {
   await E(pg, async (id) => {
+    longNotes(id);
     await show(id);
-    ex.data.ns.forEach((n) => (noteText[n.id] = Array.from({ length: 30 }, (_, k) => 'A long sentence number ' + k + '.').join(' ')));
-    exRender();
   }, EREBUNI);
   await pg.waitForSelector('#list .ex-card .ex-note');
   const rot = (sel) => pg.locator(sel).first().evaluate((e) => getComputedStyle(e).rotate);
@@ -373,6 +374,18 @@ scenario('ui-explore: one chevron turns up when its control is open (header, Sho
   await pg.waitForSelector('#list .ex-card');
   eq('0s', await pg.locator('#list .ex-card .ex-b').evaluate((e) => getComputedStyle(e).transitionDuration.split(',')[0].trim()), 'prefers-reduced-motion: no transition');
   eq('0s', await pg.locator('#list .ex-card .ex-chev').first().evaluate((e) => getComputedStyle(e).transitionDuration.split(',')[0].trim()), 'chevron: no transition');
+});
+
+scenario('ui-explore: every name card of the place form has its clock icon', async (pg) => {
+  await E(pg, async (id) => {
+    await show(id);
+    editPlace(cur);
+  }, EREBUNI);
+  await pg.waitForSelector('#detail .ex-pf');
+  await pg.click('#detail [data-act="addname"]');
+  const icons = await E(pg, () => [...document.querySelectorAll('#detail .ahm-name')].map((c) => c.querySelectorAll('[data-period] svg').length));
+  ok(icons.length >= 2, 'several name cards');
+  eq(icons.map(() => 1), icons);
 });
 
 for (const W of [320, 400, 460]) {
@@ -435,17 +448,15 @@ scenario('ui-explore: with the anchor-positioning rules removed the format menu 
     editPlace(cur);
   }, EREBUNI);
   await pg.waitForSelector('#detail .ex-pf .ahm-fmt');
-  const removed = await E(pg, () => {
-    let n = 0;
+  await E(pg, () => {
+    // as in a browser without anchor positioning; the style sheets need not hold such a rule
     for (const sh of document.styleSheets)
       try {
-        for (let i = sh.cssRules.length - 1; i >= 0; i--) if (sh.cssRules[i].conditionText && /anchor-name|position-area/.test(sh.cssRules[i].conditionText)) (sh.deleteRule(i), n++);
+        for (let i = sh.cssRules.length - 1; i >= 0; i--) if (sh.cssRules[i].conditionText && /anchor-name|position-area/.test(sh.cssRules[i].conditionText)) sh.deleteRule(i);
       } catch (e) {
         /* a cross-origin sheet */
       }
-    return n;
   });
-  ok(removed >= 1, 'the @supports anchor rules were removed: ' + removed);
   await pg.locator('#detail .ex-pf .ahm-fmt > summary').first().click();
   const g = await E(pg, () => {
     const d = document.querySelector('#detail .ex-pf .ahm-fmt[open]'),
@@ -576,7 +587,10 @@ for (const W of [320, 400, 460]) {
         return out;
       }, scope);
     // two or fewer languages beyond the chips are shown as chips: three more make the "+N" picker appear
-    await pg.evaluate(() => { for (const c of ['qa', 'qb', 'qc']) document.querySelector('#lang').append(new Option(c, c)); exLangBuild(); });
+    await pg.evaluate(() => {
+      setData(places, notes.concat(['qa', 'qb', 'qc'].map((c) => ({ ...notes[0], id: 'extra-' + c, lang: c }))));
+      update();
+    });
     await pg.click('#fbtn');
     await pg.waitForSelector('#fpanel:not([hidden])');
     eq([], await check('#fpanel'), 'filters panel at ' + W);
@@ -820,4 +834,235 @@ scenario('ui-explore: panel size: the details dock: arrows change its height by 
   eq(grown, await h(), 'remembered after a reload');
   await pg.dblclick('#dockResizer');
   eq(null, await lsGet(pg, 'ahm-dock-h'), 'double-click forgets the height');
+});
+
+// ---- the sidebar publishes the selected place (AHM.state 'selected', INTERFACES.md I-6) ----
+function publishes(name, fn) {
+  scenario('sidebar publishes: ' + name, async (pg) => {
+    await E(pg, () => {
+      window.__sel = [];
+      window.__reads = [];
+      AHM.on('state:selected', (e) => window.__sel.push(e.value));
+      window.__peek = AHM.state.get;
+      AHM.state.get = (k) => (window.__reads.push(k), window.__peek(k));
+      window.__ids = places.slice(0, 3).map((p) => p.id);
+    });
+    await fn(pg, await E(pg, () => window.__ids));
+  });
+}
+const published = async (pg, expected, msg) => {
+  await pg.waitForFunction((n) => window.__sel.length >= n, expected.length);
+  eq(expected, await E(pg, () => window.__sel), msg);
+};
+const inSync = async (pg) => eq(await E(pg, () => (cur ? cur.id : null)), await E(pg, () => window.__peek('selected')), 'selected equals the open place id (or null)');
+const open = async (pg, id) => {
+  await E(pg, (i) => show(i), id);
+  await pg.waitForSelector(`#list li.ex-open[data-id="${id}"] .ex-card`);
+};
+const row = (pg, id) => pg.locator(`#list li[data-id="${id}"]`);
+const esc = (pg) => E(pg, () => document.activeElement.blur()).then(() => pg.keyboard.press('Escape'));
+
+publishes('a click on a place row publishes its id; a second click folds it and publishes null', async (pg, [a]) => {
+  await row(pg, a).click();
+  await published(pg, [a]);
+  await inSync(pg);
+  await pg.locator('#list .ex-card .ex-h').click();
+  await published(pg, [a, null]);
+  await inSync(pg);
+});
+
+publishes('a double click (list or map) opens and selects the place', async (pg, [a, b, c]) => {
+  await E(pg, (id) => AHM.emit('place:click', { id }), a);
+  await published(pg, [a]);
+  await row(pg, b).dblclick();
+  await published(pg, [a, b]);
+  await E(pg, (id) => AHM.emit('place:dblclick', { id }), c);
+  await published(pg, [a, b, c]);
+  await inSync(pg);
+});
+
+publishes('switching place replaces the id; an unknown id changes nothing', async (pg, [a, b]) => {
+  await open(pg, a);
+  await open(pg, b);
+  await E(pg, () => show('nope'));
+  await published(pg, [a, b]);
+  await inSync(pg);
+});
+
+publishes('a map click on empty map keeps the selection', async (pg, [a]) => {
+  await open(pg, a);
+  await E(pg, () => AHM.emit('map:click', { lon: 44, lat: 40, name: 'x' }));
+  await published(pg, [a]);
+  await inSync(pg);
+});
+
+publishes('Esc closes the place and publishes null', async (pg, [a]) => {
+  await open(pg, a);
+  await esc(pg);
+  await published(pg, [a, null]);
+  await inSync(pg);
+});
+
+publishes('switching tab keeps the place open: nothing is published', async (pg, [a]) => {
+  await open(pg, a);
+  await E(pg, () => tab('layers'));
+  await published(pg, [a]);
+  await inSync(pg);
+});
+
+publishes('typing in the search closes the place and publishes null', async (pg, [a]) => {
+  await open(pg, a);
+  await pg.locator('#q').fill('zz');
+  await published(pg, [a, null]);
+  await inSync(pg);
+});
+
+publishes('a filter that hides the open place does not change the selection', async (pg, [a]) => {
+  await open(pg, a);
+  await E(pg, () => {
+    document.querySelector('#q').value = 'zzzz';
+    update();
+  });
+  await published(pg, [a]);
+  await inSync(pg);
+});
+
+publishes('editing a place selects it; Esc then publishes null', async (pg, [a]) => {
+  await E(pg, () => editPlace(places[0]));
+  await pg.waitForSelector('#detail .ex-pf');
+  await published(pg, [a]);
+  await inSync(pg);
+  await esc(pg);
+  await published(pg, [a, null]);
+  await inSync(pg);
+});
+
+publishes('the sidebar never reads "selected" back', async (pg, [a, b]) => {
+  await row(pg, a).click();
+  await open(pg, b);
+  await E(pg, () => AHM.emit('map:click', { lon: 44, lat: 40 }));
+  await E(pg, () => tab('layers'));
+  await E(pg, () => tab('explore'));
+  await E(pg, (id) => show(id), a);
+  await pg.waitForTimeout(200);
+  await esc(pg);
+  eq(false, await E(pg, () => window.__reads.includes('selected')));
+});
+
+scenario('ui-explore: the dates of the place form are sent as typed and are back in the form of the saved place', async (pg) => {
+  await E(pg, () => newPlace({ lat: 40.2, lon: 44.6, name: 'Datetown' }));
+  await pg.waitForSelector('#detail .ex-pf');
+  const year = (end) => pg.locator(`#detail [data-${end}] [data-f="y"]`);
+  for (const [end, y] of [['from', '782'], ['to', '900']]) {
+    await pg.click(`#detail [data-${end}] .ahm-modes [value="exact"]`);
+    await year(end).fill(y);
+  }
+  const save = pg.waitForRequest((r) => r.method() === 'POST' && /Datetown/.test(r.postData() || ''));
+  await pg.click('#detail [data-act=save]');
+  const { place } = JSON.parse((await save).postData());
+  eq(['exact', '0782-01-01T00:00:00Z', 'exact', '0900-01-01T00:00:00Z'], [place.date_from.mode, place.date_from.ts, place.date_to.mode, place.date_to.ts]);
+  await pg.waitForSelector('.ex-card [data-ex="edit"]', { state: 'attached' });
+  await pg.locator('.ex-card [data-ex="edit"]:visible').click();
+  await pg.waitForSelector('#detail .ex-pf');
+  eq(['782', '900'], [await year('from').inputValue(), await year('to').inputValue()]);
+});
+
+scenario('ui-explore: each type pill of the place form has its marker, and the picked type is marked in the row and in the picker', async (pg) => {
+  await E(pg, () => newPlace({ lat: 40.2, lon: 44.6, name: 'Pilltown' }));
+  await pg.waitForSelector('#detail .ex-pf');
+  const state = () =>
+    E(pg, () => {
+      const root = document.querySelector('#detail [data-type] .ahm-pills'),
+        pills = [...root.querySelectorAll('.ahm-pill')];
+      return {
+        value: root.dataset.value,
+        pills: pills.length,
+        marked: pills.filter((p) => p.querySelector('img.ti')?.getAttribute('src')).length,
+        pressed: pills.filter((p) => p.getAttribute('aria-pressed') === 'true').map((p) => p.dataset.code),
+        checked: [...root.querySelectorAll('input:checked')].map((i) => i.value),
+      };
+    });
+  const a = await state();
+  ok(a.pills > 1, 'several types');
+  eq(a.pills, a.marked, 'a marker on every type pill');
+  eq([['settlement'], ['settlement']], [a.pressed, a.checked]);
+  await E(pg, () => document.querySelector('#detail [data-type] input[value="mountain"]').click());
+  const b = await state();
+  eq(['mountain', ['mountain'], ['mountain']], [b.value, b.pressed, b.checked]);
+  eq(0, await pg.locator('#detail [data-cert] .ahm-pill img').count(), 'certainty pills have no marker');
+});
+
+scenario('ui-explore: the Period keeps one format: a reset keeps it, a date set by the footer brings its own and the other end keeps its value', async (pg) => {
+  await pg.click('#fbtn');
+  const fmt = () => E(pg, () => ['#fFrom', '#fTo'].map((id) => document.querySelector(id + ' .ahm-date').dataset.fmt));
+  const years = () => E(pg, () => ['#fFrom', '#fTo'].map((id) => document.querySelector(id + ' [data-f="y"]').value));
+  await pg.fill('#fTo [data-f="y"]', '900');
+  await pg.click('#fFrom .ahm-fmt summary');
+  await pg.click('#fFrom .ahm-menu [data-fmt="c"]');
+  eq(['c', 'c'], await fmt(), 'one format for both ends');
+  ok(/century/i.test(await pg.locator('#ftRange').innerText()), 'the footer shows the new format');
+  await E(pg, () => {
+    periodSetField('from', { fmt: 'y', ts: '0100-01-01T00:00:00Z', mode: 'exact', ts_to: null });
+    document.querySelector('#fFrom').dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  eq(['y', 'y'], await fmt(), 'the set date brings its format');
+  const [from, to] = await years();
+  eq('100', from);
+  ok(to !== '', 'the other end keeps its value');
+  eq(1, await pg.locator('#fFrom .ahm-modes input').count(), 'the Period is exact only');
+  await pg.click('#fFrom .ahm-fmt summary');
+  await pg.click('#fFrom .ahm-menu [data-fmt="c"]');
+  await E(pg, () => {
+    initPeriod();
+    document.querySelector('#fFrom').dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  eq(['c', 'c'], await fmt(), 'a reset keeps the format');
+  eq([null, null], await E(pg, () => periodBounds()), 'and sets no limit');
+});
+
+scenario('ui-explore: language filter: a chip picks one language and a second click clears it; the "+N" picker stays open, counts its choice and clears', async (pg) => {
+  await E(pg, () => {
+    setData(places, notes.concat(['qa', 'qb', 'qc', 'qd', 'qe', 'qf', 'qg'].map((c) => ({ ...notes[0], id: 'extra-' + c, lang: c }))));
+    update();
+  });
+  await pg.click('#fbtn');
+  await pg.waitForSelector('#langFilter [data-code]');
+  await pg.waitForTimeout(200); // the chips are fitted by a ResizeObserver, after the panel opens
+  const state = () =>
+    E(pg, () => {
+      const f = document.getElementById('langFilter'),
+        all = (s) => [...f.querySelectorAll(s)];
+      return {
+        lang: document.getElementById('lang').value,
+        on: all('[data-pills] .btn-primary').map((b) => b.dataset.code),
+        checked: all('[data-menu] input:checked').map((i) => i.value),
+        chips: all('[data-pills] [data-code]').filter((b) => !b.hidden).map((b) => b.dataset.code),
+        rows: all('[data-menu] li').filter((l) => !l.hidden).length,
+        total: all('[data-menu] li').length,
+        more: f.querySelector('[data-bind="more"]').textContent,
+        open: f.querySelector('.ahm-more').open,
+      };
+    });
+  const a = await state();
+  ok(a.chips.length >= 1 && a.chips.length <= 5 && a.rows >= 1, JSON.stringify(a));
+  eq(a.total, a.chips.length + a.rows, 'each language is a chip or a row of the picker');
+  eq('+' + a.rows, a.more);
+  ok(/ \d+$/.test(await pg.locator('#langFilter [data-pills] [data-code]').first().innerText()), 'a chip says how many');
+  const chip = `#langFilter [data-pills] [data-code="${a.chips[0]}"]`;
+  await pg.click(chip);
+  const b = await state();
+  eq([a.chips[0], [a.chips[0]], [a.chips[0]]], [b.lang, b.on, b.checked]);
+  await pg.click(chip);
+  eq(['', []], [(await state()).lang, (await state()).on]);
+  await pg.click('#langFilter .ahm-more > summary');
+  await pg.locator('#langFilter [data-menu] li:visible input').first().click();
+  const c = await state();
+  ok(c.lang && !a.chips.includes(c.lang), 'a language of the picker is chosen: ' + c.lang);
+  eq([true, [c.lang]], [c.open, c.checked]);
+  ok(/^\+\d+ · 1$/.test(c.more), 'the button counts it: ' + c.more);
+  await pg.click('#langFilter [data-act="clear"]');
+  const d = await state();
+  eq(['', [], true], [d.lang, d.checked, d.open]);
+  await pg.click('#langFilter [data-act="done"]');
+  eq(false, (await state()).open);
 });

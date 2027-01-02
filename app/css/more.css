@@ -203,3 +203,6 @@
 @media (prefers-reduced-motion: reduce) { #side .mr-card::details-content, #side .mr-head .mr-chev { transition: none; } }
 #side .mr-crow { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0; }
 #side .mr-cname { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+/* mounts of views inside a fold: the wrapper takes no space */
+#side .ov-host { display: contents; }

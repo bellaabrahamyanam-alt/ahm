@@ -1,4 +1,4 @@
-/* global AHM_CONFIG, closeDetail, cur, document, getComputedStyle, languages, layerNotes, layers, lyById, lyFail, lyLoaded, lyMembers, lyOpen, lyRender, lyRenderState, lySet, lyStartEdit, lyState, notes, openDlg, places, run, searchOptions, shapes, tab, update, window */ // page globals, used inside pg.evaluate
+/* global AHM, AHM_CONFIG, closeDetail, cur, document, getComputedStyle, languages, layerNotes, layers, lyById, lyFail, lyLoaded, lyMembers, lyOpen, lyRender, lyRenderState, lySet, lyStartEdit, lyState, newPlace, notes, places, run, searchOptions, shapes, tab, update, window */ // page globals, used inside pg.evaluate
 // Layers tab (tasks/layers.md): the rule test runs in node; the screens run in a real browser (Chromium via Playwright, MapLibre stubbed),
 // the same pattern as ui-more.test.js. Data is put into the page with lySet(), so the tests do not depend on the sample layers of the dev server.
 const { test, ok, eq } = require('./lib/harness');
@@ -9,15 +9,12 @@ const ROOT = path.join(__dirname, '..', '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 // ---- rule: no markup built from strings in the rendering code of this tab ----
-test('ui-layers: layers.js builds no markup outside the marked legacy block; the regions have no inline style or handler; no <section> in a template', () => {
-  const src = read('app/js/sidebar/layers.js'),
-    a = src.indexOf('// ahm:legacy-start'),
-    b = src.indexOf('// ahm:legacy-end');
-  ok(a > 0 && b > a, 'the legacy block (helpers other tabs still call) is marked');
-  const mine = src.slice(0, a) + src.slice(b);
-  ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|createContextualFragment/.test(mine), 'no markup from strings');
-  ok(!/\besc\(/.test(mine), 'no esc()');
-  ok(!/<[a-z][^>]*>/i.test(mine.replace(/\/\/.*$/gm, '').replace(/`[^`]*`/g, (m) => (/<[a-z]/i.test(m) ? '<!>' : m)).replace(/'[^'\n]*'/g, '')), 'no tag in a script string');
+test('ui-layers: the Layers files build no markup from strings; the regions have no inline style or handler; no <section> in a template', () => {
+  const dir = 'app/js/sidebar/tabs/layers/',
+    files = ['layers-classic.js', 'effects.layers.js'].map((f) => 'app/js/sidebar/' + f);
+  for (const sub of ['', 'logic/', 'view/']) files.push(...fs.readdirSync(path.join(ROOT, dir, sub)).filter((f) => f.includes('.')).map((f) => dir + sub + f));
+  ok(files.length > 10, 'the files of the tab are read');
+  for (const f of files) ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|createContextualFragment|\besc\(/.test(read(f)), 'no markup from strings: ' + f);
   const html = read('app/index.html'),
     region = (n) => html.slice(html.indexOf(`<!-- ahm:region ${n} -->`), html.indexOf(`<!-- /ahm:region ${n} -->`)),
     own = region('tab-layers') + region('tpl-layers');
@@ -26,7 +23,7 @@ test('ui-layers: layers.js builds no markup outside the marked legacy block; the
   const css = read('app/css/layers.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const loose = css.split('\n').filter((l) => /^[^\s}@]/.test(l) && !/^#side\b/.test(l));
   ok(loose.length === 0, 'every rule of layers.css starts with #side: ' + loose.slice(0, 2).join(' | '));
-  for (const id of ['t-ly-card', 't-ly-desc', 't-ly-prow', 't-ly-pick', 't-ly-chip', 't-ly-form', 't-ly-descrow', 't-sw']) ok(html.includes(`<template id="${id}">`), id + ' exists');
+  ok(!/t-ly-/.test(html), 'the views of the tab are not templates');
 });
 
 test('ui-layers: dev server: layer_note_delete archives ONE note, updates the index, refuses an unknown or malformed note', async () => {
@@ -328,6 +325,25 @@ scenario('ui-layers: delete (s069): the confirm modal with the layer name; Cance
   eq([{ id: 'A' }], (await E(pg, () => window.__posts)).map((p) => p.body));
 });
 
+scenario('ui-layers: filters and choosing places announce the changed layer state', async (pg) => {
+  await E(pg, () => {
+    window.__lay = [];
+    AHM.on('state:layers', () => window.__lay.push({ only: [...lyState.only], hide: [...lyState.hide], staged: lyState.staged && [...lyState.staged].length }));
+  });
+  const last = () => E(pg, () => window.__lay.splice(0).pop());
+  await pg.click(card('A') + ' .ahm-tri label:nth-child(2)');
+  eq({ only: ['A'], hide: [], staged: null }, await last(), 'only');
+  await pg.click(card('A') + ' .ahm-tri label:nth-child(3)');
+  eq({ only: [], hide: ['A'], staged: null }, await last(), 'hide');
+  await pg.click(card('A') + ' .ly-title');
+  await pg.click(card('A') + ' [data-lyact=editplaces]');
+  eq({ only: [], hide: ['A'], staged: 9 }, await last(), 'start');
+  await pg.locator('#lyPick li input').first().uncheck();
+  eq({ only: [], hide: ['A'], staged: 8 }, await last(), 'toggle');
+  await pg.click('[data-lyact=cancelplaces]');
+  eq({ only: [], hide: ['A'], staged: null }, await last(), 'stop');
+});
+
 scenario('ui-layers: visitor: no Add layer, no edit tools, the login line is shown, the three-state join still works', async (pg) => {
   await E(pg, () => {
     AHM_CONFIG.canEdit = false;
@@ -425,19 +441,19 @@ scenario('ui-layers: journey on the real server: Only / Hide change the search, 
   eq(0, await E(pg, () => layerNotes.length), 'note deleted');
   ok(/no notes yet/i.test(await pg.locator('#lyList li[data-open]').innerText()), 'and the card says so');
   // a new place while the layer is open joins it; place details list the layer, x takes it out
-  await E(pg, () => openDlg('place', { lon: 44.9, lat: 40.4, name: 'Newtown' }));
-  eq(1, await pg.locator('#dLayersPlace input:checked').count(), 'the open layer is preselected');
-  await pg.fill('#dNote [data-f="title"]', 'Newtown note');
-  await pg.fill('#dNote [data-f="text"]', 'Tagged text.');
-  await pg.click('#dSave');
+  await pg.click('[data-tab="explore"]');
+  await E(pg, () => newPlace({ lon: 44.9, lat: 40.4, name: 'Newtown' }));
+  eq(1, await pg.locator('#detail [data-lylist] input:checked').count(), 'the open layer is preselected');
+  await pg.click('#detail [data-act=save]');
   await pg.waitForTimeout(900);
-  ok(await E(pg, () => { const p = places.find((p) => p.names.some((n) => n.name === 'Newtown')); return lyMembers[lyState.open].has(p.id) && notes.find((n) => n.place === p.id).layers.includes(lyState.open); }), 'joined the layer, note tagged');
+  ok(await E(pg, () => lyMembers[lyState.open].has(places.find((p) => p.names.some((n) => n.name === 'Newtown')).id)), 'joined the layer');
   eq(1, await pg.locator('#list .ex-card .ex-chip [data-ex="golayer"]').count(), 'place details list the layer');
   await pg.click('#list .ex-card [data-ex="leave"]');
   await pg.waitForTimeout(800);
   ok((await E(pg, () => places.some((p) => p.names.some((n) => n.name === 'Newtown')))) && (await pg.locator('#detail .ly-chip').count()) === 0, 'removed from the layer, the place stays');
   // delete through the modal
   await E(pg, (i) => (closeDetail(), lyOpen(i)), id);
+  await pg.click('[data-tab="layers"]');
   await pg.click('#lyList li[data-open] [data-lyact=delete]');
   await pg.click('.ahm-cbar [data-ok]');
   await pg.waitForTimeout(800);
@@ -568,4 +584,67 @@ scenario('ui-layers: form: CE | BCE changes; the Year menu closes on a second cl
   await pg.locator(from + '.ahm-menu [data-fmt]').nth(1).click();
   ok(!(await open()), 'choosing a format closes it');
   ok((await E(pg, () => document.querySelector('#lyFormBox [data-from] .ahm-date').dataset.fmt)) !== 'y', 'and sets the format');
+});
+
+scenario('ui-layers: form: a stored approximate date and a picked language are saved; a new name starts with the first language and has no Period', async (pg) => {
+  await E(pg, () => {
+    const a = lyById('A');
+    a.date_from = { fmt: 'y', ts: '-000082-01-01T00:00:00Z', mode: 'approx', ts_to: null };
+    lyRender();
+  });
+  await pg.click(card('A') + ' .ly-title');
+  await pg.click(card('A') + ' [data-lyact=editlayer]');
+  eq('name', await E(pg, () => document.activeElement.dataset.value), 'the name has the focus');
+  await pg.click('#lyFormBox [data-act=addname]');
+  eq(2, await pg.locator('#lyFormBox .ahm-name').count());
+  eq(await E(pg, () => languages[0].code), await E(pg, () => document.querySelectorAll('#lyFormBox .ahm-name .ahm-pills')[1].dataset.value));
+  eq(0, await pg.locator('#lyFormBox .ahm-period:visible').count(), 'a layer name has no Period');
+  eq(4, await pg.locator('#lyFormBox [data-from] .ahm-modes input').count(), 'an approximate date keeps all modes');
+  eq(2, await pg.locator('#lyFormBox [data-to] .ahm-modes input').count(), 'an empty date offers none and exact');
+  await pg.locator('#lyFormBox .ahm-name input[data-value=name]').nth(1).fill('Second name');
+  await E(pg, () => document.querySelector('#lyFormBox .ly-descrow .ahm-pills input[value="hy"]').click());
+  eq('hy', await E(pg, () => document.querySelector('#lyFormBox .ly-descrow .ahm-pills').dataset.value));
+  await pg.click('#lyFormBox [data-act=save]');
+  await pg.waitForTimeout(500);
+  const l = (await E(pg, () => window.__posts)).filter((p) => p.body.layer)[0].body.layer;
+  eq(['Campaign of Tigranes II', 'Second name'], l.names.map((n) => n.name));
+  eq(['hy'], l.descriptions.map((d) => d.lang));
+  eq(['approx', '-000082-01-01T00:00:00Z'], [l.date_from.mode, l.date_from.ts]);
+  eq(null, l.date_to);
+  ok(!('date_from' in l.names[0]), 'no name period');
+});
+
+scenario('ui-layers: form: "Use a colour" takes the first swatch; a custom colour takes over from the swatches and back', async (pg) => {
+  await pg.click(card('A') + ' .ly-title');
+  await pg.click(card('A') + ' [data-lyact=editlayer]');
+  const state = () =>
+    E(pg, () => ({
+      checked: [...document.querySelectorAll('#lyFormBox [data-swatches] input:checked')].map((i) => i.value),
+      own: document.querySelector('#lyFormBox .ahm-pick').classList.contains('ahm-on'),
+      use: document.getElementById('lyUseColor').checked,
+      first: document.querySelector('#lyFormBox .ahm-sw input').value,
+    }));
+  const saved = async () => {
+    await pg.click('#lyFormBox [data-act=save]');
+    await pg.waitForTimeout(500);
+    return (await E(pg, () => window.__posts.splice(0))).filter((p) => p.body.layer)[0].body.layer.color;
+  };
+  eq(
+    true,
+    await E(pg, () => [...document.querySelectorAll('#lyFormBox .ahm-sw input[type=radio]')].every((i) => i.parentElement.style.getPropertyValue('--c') === i.value)),
+    'each swatch shows its colour',
+  );
+  await pg.fill('#lyCustom', '#123456');
+  let s = await state();
+  eq([[], true, true], [s.checked, s.own, s.use]);
+  await pg.click('#lyFormBox [data-swatches] label >> nth=1');
+  s = await state();
+  eq([1, false], [s.checked.length, s.own]);
+  await pg.fill('#lyCustom', '#654321');
+  eq('#654321', await saved(), 'the custom colour is saved');
+  await pg.click('#lyNew');
+  eq([[], false, false], await state().then((x) => [x.checked, x.own, x.use]), 'a new layer has no colour');
+  await pg.check('#lyUseColor');
+  s = await state();
+  eq([[s.first], false], [s.checked, s.own]);
 });

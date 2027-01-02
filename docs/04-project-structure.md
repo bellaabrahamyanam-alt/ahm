@@ -45,7 +45,7 @@ ahm/map/
 │   │   ├─ base.css               palette (copied from the forum style), tokens, page reset (shared)
 │   │   ├─ sidebar.css            panel, tabs, lists, forms, details, folds, dialogs
 │   │   └─ map.css                map canvas, popup, type symbols, historical-map controls
-│   └─ js/                        classic scripts, one folder per domain (DOMAINS.md), loaded in this order:
+│   └─ js/                        one folder per domain (DOMAINS.md). The classic scripts load in the order of index.html; the Solid code is built from app/js/main.jsx into dist/ui.js:
 │       ├─ config.js              settings and addresses (shared)
 │       ├─ ahm.js                 `$` and window.AHM: the commands and events between sidebar and map (shared, INTERFACES.md I-2)
 │       ├─ core/data.js           loading data (also converts old data), the language dictionary, small helpers
@@ -53,19 +53,17 @@ ahm/map/
 │       ├─ core/layer-rules.js    layer filter state and the pure layer rules
 │       ├─ core/search.js         filtering, searching, sorting
 │       ├─ core/providers.js      place search and directions (outside services)
-│       ├─ sidebar/datefield.js   the date input used everywhere (unknown / exact / approximate / range + format)
-│       ├─ sidebar/searchfield.js the one search field with a clear (✕) button
-│       ├─ sidebar/period.js      the period filter fields
-│       ├─ sidebar/placeform.js   the place form (names, type, dates or height, position)
 │       ├─ map/typeicons.js       one symbol per place type
 │       ├─ map/map.js             the map: base maps, symbols, markers, route; commands AHM.map.*, events place:click …
-│       ├─ map/overlays.js        historical map images (Maps fold)
-│       ├─ sidebar/layers.js      thematic layers UI: list, details, forms, categories (Layers tab)
-│       ├─ sidebar/layout.js      shared sidebar state, tabs, collapse, the details dock, resizing
-│       ├─ sidebar/places.js      filters, the result list, the selected point, place details and long notes
-│       ├─ sidebar/actions.js     directions, point-card actions, geocoder search, add / edit a place or a note
-│       ├─ sidebar/admin.js       the dictionaries of languages and of place types (administrators)
-│       └─ sidebar/ui.js          events from the map and start-up (loaded last of the sidebar files)
+│       ├─ map/overlays.js        historical map images: upload and editor (the list is map/view/)
+│       ├─ map/ (bundled)         logic/ (pure), view/ (Solid), bridge.js and legacy.js for the overlay list
+│       ├─ sidebar/*.js           what is still classic: shared builders (kit, fields, components, searchfield, dialogs),
+│       │                         layout.js (shared state, tab()), ui.js (map events, start-up), admin.js (the type editor),
+│       │                         period.js, layers-classic.js, type-icons.js, legacy.js
+│       ├─ sidebar/view/, logic/  shared Solid views (Tab, pickers, rows) and the state machine, rules and view choice
+│       ├─ sidebar/tabs/          borders/ (also Rivers), routes/, explore/, layers/, more/ (bundled into dist/ui.js)
+│       ├─ sidebar/shell/, footer/, moment/, notes/   header, tabs and rail; Period | Moment footer; the Moment bar; notes
+│       └─ sidebar/effects*.js    the only calls that change the map or the page
 │
 ├─ data/                          sample data AND the data used in development
 │   ├─ places.geojson

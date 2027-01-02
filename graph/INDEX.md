@@ -6,9 +6,9 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 
 | domain | files | lines | largest file |
 |---|---|---|---|
-| shared | 11 | 1656 | `app/js/sidebar/fields.js` (676) |
-| sidebar | 21 | 5442 | `app/js/sidebar/shapes.js` (1100) |
-| map | 3 | 2503 | `app/js/map/map.js` (1516) |
+| shared | 11 | 1661 | `app/js/sidebar/fields.js` (681) |
+| sidebar | 69 | 5594 | `app/js/sidebar/tabs/routes/commands.js` (532) |
+| map | 6 | 2497 | `app/js/map/map.js` (1516) |
 | core | 7 | 1199 | `app/js/core/shapes.js` (441) |
 | state | 1 | 44 | `app/js/state/state.js` (44) |
 | campaigns | 1 | 14 | `app/features/campaigns/main.js` (14) |
@@ -17,43 +17,35 @@ Open `graph/<domain>.md` for one line per file (what it defines, which `AHM.*` c
 ## Flags
 
 - `app/js/map/map.js` has 1516 lines (limit 600); owner: map
-- `app/js/sidebar/fields.js` has 676 lines (limit 600); owner: shared
-- `app/js/sidebar/layers.js` has 616 lines (limit 600); owner: sidebar
-- `app/js/sidebar/places.js` has 672 lines (limit 600); owner: sidebar
-- `app/js/sidebar/shapes.js` has 1100 lines (limit 600); owner: sidebar
+- `app/js/sidebar/fields.js` has 681 lines (limit 600); owner: shared
 - `dev/save-handler.js` has 1250 lines (limit 600); owner: data
 - `service/store.php` has 2074 lines (limit 600); owner: data
 
 ## Cross-domain uses of top-level names (not through `AHM.*`; compare with the contract)
 
-- campaigns -> sidebar: 1 name (body)
-- core -> data: 1 name (path)
-- core -> sidebar: 6 names (ends, lang, name +3)
+- core -> data: 2 names (path, save)
 - data -> core: 9 names (dateBounds, dateClean, dateOrderCheck +6)
-- data -> sidebar: 6 names (MAX_RADIUS_M, body, lang +3)
 - map -> core: 5 names (label, places, route +2)
-- map -> data: 4 names (ovDelete, ovSave, path +1)
-- map -> sidebar: 14 names (active, body, current +11)
-- sidebar -> core: 89 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +86)
-- sidebar -> data: 3 names (layerIds, layerSave, path)
+- map -> data: 5 names (ovDelete, ovSave, path +2)
+- sidebar -> core: 88 names (BORDER_TYPES, DAY_SECONDS, IMPORT_POINTS +85)
+- sidebar -> data: 7 names (layerIds, layerSave, path +4)
 - sidebar -> map: 5 names (drawShape, hideMenu, locate +2)
 - state -> core: 1 name (state)
-- state -> sidebar: 1 name (place)
 
 ## Where to look (by file name)
 
-- sidebar: app/js/sidebar/actions.js, app/js/sidebar/admin.js, app/js/sidebar/components.js +23
-- map: app/js/map/map.js, app/js/map/overlays.js, app/js/map/shapes.js +1
-- layer: app/js/core/layer-rules.js, app/js/sidebar/layers.js
-- search: app/js/core/search.js, app/js/sidebar/searchfield.js
+- sidebar: app/js/sidebar/admin.js, app/js/sidebar/components.js, app/js/sidebar/dialogs.js +71
+- map: app/js/map/bridge.js, app/js/map/legacy.js, app/js/map/map.js +4
+- layer: app/js/core/layer-rules.js, app/js/sidebar/effects.layers.js, app/js/sidebar/layers-classic.js +5
+- search: app/js/core/search.js, app/js/sidebar/searchfield.js, app/js/sidebar/tabs/borders/river.search.js
 - date: app/js/core/dates.js, service/dates.php
 - state: app/js/state/state.js
 - campaign: app/features/campaigns/main.js
-- type: app/js/map/typeicons.js, docs/prototype/sidebar.js
-- shape: app/js/core/shapes.js, app/js/map/shapes.js, app/js/sidebar/shapes.js
+- type: app/js/map/typeicons.js, app/js/sidebar/tabs/more/types.legacy.js, app/js/sidebar/type-icons.js +1
+- shape: app/js/core/shapes.js, app/js/map/shapes.js
 - route: app/js/core/routes.js, app/js/sidebar/effects.routes.js, app/js/sidebar/tabs/routes/bridge.js +3
-- place: app/js/sidebar/placeform.js, app/js/sidebar/places.js
+- note: app/js/sidebar/notes/bridge.js, app/js/sidebar/notes/commands.js, app/js/sidebar/notes/form.commands.js +2
 - overlay: app/js/map/overlays.js
 - language: language/en/common.php
-- icon: app/js/icons.js, app/js/map/typeicons.js
+- icon: app/js/icons.js, app/js/map/typeicons.js, app/js/sidebar/type-icons.js
 - save: dev/save-handler.js

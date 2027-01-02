@@ -1,6 +1,6 @@
 /* Explore tab (owner: explore; frames s1-s3, s70, s71, s97, s98). Own prefix ex-; every rule starts with #side. Values are those of the prototype (docs/prototype, read with tools/ui.js protocss).
    Parts of the panel kit (mr-*) and daisyUI are used where they fit; nothing here is a daisyUI class name. */
-#side .ex-sprite, #side #tab-explore .mr-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+#side #tab-explore .mr-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 #side .ex-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 #side .ex-i.ex-s { width: 12px; height: 12px; }
 #side #tab-explore [hidden], #side .ex-card [hidden], #side #list [hidden] { display: none !important; }
@@ -107,19 +107,17 @@ body.ex-full #side #dock.max { border-top: 0; box-shadow: none; }
 #side .ex-cnt { flex: 1; font-size: 12px; line-height: 17.4px; color: var(--ahm-muted); }
 #side .ex-cnt b { color: var(--content-color); }
 #side .ex-sm { width: 32px; height: 32px; }
-#side .ex-sortsel { appearance: none; width: auto; padding: 0 10px; font: 13px var(--font-ui); }
 #side .ex-emp { list-style: none; display: grid; justify-items: center; gap: 6px; padding: 32px 16px; text-align: center; color: var(--ahm-muted); }
 #side .ex-bigmk { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #edeada; }
 #side .ex-bigmk .ex-i { width: 26px; height: 26px; }
 #side .ex-emp b { color: var(--content-color); }
-/* the "Add to a layer" list is in flow, inside the card: nothing here depends on anchor positioning */
-#side .ex-ldot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--ahm-muted)); }
 
 /* ---- stage 3: the place form (s64, s65, s66) ---- */
 #side .ex-pf { display: grid; gap: 8px; }
 #side .ex-pin { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg2-bg-color); border: 1px solid #e3dec4; font-size: 13px; color: var(--ahm-muted); }
 
 #side .ex-pfnames { display: grid; gap: 8px; }
+#side .ex-pfnames > .rt-namelist { margin-bottom: 0; }
 #side .ex-srcrow { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; cursor: pointer; }
 #side .ex-srcrow span { display: grid; }
 #side .ex-srcrow small { color: var(--ahm-muted); }
@@ -141,6 +139,8 @@ body.ex-form #foot { display: none; }
 #side #detail .ahm-name { background: var(--bg2-bg-color); border-color: #e3dec4; border-radius: 12px; }
 /* type pills wrap and are all shown: no "+N" picker for types (s064) */
 #side .ex-pf [data-type] .ahm-more { display: none; }
+/* every type is a pill here, there is no "+N" menu: beat the global [hidden] rule for the ones fields.fit marks */
+#side .ex-pf [data-type] .ahm-pill[hidden] { display: inline-flex !important; }
 
 /* the open card IS the list item: sidebar.css li.on would add a second background and a second left bar around it */
 #side #list > li.ex-open.on, #side #list > li.ex-open.on:hover { background: none; position: static; }
@@ -233,7 +233,7 @@ body.ex-form #foot { display: none; }
 #side .ex-xall { display: inline-flex; align-items: center; gap: 4px; }
 #side .ex-xall .ex-i { width: 14px; height: 14px; }
 @media (prefers-reduced-motion: reduce) {
-  #side .ex-chev, :is(#side, #dlg) .ahm-fmt > summary > span[aria-hidden], #side .ahm-more > summary::after { transition: none; }
+  #side .ex-chev, #side .ahm-fmt > summary > span[aria-hidden], #side .ahm-more > summary::after { transition: none; }
 }
 
 /* the inline card opens and folds by its height (interpolate-size); without support it simply appears and goes at once */
@@ -320,10 +320,10 @@ body.ex-form #side #detail > .ex-card { flex: none; }
 #side #detail:has(.ex-card form > .ahm-pin) { padding-bottom: 84px; }
 
 /* one look for a field in focus, for every field (text, number, textarea, select, the daisyUI wrappers): no ring, no shadow, the border turns blue. !important because some field rules in shell.css set their own border (the year field) */
-:is(#side, #dlg) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select, .input, .textarea, .select):is(:focus, :focus-within, :focus-visible) { outline: none !important; box-shadow: none !important; }
-:is(#side, #dlg) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select, .input, .textarea, .select):is(:focus, :focus-within) { border-color: var(--color-primary) !important; }
+#side :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select, .input, .textarea, .select):is(:focus, :focus-within, :focus-visible) { outline: none !important; box-shadow: none !important; }
+#side :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select, .input, .textarea, .select):is(:focus, :focus-within) { border-color: var(--color-primary) !important; }
 /* an input inside a field wrapper (.input is a label around it) shows no border of its own */
-:is(#side, #dlg) :is(.input, .textarea, .select) > input:focus { border-color: transparent !important; }
+#side :is(.input, .textarea, .select) > input:focus { border-color: transparent !important; }
 /* the hidden native select of a custom menu is 1px and stays inside its box: no sideways scroll in the Borders edit form */
 #side select.ahm-native { inline-size: 1px; max-inline-size: 1px; padding: 0; border: 0; }
 /* daisyUI v5 gives .input / .textarea a 20rem width; the form fields fill the row */
@@ -348,7 +348,7 @@ body:not(:has(.tabs [data-tab="explore"].tab-active)) #dock:not(:has(> :is(#lyDe
 
 
 /* a menu that opens upward (kit.js fitMenu) is placed above its button wherever it sits */
-:is(#side, #dlg) details.ahm-up > .ahm-menu { top: auto !important; bottom: calc(100% + 4px) !important; }
+#side details.ahm-up > .ahm-menu { top: auto !important; bottom: calc(100% + 4px) !important; }
 
 /* the delete question under a note (noteAsk in actions.js) */
 #side .ex-ndel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; margin: 0.5rem 0 0.25rem; padding: 0.5rem 0.75rem; font-size: 0.8125rem; }

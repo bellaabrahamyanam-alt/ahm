@@ -205,6 +205,70 @@ scenario('ui-routes browser: path finder: ways found, collapsed subtitle, no pat
   ok(await shown(pg, '#rtFindHelp'), 'help is back');
 });
 
+scenario('ui-routes browser: path finder: a start set by the place card is swapped and cleared; the place list follows the places', async (pg) => {
+  const names = () => pg.evaluate(() => [...document.querySelectorAll('#rtPlaceList option')].map((o) => o.value));
+  const inputs = async () => [await pg.inputValue('#rtFrom'), await pg.inputValue('#rtTo')];
+  ok((await names()).includes('Van'), 'place names offered');
+  await pg.evaluate(() => window.rtFindFrom('van'));
+  await pg.click('#rtSwap');
+  eq(['', 'Van'], await inputs());
+  await pg.click('#rtFindClear');
+  eq(['', ''], await inputs());
+  await pg.fill('#rtTo', 'Dvin');
+  await pg.click('#rtToClear');
+  eq('', await pg.inputValue('#rtTo'));
+  await pg.evaluate(() => window.rtFindFrom('van'));
+  await pg.fill('#rtTo', 'Nowhere');
+  await pg.click('#rtFind');
+  eq(['Van', 'Nowhere'], await inputs(), 'an error keeps both texts');
+  await pg.evaluate(() => {
+    places = places.filter((p) => p.id !== 'van');
+    rts.keys = null;
+    rtRenderList();
+  });
+  ok(!(await names()).includes('Van'), 'a removed place leaves the list');
+});
+
+/** Waits until the finder stops folding or unfolding. */
+const finderStill = (pg) => pg.waitForFunction(() => !document.querySelector('#rtFinder').getAnimations({ subtree: true }).length);
+/** '' when a click in the middle of the element reaches it, else what is there and the size of the finder. */
+const coveredBy = (pg, sel) =>
+  pg.evaluate((s) => {
+    const el = document.querySelector(s);
+    el.scrollIntoView({ block: 'nearest' });
+    const r = el.getBoundingClientRect(),
+      top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (el.contains(top)) return '';
+    const finder = document.querySelector('#rtFinder'),
+      box = (n) => [n.getBoundingClientRect().top, n.getBoundingClientRect().height].map(Math.round);
+    return JSON.stringify({ top: top?.id || top?.className, open: finder.open, finder: box(finder), button: box(el), block: window.getComputedStyle(finder, '::details-content').blockSize });
+  }, sel);
+
+scenario('ui-routes browser: rtFindFrom (the place card) opens the finder with that place as the start', async (pg) => {
+  const inputs = async () => [await pg.inputValue('#rtFrom'), await pg.inputValue('#rtTo')];
+  const findFrom = () =>
+    pg.evaluate(() => {
+      tab('explore');
+      window.rtFindFrom('van');
+    });
+  await pg.fill('#rtTo', 'Artashat');
+  await pg.evaluate(() => rtOpen('mt'));
+  await findFrom();
+  ok(await shown(pg, '#rtFrom'), 'the Routes tab with the finder');
+  eq(null, await pg.evaluate(() => rts.open), 'the open card is left');
+  eq(['Van', 'Artashat'], await inputs());
+  eq('rtTo', await pg.evaluate(() => document.activeElement.id));
+  // folded: it unfolds by an animation, so wait for that
+  await pg.click('#rtFinder > summary');
+  await finderStill(pg);
+  await findFrom();
+  await finderStill(pg);
+  eq('rtTo', await pg.evaluate(() => document.activeElement.id), 'the destination has the focus after unfolding');
+  eq('', await coveredBy(pg, '#rtFind'), 'the finder is fully unfolded');
+  await pg.click('#rtFind');
+  ok((await pg.locator('#rtFound .rt-way').count()) >= 1, 'the search runs from there');
+});
+
 scenario('ui-routes browser: list, search, type chips, eye, intro More, no results and Reset filters', async (pg) => {
   const rows = pg.locator('#rtList .rt-item');
   eq(7, await rows.count());
@@ -342,6 +406,36 @@ scenario('ui-routes browser: save form: banner, places, both ways, Back to the m
   eq(4, b.geometry.coordinates.length);
 });
 
+scenario('ui-routes browser: save form: "both ways" follows the type until the person sets it; Save waits for the answer', async (pg) => {
+  await pg.click('[data-rtadd="new"]');
+  await draw(pg, 4);
+  await pg.click('#rtFinish');
+  await pg.waitForSelector('#rtForm');
+  const pick = (code) =>
+    pg.evaluate((c) => {
+      const row = document.querySelector('#rtForm [data-type] [data-code="' + c + '"]');
+      row.hidden = false; // a pill that does not fit is in the "+N" menu
+      row.click();
+    }, code);
+  await pick('military');
+  ok(!(await pg.isChecked('#rtTwo')), 'a march runs one way');
+  await pick('road');
+  ok(await pg.isChecked('#rtTwo'), 'a road runs both ways');
+  await pg.click('#rtTwo');
+  await pick('trade');
+  ok(!(await pg.isChecked('#rtTwo')), 'what the person set stays');
+  await pg.fill('#rtNames .ahm-name input[type="text"]', 'Salt road');
+  await pg.evaluate(() => {
+    window.__fetch = window.fetch;
+    window.fetch = () => new Promise((done) => (window.__answer = () => done({ ok: false, status: 500, json: async () => ({ error: 'disk full' }) })));
+  });
+  await pg.click('#rtForm [data-rtact="save"]');
+  await pg.waitForFunction(() => !!window.__answer);
+  ok(await pg.isDisabled('#rtForm [data-rtact="save"]'), 'disabled while it saves');
+  await pg.evaluate(() => window.__answer());
+  await pg.waitForSelector('#rtForm [data-rtact="save"]:not([disabled])');
+});
+
 scenario('ui-routes browser: a save error stays on the form', async (pg) => {
   await pg.click('[data-rtadd="new"]');
   await draw(pg, 4);
@@ -353,6 +447,26 @@ scenario('ui-routes browser: a save error stays on the form', async (pg) => {
   await pg.waitForSelector('#rtErr', { state: 'visible' });
   ok(/disk full/.test(await text(pg, '#rtErr')), 'message');
   ok(!(await pg.isDisabled('#rtForm [data-rtact="save"]')), 'can try again');
+});
+
+scenario('ui-routes browser: a save error of an edit stays on the edit form; a new card or form starts without it', async (pg) => {
+  await pg.evaluate(() => rtOpen('mt'));
+  await pg.click('#rtList li.rt-open [data-rtact="edit"]');
+  await pg.evaluate(() => {
+    window.__fetch = window.fetch;
+    window.fetch = async () => ({ ok: false, status: 500, json: async () => ({ error: 'disk full' }) });
+  });
+  await pg.click('#rtForm [data-rtact="save"]');
+  await pg.waitForSelector('#rtFormView [role="alert"]:visible', { timeout: 3000 });
+  ok(/disk full/.test(await text(pg, '#rtFormView [role="alert"]:visible')), 'message on the form');
+  await pg.click('#rtForm [data-rtact="cancel"]');
+  eq(0, await pg.locator('#tab-routes .rt-alert[role="alert"]:visible').count(), 'the card starts clean');
+  await pg.click('#rtList li.rt-open [data-rtact="reverse"]');
+  await pg.waitForSelector('#rtList li.rt-open [role="alert"]:visible');
+  ok(/disk full/.test(await text(pg, '#rtList li.rt-open [role="alert"]:visible')), 'message on the card');
+  await pg.evaluate(() => (window.fetch = window.__fetch));
+  await pg.click('#rtList li.rt-open [data-rtact="edit"]');
+  eq(0, await pg.locator('#tab-routes .rt-alert[role="alert"]:visible').count(), 'the form starts clean');
 });
 
 scenario('ui-routes browser: states: nothing yet, loading, could not load and Try again', async (pg) => {
@@ -444,4 +558,241 @@ scenario('ui-routes browser: the date format menus of the save form open inside 
       });
     });
   eq([true, true], out);
+});
+
+/** Records what the tab asks the map to do. */
+const spyMap = (pg) =>
+  pg.evaluate(() => {
+    window.__map = [];
+    for (const k of ['fitTo', 'focusPoint', 'previewShape', 'highlightShape', 'showFound']) AHM.map[k] = (...a) => window.__map.push([k, ...a]);
+  });
+const mapCalls = (pg, name) => pg.evaluate((n) => window.__map.filter((c) => c[0] === n).length, name);
+
+scenario('ui-routes browser: card and row: fit, place and join chips, look sliders, add note, double click, keyboard, search closes', async (pg) => {
+  await spyMap(pg);
+  await pg.click('#rtFit');
+  eq(1, await mapCalls(pg, 'fitTo'), 'fit the list');
+  // the event on the open card's row; a real double click on a closed row has its own scenario (T-139)
+  await pg.locator('#rtList [data-sid="ro"] .rt-row').dispatchEvent('dblclick');
+  eq('ro', await pg.evaluate(() => rts.open));
+  eq(2, await mapCalls(pg, 'fitTo'), 'a double click moves the map');
+  const card = '#rtList li.rt-open ';
+  await pg.click(card + '[data-rtact="fit"]');
+  await pg.locator(card + '[data-rtact="place"]').first().click();
+  eq(1, await mapCalls(pg, 'focusPoint'), 'a place chip shows the place');
+  await pg.locator(card + '#rtOp').fill('0.5');
+  eq('50%', await pg.locator(card + '#rtOpVal').textContent()); // inputValue would read the slider of the label
+  await pg.waitForFunction(() => window.__posts.length === 1);
+  eq(0.5, (await posts(pg))[0].body.opacity);
+  ok((await mapCalls(pg, 'previewShape')) >= 1, 'the look is previewed');
+  await pg.click(card + '[data-rtact="addnote"]');
+  ok((await pg.locator(card + '.rt-notes textarea').count()) >= 1, 'a note form');
+  const join = pg.locator(card + '.rt-card > div:not([data-vlist]) [data-rtact="open"]').first();
+  const to = await join.getAttribute('data-sid');
+  await join.click();
+  eq(to, await pg.evaluate(() => rts.open), 'a join chip opens that route');
+  await pg.locator('#rtList li.rt-open .rt-ht').press('Enter');
+  eq(null, await pg.evaluate(() => rts.open), 'Enter folds the card');
+  await pg.locator('#rtList [data-sid="mt"] .rt-ht').press(' ');
+  eq('mt', await pg.evaluate(() => rts.open), 'Space opens it');
+  await pg.fill('#rtQ', 'road');
+  eq(null, await pg.evaluate(() => rts.open), 'searching goes back to the list');
+});
+
+scenario('ui-routes browser: finder ways and legs, form names and places, Edit path and New version', async (pg) => {
+  await spyMap(pg);
+  await pg.fill('#rtFrom', 'Van');
+  await pg.fill('#rtTo', 'Artashat');
+  await pg.click('#rtFind');
+  await pg.locator('#rtFound .rt-way').nth(1).locator('.rt-wpick').click();
+  eq('true', await pg.locator('#rtFound .rt-way').nth(1).locator('.rt-wpick').getAttribute('aria-pressed'));
+  await pg.locator('#rtFound .rt-way .rt-chip').first().click();
+  ok(await pg.evaluate(() => !!rts.open), 'a leg opens its route');
+  await pg.evaluate(() => rtOpen('mt'));
+  await pg.click('#rtList li.rt-open [data-rtact="edit"]');
+  const names = await pg.locator('#rtNames .ahm-name').count();
+  await pg.click('#rtForm [data-rtact="addname"]');
+  eq(names + 1, await pg.locator('#rtNames .ahm-name').count());
+  const focused = await mapCalls(pg, 'focusPoint');
+  await pg.locator('#rtForm [data-rtact="place"]').first().click();
+  eq(focused + 1, await mapCalls(pg, 'focusPoint'), 'a place of the form is shown once');
+  await pg.click('#rtForm [data-rtact="cancel"]');
+  await pg.click('#rtList li.rt-open [data-rtact="editpath"]');
+  eq('Editing the path', await text(pg, '#rtDrawTitle'));
+  await draw(pg, 4);
+  await pg.click('#rtFinish');
+  await pg.waitForFunction(() => window.__posts.length === 1);
+  eq(4, (await posts(pg))[0].body.geometry.coordinates.length);
+  await pg.waitForSelector('#rtList li.rt-open');
+  await pg.click('#rtList li.rt-open [data-rtact="addversion"]');
+  eq('Next: dates', await text(pg, '#rtFinish'));
+  await draw(pg, 4);
+  await pg.click('#rtFinish');
+  ok(/New version of “March of Tigranes”/.test(await text(pg, '#rtForm')), 'the version form');
+  await pg.click('#rtForm [data-rtact="save"]');
+  await pg.waitForFunction(() => window.__posts.length >= 2);
+});
+
+scenario('ui-routes browser: Edit and Cancel keep the place of a scrolled card', async (pg) => {
+  await pg.setViewportSize({ width: 1280, height: 720 });
+  await pg.evaluate(() => rtOpen('mt'));
+  const top = () => pg.evaluate(() => document.querySelector('#side .body').scrollTop);
+  // opening the card scrolls to it smoothly: wait until that has stopped, or it moves the 96 away
+  for (let last = -1, now = await top(); now !== last; now = await top()) {
+    last = now;
+    await pg.waitForTimeout(150);
+  }
+  await pg.evaluate(() => (document.querySelector('#side .body').scrollTop = 96));
+  eq(96, await top(), 'the card is scrolled');
+  await pg.click('#rtList li.rt-open [data-rtact="edit"]'); // a real click, as the owner does it
+  await pg.waitForSelector('#rtForm');
+  eq(96, await top(), 'the form opens at the same place');
+  await pg.click('#rtForm [data-rtact="cancel"]');
+  await pg.waitForSelector('#rtList li.rt-open [data-rtact="edit"]');
+  eq(96, await top(), 'and Cancel returns to it');
+});
+
+scenario('ui-routes browser: a real double click on a closed route row opens it and moves the map (T-139)', async (pg) => {
+  await spyMap(pg);
+  let fits = 0;
+  for (const id of ['ro', 'mt']) {
+    await pg.evaluate(() => rtClose());
+    // the first click moves the rows, so the second one lands on another element
+    await pg.locator(`#rtList [data-sid="${id}"] .rt-name`).dblclick();
+    eq(id, await pg.evaluate(() => rts.open), 'its card is open');
+    eq(++fits, await mapCalls(pg, 'fitTo'), 'the map moved once');
+  }
+  eq(0, (await posts(pg)).length, 'nothing under the pointer was pressed');
+  eq(0, await pg.locator('#rtForm').count());
+  await pg.click('#rtList li.rt-open .rt-name');
+  eq(null, await pg.evaluate(() => rts.open), 'the next single click works as before');
+});
+
+/* global fields, ROUTE_TYPE_LIST, SHAPE_TYPES */
+scenario('ui-routes browser: the type pills of the form are those of the shared classic control, also from the "+N" menu', async (pg) => {
+  await pg.click('#rtList li .rt-ht');
+  await pg.click('#rtList li.rt-open [data-rtact="edit"]');
+  await pg.waitForSelector('#rtForm .ahm-pill');
+  const pair = await pg.evaluate(() => {
+    const el = document.querySelector('#rtForm [data-type] .ahm-pills'),
+      made = fields.typePills(ROUTE_TYPE_LIST.map((t) => ({ code: t, name: SHAPE_TYPES[t].label })), el.dataset.value);
+    const of = (root) => ({
+      value: root.dataset.value,
+      pills: [...root.querySelectorAll('.ahm-pill')].map((b) => [b.dataset.code, b.textContent.trim(), b.title, b.getAttribute('aria-pressed'), b.classList.contains('btn-primary')]),
+      menu: [...root.querySelectorAll('[data-menu] li')].map((li) => [li.querySelector('input').value, li.textContent.trim()]),
+    });
+    return { on: of(el), made: of(made), fits: el.querySelector('[data-pills]').scrollWidth <= el.clientWidth + 1 };
+  });
+  eq(pair.made, pair.on);
+  ok(pair.fits, 'what does not fit is in the menu');
+  const value = () => pg.getAttribute('#rtForm [data-type] .ahm-pills', 'data-value');
+  const other = await pg.evaluate(() => document.querySelector('#rtForm [data-type] .ahm-pill[aria-pressed="false"]:not([hidden])').dataset.code);
+  await pg.click(`#rtForm [data-type] .ahm-pill[data-code="${other}"]`);
+  eq(other, await value());
+  if (await pg.locator('#rtForm [data-type] .ahm-more').isVisible()) {
+    await pg.click('#rtForm [data-type] .ahm-more summary');
+    const li = pg.locator('#rtForm [data-type] [data-menu] li:visible input').first(),
+      code = await li.getAttribute('value');
+    await li.check();
+    eq(code, await value());
+    eq(true, await pg.locator(`#rtForm [data-type] .ahm-pill[data-code="${code}"]`).isVisible(), 'the chosen type gets a place in the row');
+    eq(false, await pg.locator('#rtForm [data-type] .ahm-more').evaluate((d) => d.open));
+  }
+});
+
+/* global LANGS, languages */
+scenario('ui-routes browser: the names of the form work as the shared classic list: markup, add, move up, delete, period', async (pg) => {
+  await pg.click('#rtList li .rt-ht');
+  await pg.click('#rtList li.rt-open [data-rtact="edit"]');
+  await pg.waitForSelector('#rtNames .ahm-name');
+  const shape = (sel) =>
+    pg.evaluate((s) => {
+      const el = s ? document.querySelector(s) : null;
+      const root = el || document.createElement('div');
+      if (!el) fields.nameList(root, languages, fields.readNames(document.querySelector('#rtNames')));
+      return [...root.querySelectorAll('.ahm-name')].map((r) => ({
+        lang: r.querySelector('.ahm-pills').dataset.value,
+        name: r.querySelector('[data-value="name"]').value,
+        pills: [...r.querySelectorAll('.ahm-pill')].map((b) => [b.dataset.code, b.textContent.trim(), b.title]),
+        buttons: [...r.querySelectorAll('button[data-act]')].map((b) => [b.dataset.act, b.textContent.trim(), b.title]),
+        period: r.querySelector('[data-period]').textContent.replace(/\s+/g, ' ').trim(),
+      }));
+    }, sel);
+  eq(await shape(null), await shape('#rtNames'));
+  const names = () => pg.$$eval('#rtNames .ahm-name [data-value="name"]', (all) => all.map((i) => i.value));
+  const count = (await names()).length;
+  await pg.click('#rtForm [data-rtact="addname"]');
+  await pg.locator('#rtNames .ahm-name [data-value="name"]').last().fill('Second name');
+  eq(count + 1, (await names()).length);
+  await pg.locator('#rtNames .ahm-name').last().locator('[data-act="up"]').click();
+  eq('Second name', (await names())[count - 1]);
+  const row = pg.locator('#rtNames .ahm-name').nth(count - 1);
+  await row.locator('[data-act="period"]').click();
+  eq('Done', (await row.locator('[data-act="period"]').textContent()).trim());
+  eq(true, await row.locator('[data-period-body]').isVisible());
+  await row.locator('[data-act="period"]').click();
+  eq('Set', (await row.locator('[data-act="period"]').textContent()).trim());
+  eq(false, await row.locator('[data-act="del"]').isVisible(), 'the first name cannot be removed');
+  await pg.locator('#rtNames .ahm-name').last().locator('[data-act="del"]').click();
+  eq(count, (await names()).length);
+  eq('Second name', (await names())[count - 1]);
+});
+
+/* global Event */
+scenario('ui-routes browser: the date fields of the form behave as the shared classic date field, step by step', async (pg) => {
+  await pg.click('#rtList li .rt-ht');
+  await pg.click('#rtList li.rt-open [data-rtact="edit"]');
+  await pg.waitForSelector('#rtForm [data-from] .ahm-date');
+  await pg.evaluate(() => {
+    // a classic field with the same start, next to the one of the form
+    const now = document.querySelector('#rtForm [data-from] .ahm-date'),
+      box = document.createElement('div');
+    box.id = 'classicDate';
+    box.append(fields.date(fields.dateRead(now)));
+    document.querySelector('#rtForm [data-from]').after(box);
+  });
+  const state = (sel) =>
+    pg.evaluate((s) => {
+      const el = document.querySelector(s);
+      let read;
+      try {
+        read = fields.dateRead(el, 'Began');
+      } catch (e) {
+        read = e.message;
+      }
+      return {
+        data: [el.dataset.mode, el.dataset.fmt],
+        modes: [...el.querySelectorAll('[data-modes] input')].map((i) => [i.value, i.checked, i.getAttribute('aria-label')]),
+        menu: [...el.querySelectorAll('[data-menu] li')].map((li) => li.textContent.trim() + (li.querySelector('.menu-active') ? ' *' : '')),
+        fields: [...el.querySelectorAll('[data-body] input[data-f], [data-body] select')].map((i) => [i.dataset.f, i.hidden, i.hidden ? '' : i.value]),
+        era: [...el.querySelectorAll('[data-era]')].map((i) => i.checked),
+        text: [el.querySelector('summary').textContent.trim(), el.querySelector('[data-bind="preview"]').textContent, el.querySelector('[data-bind="preview"]').classList.contains('text-error')],
+        labels: [...el.querySelectorAll('.ahm-date-g .ahm-hint:not([hidden])')].map((x) => x.textContent),
+        read,
+      };
+    }, sel);
+  const both = async (what, act) => {
+    const out = [];
+    for (const sel of ['#classicDate .ahm-date', '#rtForm [data-from] .ahm-date']) {
+      await act(pg.locator(sel), sel);
+      out.push(await state(sel));
+    }
+    eq(out[0], out[1], what);
+  };
+  await both('at the start', async () => {});
+  await both('exact', (d) => d.locator('[data-modes] input[value="exact"]').check());
+  await both('a year', (d) => d.locator('input[data-f="y"]').first().fill('1200'));
+  await both('BCE', (d) => d.locator('[data-era="BCE"]').first().check());
+  await both('another format', async (d) => {
+    await d.locator('summary').click();
+    await d.locator('[data-menu] [data-fmt="ymd"]').click();
+  });
+  await both('a month and a day', async (d) => {
+    await d.locator('select[data-f="mname"], input[data-f="m"]').locator('visible=true').first().evaluate((i) => ((i.value = '3'), i.dispatchEvent(new Event('change', { bubbles: true }))));
+    await d.locator('input[data-f="d"]').first().fill('45');
+  });
+  await both('a day that is right', (d) => d.locator('input[data-f="d"]').first().fill('5'));
+  await both('a range', (d) => d.locator('[data-modes] input[value="range"]').check());
+  await both('the end of the range', (d) => d.locator('input[data-f="y"]').nth(1).fill('100'));
+  await both('unknown again', (d) => d.locator('[data-modes] input[value="none"]').check());
 });

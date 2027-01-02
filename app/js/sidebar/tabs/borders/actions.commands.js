@@ -1,0 +1,118 @@
+// What a click saves: the look, the layers, the form, a finished drawing, a delete.
+// bridge.js puts the names on window for the other modules of this tab.
+import { previewLook, previewOutline } from '../../effects.borders.js';
+import { page } from './legacy.js';
+import { formAfterDraw, newShape, riverLine, versionOf } from './logic/save.mjs';
+
+/** Saves a look change at once (the map is already showing it). */
+export async function shStyle(s, patch) {
+  const old = Object.fromEntries(Object.keys(patch).map((k) => [k, s[k]]));
+  Object.assign(s, patch);
+  shPush();
+  setTimeout(() => previewLook(s.id, null), 500);
+  try {
+    await postJSON(shUrl().shapeSave, shBody(s));
+    shErr('');
+    if ('color' in patch) page.markColour(s.color);
+  } catch (e) {
+    Object.assign(s, old);
+    shPush();
+    shRenderView();
+    shErr(e.message);
+  }
+}
+/** Puts the shown border into a layer, or takes it out (op = add | remove). */
+export async function shLayerChange(s, lid, op) {
+  try {
+    await postJSON(shUrl().layerSave, { layer_members: { id: lid, [op]: [s.id] } });
+    await lyReload();
+    shRenderList();
+    shRenderView();
+  } catch (err) {
+    shErr(err.message);
+  }
+}
+/** A border asks in a dialog; a river in its footer (tabs/borders/river.commands.js). */
+export async function shAskDelete(s) {
+  if (!(await dialogs.confirm('delete', { name: shapeName(s, page.lang()) }))) return;
+  try {
+    await postJSON(shUrl().shapeDelete, { id: s.id });
+    shSend('remove');
+    page.clearHash();
+    await shReload();
+    await lyReload();
+  } catch (err) {
+    shErr(err.message);
+  }
+}
+/**
+ * A new version of a shape for another time (T-041), in one go: the outline opens in the drawing tool, you move the points, press Next, give
+ * the dates (names and type are taken over) and save. The version we start from is not changed (except that it ends the day before, if asked).
+ * An outline the tool cannot edit (several parts) is taken over as it is and only the details are asked.
+ */
+export function shStartVersion(s) {
+  const kind = shapeKind(s.geometry),
+    v = versionOf(s, kind, shNewUuid());
+  if (!geomToDraw(s.geometry)) return shOpenForm({ ...v, geometry: s.geometry });
+  shStartDraw(kind, s, v);
+}
+export async function shSaveForm() {
+  const f = sh.form;
+  try {
+    const v = page.readForm();
+    let id = f.id;
+    if (id) {
+      const s = shapeById(id);
+      await postJSON(shUrl().shapeSave, shBody(s, v));
+    } else {
+      const d = shapeDefaults(v.type, f.kind),
+        prev = f.prevId && shapeById(f.prevId);
+      if (prev && !prev.series) await postJSON(shUrl().shapeSave, shBody(prev, { series: f.series })); // the shape the copy was made from joins the series first (T-041)
+      id = (await postJSON(shUrl().shapeSave, newShape(v, d, f))).id;
+      const end = prev && page.closePrevious() ? versionEndBefore(prev, v.date_from) : null;
+      if (end) await postJSON(shUrl().shapeSave, shBody(prev, { date_to: end }));
+    }
+    shSend('save', { id });
+    sh.formNode = null;
+    shRenderAdd();
+    previewOutline(null);
+    await shReload();
+    shOpen(id, !f.id);
+  } catch (e) {
+    shErr(e.message);
+  }
+}
+export async function shDiscard() {
+  const d = sh.draw;
+  if (d && window.shMachine.asks('cancel', sh.state, { count: d.ctl.points().length, askFrom: 1 })) {
+    if (!shSend('ask')) return; // one question at a time
+    dialogs.texts['discard-drawing'] = dialogs.texts['discard-drawing'] || { title: () => 'Discard this drawing?', body: () => 'The points you clicked are lost.', ok: 'Discard', danger: true };
+    const ok = await dialogs.confirm('discard-drawing');
+    shSend('answered');
+    if (!ok) return;
+  }
+  shCancelDraw();
+}
+export async function shFinishDraw() {
+  const d = sh.draw;
+  let g = d.ctl.getGeometry();
+  if (!g) return shDrawSync(g);
+  const rv = sh.river;
+  if (d.mode === 'new' && d.kind === 'line' && rv.on && rv.clicks.length) g = riverLine(g, d.ctl.points(), rv.clicks);
+  if (!shSend('finish', { outline: g })) return;
+  d.ctl.remove();
+  const form = formAfterDraw(d, g, sh.mode === 'rivers' ? RIVER_TYPE_LIST[0] : null);
+  if (form) {
+    shRenderAdd();
+    previewOutline(g);
+    return shOpenForm(form);
+  }
+  try {
+    await postJSON(shUrl().shapeSave, shBody(shapeById(d.id), { geometry: g }));
+  } catch (e) {
+    page.alert(e.message);
+  }
+  await shReload();
+  shRenderAdd();
+  shOpen(d.id);
+}

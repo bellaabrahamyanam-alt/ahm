@@ -1,5 +1,532 @@
 # Change log of the sidebar domain
 
+## 2026-12-27 T-136: actions.screen.js becomes actions.commands.js (Agent A) (branch refactor/t-136-list-machine)
+- What: the save, delete and finish actions are commands; their page touches are in legacy.js (page); what a new shape is saved with is logic/save.mjs newShape, with a test.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2027-01-02 T-136 (agent C): unused variables and stale docs
+- What: four unread variables left `layout.js`; `docs/04`, `docs/15` and the board describe the tree as it is.
+- Verify: `node tests/js/run.js`.
+
+## 2026-12-27 T-136: draw.screen.js becomes draw.commands.js (Agent A) (branch refactor/t-136-list-machine)
+- What: the drawing and form actions are commands; their two page touches are in legacy.js (dom); whether a drawing follows a river is logic/save.mjs followsRiver, with a test.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-30 T-136 (agent C): actions.js is gone
+- What: `noteView` and the reader's choices moved to `notes/`; the delete question and the names the other tabs call are published by `notes/bridge.js`; `act` (directions from/to) by `tabs/more/bridge.js`; `rtRes` sits in `layout.js`.
+- Also: a check of `ui-notes.test.js` that an earlier commit of agent C had commented out by mistake runs again.
+- Verify: `node tests/js/run.js ui-notes ui-layers ui-explore`.
+
+## 2026-12-27 T-136: map.screen.js is deleted (Agent A) (branch refactor/t-136-list-machine)
+- What: what the map draws is read in legacy.js (mapItems), its look rules are logic/features.mjs (mapLook, with a test), and the map call stays in effects.borders.js.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136: the type filter redraws the list and the map by itself (Agent A) (branch refactor/t-136-list-machine)
+- What: sh.types is a set that says when it changed (logic/notifySet.mjs, with a test); the chip click no longer calls shRefresh. Hidden rows deliberately do not redraw: their switch already shows the value and would lose the focus.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-30 T-136 (agent C): the note form is a view with its own state
+- What: `notes/logic/form.mjs` (checks), `form.commands.js`, `view/NoteForm.jsx` with the Solid date field and pills; two templates removed. The frame (`fields.form`) is still the classic builder.
+- Verify: `node tests/js/run.js ui-notes ui-layers`.
+
+## 2026-12-31 T-136 (agent B): every name card shows its clock icon
+- Fix: `view/NameList.jsx` built the icon once, so only the last card had it (place, border, river and route forms). It is a component now.
+- Verify: `node tests/js/run.js "clock icon"`.
+
+## 2026-12-31 T-134, T-146 (agent B): the old new-place dialog and the dead CSS are deleted
+- What: `#dlg` with its code (`openDlg`, `lyDlgLayers`, `lyDlgChecked`) and styles; unused Layers and place-form CSS. The browser checks of the dialog drive the sidebar form (`newPlace`); the note-at-creation checks are dropped (the owner's answer in chat).
+- Fix: the sidebar place form offers every place type; it showed 3 of 13 and hid the "+N" menu (on `dev` too).
+- Verify: `node tests/js/run.js browser ui-layers ui-explore build`.
+
+## 2026-12-30 T-136 (agent C): the notes list is a Solid view
+- What: `sidebar/notes/` draws the list, toolbar and pager for every `noteList` host; `noteOpenIn` puts the form into its state. Three templates removed. A list asked for inside another view's effect is drawn in the next microtask.
+- Not yet: the note form is still built by `actions.js`, and the callers still ask with `noteList(host, o)`.
+- Verify: `node tests/js/run.js ui-notes ui-layers ui-explore`, also on a `--dev` build.
+## 2026-12-27 T-136: the list redraws itself when the tab's state changes (Agent A) (branch refactor/t-136-list-machine)
+- What: shSend notifies a signal (tabs/borders/listSignal.js); the list is drawn from it when nobody has drawn since the change. Redundant render calls are deleted. A browser test pins it.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-31 T-136 (agent B): the colour swatches of the layer form are Solid
+- What: `tabs/layers/logic/colour.mjs` (the chosen colour, a signal) and `tabs/layers/view/Colours.jsx` replace the classic control; the layer form has none left. Same markup as `fields.swatches`, which A's cards still use.
+- Verify: `node tests/js/run.js ui-layers layers search`.
+
+## 2026-12-30 T-136 (agent B): the Explore language filter is Solid
+- What: `tabs/explore/view/LangFilter.jsx` (measuring in `view/dom/fit.js`) replaces the classic control that was built again on every change.
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js ui-explore explore`.
+## 2026-12-27 T-136: one row view for the list tabs (Agent A) (branch refactor/t-136-list-machine)
+- What: view/ListRow.jsx draws the rows of Routes, Borders and Rivers; what differs is data (SHAPE_ROW, ROUTE_ROW). The markup is unchanged.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-30 T-136 (agent B): the layer form uses the Solid controls
+- What: names (`view/NameList.jsx`), description languages (`view/TypePills.jsx`) and dates (`view/DateField.jsx`) in `tabs/layers/view/LayerForm.jsx`; only the swatches stay classic. `layers.css` hides the Period row of a layer name.
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js ui-layers layers`.
+
+## 2026-12-30 T-136 (agent C): the overlay list of the Maps fold is Solid
+- What: `map/logic/overlays.mjs`, `map/view/OverlayList.jsx`; `renderOvList` is a bridge name. Upload and the editor stay in `map/overlays.js`, which still reads the list's events.
+- Verify: `node tests/js/run.js sidebar ui-more`.
+
+## 2026-12-30 T-136 (agent B): the Period fields and the type pills of the place form are Solid
+- What: the Period is a state of the Explore tab drawn by `view/DateField.jsx` (agent B added the props `blank`, `modes`, `fmt`, `onFmt`); the type pills use `view/TypePills.jsx` with agent A's `item.node` marker; `period.js` only reads the two fields. `periodSetField` and `initPeriod` stay on `window` (tabs/explore/bridge.js).
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js ui-explore browser footer`.
+
+## 2026-12-29 T-136 (agent C): Directions is pure logic, commands and a view
+- What: `tabs/more/directions*` and `view/Directions.jsx`; `rt`, `rtInfo`, `rtRes` stay classic (tests and the point card use them); `renderRoute`, `setPt` are bridge names.
+- Verify: `node tests/js/run.js sidebar ui-more`.
+
+## 2026-12-29 T-145 (agent B): the empty Solid scaffold is deleted
+- What: `sidebar/store.js`, `sidebar/index.jsx` and the browser test of their hidden element are deleted (the owner's answer in chat).
+- Why: no tab used them.
+- Verify: `node tests/js/run.js sidebar lint browser`.
+
+## 2026-12-27 T-136: Solid controls in the Borders and Rivers form (Agent A) (branch refactor/t-136-list-machine)
+- What: the form's names, type pills and date fields are the Solid ones, rendered into the frame's body; the code that built the classic ones is deleted. A browser test pins the form and what it saves.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-29 T-136 (agent B): the Moment is a module
+- What: `sidebar/moment/` (pure numbers, commands, bridge) replaces `timebar.js`; the names `tbOpen`, `tbStop`, `tbPlay`, `tbOff`, `tbPatch` stay on `window`.
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js sidebar lint browser`.
+
+## 2026-12-29 T-136 (agent B): the place form uses the Solid name list, certainty pills and date fields
+- What: `view/NameList.jsx` and `view/TypePills.jsx` (agent A) and `view/DateField.jsx` replace the classic name cards, certainty pills and dates of the Explore place form. The type pills (image marker) and the Period fields (blank mode) stay classic.
+
+## 2026-12-29 T-136 (agent C): the Types list of More is Solid
+- What: groups and "+ N more" as pure logic (`tabs/more/logic/types.mjs`), view `view/Types.jsx`; `renderTypes` is a bridge name. The editor sheet stays in `admin.js`.
+- Why the editor waits: it is built around `fields.styleEditor` (A's file).
+- Verify: `node tests/js/run.js sidebar ui-more`.
+
+## 2026-12-29 T-136 (agent B): the place form uses the Solid name list and certainty pills
+- What: `view/NameList.jsx` and `view/TypePills.jsx` (agent A) replace the classic name cards and certainty pills of the Explore place form. The type pills (image marker) and the date fields stay classic.
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js ui-explore ui-notes browser`.
+
+## 2026-12-27 T-136: Solid date field in the Routes form (Agent A) (branch refactor/t-136-list-machine)
+- What: view/DateField.jsx replaces fields.date in the Routes form, so that form has no classic control left. A browser test compares it with the classic field step by step.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-29 T-136 (agent B): Explore is state, commands and views
+- What: the search, filters, result list, place card, place form and "other places" are `sidebar/tabs/explore/` with `effects.explore.js`; `places.js`, `placeform.js`, their templates and the Explore parts of `actions.js` are gone. A click on a card button no longer depends on that button still being in the card when the row hears it. `tools/make-graph.js`: a module's local names are not counted as global uses.
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js data search sidebar layers ui-explore ui-notes graph lint`.
+
+## 2026-12-28 T-136 (agent C): Languages and Categories of More are Solid
+- What: `tabs/more/` (rows and headings as pure logic, state, commands, two views); their markup and four templates left `index.html`. `renderLangs` and `renderCats` stay as bridge names. `admin.js` keeps the type editor.
+- Verify: `node tests/js/run.js sidebar ui-more browser`.
+
+## 2026-12-27 T-136: Solid name list in the Routes form (Agent A) (branch refactor/t-136-list-machine)
+- What: view/NameList.jsx replaces fields.nameList in the Routes form; the period row is still read by fields.js. A browser test pins markup, add, move, delete and period.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136: Solid type pills in the Routes form (Agent A) (branch refactor/t-136-list-machine)
+- What: view/TypePills.jsx replaces fields.typePills in the Routes form; the width measurement stays fields.fit. A browser test pins markup and choosing, also from the +N menu.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-28 T-136 (agent C): the shell is Solid; shell.js is gone
+- What: header buttons, tab strip, rail and the phone Time button are views of one state in `sidebar/shell/`; `tab()` in `layout.js` still shows the panels and calls `shellSync`.
+- Why: the rewrite of the whole app. Verify: `node tests/js/run.js sidebar browser ui-explore`.
+## 2026-12-27 T-136: Solid layer section (Agent A) (branch refactor/t-136-list-machine)
+- What: view/LayerSection.jsx replaces fields.layerSection on the Borders, Rivers and Routes cards. A browser test pins its markup and the add.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-28 T-136 (agent B): Layers is state, commands and views
+- What: `sidebar/tabs/layers/` (logic, store, commands, model, views) on the shared Tab and machine replaces `layers.js` and its markup and templates. Uses `view/Tri.jsx` and `view/SearchField.jsx`. What classic scripts still call is in `layers-classic.js` (load, reload, save call, the shared notes of layer, border, route, river). Choosing places is the machine state "drawing". The architecture check no longer reads `data-places` as the old global.
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js layers ui-layers ui-notes search sidebar`.
+
+## 2026-12-28 T-136 (agent C): the two resizers left layout.js
+- What: `sidebar/shell/` (limits in `logic/size.mjs`, commands, drag handles in `view/dom/`) and `effects.shell.js`; `#dockResizer` is now markup in `index.html`.
+- Why: the rewrite of the whole app. Verify: `node tests/js/run.js sidebar ui-explore`.
+## 2026-12-27 T-136: Solid look editor (Agent A) (branch refactor/t-136-list-machine)
+- What: view/Look.jsx replaces fields.look on the Borders, Rivers and Routes cards; the hand-written writes into its outputs are deleted. A browser test pins it.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-28 T-136 (agent C): the footer is state, commands and a view
+- What: `sidebar/footer/` replaces `footer.js` and the footer markup of `index.html`; `ftRender` and `ftSpan` stay as bridge names until their callers move.
+- Why: the rewrite of the whole app.
+- Verify: `node tests/js/run.js sidebar browser ui-explore`.
+- For B: `period.js` still says the footer is `footer.js` (first comments).
+## 2026-12-27 T-136: Solid visibility switch and search field (Agent A) (branch refactor/t-136-list-machine)
+- What: view/Tri.jsx and view/SearchField.jsx, with the markup of fields.tri and searchField; used by the Borders, Rivers and Routes views. A browser test pins the markup.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136: the data is loaded after the bundle has run (Agent A, load order) (branch refactor/t-136-list-machine)
+- What: ui.js starts the data load on DOMContentLoaded, after dist/ui.js; the code for data that arrived first is deleted from both bridges. docs/16-rewrite-board.md added. A browser test pins the order.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-28 T-143: a real double click on a closed row of Borders and Rivers moves the map (agent B)
+- What: `secondClick.js` moved from `tabs/routes/` to `view/dom/`; the shared row handler (`tabs/borders/card.commands.js`) uses it as Routes does.
+- Why: T-143, the same cause as T-139.
+- Verify: `node tests/js/run.js ui-borders ui-rivers ui-routes` (the two new scenarios failed before the fix).
+
+## 2026-12-28 T-141: the destination takes the focus when the finder unfolds
+- What: `legacy.focusFinderEnd` retries for some frames until the input can take the focus; the `rtFindFrom` scenario checks it.
+- Verify: `node tests/js/run.js ui-routes`.
+
+## 2026-12-28 T-140: the menu check of `ui-explore` needs no dead CSS rule (agent B)
+- What: the `#rtLyBtn` rule of `css/routes.css` is deleted. The scenario still removes anchor rules when there are any, but no longer asserts that at least one was removed; every assertion about where the menu opens is unchanged.
+- Why: T-140.
+- Verify: `node tests/js/run.js ui-explore`; with the menu moved to `position: fixed` on purpose the scenario fails.
+
+## 2026-12-27 T-139: a real double click on a closed route row opens it and moves the map (agent B)
+- What: the first click moves the rows, so `tabs/routes/secondClick.js` takes the second click wherever it lands. Nothing under the pointer is pressed, e.g. the opacity slider of the new card.
+- Why: T-139. The same on a Borders row is T-143.
+- Verify: `node tests/js/run.js ui-routes` (the new scenario failed before the fix).
+- Needs from the author of `149e6fa`: CI is red since that commit: lint `no-undef` for `isRiver` at `tests/js/ui-rivers.test.js:580`. Not edited by B.
+## 2026-12-27 T-136: lint fix after deleting shapes.js (branch refactor/t-136-list-machine)
+- What: tests/js/ui-rivers.test.js declares isRiver as a page global; ESLint, which only CI had installed, reported it.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136: shapes.js is deleted (branch refactor/t-136-list-machine)
+- What: its code is tabs/borders/tab.screen.js in the bundle; the loaded flag is set by ui.js, the UUID helper is logic/uuid.mjs, classic callers use window.name?.(). Fixed on the way: a river opened from the Borders tab got no card (a test pins it). The source checks of ui-borders, ui-rivers and layers follow the moved code.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136 Routes (agent B): the scroll jump in C's "Still open" and in T-142 is fixed
+- What: fixed by `4bd653a`, which came after the `39140f4` that C checked. Checked again on `0aba98a` at 400x860 and 1280x720: Edit and Cancel keep `scrollTop` 96.
+- Verify: `node tests/js/run.js ui-routes`.
+
+## 2026-12-27 T-136 (agent C): final check of 39140f4
+- Verified: full JS suite 485 passed, 0 failed; `--dev` build of ui-borders, ui-rivers, ui-routes, browser without Solid diagnostics; 400x860: 11 of 12 views equal to `dev`.
+- Still open: B, scroll position after "Edit" on a route card (body 96 px on `dev`, 0 here); A, `shapes.js`. Owner: T-142.
+
+## 2026-12-27 T-136 Routes (agent B): Edit on a scrolled route card keeps the place (answers C's "Needs from B")
+- What: `renderList` draws the rows first, then switches the view. In one flush (since `4ea18be`, B's own change) the panel jumped to the top on Edit and on Cancel.
+- Verify: `node tests/js/run.js ui-routes` (new scenario, failed before the fix); the same numbers as `dev` at 400x860 and 1280x720.
+## 2026-12-27 T-136: the list is one model in one signal (branch refactor/t-136-list-machine)
+- What: view/listModel.js holds chips, count, rows and status; shRenderList publishes it once instead of two calls into two views.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136: list words, drawing event, form mode and what follows a drawing are pure logic (branch refactor/t-136-list-machine)
+- What: logic/list.mjs and logic/save.mjs hold them, with tests; the screen files only apply them.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136: the panel and footer of the list tabs come from one tested table (branch refactor/t-136-list-machine)
+- What: screenOf (tabs/borders/logic/screen.mjs) replaces the branch tree of shRenderAdd.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136 (agent C): dead selector removed, spec says where the code is
+- What: `#rtMain` left `shell.css` (B's request); `docs/15` has a "Where the code is" section.
+- Verify: `node tests/js/run.js ui-borders ui-routes`.
+
+## 2026-12-27 T-136 (agent C): findings on 3c06fd5
+- Verified: full JS suite 482 passed, 0 failed; a `--dev` build of ui-borders, ui-rivers and ui-routes printed no Solid diagnostics; 400x860 screenshots of 12 views match `dev` pixel for pixel except one.
+- Needs from B: on the route card, scrolled by 96 px, "Edit" keeps the scroll position on `dev`; on this branch the panel jumps to the top. Check: scroll `.body`, click `#rtList [data-rtact="edit"]`, read its `scrollTop`.
+- Note for everyone: `app/node_modules` has no daisyUI, so the layout tests run unstyled locally unless `AHM_DAISYUI_CSS` points at daisyui@5.8.2.
+
+## 2026-12-27 T-136 Routes (agent B, round 2): the differences are fixed
+- What (numbers of the list below): 1. the store holds facts, the views derive what shows (`parts()`, `finderShown()`); 2. Finish and Cancel are the Tab's `draw` footer; 4. `findFrom` leaves the card by machine events; 5. look, layers, notes and "Back to the map" ask `can()`; 6. Add label, form titles, "no dates", road credit, line, trade and the group are kind fields; 7. a wrapper hides the search field, and `routes.css` keeps its `flex: none`.
+- Left: 3 (form buttons stay in the form), 8 and 9 (need the shared owners).
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes sidebar browser`; screens equal to the build before, except the wrapper.
+- Needs from the owner of `shell.css`: `#rtMain` in the rule `:is(#bdMain, #rtMain, #lyMain) > .ex-search` matches nothing now and can be removed.
+
+## 2026-12-27 T-136 Routes (agent B, round 2): where Routes differs from "The technique"
+1. The screen reads a stored snapshot: `store.view` and `panel().add` hold derived show/hide flags that `layout()` writes. Fix: store facts only, derive in the views.
+2. Finish and Cancel of a drawing are inside the draw slot, not a Tab footer. Fix: `footers.draw`.
+3. Save and Cancel of the form stay inside the form, not `footers.form`: `shell.css` selects `.ahm-form > .ahm-pin`. Not changed.
+4. `rts.open = null` sets the state without the machine. Fix: machine events.
+5. Conditions without `can()`: the card's look, layers and notes read the raw flag; the look and layer commands have no gate; "Back to the map" is `!!pend`. Fix: `can()`.
+6. Words and defaults outside the kind: Add label, form titles, "no dates", road credit, `line`, `trade`, `route`. Fix: kind fields.
+7. The search field is hidden by hand (`node.hidden`). Fix: state of a wrapper.
+8. `legacy.js` writes into shared classic widgets: the two look outputs, and `#rtQ` on reset. Needs their owner.
+9. There is no shared list view that takes a kind, so `RouteMain.jsx` is Routes' own list. Needs from A.
+
+- Needs from the owner of `sidebar/fields.js`: `fields.look` updates its own opacity and width outputs on input; then `legacy.rangeText` goes.
+- Needs from A: a `view/` list component that takes kind, rows and parts as props (Borders' `ShapeRows`/`ListHead` read their own signals).
+
+## 2026-12-27 T-136: each list tab keeps its own state, no parking (branch refactor/t-136-list-machine)
+- What: sh.modes holds state, form and search per tab; the park and restore code of the tab switch is deleted. A browser test pins that an open form waits in its tab.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136: list, add panel and footer rendering leave shapes.js (branch refactor/t-136-list-machine)
+- What: tabs/borders/render.screen.js holds the list, its head, the panel and the footer; shapes.js keeps the state, the tab switch, open and close, and the server helpers.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136: drawing and form start and cancel leave shapes.js (branch refactor/t-136-list-machine)
+- What: tabs/borders/draw.screen.js holds the drawing tool and the form opening; the source check of ui-borders reads it.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136: what goes to the map leaves shapes.js (branch refactor/t-136-list-machine)
+- What: tabs/borders/map.screen.js draws borders, rivers and routes; which features and label points is logic/features.mjs with a test; shPush only asks for it.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136: the click actions leave shapes.js (branch refactor/t-136-list-machine)
+- What: look, layer, delete, new version, form save, discard and finish drawing are tabs/borders/actions.screen.js; the river-part line and the new-version fields are logic/save.mjs with a test. The ui-borders source check reads the new file.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136: the type icons leave shapes.js (branch refactor/t-136-list-machine)
+- What: the canvas markers are app/js/sidebar/type-icons.js, a classic script loaded before shapes.js because pages ask for a marker before dist/ui.js runs.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136: dead view and CSS rule removed (branch refactor/t-136-list-machine)
+- What: view/EntityTab.jsx (nothing imported it) and the #tab-routes.rt-drawing rule (no script set the class) are deleted, as agent B asked.
+- Why: T-136.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-27 T-136: rivers.js is deleted
+- What: its code is `tabs/borders/river.screen.js`, started by the bridge; map calls in `effects.borders.js`. Old names stay on `window` for `shapes.js`.
+- Why: T-136, item 3. It is a move, not yet rendering from state: the list and forms still go through `shapes.js`.
+- Verify: `node tests/js/run.js ui-rivers ui-borders sidebar`.
+
+## 2026-12-27 T-136 (agent A): two window names collided with element ids
+- What: `window.shList` and `window.bdPanel` answered with the elements `#shList` and `#bdPanel` until `ui.js` had set them; a load that finished first threw and Routes showed "Could not load routes". Renamed to `shRowsView` and `bdOver`; a test refuses such names.
+- Verify: `node tests/js/run.js sidebar ui-routes`.
+
+## 2026-12-27 T-136 Routes (agent B): the rtFindFrom scenario waits for the finder to unfold
+- What: CI run 52057797235 (Chromium 161, no daisyUI) failed: Find path was covered by the search field right after a fold and an immediate reopen. The scenario now waits for the fold animation and, if the button is still covered, prints the finder's size. Not reproduced with Chromium 159. Found: T-141.
+- Verify: `node tests/js/run.js ui-routes` and CI.
+
+## 2026-12-27 T-136 Routes (agent B): the finder inputs are plain controlled inputs
+- What: since places.js calls rtFindFrom, only the tab writes the inputs: their texts live in one signal (commands.setEnd, swapEnds, clearEnds); putEnds and typedEnds are gone. The ui-routes scenario that imitated the old direct write now uses rtFindFrom.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes`.
+
+## 2026-12-27 T-136 (agent A): the "find path from here" action calls window.rtFindFrom
+- What: `places.js` no longer writes the Routes state and fields itself. Answers B's request.
+- Why: T-136. Verify: `node tests/js/run.js ui-routes ui-explore`.
+
+## 2026-12-27 T-136 Routes (agent B): dead Routes CSS and symbols removed; docs
+- What: three unused rules of css/routes.css and the symbols rt-eye, rt-eyeoff are gone (the unused #rtLyBtn rule stays for a test, T-140); docs/04 and docs/15 name the Routes code and rtFindFrom.
+- Verify: `node tests/js/run.js ui-routes build`.
+
+## 2026-12-27 T-136 Routes (agent B): window.rtFindFrom is ready (answers A's "needs B's side first")
+- What: `window.rtFindFrom(placeId)` leaves the open card, shows the Routes tab, unfolds the finder, sets the start and focuses the destination.
+- Verify: `node tests/js/run.js ui-routes`.
+- Needs from A: in `places.js`, replace the five lines of the "findpath" action (`rts.open = null` to `$("#rtTo").focus()`) with `window.rtFindFrom?.(cur.id);`. After that commands.putEnds and typedEnds in tabs/routes can become a plain setter.
+
+## 2026-12-26 T-136: the river search and following left shapes.js (branch refactor/t-136-list-machine)
+- What: `tabs/borders/river.search.js` with `logic/river.mjs`; `shRiver*` names published by `bridge.js`; the river message is state.
+- Why: T-136, emptying `shapes.js`.
+- Files: `app/js/sidebar/`, `app/js/main.jsx`, `app/dist/`, `tests/js/{sidebar,lint,ui-rivers}.test.js` (ui-rivers and lint: source checks only).
+- Verify: `node tests/js/run.js`.
+- Left: form and list into the Tab, the other commands, delete `shapes.js` and `rivers.js`; then Routes, docs and the PR.
+
+## 2026-12-27 T-136 Routes (agent B): Routes renders through the shared Tab
+- What: tabs/routes/index.jsx gives view/Tab.jsx the route slots; the list view is view/RouteMain.jsx. The form buttons call commands (formClick deleted). The draw and Add bars are in their own #rtAdd wrapper, which the shared CSS names.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes browser`; visible screens equal to the build before.
+- Needs from A: delete `view/EntityTab.jsx` (nothing imports it now). `css/shapes.css` has a dead `#tab-routes.rt-drawing` rule (no script sets the class).
+
+## 2026-12-27 T-136 Routes (agent B): browser tests for every button and key of the tab
+- What: two ui-routes scenarios walk the card, row, finder and form handlers. Checked on a `--dev` build: no console warnings in ui-routes. Found: T-139 (double click on a closed row).
+- Verify: `node tests/js/run.js ui-routes`.
+
+## 2026-12-27 T-136 (agent A): what is left
+- Done: `view/Tab.jsx`; the Borders and Rivers panel renders through it.
+- Left: the list and the forms of Borders and Rivers onto `Tab` (`shView`, parked forms, `shRenderAdd`, `shRenderList`); delete `shapes.js` and `rivers.js`; cleanup; B's `window.rtFindFrom` request (needs B's side first); final PR update.
+
+## 2026-12-26 T-136: Tab ready for B (branch refactor/t-136-list-machine)
+- What: `view/Tab.jsx`, the one view of a list tab, picks with `viewOf`; the Borders and Rivers panel already renders through it.
+- How to use: `<Tab state={state()} kind={kind} data={{ canEdit }} slots={{ list, adding, draw, form }} footers={{ add, card, draw, form }} />`. `state` is the machine value; `kind` needs `formInRow` and `lookOnly`; every slot is a function returning a view and may be left out. `list` stays mounted and hidden (`display: contents` wrapper); the others are rebuilt each time they show.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+- Needs from A: (B writes its requests here.)
+
+## 2026-12-27 T-136 Routes (agent B): the route form is one reactive view
+- What: RouteForm.jsx renders the form, its head and pinned buttons; "both ways" and the busy Save button are signals. legacy.js no longer edits a cloned frame; template t-rt-back is gone.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes` (new scenario "both ways follows the type").
+
+## 2026-12-27 T-136 Routes (agent B): the error line of the card and form is reactive; edit-form errors show again
+- What: the error text is a signal that RouteCard.jsx and RouteForm.jsx render (commands.say). Fixed: a save error while editing a route was written into the hidden card (the first #rtErr), so the form showed nothing.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes` (new scenario "a save error of an edit stays on the edit form").
+
+## 2026-12-27 T-136 Routes (agent B): finder inputs and place list are reactive
+- What: PathFinder.jsx renders the datalist and sets its inputs through a signal (commands.putEnds, find); the DOM writes of the inputs and of legacy.keys and the template t-rt-opt are gone. places.js still writes #rtFrom directly, so the commands take the input texts before they redraw.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes` (new scenario: values written by another tab).
+- Needs from A or the owner of places.js: a `window.rtFindFrom?.(placeId)` call instead of writing #rtFrom and rts.open would let the finder keep its own state.
+
+## 2026-12-27 T-136 Routes (agent B): card and form buttons call commands, gated by can()
+- What: the card has no delegated click handler; its buttons call cardTool, openRoute, showPlace; a tool and startDraw run only when logic/rules.mjs allows; the eye control is built in legacy.js. The tool buttons are data in logic/kind.mjs.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes browser`.
+
+## 2026-12-27 T-136 Routes (agent B): which parts show is pure logic over the Routes kind
+- What: tabs/routes/logic/screen.mjs decides the panel and its parts with viewOf and can(); the words of the tab and of the drawing panel are data in logic/kind.mjs.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js ui-routes sidebar`.
+
+## 2026-12-26 T-136 step 2: row and card handlers are commands (branch refactor/t-136-list-machine)
+- What: rows and cards of Borders and Rivers call tabs/borders/card.commands.js; which field a look control changes is logic/look.mjs, with a test; legacy.js only holds the classic actions.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-26 T-136 step 2: the drawing panel follows its model (branch refactor/t-136-list-machine)
+- What: ShapeDraw read its model once; it now reads it in JSX. Found with a development build: no Solid diagnostics left in ui-borders, ui-rivers, ui-notes, ui-routes, ui-more, ui-layers.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-26 T-136 step 2: the list and card call handlers, not delegated listeners (branch refactor/t-136-list-machine)
+- What: rows, card tools, look controls, chips and the form footer call their handlers directly (rowEvents, card.on in tabs/borders/legacy.js); the delegated listeners of shapes.js are deleted, except the one that stops form submits.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-26 T-136 step 2: the add and drawing panels call commands (branch refactor/t-136-list-machine)
+- What: their buttons, fields and file inputs call tabs/borders/panel.commands.js; the three delegated handlers of shapes.js are deleted.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-26 T-136 step 2: river buttons call commands (branch refactor/t-136-list-machine)
+- What: the buttons of the river panels, footer and card call tabs/borders/river.commands.js; the delegated handlers and rvDeleteRiver of rivers.js are deleted. The owner chose to accept the larger code.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-26 T-136 step 2: river search rows and list states are pure logic (branch refactor/t-136-list-machine)
+- What: rivers.js no longer decides them; tabs/borders/logic/found.mjs does, with a test.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-26 T-136: the message line of the panels is reactive (branch refactor/t-136-list-machine)
+- What: `tabs/borders/view/Message.jsx` replaces the DOM writes of `shMsg`.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js`.
+- Left: `shapes.js` and `rivers.js` share the object `sh`, so they move together: form and list into the Tab, the commands, then delete both; then Routes, docs and the PR.
+
+## 2026-12-26 T-136: one state-picked panel; the drawing panel is reactive (branch refactor/t-136-list-machine)
+- What: `tabs/borders/view/Panel.jsx` shows the panel that `logic/panel.mjs` picks from the state (`viewOf`); `shDrawSync` sends facts, `ShapeDraw.jsx` renders them. The per-panel renders of `main.jsx` are gone.
+- Why: T-136, "the technique" of docs/15.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: the form and the list into the same Tab (today `shView`, `shRenderAdd` and the parked form node in `shapes.js`); remaining DOM writes `shMsg` and the river search value; delete `shapes.js` and `rivers.js`; then Routes.
+
+## 2026-12-26 T-136: the river selection tool is a reactive view (branch refactor/t-136-list-machine)
+- What: `tabs/borders/view/RiverSelect.jsx` draws the tool button and the fold into `#rvSel`; its commands are in `tabs/borders/commands.js`, its words in `logic/select.mjs`, the selected rivers in `store.js` (`picked`; no more `sh.rsel`, `sh.rbase`, `sh.rOnly`, `sh.boxOn`, `sh.rpick`). Deleted: the selection code of `shapes.js` and `rivers.js`, the static tool markup and the `t-rv-selrow`, `t-rv-area` templates. The list is hidden while the tool is open by CSS (`:has`), not by a class. Classic callers use `window.rvSelect`, `rvShows`, `rvSelection` (`bridge.js`).
+- Why: T-136, "the technique" of docs/15.
+- Tests: the nine "select rivers" tests of `tests/js/layers.test.js` are browser tests in `ui-rivers.test.js`, each with the same name after "rivers (browser): ". Source checks of `ui-rivers` follow the moved code.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: the `Tab` that switches by `viewOf`; delete `shapes.js` and `rivers.js`; then Routes.
+
+## 2026-12-26 T-136: river add panel and Rivers list states are reactive views (branch refactor/t-136-list-machine)
+- What: `tabs/borders/view/AddRiver.jsx` and `RiverStates.jsx`; five templates and the static state blocks removed.
+- Why: T-136, "the technique" of docs/15.
+- Files: `app/js/sidebar/`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `tests/js/ui-rivers.test.js` (source checks only).
+- Verify: `node tests/js/run.js`.
+- Follow-ups: the selection tool needs the owner's yes to change the "select rivers" tests of `tests/js/layers.test.js` (they fire events on static elements); then the Tab, then Routes.
+
+## 2026-12-26 T-136 step 2: the list footer is one view (branch refactor/t-136-list-machine)
+- What: tabs/borders/view/Foot.jsx replaces the Add buttons, the selection footer and the delete bar (four templates); what it shows is logic/foot.mjs from the tab data. The template lists of ui-borders and ui-rivers follow.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-26 T-136 step 2: the river drawing guide is a view (branch refactor/t-136-list-machine)
+- What: tabs/borders/view/RiverGuide.jsx replaces the template t-rv-draw and the DOM writes of rvDrawSync; its words are logic/guide.mjs. The template list of ui-rivers follows.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-26 T-136 step 2: the Borders add panel is a view (branch refactor/t-136-list-machine)
+- What: tabs/borders/view/AddBorders.jsx replaces the template t-bd-add; the search results are part of it. The source check of ui-borders reads the view.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-26 T-136 step 2: chips and count are a view (branch refactor/t-136-list-machine)
+- What: type chips and count render from view/ListHead.jsx, which chips show is logic/chips.mjs; shRenderTypes is deleted.
+- Why: T-136, step 2.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+
+## 2026-12-26 T-136 step 2: the intro and the tab texts come from the tab data (branch refactor/t-136-list-machine)
+- What: `view/Intro.jsx` renders the intro with More and Less; `SH_TEXT`, `shIntroText` and the More listener are deleted from `shapes.js`. The texts are in `tabs/borders/logic/tab.mjs`.
+- Why: T-136, step 2: what differs between tabs is data.
+- Files: `app/js/sidebar/{shapes.js,view/Intro.jsx,tabs/borders/bridge.js}`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `graph/`, `context/`.
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+- Follow-ups: chips, count, states, add panel and drawing onto the `Tab`; delete `shapes.js` and `rivers.js`.
+
+## 2026-12-26 T-136 step 2, started (branch refactor/t-136-step2-wip)
+- What: the tab data of Borders and Rivers (`tabs/borders/logic/tab.mjs`) and the state-to-view table (`logic/view.mjs`), with a test. The form titles read the tab data. `view.mjs` has no consumer yet.
+- Why: T-136, step 2.
+- Files: the two new files, `tabs/borders/legacy.js`, `tests/js/sidebar.test.js`, `app/dist/`, `graph/`, `context/`.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: the `Tab` view, then move Borders and Rivers onto it and delete `shapes.js` and `rivers.js`.
+
+## 2026-12-26 T-136: the kind objects and the state-to-view table (branch refactor/t-136-list-machine)
+- What: docs/15 now describes the owner's technique, the state-to-view table, the kind fields of Borders and Rivers, the slots and the names other scripts call.
+- Why: T-136, step 1 of the new order.
+- Files: `docs/15-list-tab-machine.md`, `graph/`, `context/`.
+- Verify: read the section "The technique".
+- Follow-ups: build `Tab` and move Borders and Rivers onto it, deleting `shapes.js` and `rivers.js` in one change.
+
+## 2026-12-26 T-136: the Borders and Rivers form is a Solid view (branch refactor/t-136-list-machine)
+- What: `view/ShapeForm.jsx`; assembling and reading the form moved to `tabs/borders/legacy.js`; four templates removed.
+- Why: T-136, form step.
+- Files: `app/js/sidebar/`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `tests/js/ui-borders.test.js`.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: drawing panel, GeoJSON import.
+
+## 2026-12-26 T-136: drawing panel and GeoJSON import left shapes.js (branch refactor/t-136-list-machine)
+- What: `view/ShapeDraw.jsx`; file import in `tabs/borders/commands.js` with `logic/geojson.mjs`.
+- Why: T-136, form, drawing and import step.
+- Files: `app/js/sidebar/`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `tests/js/{sidebar,ui-borders}.test.js`.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: the river part of drawing stays in `rivers.js` until the views step.
+
+## 2026-12-26 T-136: the card of Borders and Rivers is a Solid view (branch refactor/t-136-list-machine)
+- What: `sidebar/view/ShapeCard.jsx` draws the card from the values of `tabs/borders/legacy.js`; what a river card does differently is data in `tabs/borders/logic/kind.mjs`. Deleted: `shCardBody`, `shVersionNodes`, `rvCard` and the `t-bd-card`, `t-bd-name`, `t-bd-tag`, `t-bd-chip`, `t-bd-src`, `t-rv-name`, `t-rv-credit`, `t-rv-lock` templates. Clicks and inputs are still read by `shapes.js` and `rivers.js`. One difference: on a river card the OpenStreetMap credit is now above the error line, not below it.
+- Why: T-136, docs/15.
+- Files: `app/js/sidebar/{view/,tabs/borders/,shapes.js,rivers.js}`, `app/index.html`, `app/dist/`, `graph/`, `tests/js/{sidebar,ui-borders,ui-rivers}.test.js` (the source checks follow the moved code; the map stub of the deep-link test is now appended to `map.js`; no browser assertion changed).
+- Verify: `node tests/js/run.js`.
+- Follow-ups: form, drawing, import; handlers; shared views.
+
+## 2026-12-26 T-136: Borders and Rivers keep their state in the list machine (branch refactor/t-136-list-machine)
+- What: `sh.state` (one machine value) replaces the `open`, `form`, `draw` and `adding` flags of `shapes.js`; `sh.open`, `sh.form`, `sh.draw`, `sh.adding` are read from it. `dist/ui.js` gives the classic scripts the machine as `window.shMachine`; a `#border-` link followed before it ran is opened again after it. New in the machine and rules: `add` over an open card, `form` from any state, `lookOnly` (Rivers: a visitor opens the add panel, which searches), `askFrom` (Borders asks before discarding from the first point), `outline` (Finish follows the drawing tool). As in Routes, `open` is refused while a line is drawn.
+- Why: T-136, docs/15; owner: Borders and Rivers move together (T-137 = 2).
+- Files: `app/js/sidebar/{shapes.js,rivers.js,logic/,tabs/borders/}`, `app/dist/`, `graph/`, `tests/js/{sidebar,ui-borders}.test.js`.
+- Verify: `node tests/js/run.js`.
+- Follow-ups: card, form, drawing, import, handlers, shared views.
+
+## 2026-12-26 T-136 (step 4, second part): the rows of Borders and Rivers are a Solid view (branch refactor/t-136-list-machine)
+- What: `sidebar/view/ShapeRows.jsx` renders into `#shList`; `shapes.js` hands it values and the card or form node through `window.shList`. Clicks are still handled in `shapes.js`.
+- Why: T-136, docs/15, step 4.
+- Files: `app/js/sidebar/{shapes.js,view/ShapeRows.jsx,tabs/borders/bridge.js}`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `tests/js/ui-borders.test.js` (no longer asks for the `t-bd-row` template).
+- Verify: `node tests/js/run.js ui-borders ui-rivers`.
+- Follow-ups: card, form, drawing and import; the handlers; the state on the machine.
+
+## 2026-12-26 T-136 (step 4, first part): the OpenStreetMap search of Borders is a Solid view (branch refactor/t-136-list-machine)
+- What: search, results and "Add this border" moved from `shapes.js` to `sidebar/tabs/borders/`; map calls in `effects.borders.js`.
+- Why: T-136, docs/15, step 4.
+- Files: `app/js/sidebar/{shapes.js,effects.borders.js,tabs/borders/}`, `app/js/main.jsx`, `app/index.html`, `app/dist/`, `tests/js/sidebar.test.js`, `tests/js/ui-borders.test.js` (the source checks now end at `shImport` and no longer ask for `t-bd-geo`; browser assertions unchanged).
+- Verify: `node tests/js/run.js ui-borders`.
+- Follow-ups: list, card, form, drawing and import of Borders and Rivers.
+
+## 2026-12-26 T-136 (step 3, rest of the rules): Routes views ask the rule table (branch refactor/t-136-list-machine)
+- What: the card tools, "Add note", "Add route" and "Finish" ask `can()` instead of repeating the condition.
+- Why: T-136, docs/15, part 3.
+- Files: `app/js/sidebar/tabs/routes/`, `app/dist/`, `TODO.md`.
+- Verify: `node tests/js/run.js ui-routes`.
+- Follow-ups: one shared view per state is not done; step 4 waits for T-137.
+
+## 2026-12-26 T-136 (step 3, part): Routes keeps its state in the machine (branch refactor/t-136-list-machine)
+- What: `rts.state` replaces the `open`, `form`, `draw`, `pending` and `asking` flags; `rts.open`, `rts.form`, `rts.draw` are read from it. `open` is now refused while a line is drawn (rule table).
+- Why: T-136, docs/15.
+- Files: `app/js/sidebar/tabs/routes/commands.js`, `app/dist/`, `graph/`, `context/`.
+- Verify: `node tests/js/run.js ui-routes`.
+- Follow-ups: shared views per state and Routes views asking `can()` (rest of step 3), Borders (step 4). The gate cannot pass (docs/15), so not for merge.
+
 ## 2026-12-25 T-124: the Routes tab is Solid, routes.js is gone (branch refactor/t-124-routes)
 - What: route form, list shell (`view/EntityTab.jsx`), route kind, commands and map effects moved to `tabs/routes/`; `bridge.js` keeps the old `rt*` names; classic callers guard them with `window.`.
 - Why: T-124, plan section 4; size gate dropped (T-135, option 1).
@@ -172,7 +699,6 @@ None for this task. Known violation 1 in INTERFACES.md closes when task 002 is a
 **Why:** the owner asked for a refactoring of `ui.js` in its own PR and chose 4–5 files. All files are classic scripts in one global scope, so a name keeps working across files as long as the file that runs code at load time loads after what that code uses.
 **Verify:** `node tests/js/run.js 2>&1 | tail -15`; `node tools/build.js --check`; the page loaded in Chromium from `app/js` and from `app/dist` shows no new console errors.
 **Follow-ups:** `places.js` (430 lines) and `actions.js` (255 lines) can still be cut by topic (long notes; add / edit dialogs); `layers.js` (691 lines), `shapes.js` and `routes.js` are the next largest. Not changed on purpose: names, duplicated code between `shapes.js` and `routes.js`.
-
 
 ## 2026-11-14 — T-036: the Types editor adds line and area types
 

@@ -68,3 +68,16 @@ test('graph: graph/ is up to date (run: node tools/make-graph.js)', () => {
   }
   eq(0, rc);
 });
+
+test('graph: a local name of an ES module is no global: the same word elsewhere is not a use of it, nor a double definition', () => {
+  const files = {
+    'app/js/sidebar/model.js': "import { x } from './x.js';\nconst active = () => x;\nwindow.publishedName = active;\n",
+    'app/js/core/dates.js': 'let active = 1;\nfunction read() { return publishedName(); }\n',
+  };
+  const g = make(files).files,
+    side = g['graph/sidebar.md'];
+  ok(side.includes('defines: active'), side);
+  ok(side.includes('used by: core:app/js/core/dates.js'), 'the name it puts on window is used: ' + side);
+  ok(!g['graph/core.md'].includes('model.js'), 'the module does not use the classic `active`');
+  ok(!g['graph/INDEX.md'].includes('defined in'), g['graph/INDEX.md']);
+});

@@ -36,13 +36,15 @@ test('borders (node): the guard itself finds markup built from strings', () => {
   eq(0, markupIn("function f() {\n  return a < b && c > d; // '<b>' in a comment\n}").length, 'comparisons and comments are fine');
 });
 test('borders (node): no borders function builds markup from strings (list, card, form, add and drawing panels)', () => {
-  const js = read('app/js/sidebar/shapes.js'),
+  const js = read('app/js/sidebar/tabs/borders/tab.screen.js'),
     a = js.indexOf('// ---- the list ----'),
-    b = js.indexOf('async function shSaveForm'),
+    b = js.indexOf('function shRenderView'),
     c = js.indexOf('// ---- adding: OpenStreetMap search'),
-    d = js.indexOf('async function shAddOsm');
+    d = js.indexOf('export function listen');
   ok(a > 0 && b > a && c > b && d > c, 'the markers are found');
-  const fns = { ...fnBodies(js.slice(a, b)), ...fnBodies(js.slice(c, d)) };
+  // the card model and the save actions left shapes.js (T-136)
+  const moved = { ...fnBodies(read('app/js/sidebar/tabs/borders/legacy.js')), ...fnBodies(read('app/js/sidebar/tabs/borders/actions.commands.js').replace(/^export /gm, '')), ...fnBodies(read('app/js/sidebar/tabs/borders/draw.commands.js').replace(/^export /gm, '')), ...fnBodies(read('app/js/sidebar/tabs/borders/render.screen.js').replace(/^export /gm, '')) };
+  const fns = { ...fnBodies(js.slice(a, b)), ...fnBodies(js.slice(c, d)), ...moved };
   ok(Object.keys(fns).length > 20, 'many functions found: ' + Object.keys(fns).length);
   const bad = {};
   for (const [name, code] of Object.entries(fns)) if (!MARKUP_ALLOWED.has(name) && markupIn(code).length) bad[name] = markupIn(code);
@@ -51,13 +53,14 @@ test('borders (node): no borders function builds markup from strings (list, card
 });
 test('borders (node): the templates and the static regions exist; the tab keeps its ids', () => {
   const html = read('app/index.html');
-  for (const id of ['t-bd-card', 't-sqmark', 't-bd-row', 't-bd-chip', 't-bd-src', 't-bd-srcopt', 't-bd-name', 't-bd-formview', 't-bd-addbtn', 't-bd-add', 't-bd-geo', 't-bd-draw']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
+  for (const id of ['t-sqmark']) ok(html.includes(`<template id="${id}">`), 'template ' + id);
   const tab = html.slice(html.indexOf('<!-- ahm:region tab-borders -->'), html.indexOf('<!-- /ahm:region tab-borders -->'));
   for (const id of ['shIntro', 'shTypes', 'shCount', 'shFit', 'shList', 'shAdd', 'rvSel']) ok(tab.includes(`id="${id}"`), '#' + id);
   ok(/id="bdPanel"/.test(tab), 'the panel container');
   // both search fields are the shared field with its clear button (AGENTS.md: every search field is the shared one)
   ok(tab.includes('data-searchfield="shQ"'), 'the list search is the shared field');
-  ok(html.includes('data-searchfield="shGeoQ"') && !html.includes('bd-search'), 'the add view search is the shared field, no own copy');
+  const add = read('app/js/sidebar/tabs/borders/view/AddBorders.jsx');
+  ok(add.includes('<SearchField id="shGeoQ"') && !add.includes('bd-search') && !html.includes('bd-search'), 'the add view search is the shared field, no own copy');
 });
 test('borders (node): shapes.css defines no class that daisyUI owns in the new (bd-) rules', () => {
   const css = read('app/css/shapes.css').slice(read('app/css/shapes.css').indexOf('Borders tab (bd-*)'));
@@ -135,6 +138,24 @@ const open = async (pg, S) => {
   await pg.addStyleTag({ content: '.campaigns-badge { display: none !important; }' }); // the dev badge of another feature floats over the bottom of the phone sheet
   await pg.evaluate(() => { globalThis.AHM.map.showPreview = () => {}; globalThis.tab('shapes'); });
 };
+scenario('borders (browser): a link to a border opens its card although the data came before dist/ui.js', async (pg, S) => {
+  await open(pg, S);
+  const id = await pg.evaluate(() => shapes.find((x) => x.type === 'kingdom').id);
+  // no map library here: the fit that follows a link would fail
+  await pg.route(/js\/map\/map\.js/, async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()) + '\n;AHM.map.fitTo = () => {};' });
+  });
+  await pg.route(/dist\/ui\.js/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await pg.goto(S.base + '/?late=1#border-' + id);
+  await pg.waitForTimeout(1500);
+  eq(id, await pg.evaluate(() => sh.open), 'the card of the link is open');
+  eq(id, await pg.locator('#shList .bd-open').getAttribute('data-sid'), 'and drawn in its row');
+});
+
 // a drawing tool stand-in whose points the test controls
 const DRAW = () => {
   const pts = (globalThis.__pts = []);
@@ -601,4 +622,164 @@ scenario('borders (browser): form: "+N" is an outlined pill; the date message ne
   await pg.waitForTimeout(250);
   eq(await look(0), idle, 'hovering the unchecked segment changes nothing');
   ok(!/\.ahm-(modes|seg)[^{]*:hover/.test(require('fs').readFileSync(require('path').join(__dirname, '../../app/css/shapes.css'), 'utf8')), 'shapes.css has no :hover rule on the mode track');
+});
+
+scenario('borders (browser): an open form waits in its tab: in its row and as a full view', async (pg, S) => {
+  await open(pg, S);
+  const name = pg.locator('#shForm input[type=text]:visible').first();
+  const away = () => pg.evaluate(() => (tab('rivers'), tab('shapes')));
+  const id = await pg.evaluate(() => shapes.find((x) => x.type === 'kingdom').id);
+  await pg.evaluate((i) => shOpen(i), id);
+  await pg.click('#shList [data-shact=edit]');
+  await name.fill('Typed in the row');
+  await away();
+  eq('Typed in the row', await name.inputValue());
+  eq(true, await pg.locator('#shList #shForm').isVisible(), 'the form is in its row again');
+  await pg.click('[data-shact=cancel]');
+  await pg.evaluate((i) => shOpenForm({ id: null, kind: 'area', geometry: shapeById(i).geometry }), id);
+  await name.fill('Typed in the full view');
+  await pg.evaluate(() => tab('rivers'));
+  eq(false, await pg.locator('#shForm').isVisible(), 'the other tab does not show it');
+  await pg.evaluate(() => tab('shapes'));
+  eq('Typed in the full view', await name.inputValue());
+  eq(true, await pg.locator('#bdPanel #shForm').isVisible(), 'the full view is back');
+});
+
+scenario('borders (browser): a real double click on a closed row opens it and moves the map (T-143)', async (pg, S) => {
+  await open(pg, S);
+  await pg.evaluate(() => ((globalThis.__fits = 0), (globalThis.AHM.map.fitTo = () => globalThis.__fits++)));
+  const ids = await pg.locator('#shList li[data-sid]').evaluateAll((els) => els.slice(0, 2).map((e) => e.dataset.sid));
+  eq(2, ids.length, 'two rows to try');
+  let fits = 0;
+  for (const id of ids) {
+    // the first click moves the rows, so the second one can land on another element
+    await pg.locator(`#shList li[data-sid="${id}"] .bd-title`).dblclick();
+    await pg.waitForTimeout(300);
+    eq(id, await pg.locator('#shList li.bd-open').getAttribute('data-sid'), 'its card is open');
+    eq(++fits, await pg.evaluate(() => globalThis.__fits), 'the map moved once');
+    await pg.locator('#shList li.bd-open .bd-ht').click(); // closes it
+  }
+});
+
+scenario('borders (browser): the data is loaded only after dist/ui.js has run', async (pg, S) => {
+  await open(pg, S);
+  let released = false;
+  const early = [];
+  pg.on('request', (r) => !released && ['fetch', 'xhr'].includes(r.resourceType()) && early.push(r.url()));
+  await pg.route(/dist\/ui\.js/, async (route) => {
+    await new Promise((done) => setTimeout(done, 800));
+    released = true;
+    await route.continue();
+  });
+  await pg.goto(S.base + '/?order=1');
+  await pg.waitForFunction(() => shapes.length > 0);
+  eq([], early, 'no data request before the bundle');
+});
+
+/* global fields, searchField */
+scenario('borders (browser): the visibility switch and the search field have the markup of the shared classic controls', async (pg, S) => {
+  await open(pg, S);
+  const pair = await pg.evaluate(() => {
+    const clean = (el) => el.outerHTML.replace(/<!--.*?-->/g, '').replace(/>\s+</g, '><');
+    const tri = document.querySelector('#shList .ahm-tri'),
+      input = tri.querySelector('input'),
+      made = fields.tri({ name: input.name, value: tri.querySelector('input:checked').value, id: input.dataset.vis });
+    const onScreen = (t) => [...t.querySelectorAll('input')].map((i) => [i.name, i.value, i.checked, i.dataset.vis, i.getAttribute('aria-label'), i.parentElement.title]);
+    const field = document.querySelector('#rtQ').closest('.ex-search'),
+      classic = searchField('rtQ', document.querySelector('#rtQ').placeholder, document.querySelector('#rtQ').getAttribute('aria-label'));
+    const attrs = (el) => [...el.querySelectorAll('*')].map((n) => [n.localName, ...[...n.attributes].map((a) => a.name + '=' + a.value).filter((a) => !a.startsWith('value=')).sort()].join(' '));
+    return { tri: [onScreen(tri), onScreen(made)], triBox: [attrs(tri).length, attrs(made).length, tri.className, made.className], field: [attrs(field), attrs(classic)], fieldBox: [field.className, clean(classic).includes('type="search"')] };
+  });
+  eq(pair.tri[1], pair.tri[0]);
+  eq([pair.triBox[1], pair.triBox[3]], [pair.triBox[0], pair.triBox[2]]);
+  eq(pair.field[1], pair.field[0]);
+});
+
+scenario('borders (browser): the look editor of a card is that of the shared classic control, and its numbers follow the sliders', async (pg, S) => {
+  await open(pg, S);
+  await pg.evaluate(() => shOpen(shapes.find((x) => x.type === 'kingdom').id));
+  const pair = await pg.evaluate(() => {
+    const el = document.querySelector('#shList .ahm-look'),
+      s = shapeById(sh.open),
+      made = fields.look({ prefix: 'sh', color: s.color, opacity: s.opacity, opLabel: 'Fill opacity', minOpacity: 0, width: null, label: s.label, disabled: false });
+    const state = (root) => [...root.querySelectorAll('input, output')].map((i) => [i.localName, i.id, i.name, i.value, i.checked ?? null, i.disabled ?? null, i.min ?? null]);
+    const text = (root) => [...root.querySelectorAll('h4, span')].map((n) => n.textContent.trim()).join('|');
+    return { on: [state(el), text(el), el.querySelector('[data-widthrow]').hidden], made: [state(made), text(made), made.querySelector('[data-widthrow]').hidden] };
+  });
+  eq(pair.made, pair.on);
+  await pg.locator('#shOp').evaluate((i) => ((i.value = '0.6'), i.dispatchEvent(new Event('input', { bubbles: true }))));
+  eq('60%', await pg.locator('#shOpVal').textContent());
+});
+
+/* global lySet, layers, layerNotes, categories */
+scenario('borders (browser): the layer section of a card is that of the shared classic control', async (pg, S) => {
+  await open(pg, S);
+  await pg.evaluate(() => {
+    lySet([...layers, { id: 'layer-for-this-test', names: [{ lang: 'en', name: 'Trade' }], color: '#a12', members: [] }], layerNotes, categories);
+    shOpen(shapes.find((x) => x.type === 'kingdom').id);
+  });
+  const pair = await pg.evaluate(() => {
+    const el = document.querySelector('#shList .ahm-lysec');
+    const names = (sel) => [...el.querySelectorAll(sel)].map((n) => n.textContent.trim());
+    const items = [...el.querySelectorAll('.ex-chip')].map((c) => ({ id: c.dataset.lid, name: c.textContent.trim(), color: c.querySelector('[data-dot]').style.getPropertyValue('--c') })),
+      free = [...el.querySelectorAll('[data-addly]')].map((b) => ({ id: b.dataset.lid, name: b.textContent.trim(), color: b.querySelector('[data-dot]').style.getPropertyValue('--c') }));
+    const made = fields.layerSection(items, free, { can: true, label: names('.ex-sec')[0], onOpen() {}, onLeave() {}, onAdd() {} });
+    const shape = (root) => [...root.querySelectorAll('*')].map((n) => [n.localName, ...[...n.attributes].map((a) => a.name + '=' + a.value.replace(/\s+/g, ' ').trim()).filter((a) => a !== 'style=').sort()].join(' '));
+    return { on: shape(el), made: shape(made), free: free.length };
+  });
+  eq(pair.made, pair.on);
+  ok(pair.free > 0, 'there is a layer to add to');
+  await pg.click('#shList .ahm-addly-btn');
+  await pg.locator('#shList [data-addly]', { hasText: 'Trade' }).click();
+  await pg.waitForFunction(() => !document.querySelector('#shList .ahm-addly').open);
+});
+
+/* global LANGS, shapeKind */
+scenario('borders (browser): the edit form has the names, type pills and dates of the shared classic controls, and saves them', async (pg, S) => {
+  await open(pg, S);
+  await pg.evaluate(() => {
+    const s = shapes.find((x) => x.type === 'kingdom');
+    shOpenForm({ id: s.id, kind: shapeKind(s.geometry), ...s });
+  });
+  await pg.waitForSelector('#shForm .ahm-name');
+  const got = await pg.evaluate(() => {
+    const form = document.querySelector('#shForm'),
+      s = shapeById(sh.form.id);
+    const names = [...form.querySelectorAll('[data-names] .ahm-name')].map((r) => [r.querySelector('.ahm-pills').dataset.value, r.querySelector('[data-value="name"]').value]);
+    const dates = ['from', 'to'].map((w) => JSON.stringify(fields.dateRead(form.querySelector(`[data-${w}] .ahm-date`))));
+    return {
+      names,
+      wantNames: s.names.map((n) => [n.lang, n.name]),
+      dates,
+      wantDates: [s.date_from, s.date_to].map((d) => JSON.stringify(d || null)),
+      type: [form.querySelector('[data-type] .ahm-pills').dataset.value, s.type],
+      icons: [...form.querySelectorAll('[data-type] .ahm-pill')].every((b) => b.firstElementChild.localName !== 'span'),
+      add: form.querySelector('[data-act="addname"]').textContent.trim(),
+    };
+  });
+  eq(got.wantNames, got.names);
+  eq(got.wantDates, got.dates);
+  eq(got.type[1], got.type[0]);
+  ok(got.icons, 'every type pill has its marker');
+  await pg.click('#shForm [data-act="addname"]');
+  const last = pg.locator('#shForm [data-names] .ahm-name').last();
+  eq('en', await last.locator('.ahm-pills').getAttribute('data-value'), 'a new name is in the language of the page');
+  await last.locator('[data-value="name"]').fill('Another name');
+  await pg.locator('#shForm [data-from] [data-modes] input[value="exact"]').check();
+  await pg.locator('#shForm [data-from] input[data-f="y"]').first().fill('900');
+  const sent = pg.waitForRequest((r) => r.method() === 'POST' && /shape/.test(r.url()));
+  await pg.locator('#shForm [data-shact="save"]').click();
+  const body = (await sent).postDataJSON();
+  eq('Another name', body.names.at(-1).name);
+  eq('exact', body.date_from.mode);
+});
+
+/* global shSend */
+scenario('borders (browser): the list follows the state by itself, without a render call', async (pg, S) => {
+  await open(pg, S);
+  const id = await pg.evaluate(() => shapes.find((x) => x.type === 'kingdom').id);
+  await pg.evaluate((i) => void shSend('open', { id: i }), id);
+  await pg.waitForSelector(`#shList li.bd-open[data-sid="${id}"]`, { timeout: 2000 });
+  await pg.evaluate(() => void shSend('close'));
+  await pg.waitForSelector('#shList li.bd-open', { state: 'detached', timeout: 2000 });
 });

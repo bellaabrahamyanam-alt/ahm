@@ -36,6 +36,26 @@ Item format: `- [ ] T-NNN Title` then indented lines: `Done when:` (what can be 
 
 ### History and time
 
+- [ ] T-144 Needs you: `tools/domains.json` lists single files (`dialogs.js`, `kit.js`, `fields.js`, `components.js`), so the rewrite cannot delete them.
+  1. allow editing the list in the commit that deletes a file; 2. keep those files as thin classic scripts. Recommendation: 1.
+  Done when: you write `Approved: <date> 1` or `2`.
+  Contract: no.
+
+- [x] T-146 The dead CSS of the Layers and place-form leftovers is deleted (the owner's answer in chat, 2026-12-31: raise the size-test limit and delete).
+  The limit was not raised: with the `#dlg` selectors gone too (T-134) the minified CSS is at 96.5 % of the sources, under the 106 % of `tests/js/build.test.js`.
+  Contract: no.
+
+- [x] T-145 The empty scaffold `sidebar/store.js` + `index.jsx` and its browser test are deleted (option 1, the owner's answer in chat, 2026-12-29).
+  Contract: no.
+- [ ] T-147 Needs you: `AGENTS.md` (protected) still says `PLACE_TYPES` is in `sidebar/placeform.js`, a deleted file.
+  Done when: you write `Approved: <date>` and an agent corrects the line.
+  Contract: no.
+- [ ] T-142 Decide: PR #107 (T-136) is partial
+  All tests and CI pass, but `shapes.js` (176 non-empty lines) is not deleted, the size gate is not met, and "Edit" on a scrolled route card now jumps to the top (`dev` keeps the position). 1. fix the scroll, then merge and treat the rest as a new item; 2. delete `shapes.js` first, then merge; 3. close the PR. Recommendation: 1 (smallest step that keeps behaviour as on `dev`).
+  Agent B, 2026-12-27: the scroll jump named above is fixed in `4bd653a` (browser test in `ui-routes`), so the first part of option 1 is done.
+  Done when: you write `Approved: <date> 1`, `2` or `3`.
+  Contract: no.
+
 Decisions for the time and history block (T-040 to T-047).
 
 - [ ] T-049 Decide: objects with no dates when the time slider is on (T-040)
@@ -129,10 +149,7 @@ Settings and files no agent can change.
   Done when: you write `Approved: <date> 1` or `2`.
   Contract: no.
 
-- [ ] T-134 Decide: the old new-place dialog (`openDlg`, `#dlg`, `#dSave`, `lyDlgLayers`, `lyDlgChecked`), rest of T-122
-  The app cannot reach it, but `browser.test.js` and `ui-layers.test.js` drive it. The sidebar new-place form has no note field, so the assertion "new place + note, note tagged with the layer" has nothing to move to, and approval C does not allow dropping it. 1. delete the dialog, move the tests to `newPlace`, drop the note-at-creation assertions; 2. keep the dialog until T-127 rewrites the place forms. Recommendation: 2 (no test is weakened, and T-127 decides the new form once).
-  Done when: you write `Approved: <date> 1` or `2`.
-  Approved: 2026-12-25 2 (owner, in the chat: "do it yourself").
+- [x] T-134 The old new-place dialog is deleted (option 1, the owner's answer in chat, 2026-12-31). Its browser checks drive the sidebar form; the note-at-creation checks are dropped (`tests/php/LayerTest.php` covers that on the server).
   Contract: no.
 
 Approvals for T-122 to T-132 (section 1 of `SIDEBAR_REFACTOR_PLAN.md`, attached to each session, not in the repository).
@@ -326,9 +343,9 @@ Waits for T-108 and T-109. One item = one pull request, in this order.
 
 Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-124 (gate), T-131; then in parallel Agent 1: T-125, Agent 2: T-127, Agent 3: T-126, T-128, T-132; then T-129, T-130. Each item is done only when the rows of section 6.2 for its files are applied.
 
-- [ ] T-122 (Agent 1) Delete the dead code.
+- [x] T-122 (Agent 1) Delete the dead code.
   Done when: Tests green.
-  State: 2026-12-25 listeners and templates deleted; the old dialog waits for T-134.
+  State: 2026-12-25 listeners and templates deleted; 2026-12-31 the old dialog too (T-134).
   Contract: no.
 - [ ] T-136 (Agent 1) Trial: one state machine, data kinds and a rule table for the Routes and Borders tabs.
   Done when: `docs/15-list-tab-machine.md`, "Done when" and "Gate". T-131 and T-125 wait for its result.
@@ -366,6 +383,29 @@ Sections named below are in `SIDEBAR_REFACTOR_PLAN.md`. Order: T-122, T-123, T-1
 
 ## Done
 
+- [x] T-143 A real double click on a closed row of Borders and of Rivers opens it and moves the map (2026-12-28).
+  Verify: node tests/js/run.js ui-borders ui-rivers.
+- [x] T-141 "Find path from here" focuses the destination also when the path finder was folded (2026-12-28).
+  Verify: node tests/js/run.js ui-routes.
+- [x] T-140 The `ui-explore` menu check needs no anchor rule; the dead `#rtLyBtn` rule is deleted (2026-12-28).
+  Verify: node tests/js/run.js ui-explore.
+
+- [x] T-139 A real double click on a closed route row opens it and moves the map (2026-12-27).
+  Verify: node tests/js/run.js ui-routes.
+
+- [x] T-137 Decide: T-136 step 4 (Borders) is blocked
+  Rivers runs on the same list, card, drawing and form code of `shapes.js` as Borders. Moving Borders alone adds a second path, which docs/15 forbids, and only 76 lines can be deleted, so the gate fails. 1. stop the trial and leave the branch unmerged; 2. widen the trial to Borders and Rivers together, so the shared code of `shapes.js` can be deleted. Recommendation: 1 (Routes + shared grew, so there is no evidence yet that 2 would pass).
+  Done when: you write `Approved: <date> 1` or `2`.
+  Contract: no.
+  State: the owner answered 2 in the chat (2026-12-26).
+  Approved: 2026-12-27 2 (the owner asked in the chat to do T-137 and T-138)
+- [x] T-138 Decide: the source-reading tests of `ui-borders` and `ui-rivers` block T-136 step 4
+  They require code in `shapes.js` and templates in `index.html` that the move deletes (list in docs/15). 1. allow replacing those source checks with the same checks on `tabs/borders/`, `tabs/rivers/` and the JSX files; browser assertions stay unchanged. 2. stop the trial. Recommendation: 2, because 1502 lines of Borders and Rivers code would have to fit in 805.
+  Done when: you write `Approved: <date> 1` or `2`.
+  Contract: no.
+  State: 2026-12-26 the owner wrote "do real job!" in the chat; taken as option 1. No `Approved:` line written.
+  State: 2026-12-26 the owner chose in the chat to finish T-136 for its structure and accept that the code grows (13516 lines against 12131).
+  Approved: 2026-12-27 1 (the owner asked in the chat to do T-137 and T-138)
 - [x] T-124 pilot: Routes tab on Solid (`EntityTab`, route kind, commands, bridge), `routes.js` deleted (2026-12-25)
   Verify: node tests/js/run.js; php tests/php/run.php. Size gate dropped (T-135, option 1).
 - [x] T-123 build: Solid 2 build step, `app/dist/ui.js`, architecture test (2026-12-25)

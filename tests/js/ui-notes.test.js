@@ -20,7 +20,7 @@ function fn(src, name) {
   }
   throw Error('no function ' + name);
 }
-const actions = read('app/js/sidebar/actions.js');
+const actions = read('app/js/sidebar/notes/logic/list.mjs');
 const noteView = new Function('NOTE_PAGE', fn(actions, 'noteView') + '; return noteView;')(3);
 const mk = (n, lang) => Array.from({ length: n }, (_, i) => ({ id: 'n' + i, lang: typeof lang === 'function' ? lang(i) : lang, title: 't' + i }));
 
@@ -59,22 +59,24 @@ test('ui-notes: noteView filters by language, sorts both ways, and drops a langu
   eq(6, v.list.length);
 });
 test('ui-notes: the note code builds no markup from strings, and the removed per-tab note parts are gone', () => {
-  const part = actions.slice(actions.indexOf('// ---- the note form (s046, s067)'), actions.indexOf('$("#dCancel")'));
+  const part = ['bridge.js', 'commands.js', 'legacy.js', 'form.commands.js', 'form.legacy.js', 'logic/list.mjs', 'logic/form.mjs']
+    .map((f) => read('app/js/sidebar/notes/' + f))
+    .join('\n');
   ok(part.length > 2000, 'the note block was found');
   ok(!/innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment/.test(part), 'no markup from strings in the note block');
   ok(!/\besc\(/.test(part), 'no esc()');
   ok(!/<[a-z][a-z0-9]*[\s>]/i.test(part.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/'[^'\n]*'|"[^"\n]*"/g, '""')), 'no tag in the note block outside strings');
-  const layers = read('app/js/sidebar/layers.js'),
+  const layers = read('app/js/sidebar/layers-classic.js'),
     html = read('app/index.html');
-  ok(!/innerHTML|insertAdjacentHTML/.test(layers.slice(layers.indexOf('// ahm:legacy-start'))), 'no markup from strings in the shared layer-note helpers');
+  ok(!/innerHTML|insertAdjacentHTML/.test(layers), 'no markup from strings in the shared layer-note helpers');
   for (const id of ['t-bd-notebtn', 't-rt-noteact', 't-rv-notedel', 't-ly-noteact']) ok(!html.includes(`id="${id}"`), id + ' is replaced by the shared t-ex-noteact');
-  for (const id of ['t-ex-noteform', 't-ex-ntools', 't-ex-npager', 't-ex-pgbtn', 't-note', 't-ex-noteact']) ok(html.includes(`<template id="${id}"`), id + ' exists');
+  for (const id of ['t-note', 't-ex-noteact']) ok(html.includes(`<template id="${id}"`), id + ' exists'); // the toolbar and the pager are notes/view/NoteList.jsx
   ok(!/id="nLang"|id="nTitle"|id="nText"|id="nDate"/.test(html), 'the old note fields of the dialog are gone');
   const css = read('app/css/explore.css').slice(read('app/css/explore.css').indexOf('/* ---- notes: the toolbar'));
   ok(!/^\s*#side \.(join|btn|input|textarea|checkbox|join-item)\b[^{]*\{/m.test(css), 'the notes CSS defines no daisyUI class');
 });
 test('ui-notes: lyNoteWhat names the owner of a note for the texts (layer, border, route, river)', () => {
-  const src = read('app/js/sidebar/layers.js'),
+  const src = read('app/js/sidebar/layers-classic.js'),
     what = new Function('isRiver', 'isRoute', fn(src, 'lyNoteWhat').replace(/^function lyNoteWhat/, 'return function lyNoteWhat') + '')
   void what;
   const f = new Function('isRiver', 'isRoute', 'return ' + src.match(/const lyNoteWhat = ([^;]*);/)[1])(

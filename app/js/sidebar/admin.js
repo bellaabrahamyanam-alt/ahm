@@ -1,4 +1,4 @@
-// Sidebar administration (More tab): the dictionaries of languages and of place/line/area/river types (only administrators change them).
+// Sidebar administration (More tab): the editor of the place/line/area/river types. The list of types, languages and categories are tabs/more/.
 // Markup is static in app/index.html (regions tab-more and tpl-more); this file clones templates, fills them and handles events.
 /** The loading / error block of a card (kit.state); kind null clears it. */
 function mrState(cardId, kind, text, retry) {
@@ -8,96 +8,12 @@ function mrState(cardId, kind, text, retry) {
 }
 // A canvas symbol (no markup): the type as the map draws it.
 const mrCanvas = (type, px = 20) => iconCanvas(type, px, 2);
-// ---- languages: the dictionary every name and note language is chosen from (only administrators add or edit) ----
-let lgEditing = null; // the code being edited, or null = adding
-let lgOpen = false; // the form is shown only while it is open
-const lgNewBtn = $("#lgNew");
-function renderLangs() {
-  if (typeof kit === "undefined") return; // a page without the template kit (a node test) has nothing to draw
-  mrState("more-lang", null);
-  const can = AHM_CONFIG.canLanguage,
-    list = languages.slice().sort((a, b) => a.name.localeCompare(b.name));
-  kit.list($("#langList"), list.map((l) => ({ id: l.code, l })), "t-mr-lang", (li, { l }) => {
-    kit.fill(li, { code: l.code, name: l.name, native: l.native || "" });
-    li.classList.toggle("mr-on", l.code === lgEditing);
-    const b = li.querySelector("[data-lgedit]");
-    b.hidden = !can;
-    b.dataset.lgedit = l.code;
-    b.title = b.ariaLabel = "Edit " + l.name;
-  });
-  $("#lgHead").hidden = !list.length;
-  $("#lgEmpty").hidden = !!list.length;
-  $("#lgEmpty svg").hidden = can;
-  $("#lgIntro").hidden = !can;
-  $("#lgRO").hidden = can;
-  $("#langAdmin").hidden = !can;
-  $("#lgSub").textContent = !can ? "Read only" : lgOpen ? (lgEditing ? "Edit a language" : "Add a language") : list.length + (list.length === 1 ? " language" : " languages");
-}
-// Save stays off until the code and the English name are filled.
-const lgValidate = () => {
-  const b = $("#lgAdd");
-  if (b) b.disabled = !($("#lgCode").value.trim() && $("#lgName").value.trim());
-};
-function lgFill(l) {
-  lgOpen = true;
-  lgEditing = l ? l.code : null;
-  const f = kit.tpl("t-mr-lgform");
-  kit.fill(f, { caption: l ? "Edit language" : "New language" });
-  $("#langAdmin").replaceChildren(f);
-  $("#lgCode").value = l ? l.code : "";
-  $("#lgCode").readOnly = !!l; // the code is what names and notes refer to, so it never changes
-  $("#lgName").value = l ? l.name : "";
-  $("#lgNative").value = l ? l.native || "" : "";
-  lgValidate();
-  renderLangs();
-}
-function lgClose() {
-  lgOpen = false;
-  lgEditing = null;
-  $("#langAdmin").replaceChildren(lgNewBtn);
-  renderLangs();
-}
-$("#langAdmin").addEventListener("input", lgValidate);
-$("#langList").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-lgedit]");
-  if (!b) return;
-  lgFill(languages.find((l) => l.code === b.dataset.lgedit));
-  $("#lgName").focus();
-});
-$("#langAdmin").addEventListener("click", async (e) => {
-  if (e.target.closest("#lgNew")) {
-    lgFill(null);
-    return $("#lgCode").focus();
-  }
-  if (e.target.closest("#lgCancel")) return lgClose();
-  if (!e.target.closest("#lgAdd")) return;
-  const err = $("#lgErr");
-  try {
-    err.textContent = "Saving…";
-    const r = await fetch(AHM_CONFIG.url.languageSave, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: $("#lgCode").value, name: $("#lgName").value, native: $("#lgNative").value, ...(lgEditing ? { edit: true } : {}) }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw Error("Save failed: " + (j.error || r.status));
-    languages = await loadLanguages();
-    fillLangs();
-    lgClose();
-  } catch (x) {
-    err.textContent = x.message;
-  }
-});
 // ---- types: the dictionary every place, line, area and river type is chosen from (only administrators add, change or remove) ----
 // The code of a new type is made by the server from its English name and never changes; places point to a type by that code.
 let tyEditing = null; // the code being edited, or null = adding
 let tyGeo = "point"; // point (a place marker), line (a route), area (a border) or river
 let tyBad = false; // the last SVG could not be read: Save stays off
-const tyOpenGroups = new Set();
 const TY_GEO = { point: "place", line: "line", area: "area", river: "river" };
-const TY_GROUP = { point: "Places", line: "Routes", area: "Areas", river: "Rivers" };
-const TY_KIND = { point: "Point", line: "Line", area: "Area", river: "River" };
-const TY_SHOWN = 3; // rows of a group shown before "+ N more"
 const TY_DASH = { solid: "", dashed: "6 4", dotted: "1 4", dashdot: "8 3 1 3" };
 const typeUsage = () => {
   const n = {};
@@ -113,51 +29,6 @@ const mrShapeImg = (code) => {
   if (m) i.src = m[1];
   return i;
 };
-function renderTypes() {
-  if (typeof kit === "undefined") return;
-  mrState("more-types", null);
-  const l = $("#lang").value,
-    n = typeUsage(),
-    can = AHM_CONFIG.canTypeAdmin;
-  $("#typeList").replaceChildren(
-    ...Object.keys(TY_GEO)
-      .map((g) => {
-        const rows = types.filter((t) => t.geometry === g).sort((a, b) => typeLabel(a.code, l).localeCompare(typeLabel(b.code, l)));
-        if (!rows.length) return null;
-        const grp = kit.tpl("t-mr-tgroup"),
-          more = grp.querySelector("[data-more]"),
-          all = tyOpenGroups.has(g) || rows.length <= TY_SHOWN + 1,
-          shown = all ? rows : rows.slice(0, TY_SHOWN);
-        kit.fill(grp, { caption: TY_GROUP[g] });
-        kit.list(grp.querySelector("[data-rows]"), shown.map((t) => ({ id: t.code, t })), "t-mr-type", (li, { t }) => {
-          const name = typeLabel(t.code, l);
-          kit.fill(li, { name, kind: TY_KIND[t.geometry], count: n[t.code] || 0 });
-          li.classList.toggle("mr-on", t.code === tyEditing);
-          li.querySelector("[data-icon]").replaceChildren(t.geometry === "point" ? mrCanvas(t.code) : mrShapeImg(t.code));
-          const b = li.querySelector("[data-tyedit]");
-          b.hidden = !can;
-          b.dataset.tyedit = t.code;
-          b.title = b.ariaLabel = "Edit " + name;
-        });
-        more.hidden = rows.length <= TY_SHOWN + 1;
-        more.dataset.more = g;
-        more.textContent = all ? "Show fewer" : "+ " + (rows.length - TY_SHOWN) + " more";
-        return grp;
-      })
-      .filter(Boolean),
-  );
-  $("#tyEmpty").hidden = !!types.length;
-  $("#typeAdmin").hidden = !can;
-  $("#tyRO").hidden = can;
-  $("#tySub").textContent = !can ? "Read only" : types.length + " place, route, area and river types";
-}
-$("#typeList").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-more]");
-  if (!b) return;
-  const g = b.dataset.more;
-  tyOpenGroups.has(g) ? tyOpenGroups.delete(g) : tyOpenGroups.add(g);
-  renderTypes();
-});
 // An SVG (a file the admin chose, or a whole <svg> pasted) becomes the path and the box of the symbol.
 function tyUseSvg(text, from) {
   const r = svgToPath(text),
@@ -361,16 +232,6 @@ async function tyPost(url, body) {
   return j;
 }
 const tyShowErr = (msg) => kit.fill($("#tyErr"), { msg });
-$("#typeList").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-tyedit]");
-  if (!b) return;
-  const t = types.find((x) => x.code === b.dataset.tyedit);
-  tyOpenEditor(t, t.geometry);
-});
-$("#typeAdmin").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-tynew]");
-  if (b) tyOpenEditor(null, b.dataset.tynew);
-});
 $("#mr-sheet").addEventListener("click", async (e) => {
   if (!$("#tyAdd")) return; // another sheet (the overlay editor) is open
   if (e.target.closest("#tyCancel")) return tyCloseEditor();
@@ -393,75 +254,6 @@ $("#mr-sheet").addEventListener("click", async (e) => {
   }
 });
 
-// ---- categories: the dictionary the layers are grouped by (administrators add and rename; frames s021, s041, s093) ----
-// Same table as the languages: [name] [pencil]; the pencil opens the name editor under the list, "Add category" opens the same editor empty.
-let catOpen = null; // null = nothing is edited, 'new' = adding, otherwise the id of the category being renamed
-const catAddBtn = $("#catAdd");
-function renderCats() {
-  if (typeof kit === "undefined") return;
-  const l = $("#lang").value,
-    can = AHM_CONFIG.canLayerAdmin;
-  if (!can) catOpen = null;
-  kit.list($("#catList"), categories.slice().sort((a, b) => catName(a, l).localeCompare(catName(b, l))).map((c) => ({ id: c.id, c })), "t-mr-cat", (li, { c }) => {
-    const all = c.names.map((n) => n.lang + " " + n.name).join(" · ");
-    kit.fill(li, { name: catName(c, l), all });
-    kit.show(li.querySelector('[data-bind="all"]'), !can); // a read-only visitor sees every name of the category
-    li.classList.toggle("mr-on", catOpen === c.id);
-    const b = li.querySelector("[data-lyact]");
-    b.hidden = !can;
-    b.dataset.cid = c.id;
-    b.title = b.ariaLabel = "Rename " + catName(c, l);
-  });
-  $("#catEmpty").hidden = !!categories.length;
-  $("#catRO").hidden = can;
-  $("#catAdmin").hidden = !can;
-  $("#catSub").textContent = !can ? "Read only" : catOpen ? (catOpen === "new" ? "Add a category" : "Rename a category") : "Groups for layers";
-}
-const catValidate = () => {
-  const b = $("#catSave");
-  if (b) b.disabled = !fields.readNames($("#catForm")).length;
-};
-function catFill(c) {
-  catOpen = c ? c.id : "new";
-  const f = kit.tpl("t-mr-catform");
-  kit.fill(f, { caption: c ? "Rename · " + catName(c, $("#lang").value) : "New category" });
-  $("#catAdmin").replaceChildren(f);
-  fields.nameList($("#catForm"), languages, c ? c.names : [{ lang: $("#lang").value || "en", name: "" }], { period: false });
-  catValidate();
-  renderCats();
-}
-function catClose() {
-  catOpen = null;
-  $("#catAdmin").replaceChildren(catAddBtn);
-  renderCats();
-}
-$("#catList").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-lyact=editcat]");
-  if (!b) return;
-  catFill(categories.find((c) => c.id === b.dataset.cid));
-  $("#catForm [data-value=name]").focus();
-});
-$("#catAdmin").addEventListener("input", catValidate);
-$("#catAdmin").addEventListener("click", async (e) => {
-  if (e.target.closest("#catAdd")) {
-    catFill(null);
-    return $("#catForm [data-value=name]").focus();
-  }
-  if (e.target.closest("[data-act=addname]")) fields.nameAdd($("#catForm"));
-  if (e.target.closest("#catCancel")) return catClose();
-  setTimeout(catValidate); // a name row may have been removed
-  if (!e.target.closest("#catSave")) return;
-  try {
-    const names = fields.readNames($("#catForm"));
-    if (!names.length) throw Error("Give the category at least one name.");
-    $("#catErr").textContent = "Saving…";
-    await postJSON(AHM_CONFIG.url.categorySave, { id: catOpen === "new" ? undefined : catOpen, names });
-    catClose();
-    await lyReload();
-  } catch (x) {
-    $("#catErr").textContent = x.message;
-  }
-});
 // A range is blue up to its thumb: --mr-fill follows the value (typed here; set by the code of the 3D view and overlays too).
 const mrFill = (r) => r.style.setProperty("--mr-fill", ((r.value - r.min) / (r.max - r.min)) * 100 + "%");
 $("#side").addEventListener("input", (e) => e.target.type === "range" && mrFill(e.target));
